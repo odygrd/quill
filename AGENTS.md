@@ -210,8 +210,8 @@ activity distorts latency and throughput results.
   Visual Studio x64 developer environment; under Git Bash, g3log's CMake configure can pick up Git's `find.exe` and
   hang. Write the JSON with Python's own redirection or a file argument, not PowerShell's `>`, which writes UTF-16.
   To bring the results to the docs machine, commit `windows.json`, the raw `bench_results_run*.txt` files and the
-  MSVC traces to a branch of logger_benchmarks, such as `windows-results-<commit>`, and fetch it; the branch is not
-  merged.
+  MSVC traces, converted and with their local paths replaced (see Compile time), to a branch of logger_benchmarks,
+  such as `windows-results-<commit>`, and fetch it; the branch is not merged.
 - Linux AMD runtime benchmarks, on a bare-metal AMD Zen 5 desktop CPU such as the Ryzen 9 9950X:
   - Choose a CPU with at least 8 cores sharing one L3 (one CCD): the main thread, the four calling threads and the
     backend thread must share it (`lscpu -e`: CPUs 0 to 7 on the same L3). Server EPYCs with 4 or fewer cores per
@@ -260,6 +260,12 @@ activity distorts latency and throughput results.
     `scripts/convert_vcperf_trace.py` into `docs/traces/msvc_compile_time_bench.cpp.json` and
     `docs/traces/msvc_recommended_usage.cpp.json`. Never commit raw vcperf output: Speedscope cannot load it, and it
     records the machine's environment variables, including `PATH`.
+  - No local paths in a trace: the traces record the absolute paths of the checkout and of the build directory, and
+    Speedscope shows them as frame names. Replace them on the machine that captured the trace, before the file is
+    committed anywhere, a results branch of logger_benchmarks included: the checkout with `/path/to/quill` or
+    `C:\path\to\quill`, and a build directory outside it with `/path/to/quill/build` or `C:\path\to\quill\build`. In
+    the JSON text a Windows path has doubled backslashes. Keep the paths of the compiler and of the system headers.
+    Then search all four files for the user name, the home directory and the replaced paths: nothing may match.
   - The Speedscope profiles in `docs/benchmarks_compile_time.rst` load from `master`, so they only load after merging. Test a branch with its raw URL:
     `https://www.speedscope.app/#profileURL=https://raw.githubusercontent.com/odygrd/quill/<branch>/docs/traces/<file>`.
 - Library notes (`docs/benchmarks_library_notes.rst`, and `Reading the Results` in `docs/benchmarks.rst`), after the
