@@ -319,6 +319,9 @@ public:
         // exit
         _run_guarded([&]() { _exit(); });
 
+        // Before the thread-local destructors of this thread run: one that logs with immediate
+        // flush would queue a flush that no backend processes, and stop() would wait forever
+        _clear_backend_running_flag();
         _has_worker_thread_exited.store(true);
       });
 
@@ -363,6 +366,7 @@ public:
       // This can happen on Windows when Quill is used inside a DLL
       // Drain any remaining log messages on this thread as a best-effort fallback.
       _run_guarded([&]() { _exit(); });
+      _clear_backend_running_flag();
     }
 
     _worker_thread_id.store(0);
@@ -786,12 +790,17 @@ private:
 
     (void)get_thread_name();
 
-    // Keeps get_scoped_thread_context_impl() emitted with the backend, in both worker modes, for
-    // compilers without QUILL_ATTRIBUTE_USED (MSVC). The pointer must be volatile: MSVC drops an
-    // unused address and then does not emit the function, so the files that log fail to link.
-    // Not called, which would give this thread a thread context
+    // Keeps get_scoped_thread_context_impl() and the two flags of LoggerBase emitted with the
+    // backend, in both worker modes, for compilers without QUILL_ATTRIBUTE_USED (MSVC). The
+    // pointers must be volatile: MSVC drops an unused address and then does not emit the function,
+    // so the files that log fail to link. The first is not called, which would give this thread a
+    // thread context, and calls of the flags below can be inlined
     auto const volatile scoped_thread_context_impl{&get_scoped_thread_context_impl};
+    auto const volatile backend_thread_flag_impl{&backend_thread_flag};
+    auto const volatile backend_running_flag_impl{&backend_running_flag};
     (void)scoped_thread_context_impl;
+    (void)backend_thread_flag_impl;
+    (void)backend_running_flag_impl;
 
     // Zero limits make no sense as we can't process anything; normalize them to 1
     if (_options.transit_events_hard_limit == 0)
@@ -826,6 +835,7 @@ private:
     uint32_t const worker_thread_id = get_thread_id();
     _worker_thread_id.store(worker_thread_id);
     LoggerBase::set_current_thread_is_backend_thread(true);
+    LoggerBase::set_backend_running(true);
   }
 
   /***/
@@ -833,6 +843,12 @@ private:
   {
     LoggerBase::set_current_thread_is_backend_thread(false);
   }
+
+  /**
+   * Called once the final drain has finished, so flush_log() and remove_logger_blocking() return
+   * instead of queuing a request that no backend would process and waiting for it forever.
+   */
+  void _clear_backend_running_flag() noexcept { LoggerBase::set_backend_running(false); }
 
   /**
    * Logging thread exit function that flushes everything after stop() is called

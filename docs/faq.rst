@@ -309,6 +309,8 @@ for every layer. See the :ref:`vector-of-pairs example <recipes:logging nested s
 Application hangs on shutdown
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Call ``Frontend::remove_logger_blocking()`` while the worker is running. It can wait indefinitely after
-shutdown and cannot run in a backend callback. Stop producers before the worker drains. See
-:ref:`loggers:logger removal` and :ref:`backend_options:shutdown`.
+``Logger::flush_log()`` and ``Frontend::remove_logger_blocking()`` return at once when called without a
+running backend, and cannot run in a backend callback. A request queued after the final drain of
+``Backend::stop()``, or a call blocked on a full blocking queue when the backend stops, still
+waits, so stop producers before the worker drains. See :ref:`loggers:logger removal` and
+:ref:`backend_options:shutdown`.

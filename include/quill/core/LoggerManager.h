@@ -192,8 +192,9 @@ public:
       {
         QUILL_THROW(QuillError{"Logger with name \"" + logger_name +
                                "\" is pending removal and cannot be recreated until the backend "
-                               "completes logger cleanup. Use remove_logger_blocking() if you need "
-                               "to recreate the logger synchronously."});
+                               "completes logger cleanup. Use remove_logger_blocking() while the "
+                               "backend is running if you need to recreate the logger "
+                               "synchronously."});
       }
 
       if (logger_ptr)
@@ -241,8 +242,9 @@ public:
       {
         QUILL_THROW(QuillError{"Logger with name \"" + logger_name +
                                "\" is pending removal and cannot be recreated until the backend "
-                               "completes logger cleanup. Use remove_logger_blocking() if you need "
-                               "to recreate the logger synchronously."});
+                               "completes logger cleanup. Use remove_logger_blocking() while the "
+                               "backend is running if you need to recreate the logger "
+                               "synchronously."});
       }
 
       if (logger_ptr)

@@ -39,6 +39,9 @@ TEST_CASE("dll_shared_singletons")
   static constexpr char const* filename = "dll_shared_singletons.log";
   singletons_dll_start_backend();
 
+  // The flag of the running backend is shared as well, so flush_log() below waits for the backend
+  REQUIRE(detail::LoggerBase::is_backend_running());
+
   FileSinkConfig config;
   config.set_open_mode('w');
   auto file_sink = Frontend::create_or_get_sink<FileSink>(fs::path{filename}, config);

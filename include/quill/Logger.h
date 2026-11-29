@@ -816,23 +816,28 @@ public:
   }
 
   /**
-   * Blocks the calling thread until all log messages up to the current timestamp are flushed.
+   * Blocks the calling thread until the backend has written the records that this thread logged
+   * before the call and has flushed the sinks of all loggers.
    *
-   * The backend thread will invoke the write operation on all sinks for all loggers up to the point
-   * (timestamp) when this function is invoked.
+   * A record that another thread logged earlier can still be pending: to wait for it, call
+   * flush_log() on that thread after the record.
    *
-   * @param sleep_duration_ns The requested sleep in nanoseconds between retries when the
-   * blocking queue is full and between checks for flush completion. Default is 100 nanoseconds.
+   * @param sleep_duration_ns The requested sleep in nanoseconds between retries when a dropping
+   * queue is full and between checks for flush completion. Default is 100 nanoseconds.
    * The initial checks yield. On Windows a sleep is rounded up to whole milliseconds.
-   * 0 always yields.
+   * 0 always yields. A full blocking queue is retried as for a log record, every
+   * FrontendOptions::blocking_queue_retry_interval_ns.
    *
    * @warning Do not call this function from the destructor of a static object. This may lead to application crashes if the thread-local ThreadContext is destroyed before the static object invoking `flush_log`.
-   * @note This function should only be called when the backend worker is running after Backend::start(...)
-   * @note This function will block the calling thread until the flush message is processed by the backend thread.
-   *       The calling thread can block for up to backend_options.sleep_duration. If you configure a custom
-   *       long sleep duration on the backend thread, e.g., backend_options.sleep_duration = std::chrono::minutes{1},
-   *       then you should ideally avoid calling this function as you can block for long period of times unless
-   *       you use another thread that calls Backend::notify()
+   * @note Returns at once, without flushing, when no backend worker is running: before
+   *       Backend::start(...), after Backend::stop(), or in a DLL or shared library with its own copy
+   *       of Quill (see QUILL_DLL_EXPORT). Queued records stay queued until a backend runs. A call
+   *       that has queued its request, or waits for space in a full blocking queue, when the
+   *       backend stops keeps waiting for a backend, as a log call on that queue does.
+   * @note This function will block the calling thread until the flush message is processed by the backend thread,
+   *       with no timeout. An idle backend reads the message when its backend_options.sleep_duration ends: with a
+   *       long sleep duration, e.g. std::chrono::minutes{1}, avoid calling this function or wake the backend with
+   *       Backend::notify() from another thread.
    */
   // Not inlined: every log statement reaches this through the immediate-flush check, and inlining
   // the wait loops there costs each call site a stack frame and saved registers on its hot path.
@@ -849,6 +854,12 @@ public:
     // The same check as log_statement()
     QUILL_ASSERT(_valid.load(std::memory_order_acquire),
                  "Attempting to log with an invalidated logger");
+
+    if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
+    {
+      // No backend would process the request
+      return;
+    }
 
     static constexpr MacroMetadata macro_metadata{
       "", "", "", nullptr, LogLevel::Critical, MacroMetadata::Event::Flush};
@@ -868,10 +879,19 @@ public:
         }
       }
 
+      if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
+      {
+        // A full dropping queue that no backend would drain. A blocking queue waits for space
+        // in _enqueue_flush_event() instead, as for any log record
+        return;
+      }
+
       detail::backoff_wait(attempt, sleep_duration_ns);
     }
 
-    // The caller thread keeps checking the flag until the backend thread flushes
+    // The caller thread keeps checking the flag until the backend thread flushes. The queued
+    // request holds the address of backend_thread_flushed, so this waits even if the backend stops
+    // meanwhile: a backend started later processes the request.
     attempt = 0;
     while (!backend_thread_flushed.load())
     {

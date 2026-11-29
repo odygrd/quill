@@ -62,6 +62,14 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern uint32_t get_thread_id(
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern ThreadContext* get_scoped_thread_context_impl(
   FrontendOptionsValues const& frontend_options);
 
+/**
+ * The flags of LoggerBase, defined once with get_scoped_thread_context_impl(). With MinGW,
+ * QUILL_EXPORT is only visibility("default"), which DLLs ignore, so an inline function's static
+ * would be a copy per module; this gives one copy, as MSVC's dllexport/dllimport already did.
+ */
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern bool& backend_thread_flag() noexcept;
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern std::atomic<bool>& backend_running_flag() noexcept;
+
 #if defined(__GNUC__) || defined(__clang__) || defined(__MINGW32__)
   #pragma GCC diagnostic pop
 #endif

@@ -249,8 +249,10 @@ public:
   static void notify() noexcept { detail::BackendManager::instance().notify_backend_thread(); }
 
   /**
-   * Checks if the backend is currently running.
-   * @return True if the backend is running, false otherwise.
+   * Checks if the backend thread of Backend::start() is running.
+   * @return True from Backend::start() until Backend::stop() is called. Requests of flush_log()
+   * are still processed while it is false: by the final drain of Backend::stop(), and by the polls
+   * of a ManualBackendWorker, for which it is always false.
    */
   QUILL_NODISCARD static bool is_running() noexcept
   {

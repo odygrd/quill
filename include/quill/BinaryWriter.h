@@ -197,7 +197,10 @@ public:
   }
 
   /**
-   * @brief Blocks the caller thread until the records written so far are flushed to the file.
+   * @brief Blocks the calling thread until the records it has written so far are flushed to the
+   * file.
+   * @note Without a running backend it returns at once, and the records stay queued until a
+   * backend runs.
    */
   void flush()
   {

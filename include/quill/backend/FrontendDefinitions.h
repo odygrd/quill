@@ -10,6 +10,7 @@
 #include "quill/core/ThreadContextManager.h"
 
 #ifndef QUILL_MODULE
+  #include <atomic>
   #include <memory>
 #endif
 
@@ -91,6 +92,30 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED
   thread_local ScopedThreadContext scoped_thread_context{frontend_options};
 
   return scoped_thread_context.get_thread_context();
+}
+
+/** Declared in quill/core/ThreadContextManager.h */
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED
+#ifndef QUILL_MODULE
+  inline
+#endif
+  bool&
+  backend_thread_flag() noexcept
+{
+  static QUILL_THREAD_LOCAL bool is_backend_thread{false};
+  return is_backend_thread;
+}
+
+/** Declared in quill/core/ThreadContextManager.h */
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED
+#ifndef QUILL_MODULE
+  inline
+#endif
+  std::atomic<bool>&
+  backend_running_flag() noexcept
+{
+  static std::atomic<bool> is_backend_running{false};
+  return is_backend_running;
 }
 } // namespace detail
 
