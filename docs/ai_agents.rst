@@ -1,7 +1,7 @@
 .. title:: Using Quill with AI Agents
 
 .. meta::
-   :description: Install the Quill agent skill so that AI coding agents write current Quill code and migrate projects from spdlog and other logging libraries.
+   :description: Install the Quill agent skill so that AI coding agents write current Quill code and migrate projects from spdlog and other logging libraries, or point them at llms.txt.
 
 Using Quill with AI Agents
 ==========================
@@ -35,3 +35,13 @@ home directory.
 
 The skill describes the Quill release of the commit it comes from. A project that vendors Quill can copy the skill
 of its own copy instead.
+
+llms.txt
+--------
+
+For agents without skills, this documentation is published in the `llms.txt <https://llmstxt.org>`__ format:
+
+- `llms.txt <https://quillcpp.readthedocs.io/llms.txt>`__ lists every page with a one-line description.
+- `llms-full.txt <https://quillcpp.readthedocs.io/llms-full.txt>`__ holds the guides and the API reference in one
+  Markdown file.
+- Every page is also available as Markdown, linked from ``llms.txt``.

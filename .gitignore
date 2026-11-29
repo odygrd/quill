@@ -13,5 +13,6 @@
 /docs/Doxyfile.rtd
 /docs/build/
 /docs/_build*/
+/docs/_ext/__pycache__/
 /bazel-*
 /MODULE.bazel.lock

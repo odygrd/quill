@@ -351,7 +351,9 @@ activity distorts latency and throughput results.
   `skills/quill/references/stale-api.md`. Before each release, read the release's changelog against the skill and run
   `python3 scripts/check_agent_skill.py`, which compiles every C++ block of the skill against `include/` with C++17 and
   C++20 and runs the programs. Keep the skill to rules, decisions and mappings, each fact once, and leave what the docs
-  explain to the docs.
+  explain to the docs. The docs build writes `llms.txt`, `llms-full.txt` and the Markdown of each page from the pages
+  themselves (`docs/_ext/llms_txt.py`): give a new page a `.. meta:: :description:`, which is its line in `llms.txt`,
+  and read `llms.txt` in the built docs before a release.
 
 ## Testing
 
