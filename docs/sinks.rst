@@ -1,5 +1,8 @@
 .. title:: Sinks
 
+.. meta::
+   :description: Quill sinks send C++ logs and metrics to files, the console and other destinations: configure and share sinks, route records to several, or write your own.
+
 Sinks
 =====
 

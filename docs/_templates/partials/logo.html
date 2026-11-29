@@ -1,0 +1,9 @@
+{#- The theme's logo partial, with an alt text that names the logo -#}
+{%- if logo_url -%}
+  <img src="{{ logo_url }}" alt="Quill logo">
+{%- elif theme_logo_svg -%}
+  {%- include theme_logo_svg -%}
+{%- else %}
+  {% set icon = config.theme.icon.logo or "material/library" %}
+  {% include ".icons/" ~ icon ~ ".svg" %}
+{%- endif -%}

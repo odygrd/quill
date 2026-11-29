@@ -1,5 +1,8 @@
 .. title:: Backend Options
 
+.. meta::
+   :description: Configure Quill's C++ logging backend thread with BackendOptions: CPU affinity, idle sleep, sink flush interval, shutdown and character escaping.
+
 Backend Options
 ===============
 

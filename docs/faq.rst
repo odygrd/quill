@@ -1,5 +1,8 @@
 .. title:: Frequently Asked Questions
 
+.. meta::
+   :description: Answers to common questions about Quill, the C++ logging library: setup, performance, shared libraries, fork(), crashes, missing output and shutdown hangs.
+
 Frequently Asked Questions (FAQ)
 ================================
 
@@ -15,8 +18,8 @@ platform-specific issues.
 Getting Started
 ---------------
 
-Where to look next?
-~~~~~~~~~~~~~~~~~~~
+Where to look next
+~~~~~~~~~~~~~~~~~~
 
 See :ref:`recipes` for examples organized by task.
 

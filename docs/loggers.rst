@@ -1,5 +1,8 @@
 .. title:: Loggers
 
+.. meta::
+   :description: Create, share and remove Quill loggers in C++: each logger has its own name, level, sinks, pattern and clock, and is thread-safe once created.
+
 Loggers
 =======
 

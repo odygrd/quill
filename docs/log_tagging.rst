@@ -1,5 +1,8 @@
 .. title:: Log Tagging
 
+.. meta::
+   :description: Tag C++ log messages in Quill to categorize, filter and monitor them, with compile-time tags stored at the call site or tags chosen at run time.
+
 Log Tagging
 ===========
 

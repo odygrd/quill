@@ -1,5 +1,8 @@
 .. title:: Backtrace Logging
 
+.. meta::
+   :description: Keep recent debug messages in a ring buffer and write them when an error is logged, or on demand, with Quill's C++ backtrace logging.
+
 Backtrace Logging
 =================
 

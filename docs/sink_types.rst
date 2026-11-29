@@ -1,5 +1,8 @@
 .. title:: Sink Types
 
+.. meta::
+   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, syslog, systemd, Android and null sinks, and their configuration options.
+
 Sink Types
 ==========
 

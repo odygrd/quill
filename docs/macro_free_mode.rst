@@ -1,5 +1,8 @@
 .. title:: Macro-Free Mode
 
+.. meta::
+   :description: Log from C++ with plain function calls such as quill::info() instead of macros, and the performance trade-offs of Quill's macro-free mode.
+
 Macro-Free Mode
 ===============
 

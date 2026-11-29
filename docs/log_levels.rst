@@ -1,5 +1,8 @@
 .. title:: Log Levels
 
+.. meta::
+   :description: Control C++ log levels in Quill at run time per logger, from the QUILL_LOG_LEVEL environment variable, or compile the low levels out of the binary.
+
 Log Levels
 ==========
 

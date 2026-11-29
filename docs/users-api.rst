@@ -1,4 +1,7 @@
-.. title:: User's API
+.. title:: API Reference
+
+.. meta::
+   :description: Reference of Quill's public C++ API: Backend, Frontend, Logger, BackendOptions, FrontendOptions, sinks, filters, codecs and the other classes and functions.
 
 User's API
 ==========

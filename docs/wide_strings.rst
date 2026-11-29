@@ -1,5 +1,8 @@
 .. title:: Wide Strings
 
+.. meta::
+   :description: Log std::wstring, std::wstring_view and wchar_t strings on Windows as UTF-8 with Quill, and keep non-ASCII text readable in C++ log files.
+
 Wide Strings
 ============
 
