@@ -58,7 +58,6 @@ html_theme_options = {
     "features": [
         "navigation.tabs",
         "navigation.tabs.sticky",
-        "navigation.sections",
         "navigation.top",
         "toc.integrate",
         "toc.follow",
@@ -71,7 +70,7 @@ html_theme_options = {
         {
             "media": "(prefers-color-scheme: light)",
             "scheme": "default",
-            "primary": "white",
+            "primary": "teal",
             "accent": "teal",
             "toggle": {
                 "icon": "material/weather-night",
@@ -81,7 +80,7 @@ html_theme_options = {
         {
             "media": "(prefers-color-scheme: dark)",
             "scheme": "slate",
-            "primary": "black",
+            "primary": "teal",
             "accent": "teal",
             "toggle": {
                 "icon": "material/weather-sunny",
@@ -101,7 +100,7 @@ html_favicon = "quill_logo.png"
 html_static_path = ['_static']
 html_css_files = ["theme_extra.css", "benchmark_charts.css"]
 html_js_files = ["benchmark_charts.js"]
-html_title = f"Quill {release} - C++ Logging Library"
+html_title = f"{project} {release} - C++ Logging Library"
 
 
 def _add_canonical_url(_app, _pagename, _templatename, context, _doctree):
