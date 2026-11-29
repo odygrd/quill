@@ -184,5 +184,5 @@ Start Here
    Home <self>
    quick_start
    guides
-   API Reference <users-api>
    Benchmarks <benchmarks>
+   API Reference <users-api>
