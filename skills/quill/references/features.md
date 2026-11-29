@@ -1,0 +1,142 @@
+# Statement features
+
+Every macro also exists with a `QUILL_` prefix (`QUILL_LOG_INFO`). A macro is one statement; when
+its level is off it evaluates none of the arguments after the logger.
+
+## Named arguments, LOGV, LOGJ
+
+```cpp
+std::string method{"POST"};
+int status{200};
+
+LOG_INFO(logger, "{method} returned {status} in {elapsed_ms} ms", method, status, 12.5);
+LOGJ_INFO(logger, "request done", method, status); // the names are the argument texts
+```
+
+- A name in a placeholder is a label; arguments are still matched by position, one per
+  placeholder: `"{x}:{x}"` takes two. Names become the keys of JSON sinks ([output.md](output.md))
+  and the content of `%(named_args)`.
+- `timestamp`, `file_name`, `line`, `thread_id`, `logger`, `log_level` and `message` are taken by
+  the JSON sinks: such an argument name gets a `_1` suffix. An argument beyond the placeholders
+  gets its zero-based index as key: `_2` for a third argument.
+- `fmtquill::arg("name", value)` is not loggable.
+- `LOGV_` and `LOGJ_` take up to 26 arguments and name each after its source text, so pass plain
+  variables. Both have `_LIMIT`, `_LIMIT_EVERY_N`, `_TAGS` and `_DYNAMIC` forms.
+
+## Levels, rate limits, tags
+
+```cpp
+if (logger->should_log_statement(quill::LogLevel::Debug))
+{
+  // preparation for LOG_DEBUG; it runs even if QUILL_COMPILE_ACTIVE_LOG_LEVEL removes LOG_DEBUG,
+  // so put an expensive value that is one expression in the macro's arguments instead
+}
+
+LOG_WARNING_LIMIT(std::chrono::seconds{1}, logger, "queue is full, depth {}", 12); // "... depth 12 (4x)"
+LOG_INFO_LIMIT_EVERY_N(100, logger, "processed {} items", 300);                     // calls 0, 100, 200, ...
+LOG_ERROR_TAGS(logger, TAGS("net", "tls"), "handshake failed");                     // "#net #tls handshake failed"
+```
+
+- Rate-limit state is per call site and per thread. A `_LIMIT` line ends with the number of calls
+  since the previous line it wrote, `(1x)` when none was suppressed. `_LIMIT` needs `<chrono>`.
+- `TAGS(...)` takes up to 6 string literals, shown by `%(tags)` in the pattern. Tags chosen at run
+  time: `quill::Tags` of the function API, or their text (`"#net "`) as the `tags` argument of
+  `QUILL_LOG_RUNTIME_METADATA_DEEP` or `_HYBRID`.
+- `LOG_DYNAMIC(logger, level, fmt, ...)` keeps the format string by pointer: pass a literal.
+
+## MDC: fields for every record of a thread
+
+```cpp
+logger->set_mdc("request_id", 42, "user", "alice"); // key, value pairs; values are copied now
+LOG_INFO(logger, "request started");                // "request started [request_id: 42, user: alice]"
+logger->erase_mdc("user");
+logger->clear_mdc();
+```
+
+- The fields belong to the calling thread, whichever logger sets them, and are not inherited by
+  threads it starts. Clear them when a pooled thread finishes a request.
+- They print where the pattern has `%(mdc)`; the default pattern ends with it. Layout:
+  `BackendOptions::mdc_format_pattern`.
+
+## Backtrace: recent statements, written when an error occurs
+
+```cpp
+logger->init_backtrace(64, quill::LogLevel::Error); // a ring of 64 records, written when an error is logged
+
+LOG_BACKTRACE(logger, "step {} state {}", 3, "connecting"); // stored, not written
+LOG_ERROR(logger, "connect failed");                        // written, then the stored records
+logger->flush_backtrace();                                  // or write them on demand
+```
+
+- Only `LOG_BACKTRACE` statements are stored, not other statements below the logger's level.
+- Without `init_backtrace()` the records are lost and stderr shows
+  `logger->init_backtrace(...) needs to be called first`. With the default second argument
+  (`LogLevel::None`) only `flush_backtrace()` writes them.
+- They are written after the record that triggered them, with level `BACKTRACE` and their original
+  timestamps.
+
+## Function API
+
+```cpp
+#include "quill/LogFunctions.h"
+
+void log_with_functions(quill::Logger* logger)
+{
+  quill::info(logger, "user {} logged in from {}", "alice", "10.0.0.5");
+  quill::log(logger, quill::LogLevel::Warning, "level chosen at run time: {}", 1);
+  quill::error(logger, quill::Tags{"net", "tls"}, "handshake failed after {} ms", 30);
+
+  char const format[] = "not a literal: {}";
+  quill::debug(logger, +format, 5); // C++20: a format that is not a literal is passed as a pointer and copied
+}
+```
+
+| | Macros | `quill::tracel3` ... `quill::critical`, `quill::backtrace`, `quill::log` |
+|---|---|---|
+| Arguments when the level is off | not evaluated | evaluated |
+| Null logger | crash | no-op |
+| `QUILL_COMPILE_ACTIVE_LOG_LEVEL` | removes the statement | no effect |
+| Format string | a literal, never copied | a literal without tags in C++20: not copied; otherwise copied on each call |
+| Rate limits, `LOGV`, `LOGJ` | yes | no |
+
+Use the macros unless the project forbids macros. The functions are class templates used as
+functions: call them as statements, do not store or wrap them.
+
+## Records from another API
+
+For a callback of a C library, a script engine or another logger, which supplies its own source
+location and level:
+
+```cpp
+void on_vendor_log(quill::Logger* logger, int severity, char const* file, int line, char const* function, char const* text)
+{
+  quill::LogLevel const level = severity >= 3 ? quill::LogLevel::Error : quill::LogLevel::Info;
+  QUILL_LOG_RUNTIME_METADATA(logger, level, file, static_cast<uint32_t>(line), function, "{}", text);
+}
+```
+
+It copies `file`, `function` and the format, so the callback's buffers may be reused. Pass the
+text as an argument of `"{}"`, never as the format. The `_DEEP` form takes tags before the format:
+`QUILL_LOG_RUNTIME_METADATA_DEEP(logger, level, file, line, function, tags, fmt, ...)`.
+`_HYBRID` copies the format and tags but keeps pointers to file and function, and `_SHALLOW` keeps
+pointers to all four: a string kept by pointer must stay valid and unchanged until the record is
+written.
+
+## StopWatch and StringRef
+
+```cpp
+#include "quill/StopWatch.h"
+#include "quill/StringRef.h"
+
+void log_step(quill::Logger* logger)
+{
+  quill::StopWatchTsc stopwatch;                   // or quill::StopWatchChrono
+  LOG_INFO(logger, "step took {:.6}s", stopwatch); // elapsed seconds, read at the call
+
+  static constexpr std::string_view build_id{"2025-01-31-a1b2c3"};
+  LOG_INFO(logger, "build {}", quill::utility::StringRef{build_id}); // queues the pointer, not the text
+}
+```
+
+Use `StringRef` only for literals and strings that are never changed or destroyed while the
+program logs: the backend reads the characters later.

@@ -344,6 +344,14 @@ activity distorts latency and throughput results.
   `QUILL_BUILD_EXAMPLES=ON`, and only then wire it into the `.rst` with a `literalinclude` directive.
 - Short illustrative fragments (a macro call, a function signature, a few lines showing an API shape) can stay as inline
   `.. code-block:: cpp` since they are not standalone programs.
+- `skills/quill/` is the agent skill that users install in their coding agents, published for Claude Code by
+  `.claude-plugin/marketplace.json`. A wrong statement there becomes wrong user code. In the same change as a public
+  API change (a header, class, function, macro, option, default, error message or pattern attribute added, renamed or
+  removed), update the skill's tables and snippets, and add a renamed or removed name to
+  `skills/quill/references/stale-api.md`. Before each release, read the release's changelog against the skill and run
+  `python3 scripts/check_agent_skill.py`, which compiles every C++ block of the skill against `include/` with C++17 and
+  C++20 and runs the programs. Keep the skill to rules, decisions and mappings, each fact once, and leave what the docs
+  explain to the docs.
 
 ## Testing
 

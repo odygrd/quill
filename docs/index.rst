@@ -174,6 +174,7 @@ Start Here
 - :doc:`Browse the guides <guides>` for sinks, formatting, filters and backend options.
 - :doc:`Find a recipe <recipes>` for a complete solution to a common logging task.
 - :doc:`Read the FAQ <faq>` for answers to common questions.
+- :doc:`Set up your AI coding agent <ai_agents>` to write current Quill code.
 - :doc:`Compare benchmarks <benchmarks>` for latency, throughput and compile time across C++ logging libraries.
 
 .. toctree::

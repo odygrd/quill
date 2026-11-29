@@ -82,3 +82,4 @@ Next Steps
    basic_example
    overview
    FAQ <faq>
+   AI Agents <ai_agents>

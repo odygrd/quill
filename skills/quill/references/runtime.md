@@ -1,0 +1,204 @@
+# Queues, backend thread, flushing, shutdown, clocks, tests
+
+Each thread that logs owns a single-producer queue. One backend thread drains the queues, orders
+the records by timestamp, formats them and writes to the sinks. `FrontendOptions` is a type that
+configures the queues at compile time; `BackendOptions` is a struct passed to `Backend::start()`.
+
+## Queue
+
+| Requirement | `queue_type` | When the queue is full |
+|---|---|---|
+| no record lost under overload; memory may grow in a burst (**default**) | `QueueType::UnboundedBlocking` | doubles on the calling thread up to `unbounded_queue_max_capacity` (2 GiB), then blocks |
+| a log call never blocks and the queue never grows; losing records under overload is acceptable | `QueueType::BoundedDropping` | drops the record and counts it |
+| fixed memory and no loss; the caller may stall | `QueueType::BoundedBlocking` | blocks until the backend frees space |
+| grow like the default but never block | `QueueType::UnboundedDropping` | grows to the maximum, then drops |
+
+```cpp
+#include "quill/Backend.h"
+#include "quill/Frontend.h"
+#include "quill/LogMacros.h"
+#include "quill/Logger.h"
+#include "quill/sinks/ConsoleSink.h"
+
+struct AppFrontendOptions : quill::FrontendOptions // derive, and redeclare only what changes
+{
+  static constexpr quill::QueueType queue_type = quill::QueueType::BoundedDropping;
+  static constexpr size_t initial_queue_capacity = 4u * 1024u * 1024u; // bytes, per logging thread
+};
+
+// In place of quill::Logger in the logging header (quill/Logger.h), and of quill::Frontend in the
+// setup sources (quill/Frontend.h)
+using AppLogger = quill::LoggerImpl<AppFrontendOptions>;
+using AppFrontend = quill::FrontendImpl<AppFrontendOptions>;
+
+int main()
+{
+  quill::Backend::start();
+
+  auto sink = AppFrontend::create_or_get_sink<quill::ConsoleSink>("console");
+  AppLogger* logger = AppFrontend::create_or_get_logger("app", sink);
+
+  AppFrontend::preallocate(); // on each latency-sensitive thread: allocates its queue now
+  LOG_INFO(logger, "bounded dropping queue of {} MiB per thread", 4);
+}
+```
+
+- `initial_queue_capacity` is 128 KiB by default, is rounded up to a power of two and is the fixed
+  size of a bounded queue, which allocates twice that. A record takes 32 bytes plus its arguments,
+  rounded up to 8.
+- A record larger than a bounded queue is dropped by `BoundedDropping`, and `BoundedBlocking`
+  throws `QuillError: Logging a single message larger than the configured bounded queue capacity`.
+  One larger than `unbounded_queue_max_capacity` throws `QuillError` from an unbounded queue, and
+  when the queue cannot grow for lack of memory, a record that does not fit is dropped.
+- A dropping queue drops log, binary and metric records, not control calls: `set_mdc()`,
+  `flush_log()` and the others wait for space.
+- No queue type alone keeps a log call from allocating: a thread's first call allocates its queue
+  unless it called `Frontend::preallocate()`, a `DeferredFormatCodec` copy of a heap-owning member
+  allocates on every call, and so does a `DirectFormatCodec` text over 500 bytes.
+- Mixing options throws
+  `QuillError: "<name>" uses different FrontendOptions than the rest of the application`. The
+  options type is also a template argument of the signal-handler start,
+  `Backend::start<AppFrontendOptions>(backend_options, signal_handler_options)`, and of
+  `quill::CsvWriter<Schema, AppFrontendOptions>`, `quill::BinaryWriterImpl<AppFrontendOptions>` and
+  `quill::PcapWriterImpl<AppFrontendOptions>`.
+- The backend reports on stderr, through `BackendOptions::error_notifier`:
+  `Quill INFO: Dropped 12 events from thread 4242`,
+  `Quill INFO: Experienced 3 blocking occurrences on thread 4242` and
+  `Quill INFO: Allocated a new SPSC queue with a capacity of 256 KiB (previously 128 KiB) from thread 4242`.
+  The last one means that a larger `initial_queue_capacity` would avoid an allocation in a burst.
+- The other members (`unbounded_queue_max_capacity`, `blocking_queue_retry_interval_ns`,
+  `huge_pages_policy`, `enable_immediate_flush`, `clock_type`) are documented in
+  `quill/core/FrontendOptions.h` and in
+  [Frontend Options](https://quillcpp.readthedocs.io/en/latest/frontend_options.html).
+
+## Backend thread
+
+```cpp
+quill::BackendOptions backend_options;
+backend_options.cpu_affinity = {5};                               // pin away from the critical cores
+backend_options.sleep_duration = std::chrono::nanoseconds{0};     // poll without sleeping (default 500 us)
+backend_options.check_printable_char = {};                        // write UTF-8 and other bytes as they are
+backend_options.error_notifier = [](std::string const& message) { std::fprintf(stderr, "%s\n", message.c_str()); };
+quill::Backend::start(backend_options);
+```
+
+| Member | Default | Change it when |
+|---|---|---|
+| `sleep_duration` | 500 us, 10 ms on Android. On Windows a sleep shorter than the timer tick, ~15.6 ms, lasts until the next tick, unless the process raises the timer resolution (`timeBeginPeriod`; with MinGW still ~11 ms) | `0` on a dedicated core for the shortest delay to the sinks; longer on battery or shared cores. `Backend::notify()` wakes a sleeping backend |
+| `spin_wait_duration` | 10 us | with `sleep_duration = 0`, the pause when every queue is empty: `0` reads them again at once, which takes their cache lines from the threads that log |
+| `cpu_affinity` | not pinned | the backend must stay off the cores of latency-critical threads; Windows ids are 0 to 63 of the backend's processor group |
+| `sink_min_flush_interval` | 200 ms | files must be current sooner; `0` flushes whenever the backend is idle |
+| `log_timestamp_ordering_grace_period` | 5 us | stderr shows `A record is N us out of timestamp order`; or set `ensure_monotonic_output_timestamps` |
+| `wait_for_queues_to_empty_before_exit` | `true` | `stop()` may return without writing what is queued |
+| `check_printable_char` | printable ASCII, `\n`, `\t`, `\r` | the logs contain UTF-8: `{}` disables the `\xNN` escaping |
+| `error_notifier` | prints to stderr | Quill's own messages must go elsewhere; `{}` silences them |
+
+- `error_notifier`, sinks and filters run on the backend thread. They may log: a record they log
+  into a full queue is dropped, and an immediate flush is skipped. `Backend::stop()` throws
+  `QuillError` there, as `flush_log()` and `remove_logger_blocking()` do. A `ManualBackendWorker`
+  with thread migration (`init(options, true)`) is not recognised as the backend: there a callback
+  that logs through an immediate-flush logger, or into a full blocking queue, hangs.
+- To run the backend on a thread of your own, use `Backend::acquire_manual_backend_worker()` in
+  place of `Backend::start()`:
+  [Manual Backend Worker](https://quillcpp.readthedocs.io/en/latest/manual_backend_worker.html).
+- Every member is documented in `quill/backend/BackendOptions.h` and in
+  [Backend Options](https://quillcpp.readthedocs.io/en/latest/backend_options.html).
+
+## Hot path
+
+A `LOG_*` call checks the level, copies each argument into the queue and reads the clock.
+
+| Do | Avoid |
+|---|---|
+| `LOG_*` macros with a literal format | `quill::info()`: arguments are evaluated when the level is off, and before C++20 the format is copied on every call |
+| pass values: `LOG_INFO(l, "{} {:.2f}", id, px)` | pre-formatting with `fmtquill::format`, `std::to_string`, streams or concatenation |
+| `DeferredFormatCodec` for user types | `DirectFormatCodec` and `QUILL_LOGGABLE_DIRECT_FORMAT`, which format on the caller |
+| a stored `Logger*` | `Frontend::get_logger(name)` per call |
+| `QUILL_COMPILE_ACTIVE_LOG_LEVEL` to drop debug statements from release builds | expensive arguments in function-API statements that are usually off |
+| `Frontend::preallocate()` at thread start and a large enough `initial_queue_capacity` | queue growth or blocking in a burst |
+| `METRIC` with registered metadata | `DYNAMIC_METRIC`, which copies name and labels |
+| `LOG_<LEVEL>_LIMIT` for noisy statements | `logger->flush_log()` or `set_immediate_flush()` |
+
+## Flushing, shutdown, crashes
+
+| Call | Effect |
+|---|---|
+| none | an idle backend reads new records when it wakes, every `sleep_duration`; sinks are flushed when the backend is idle, at most every `sink_min_flush_interval`, and under constant load only when a file buffer fills |
+| `logger->flush_log()` | blocks until the backend has written and flushed the records that the calling thread logged before it; a record of another thread can still be pending |
+| `logger->set_immediate_flush(1)` | every log call of that logger waits for the backend: synchronous logging for debugging; `0` turns it off |
+
+- Without a running backend `flush_log()` returns at once and the records stay queued: before
+  `Backend::start()`, after `Backend::stop()`, and in a DLL with its own copy of Quill. In a child
+  forked while the backend runs it never returns.
+- Normal exit (`return` from `main`, `std::exit`) drains the queues and flushes the sinks, with the
+  limits of rule 7 of [SKILL.md](../SKILL.md#rules) (with MinGW also a sink's first `printf("%f")`):
+  `Backend::stop()` before `main` returns drains earlier.
+- Call `Backend::stop()` yourself only after the threads that log have stopped: it waits for empty
+  queues. Afterwards log calls only queue, until the next `Backend::start()`.
+- `abort()`, `_exit()`, `quick_exit()`, an uncaught exception or a fatal signal lose what is
+  queued. Flush before a deliberate hard exit. For signals start the backend with the handler:
+
+```cpp
+// POSIX: SIGTERM, SIGINT, SIGABRT, SIGFPE, SIGILL, SIGSEGV, SIGBUS: logs the signal, flushes, re-raises it.
+// It replaces the application's handlers for these signals.
+quill::Backend::start<quill::FrontendOptions>(quill::BackendOptions{}, quill::SignalHandlerOptions{});
+```
+
+- On POSIX every thread that can receive the signal must have logged once or called
+  `Frontend::preallocate()`.
+- On Windows it flushes on a crash or uncaught exception, which then ends with its exception code,
+  and on Ctrl+C or Ctrl+Break, which exit with 0. It ignores `catchable_signals`: for the CRT
+  signals call `quill::init_signal_handler<quill::FrontendOptions>()` (`quill/Backend.h`) from a
+  setup-library function, once for `abort()`, `SIGINT` and `SIGTERM`, and on each thread for
+  `SIGSEGV`, `SIGFPE` and `SIGILL`. Then an uncaught exception, and a crash on a thread that called
+  it, exit with 3. With MinGW an uncaught exception is an `abort()`.
+- `fork()`: start the backend after the fork, in each process that logs, with different files. In
+  a child forked while the backend runs there is no backend thread, yet `Backend::is_running()` is
+  `true` and `Backend::start()` does nothing: its records are never written.
+
+## Clocks
+
+The clock is the fourth argument of `create_or_get_logger(name, sinks, pattern_options, clock)`.
+
+| Clock | Argument | Use it when |
+|---|---|---|
+| TSC (default) | `quill::ClockSource::tsc()` | the cheapest read; the backend converts ticks to wall time |
+| system | `quill::ClockSource::system()` | timestamps must equal `system_clock`, or in tests and short tools: no 10 ms TSC calibration at the first log |
+| yours | `quill::ClockSource::custom(clock)` | simulated or replayed time, a PTP or NIC clock |
+
+```cpp
+class SimulatedClock final : public quill::UserClockSource
+{
+public:
+  uint64_t now() const noexcept override { return _ns.load(std::memory_order_relaxed); } // must not log
+
+  void set(uint64_t ns_since_epoch) noexcept { _ns.store(ns_since_epoch, std::memory_order_relaxed); }
+
+private:
+  std::atomic<uint64_t> _ns{0};
+};
+
+quill::Logger* create_simulation_logger(std::shared_ptr<quill::Sink> sink, SimulatedClock& clock)
+{
+  // The clock is borrowed: it must outlive the logger and the records still queued
+  return quill::Frontend::create_or_get_logger("sim", std::move(sink), quill::PatternFormatterOptions{},
+                                               quill::ClockSource::custom(clock));
+}
+```
+
+- A clock that follows real time overrides `quill::TimestampType timestamp_type() const noexcept`
+  to return `quill::TimestampType::WallClockNanoseconds`, so that its records are ordered with the
+  other loggers. The default `EpochNanoseconds` keeps a timeline of its own, for simulations.
+- To inline `now()`, set `using clock_type = SimulatedClock;` in the frontend options; every logger
+  then needs such a clock.
+- The timestamp format and time zone belong to the pattern: [output.md](output.md). Details:
+  [Timestamp Types](https://quillcpp.readthedocs.io/en/latest/timestamp_types.html).
+
+## Unit tests
+
+- Start the backend once per test process, not per test, and give tests their own logger and sink
+  names: both registries are process-wide.
+- Without a backend, log calls only fill the queue, which grows: tests that never read the output
+  can skip it only when they log little.
+- To assert on output, log to the `MemorySink` of [output.md](output.md), which stores each message
+  without the pattern, and read it after each thread that logged has called `logger->flush_log()`.

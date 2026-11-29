@@ -1,0 +1,148 @@
+# Sinks, filters and patterns
+
+A sink is one destination. A logger gets its sinks when it is created and keeps them; loggers can
+share a sink. The backend thread writes and flushes; a file sink opens its file on the thread that
+creates it.
+
+## Sinks
+
+`quill::Frontend::create_or_get_sink<TSink>(name, constructor_arguments...)` returns a
+`std::shared_ptr<TSink>`.
+
+- For a file sink the name is the path, and there is one sink per file; on Windows a `std::string`
+  path is read in the ANSI code page, so pass other characters as `std::filesystem::path{L"..."}`.
+  For every other sink the name is only an id.
+- A choice between two sink types needs the base type:
+  `std::shared_ptr<quill::Sink> sink = to_file ? std::shared_ptr<quill::Sink>{file} : console;`
+
+| Sink | Header under `quill/sinks/` | Arguments after the name |
+|---|---|---|
+| `ConsoleSink` | `ConsoleSink.h` | `ConsoleSinkConfig` (optional) |
+| `FileSink` | `FileSink.h` | `FileSinkConfig` (optional) |
+| `RotatingFileSink` | `RotatingFileSink.h` | `RotatingFileSinkConfig` |
+| `JsonConsoleSink`, `JsonFileSink` | `JsonSink.h` | none, `FileSinkConfig` |
+| `RotatingJsonFileSink` | `RotatingJsonFileSink.h` | `RotatingFileSinkConfig` |
+| `SyslogSink`, `SystemdSink` | `SyslogSink.h`, `SystemdSink.h` | their config (optional); not on Windows, and `SystemdSink` links `libsystemd`. `<syslog.h>` defines `LOG_INFO` and others as numbers: include these headers only in a setup `.cpp` that defines `QUILL_DISABLE_NON_PREFIXED_MACROS` before any include and logs with `QUILL_LOG_*` |
+| `AndroidSink`, `NullSink` | `AndroidSink.h`, `NullSink.h` | config (optional; link the NDK `log` library), none |
+| `StreamSink` | `StreamSink.h` | `"stdout"`, `"stderr"`, or a label and a `FILE*` that you own |
+
+```cpp
+#include "quill/sinks/ConsoleSink.h"
+#include "quill/sinks/RotatingFileSink.h"
+
+quill::Logger* create_app_logger()
+{
+  quill::ConsoleSinkConfig console_config;
+  console_config.set_stream("stderr");                                         // default "stdout"
+  console_config.set_colour_mode(quill::ConsoleSinkConfig::ColourMode::Never); // default Automatic
+  auto console = quill::Frontend::create_or_get_sink<quill::ConsoleSink>("console", console_config);
+  console->set_log_level_filter(quill::LogLevel::Warning); // this sink only; default TraceL3
+
+  quill::RotatingFileSinkConfig file_config;
+  file_config.set_open_mode('a');                               // 'a' (default) or 'w'
+  file_config.set_rotation_max_file_size(50 * 1024 * 1024);     // bytes
+  file_config.set_rotation_time_daily("00:00");                 // or set_rotation_frequency_and_interval('H', 1)
+  file_config.set_max_backup_files(10);                         // app.1.log, app.2.log, ...
+  file_config.set_override_pattern_formatter_options(           // a pattern for this sink only
+    quill::PatternFormatterOptions{"%(time) %(log_level) %(message)", "%Y-%m-%d %H:%M:%S.%Qms"});
+  auto file = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>("logs/app.log", file_config);
+
+  return quill::Frontend::create_or_get_logger("app", {console, file});
+}
+```
+
+- A statement passes three checks: `QUILL_COMPILE_ACTIVE_LOG_LEVEL` (compile time), the logger's
+  level (calling thread), then the level and filters of each sink (backend thread, so the record
+  was queued).
+- A sink has no setter for its pattern: set it on the config before creating the sink.
+- Directories of a file path are created. A file sink buffers 64 KiB (256 KiB on Windows) and is
+  flushed when the backend is idle, at most every `BackendOptions::sink_min_flush_interval` (200 ms).
+- Windows: rotation renames the file, which fails while another program holds it open without
+  `FILE_SHARE_DELETE`; the file then grows past its limit, without an error, until a rename succeeds.
+  A console shows UTF-8 after `SetConsoleOutputCP(CP_UTF8)`; a GUI program or a service has none.
+- `FileSinkConfig` also has `set_filename_append_option(quill::FilenameAppendOption::StartDateTime)`
+  for a new file per run, `set_fsync_enabled`, `set_write_buffer_size` and `set_file_header`.
+  Every setter is documented in `quill/sinks/FileSink.h` and `RotatingSink.h`, and in
+  [Sink Types](https://quillcpp.readthedocs.io/en/latest/sink_types.html).
+
+## Filters and custom sinks
+
+```cpp
+#include "quill/filters/Filter.h"
+#include "quill/sinks/Sink.h"
+
+class DropHealthChecks final : public quill::Filter
+{
+public:
+  DropHealthChecks() : quill::Filter("drop_health_checks") {} // the name is unique per sink
+
+  bool filter(quill::LogRecord const& record) noexcept override // true keeps the record
+  {
+    return record.log_message.find("/healthz") == std::string_view::npos;
+  }
+};
+
+class MemorySink final : public quill::Sink
+{
+public:
+  void write_log(quill::LogRecord const& record) override
+  {
+    messages.emplace_back(record.log_message); // views in `record` are valid only during the call
+  }
+
+  void flush_sink(quill::SinkFlushReason) override {}
+
+  std::vector<std::string> messages; // read it after each thread that logged called flush_log()
+};
+
+quill::Logger* create_memory_logger()
+{
+  auto sink = quill::Frontend::create_or_get_sink<MemorySink>("memory");
+  sink->add_filter(std::make_unique<DropHealthChecks>());
+  return quill::Frontend::create_or_get_logger("memory", sink);
+}
+```
+
+- `record.log_statement` is the line formatted with the pattern, ending with `\n` (`pattern_suffix`), and
+  `record.log_message` the message alone. The other fields (`log_level`, `logger_name`,
+  `log_timestamp`, `named_args`, `mdc`, `log_metadata->tags()`, ...) are in `quill/sinks/LogRecord.h`.
+- Optional overrides: `write_metric(quill::MetricRecord const&)`,
+  `write_binary(quill::BinaryRecord const&)`, `run_periodic_tasks()`.
+- Only the backend thread calls a sink or filter: no mutex is needed for these functions.
+
+## Patterns
+
+`quill::PatternFormatterOptions{format_pattern, timestamp_pattern, timezone}` is the third
+argument of `create_or_get_logger`. The defaults are
+`"%(time) [%(thread_id)] %(short_source_location:<28) LOG_%(log_level:<9) %(logger:<12) %(message)%(mdc)"`,
+`"%H:%M:%S.%Qns"` (no date) and `quill::Timezone::LocalTime`.
+
+- Attributes: `%(time)`, `%(message)`, `%(log_level)`, `%(log_level_short_code)`, `%(logger)`,
+  `%(thread_id)`, `%(thread_name)`, `%(process_id)`, `%(file_name)`, `%(line_number)`,
+  `%(short_source_location)` (`main.cpp:42`), `%(full_path)`, `%(source_location)`,
+  `%(caller_function)`, `%(tags)`, `%(mdc)`, `%(named_args)`. Each at most once. `%(thread_name)` is
+  the name that the OS thread had when it first logged or called `Frontend::preallocate()`.
+- Width and alignment follow a colon, in {fmt} syntax: `%(log_level:<9)`, `%(logger:>12)`,
+  `%(logger:<10.10)` to pad and truncate.
+- `%(tags)` ends with a space and `%(mdc)` starts with one: write `%(tags)%(message)%(mdc)`.
+- The timestamp pattern is `strftime()` plus at most one of `%Qms`, `%Qus`, `%Qns`; two of them
+  silence the logger like an invalid pattern.
+- A multi-line message without named arguments gets the prefix on every line unless
+  `options.add_metadata_to_multi_line_logs = false`.
+- Level names are process-wide: `BackendOptions::log_level_descriptions` and
+  `log_level_short_codes`, arrays indexed by `quill::LogLevel`.
+- More fields and examples: [Formatters](https://quillcpp.readthedocs.io/en/latest/formatters.html).
+
+## JSON
+
+`JsonFileSink` and `JsonConsoleSink` write one object per line:
+`{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036","logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST","status":"200"}`.
+
+- `message` is the format string, each named argument is a key, and every value is a string. With
+  only `{}` placeholders no value is written: name every placeholder. Statements and argument
+  names: [features.md](features.md).
+- JSON sinks ignore the pattern and write neither MDC fields nor tags. Give a logger that has only
+  JSON sinks `quill::PatternFormatterOptions{""}`, so that no unused text line is formatted.
+- For another layout derive from the sink and override
+  `generate_json_message(quill::LogRecord const& record, char const* message_format)`:
+  [JSON Logging](https://quillcpp.readthedocs.io/en/latest/json_logging.html).

@@ -1,0 +1,20 @@
+{
+  "name": "odygrd-quill",
+  "owner": {
+    "name": "Odysseas Georgoudis",
+    "url": "https://github.com/odygrd"
+  },
+  "description": "Agent skill for the Quill C++ logging library",
+  "plugins": [
+    {
+      "name": "quill",
+      "source": "./skills/quill",
+      "description": "Write correct Quill v14 logging code in C++, and migrate a codebase to Quill from spdlog, glog, fmtlog, Boost.Log, NanoLog, printf or iostream.",
+      "category": "development",
+      "keywords": ["cpp", "logging", "quill", "spdlog", "migration"],
+      "homepage": "https://quillcpp.readthedocs.io",
+      "repository": "https://github.com/odygrd/quill",
+      "license": "MIT"
+    }
+  ]
+}
