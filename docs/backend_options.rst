@@ -29,7 +29,10 @@ Idle Waits
 ----------
 
 An idle worker sleeps for :cpp:member:`BackendOptions::sleep_duration` before polling (10 ms on Android,
-500 µs elsewhere). Logging leaves it asleep. Any thread may call ``quill::Backend::notify()`` after logging,
+500 µs elsewhere). The shortest sleep depends on the OS timer: on Windows a sleep shorter than the timer
+tick, about 15.6 ms by default, lasts until the next tick, unless the process raises the timer resolution
+with ``timeBeginPeriod``, which with MinGW still leaves about 11 ms.
+A ``sleep_duration`` of 0 avoids the sleep. Logging leaves the worker asleep. Any thread may call ``quill::Backend::notify()`` after logging,
 even after every statement, at the cost of a condition-variable notification. Pair explicit notifications
 with a long sleep for infrequent logs.
 

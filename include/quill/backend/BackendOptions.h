@@ -80,7 +80,10 @@ struct BackendOptions
    *
    * On Linux each sleep also lasts up to the timer slack of the backend thread, 50 us by default.
    * The backend thread inherits the timer slack of the thread that calls Backend::start(), which
-   * prctl(PR_SET_TIMERSLACK) can lower beforehand.
+   * prctl(PR_SET_TIMERSLACK) can lower beforehand. On Windows a sleep shorter than the timer
+   * tick, about 15.6 ms by default, lasts until the next tick, unless the process raises the timer
+   * resolution with timeBeginPeriod(), which with MinGW still leaves about 11 ms. A sleep_duration
+   * of 0 avoids the sleep.
    */
 #if defined(__ANDROID__)
   std::chrono::nanoseconds sleep_duration = std::chrono::milliseconds{10};

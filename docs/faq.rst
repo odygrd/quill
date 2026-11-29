@@ -258,6 +258,16 @@ its final library statement. Another thread's flush can miss a record with an eq
 calls return, the unloading thread calls ``flush_backtrace()`` if the logger stores a backtrace, then
 ``flush_log()``. Unload only after this final flush returns.
 
+**Backend in a Windows DLL.** When the backend runs in a DLL, stop it explicitly before the process exits
+and before ``FreeLibrary()``, e.g. with a function that the DLL exports and that the executable registers
+with ``std::atexit`` after starting the backend. The ``std::atexit`` handlers of a DLL, such as the one
+``Backend::start()`` registers, run after ``ExitProcess`` has ended the backend thread, so the exit can hang,
+and ``FreeLibrary()`` does not unload a DLL whose backend thread is running (with MinGW it hangs).
+
+**MinGW.** ``QUILL_DLL_EXPORT`` and ``QUILL_DLL_IMPORT`` have no effect with MinGW, so only one DLL or
+executable may contain Quill code. The others include no Quill header and log through functions that it
+exports, such as a C facade.
+
 Can I use Quill with fork()?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -314,3 +324,10 @@ running backend, and cannot run in a backend callback. A request queued after th
 ``Backend::stop()``, or a call blocked on a full blocking queue when the backend stops, still
 waits, so stop producers before the worker drains. See :ref:`loggers:logger removal` and
 :ref:`backend_options:shutdown`.
+
+On Windows the final drain of a normal exit runs inside the CRT's ``atexit`` processing, which holds a lock
+that registering another exit handler needs. A sink, formatter or codec that first initializes a
+function-local ``static`` with a destructor during that drain, or MinGW's first ``printf("%f")``, waits for
+that lock forever. Initialize such statics before ``Backend::start()``, as one constructed later is destroyed
+before the drain on every platform, or call ``Backend::stop()`` before ``main()`` returns. With the backend in
+a DLL, see :ref:`unloading a shared library <faq:can i unload a shared library or plugin that logs with quill?>`.
