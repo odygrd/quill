@@ -409,7 +409,13 @@ private:
    */
   QUILL_ATTRIBUTE_COLD void _release_scratch_state() noexcept
   {
-    _release_memory(_logger_removal_flags);
+    // A remove_logger_blocking() call whose request was read still waits for its flag: keep the
+    // entries, so that a backend started later sets the flag when it removes the logger
+    if (_logger_removal_flags.empty())
+    {
+      _release_memory(_logger_removal_flags);
+    }
+
     _release_memory(_removed_loggers);
     _release_memory(_loggers_pending_removal);
     _logger_removal_reads_queues = false;
