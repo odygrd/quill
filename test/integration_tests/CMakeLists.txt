@@ -1,3 +1,4 @@
+# The arguments after SOURCES are properties of the test, e.g. TIMEOUT 60
 function(quill_add_test TEST_NAME SOURCES)
     set(HEADER_FILES
             ../bundled/doctest/doctest.h
@@ -46,10 +47,10 @@ function(quill_add_test TEST_NAME SOURCES)
     # Add this target to the post build unit tests
     # Set sanitizer environment variables for test execution if sanitizers are enabled
     if (QUILL_SANITIZE_ADDRESS)
-        doctest_discover_tests(${TEST_NAME} PROPERTIES
+        doctest_discover_tests(${TEST_NAME} PROPERTIES ${ARGN}
                 ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:check_initialization_order=1:halt_on_error=1;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
     else ()
-        doctest_discover_tests(${TEST_NAME})
+        doctest_discover_tests(${TEST_NAME} PROPERTIES ${ARGN})
     endif ()
 endfunction()
 
@@ -63,6 +64,7 @@ quill_add_test(TEST_BackendExceptionNotifier BackendExceptionNotifierTest.cpp)
 quill_add_test(TEST_StreamSinkInterruptedWrite StreamSinkInterruptedWriteTest.cpp)
 quill_add_test(TEST_StreamSinkBufferedInterruptedWrite StreamSinkBufferedInterruptedWriteTest.cpp)
 quill_add_test(TEST_BackendImmediateFlushFromBackendThread BackendImmediateFlushFromBackendThreadTest.cpp)
+quill_add_test(TEST_BackendThreadExitImmediateFlush BackendThreadExitImmediateFlushTest.cpp TIMEOUT 60)
 quill_add_test(TEST_ErrorNotifierThrows ErrorNotifierThrowsTest.cpp)
 quill_add_test(TEST_BackendLongSleepAndNotify BackendLongSleepAndNotifyTest.cpp)
 quill_add_test(TEST_BackendStartInvalidTransitLimits BackendStartInvalidTransitLimitsTest.cpp)
@@ -83,6 +85,7 @@ quill_add_test(TEST_BackendGracePeriodCustomClockAhead BackendGracePeriodCustomC
 quill_add_test(TEST_ManualBackendWorker ManualBackendWorkerTest.cpp)
 quill_add_test(TEST_ManualBackendWorkerErrorNotifier ManualBackendWorkerErrorNotifierTest.cpp)
 quill_add_test(TEST_ManualBackendWorkerPollSinkFlush ManualBackendWorkerPollSinkFlushTest.cpp)
+quill_add_test(TEST_ManualBackendWorkerShutdownError ManualBackendWorkerShutdownErrorTest.cpp TIMEOUT 60)
 quill_add_test(TEST_ManualBackendWorkerThreadMigration ManualBackendWorkerThreadMigrationTest.cpp)
 quill_add_test(TEST_ManualBackendWorkerTimeoutPoll ManualBackendWorkerTimeoutPollTest.cpp)
 quill_add_test(TEST_MetricSink MetricSinkTest.cpp)
@@ -132,6 +135,7 @@ quill_add_test(TEST_EnvironmentLogLevelInitialization EnvironmentLogLevelInitial
 quill_add_test(TEST_FlushLogWaitCpuTime FlushLogWaitCpuTimeTest.cpp)
 quill_add_test(TEST_FlushMultipleLoggers FlushMultipleLoggers.cpp)
 quill_add_test(TEST_FlushWithoutAnyLog FlushWithoutAnyLog.cpp)
+quill_add_test(TEST_FlushWithoutRunningBackend FlushWithoutRunningBackendTest.cpp TIMEOUT 60)
 quill_add_test(TEST_JsonConsoleLogging JsonConsoleLoggingTest.cpp)
 quill_add_test(TEST_JsonCustomSinkNamedArgsNull JsonCustomSinkNamedArgsNullTest.cpp)
 quill_add_test(TEST_JsonFileLogging JsonFileLoggingTest.cpp)

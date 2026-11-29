@@ -379,6 +379,10 @@ cover rotating file sinks, signal handling, codecs and Windows.
   fields and dynamic metric labels. A shared library that provides the callables can then be
   unloaded, and an application that keeps running without the backend no longer holds the memory.
 - `Logger::flush_log()` also flushes the sinks of loggers that wait to be removed.
+- `Logger::flush_log()` and `Frontend::remove_logger_blocking()` return at once when no backend is
+  running: before `Backend::start()`, after `Backend::stop()`, or in a DLL or shared library with
+  its own copy of Quill. Before, they waited forever. The flushes of `set_immediate_flush()` are
+  skipped in the same way, and the records stay queued until a backend starts.
 - The backend thread sleeps while records wait for `log_timestamp_ordering_grace_period` instead of
   using a full core, e.g. while a thread logs at a steady high rate, unless `sleep_duration` is 0.
 - `BackendOptions::sleep_duration = std::chrono::nanoseconds::max()` sleeps until

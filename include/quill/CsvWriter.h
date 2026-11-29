@@ -267,8 +267,9 @@ public:
   }
 
   /**
-   * @brief Flushes the log to ensure all data is written to the file.
-   * This method will block the caller thread until the file is flushed, ensuring that all data are flushed to the file
+   * @brief Blocks the calling thread until the rows it has written so far are flushed to the file.
+   * @note Without a running backend it returns at once, and the rows stay queued until a backend
+   * runs.
    */
   void flush()
   {

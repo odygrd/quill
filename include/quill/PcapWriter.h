@@ -300,7 +300,10 @@ public:
   void close() { _writer.close(); }
 
   /**
-   * @brief Blocks the caller thread until the packets written so far are flushed to the file.
+   * @brief Blocks the calling thread until the packets it has written so far are flushed to the
+   * file.
+   * @note Without a running backend it returns at once, and the packets stay queued until a
+   * backend runs.
    */
   void flush() { _writer.flush(); }
 

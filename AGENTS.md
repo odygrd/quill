@@ -65,7 +65,9 @@ When reviewing or changing code, always ask:
 - Single backend worker thread.
 - `Logger` objects are thread-safe for logging.
 - Logger configuration is effectively immutable after creation; recreate a logger instead of mutating it in place.
-- `Frontend::remove_logger_blocking()` must only be used while the backend is running.
+- `Frontend::remove_logger_blocking()` and `flush_log()` called without a running backend return at once, and the
+  removal is only requested. A call that already queued its request, or waits for space in a full blocking queue,
+  can wait through a stop until a backend starts again.
 - Once a logger is removed, that `Logger*` must not be used again.
 - Removing the same logger from multiple threads is unsupported.
 - The project supports both exception and no-exception builds.

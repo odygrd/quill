@@ -115,7 +115,10 @@ public:
       "ManualBackendWorker::shutdown() must be called from the same thread that called init() "
       "unless thread migration is enabled");
 
-    _backend_worker->_exit();
+    // As Backend::stop(): an error of the final drain is reported, and the worker still stops
+    _backend_worker->_run_guarded([this]() { _backend_worker->_exit(); });
+    _backend_worker->_clear_backend_thread_flag();
+    _backend_worker->_clear_backend_running_flag();
     _backend_worker->_worker_thread_id.store(0);
     _backend_worker->_release_scratch_state();
     _backend_worker->_release_option_callables();

@@ -349,8 +349,8 @@ public:
    * @note If a logger with the specified name already exists, the existing logger is returned
    *       and the provided sinks, pattern, and clock configuration are ignored.
    * @note Recreating a logger with the same name while a previous logger is still pending
-   *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() when you
-   *       need synchronous removal before recreating a logger.
+   *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() while the
+   *       backend runs when you need synchronous removal before recreating a logger.
    *
    * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
    * loggers
@@ -379,8 +379,8 @@ public:
    * @note If a logger with the specified name already exists, the existing logger is returned
    *       and the provided sinks, pattern, and clock configuration are ignored.
    * @note Recreating a logger with the same name while a previous logger is still pending
-   *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() when you
-   *       need synchronous removal before recreating a logger.
+   *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() while the
+   *       backend runs when you need synchronous removal before recreating a logger.
    * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
    * loggers
    * @return Logger* A pointer to the created or retrieved logger.
@@ -405,8 +405,8 @@ public:
    * @note If a logger with the specified name already exists, the existing logger is returned
    *       and the provided sinks, pattern, and clock configuration are ignored.
    * @note Recreating a logger with the same name while a previous logger is still pending
-   *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() when you
-   *       need synchronous removal before recreating a logger.
+   *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() while the
+   *       backend runs when you need synchronous removal before recreating a logger.
    * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
    * loggers
    * @return Logger* A pointer to the created or retrieved logger.
@@ -431,8 +431,8 @@ public:
    * @param source_logger The logger from which to copy the configuration options.
    * @note The source must use the same FrontendOptions. Its clock object is shared, not copied.
    * @note Recreating a logger with the same name while a previous logger is still pending
-   *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() when you
-   *       need synchronous removal before recreating a logger.
+   *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() while the
+   *       backend runs when you need synchronous removal before recreating a logger.
    * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
    * loggers
    * @return A pointer to the logger instance, either newly created or retrieved.
@@ -488,7 +488,11 @@ public:
    * However, no other threads should be using the logger after the call to this function.
    *
    * @note This function is thread-safe. However, removing the same logger (`logger_t*`) from multiple threads is not allowed. You must ensure that remove_logger_blocking is only called by a single thread for a given logger.
-   * @note This function should only be called when the backend worker is running after Backend::start(...).
+   * @note When no backend worker is running, before Backend::start(...), after Backend::stop(), or
+   * in a DLL or shared library with its own copy of Quill (see QUILL_DLL_EXPORT), the logger is
+   * marked for removal and the function returns without waiting. A backend started later removes
+   * it; until then, creating a logger with its name throws. A call that has queued its request, or
+   * waits for space in a full blocking queue, when the backend stops keeps waiting for a backend.
    * @note This function must not be called from backend-thread callbacks because it waits for the backend worker.
    * @note The logger is removed eventually, also while other threads keep logging through other
    * loggers, as long as the timestamps of their records advance: the backend removes it when it
@@ -519,6 +523,14 @@ public:
     std::atomic<bool> logger_removal_complete{false};
     std::atomic<bool>* logger_removal_complete_ptr = &logger_removal_complete;
 
+    if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
+    {
+      // No backend would process the request: mark the logger as remove_logger() does, and a
+      // backend started later removes it
+      detail::LoggerManager::instance().remove_logger(logger);
+      return;
+    }
+
     // We do not want to drop the message if a dropping queue is used
     uint32_t attempt{0};
     while (!logger->log_statement(&macro_metadata, reinterpret_cast<uintptr_t>(logger_removal_complete_ptr),
@@ -532,12 +544,22 @@ public:
         }
       }
 
+      if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
+      {
+        // A full dropping queue that no backend would drain: only mark the logger. A blocking
+        // queue waits for space in log_statement() instead, as for any log record
+        detail::LoggerManager::instance().remove_logger(logger);
+        return;
+      }
+
       detail::backoff_wait(attempt, sleep_duration_ns);
     }
 
     detail::LoggerManager::instance().remove_logger(logger);
 
-    // The caller thread keeps checking the flag until the logger is removed
+    // The caller thread keeps checking the flag until the logger is removed. The queued request
+    // holds the address of logger_removal_complete, so this waits even if the backend stops
+    // meanwhile: a backend started later processes the request.
     attempt = 0;
     while (!logger_removal_complete.load())
     {

@@ -176,8 +176,8 @@ backend can also run on a thread of your own (:doc:`ManualBackendWorker <manual_
 - :doc:`Built-in sinks <sink_types>` for consoles, files, rotating files, JSON, syslog, the systemd journal and
   Android, plus your own, each with its own filters; tags, mapped diagnostic context, rate-limited macros, and
   backtrace logging that keeps recent messages in a ring buffer until an error.
-- ``flush_log()`` waits until every message is written, and an optional signal handler writes pending messages
-  on a crash.
+- ``flush_log()`` waits until the messages that the calling thread logged are written, and an optional signal
+  handler writes pending messages on a crash.
 
 **The bad**
 

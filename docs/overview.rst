@@ -53,8 +53,9 @@ See :doc:`frontend_options` for queue modes, allocation limits and oversized rec
 Manual Log Flushing
 -------------------
 
-:cpp:func:`LoggerImpl::flush_log` blocks the caller until the backend flushes entries up to the current
-timestamp.
+:cpp:func:`LoggerImpl::flush_log` blocks the caller until the backend has written and flushed the records
+that the calling thread logged before it. Without a running backend it returns at once, and the records
+stay queued until a backend runs.
 
 Synchronized Logs for Debugging
 -------------------------------

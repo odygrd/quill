@@ -191,6 +191,15 @@ public:
     return _backend_thread_flag();
   }
 
+  /**
+   * True from the end of the backend worker's initialization until its final drain has finished.
+   * flush_log() and remove_logger_blocking() do not queue a request while it is false.
+   */
+  QUILL_NODISCARD static bool is_backend_running() noexcept
+  {
+    return _backend_running_flag().load(std::memory_order_acquire);
+  }
+
 protected:
   friend class BackendWorker;
   friend class LoggerManager;
@@ -204,12 +213,17 @@ protected:
     _backend_thread_flag() = value;
   }
 
-  // The exported accessor keeps its thread-local state shared with DLL consumers.
-  QUILL_EXPORT static inline bool& _backend_thread_flag() noexcept
+  // The two flags are defined once, in the setup headers: see quill/core/ThreadContextManager.h
+  static bool& _backend_thread_flag() noexcept { return backend_thread_flag(); }
+
+  /***/
+  static void set_backend_running(bool value) noexcept
   {
-    static QUILL_THREAD_LOCAL bool is_backend_thread{false};
-    return is_backend_thread;
+    _backend_running_flag().store(value, std::memory_order_release);
   }
+
+  /***/
+  static std::atomic<bool>& _backend_running_flag() noexcept { return backend_running_flag(); }
 
   static inline QUILL_THREAD_LOCAL ThreadContext* _thread_context = nullptr; /* Set and accessed by the frontend */
 
