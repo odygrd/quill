@@ -931,7 +931,6 @@ table.bench-table.bench-right th:not(:first-child) { text-align: right; }
   border-radius: 999px;
   background: var(--md-default-fg-color--lightest);
   box-shadow: none;
-  overflow: visible;
 }
 :is(body:has(.bench-chart), body.bench-page) .md-typeset .tabbed-set .tabbed-set > .tabbed-labels::before { display: none; }
 :is(body:has(.bench-chart), body.bench-page) .md-typeset .tabbed-set .tabbed-set > .tabbed-labels > label {

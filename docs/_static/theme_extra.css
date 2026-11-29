@@ -1,17 +1,17 @@
-/* Site-wide styles, loaded on every page after the theme's stylesheet. The home page adds home.css and the
-   benchmark pages benchmark_charts.css. Everything here follows the visual language of the home page: hairline
-   borders, a teal tint, rounded corners and compact, heavy headings. */
+/* Shared documentation styles. The home example and benchmark charts have their own stylesheets. */
 
 /* ---------- Palette and shared values ---------- */
 
-/* Links and accents in a colour that goes with the red logo, in both schemes. The attribute pair outranks the
-   theme's per-primary link colours. */
 [data-md-color-scheme="default"][data-md-color-primary] {
-    --md-accent-fg-color: #0f8a80;
+    --md-primary-fg-color: #165955;
+    --md-primary-fg-color--dark: #124a47;
+    --md-accent-fg-color: #0f766e;
     --md-typeset-a-color: #0f766e;
 }
 
 [data-md-color-scheme="slate"][data-md-color-primary] {
+    --md-primary-fg-color: #163f40;
+    --md-primary-fg-color--dark: #123536;
     --md-accent-fg-color: #2dd4bf;
     --md-typeset-a-color: #5eead4;
 }
@@ -30,8 +30,6 @@
     --quill-danger: #c62828;
 }
 
-/* A cooler, darker slate than the theme's, so the teal accent and the code blocks have more contrast. The header
-   takes the page colour instead of black. */
 @media screen {
     [data-md-color-scheme="slate"] {
         color-scheme: dark;
@@ -52,17 +50,6 @@
         --quill-tip: #86d989;
         --quill-warning: #fbbf24;
         --quill-danger: #ff8a80;
-    }
-
-    [data-md-color-scheme="slate"][data-md-color-primary="black"] {
-        --md-primary-fg-color: var(--md-default-bg-color);
-        --md-primary-fg-color--dark: var(--md-code-bg-color);
-    }
-
-    [data-md-color-scheme="slate"][data-md-color-primary="black"] .md-header,
-    [data-md-color-scheme="slate"][data-md-color-primary="black"] .md-tabs,
-    html [data-md-color-scheme="slate"][data-md-color-primary="black"] .md-nav--primary .md-nav__title[for="__drawer"] {
-        background-color: var(--md-default-bg-color);
     }
 }
 
@@ -87,141 +74,110 @@
 
 .md-header,
 .md-header--shadow {
-    box-shadow: 0 1px 0 var(--quill-rule);
+    box-shadow: none;
 }
 
-.md-header__button.md-logo img,
-.md-logo img {
-    height: 1.35rem;
-    width: auto;
+[dir] .md-header__title {
+    margin-inline-start: 0.35rem;
 }
 
-.md-header__title {
-    margin-left: 0.2rem;
+.md-header__topic:first-child {
+    font-weight: 600;
 }
 
-[data-md-color-primary] .md-tabs {
-    border-bottom: 0;
+.md-tabs__list {
+    display: flex;
+}
+
+.md-tabs__item {
+    height: 1.8rem;
 }
 
 .md-tabs__link {
     display: flex;
     align-items: center;
-    height: 2.4rem;
+    height: 100%;
     margin-top: 0;
-    font-weight: 600;
+    opacity: 0.84;
 }
 
 .md-tabs__link--active {
-    box-shadow: inset 0 -2px 0 var(--md-accent-fg-color);
+    opacity: 1;
+    box-shadow: inset 0 -2px currentColor;
+}
+
+.md-tabs__link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
 }
 
 @media screen and (min-width: 60em) {
-    [data-md-color-primary] .md-search__form {
-        border-radius: 0.4rem;
-        background-color: var(--quill-surface);
-        box-shadow: inset 0 0 0 1px var(--quill-rule);
-    }
-
-    [data-md-color-primary] .md-search__form:hover {
-        background-color: var(--quill-surface);
-        box-shadow: inset 0 0 0 1px var(--md-accent-fg-color);
-    }
-
-    [data-md-toggle="search"]:checked ~ .md-header .md-search__form {
-        border-radius: 0.4rem 0.4rem 0 0;
-        background-color: var(--md-default-bg-color);
-    }
-
-    .md-search__output {
-        border-radius: 0 0 0.4rem 0.4rem;
+    .md-header__source {
+        width: 9rem;
+        margin-inline-end: 0.6rem;
     }
 }
 
-/* ---------- Sidebar navigation (the wide layout only; the drawer keeps the theme's look) ---------- */
+/* ---------- Integrated table of contents ---------- */
 
 @media screen and (min-width: 76.25em) {
-    /* The name of the current section */
+    /* The sticky header consists of the 2.4rem toolbar and the 1.8rem menu. */
+    .md-header--lifted ~ .md-container .md-sidebar {
+        top: 4.2rem;
+    }
+
+    .md-header--lifted ~ .md-container .md-typeset :target {
+        --md-scroll-margin: 5.4rem;
+    }
+
     .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link {
-        margin-inline: 0;
-        padding-bottom: 0.3rem;
-        color: var(--md-default-fg-color--light);
-        font-size: 0.6rem;
-        letter-spacing: 0.09em;
-        text-transform: uppercase;
+        margin-bottom: 0.4rem;
+        font-weight: 500;
     }
 
     .md-nav--primary .md-nav__link {
-        margin-top: 0.1rem;
-        margin-inline: -0.5rem;
-        padding: 0.24rem 0.5rem;
-        border-radius: 0.3rem;
-        transition: color 125ms, background-color 125ms;
+        margin-top: 0;
+        padding-block: 0.18rem;
+        line-height: 1.4;
     }
 
-    .md-nav--primary .md-nav__link:is(:focus, :hover) {
-        background-color: var(--quill-surface);
-        color: var(--md-default-fg-color);
+    [dir] .md-nav--integrated > .md-nav__list > .md-nav__item--active .md-nav--secondary {
+        border-inline-start: 1px solid var(--quill-rule);
     }
 
-    /* The current page */
-    .md-nav--primary .md-nav__item > a.md-nav__link--active {
-        background-color: var(--quill-tint);
+    .md-nav--primary .md-nav__link:is(:focus-visible, :hover) {
         color: var(--md-typeset-a-color);
-        font-weight: 600;
-    }
-
-    /* The sections of the current page, listed under it */
-    [dir="ltr"] .md-nav--integrated > .md-nav__list > .md-nav__item--active .md-nav--secondary {
-        margin-top: 0.3rem;
-        margin-left: 0.15rem;
-        border-left: 1px solid var(--quill-rule);
-    }
-
-    .md-nav--primary .md-nav--secondary .md-nav__link {
-        color: var(--md-default-fg-color--light);
-        font-size: 0.66rem;
-    }
-
-    .md-nav--primary .md-nav--secondary .md-nav__item > a.md-nav__link--active {
-        background-color: transparent;
-        color: var(--md-typeset-a-color);
-        font-weight: 600;
-    }
-
-    .md-nav--primary .md-nav--secondary .md-nav__link:is(:focus, :hover) {
-        color: var(--md-default-fg-color);
     }
 
     .md-nav__link--in-viewport::before {
-        display: none;
+        background-color: var(--md-typeset-a-color);
     }
 }
 
 /* ---------- Headings and running text ---------- */
 
 .md-typeset h1 {
-    margin: 0 0 0.65em;
+    margin: 0 0 0.7em;
     color: var(--md-default-fg-color);
-    font-size: 1.95em;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
+    font-size: 2em;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
 }
 
 .md-typeset h2 {
-    margin: 2.1em 0 0.7em;
-    font-size: 1.45em;
-    font-weight: 700;
-    letter-spacing: -0.022em;
+    margin: 1.5em 0 0.55em;
+    font-size: 1.5em;
+    font-weight: 500;
+    letter-spacing: -0.015em;
     line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 .md-typeset h3 {
-    margin: 1.9em 0 0.6em;
-    font-size: 1.16em;
-    font-weight: 700;
-    letter-spacing: -0.012em;
+    margin: 1.4em 0 0.5em;
+    font-size: 1.2em;
+    font-weight: 500;
     line-height: 1.35;
 }
 
@@ -237,14 +193,6 @@
     margin-top: 1em;
 }
 
-/* On pages with the sidebar, a hairline separates the sections of a page. The home page has no sidebar and
-   lays its sections out itself. */
-.md-sidebar--primary:not([hidden]) ~ .md-content .md-typeset > h2 {
-    margin-top: 1.9em;
-    padding-top: 1.25em;
-    border-top: 1px solid var(--quill-rule-soft);
-}
-
 /* The link sign of a heading, shown when the heading is pointed at, is quieter than the heading */
 .md-typeset .headerlink {
     color: var(--md-default-fg-color--lighter);
@@ -252,11 +200,7 @@
 
 /* The introduction of a page: the paragraph right after its title */
 .md-typeset > h1 + p {
-    max-width: 40em;
     margin: 0 0 1em;
-    color: color-mix(in srgb, var(--md-default-fg-color) 76%, var(--md-default-bg-color));
-    font-size: 1.1em;
-    line-height: 1.6;
 }
 
 .md-typeset p,
@@ -277,10 +221,8 @@
     text-underline-offset: 0.2em;
 }
 
-/* Cards and rows that are links as a whole show it with their border and background instead */
 .md-typeset .headerlink:is(:focus, :hover),
-.md-typeset .md-button:is(:focus, :hover),
-.md-typeset :is(.quill-card, .quill-doc-cards, .quill-start-links, .quill-home-links) a:is(:focus, :hover) {
+.md-typeset .md-button:is(:focus, :hover) {
     text-decoration: none;
 }
 
@@ -576,47 +518,22 @@ html .md-typeset details > :last-child {
 
 /* ---------- Lists of pages ---------- */
 
-.md-typeset :is(.quill-doc-cards, .quill-link-list, .quill-start-links) .si-icon-inline::before {
+.md-typeset .quill-doc-cards .si-icon-inline::before {
     background-color: var(--md-typeset-a-color);
 }
 
-/* Group heading above a set of cards */
-.md-typeset :is(h2, h3, p).quill-group {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    max-width: none;
-    margin: 1.9rem 0 0.7rem;
-    padding: 0;
-    border: 0;
-    color: var(--md-default-fg-color--light);
-    font-size: 0.64rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    line-height: 1.4;
-    text-transform: uppercase;
+.md-typeset h2.quill-group {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.05rem;
 }
 
-.md-typeset :is(h2, h3, p).quill-group::after {
-    flex: 1;
-    height: 1px;
-    background-color: var(--quill-rule-soft);
-    content: "";
-}
-
-.md-sidebar--primary:not([hidden]) ~ .md-content .md-typeset > h2.quill-group {
-    margin-top: 1.9rem;
-    padding-top: 0;
-    border-top: 0;
-}
-
-/* One card per page: an icon, the title and a line about it. The whole card is the link. */
+/* Linked directories on the Guides and Benchmarks pages. */
 .md-typeset ul.quill-doc-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.65rem;
+    column-gap: 1.3rem;
     max-width: none;
-    margin: 0.7rem 0 1.2rem;
+    margin: 0.5rem 0 1.2rem;
     padding: 0;
     list-style: none;
 }
@@ -627,13 +544,11 @@ html .md-typeset details > :last-child {
     grid-template-columns: auto minmax(0, 1fr);
     align-content: start;
     align-items: center;
-    gap: 0.5rem 0.55rem;
+    gap: 0.15rem 0.45rem;
     min-width: 0;
     margin: 0;
-    padding: 0.85rem 0.9rem;
-    border: 1px solid var(--quill-rule);
-    border-radius: var(--quill-radius);
-    transition: border-color 120ms ease, background-color 120ms ease;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--quill-rule);
 }
 
 .md-typeset ul.quill-doc-cards > li > p {
@@ -645,42 +560,19 @@ html .md-typeset details > :last-child {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.md-typeset ul.quill-doc-cards > li:hover,
-.md-typeset ul.quill-doc-cards > li:focus-within {
-    border-color: var(--md-accent-fg-color);
-    background-color: var(--quill-tint);
-}
-
-.md-typeset ul.quill-doc-cards .si-icon-inline {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    border-radius: 0.35rem;
-    background: var(--quill-tint);
-}
-
-.md-typeset ul.quill-doc-cards > li:hover .si-icon-inline {
-    background: var(--md-default-bg-color);
-}
-
 .md-typeset ul.quill-doc-cards a {
     grid-column: 2;
-    font-size: 0.86rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.25;
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 1.35;
 }
 
 .md-typeset ul.quill-doc-cards a::before {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
     content: "";
 }
 
-/* The focus ring goes around the card, not around its title */
 .md-typeset ul.quill-doc-cards a:focus {
     outline: none;
 }
@@ -691,7 +583,7 @@ html .md-typeset details > :last-child {
 }
 
 .md-typeset ul.quill-doc-cards em {
-    grid-column: 1 / -1;
+    grid-column: 2;
     color: var(--md-default-fg-color--light);
     font-size: 0.74rem;
     font-style: normal;
@@ -748,20 +640,17 @@ html .md-typeset details > :last-child {
 /* The sections of a long page, listed under its title */
 .md-typeset nav.quill-page-index {
     margin: 1.3em 0 1.6em;
-    padding: 0.8rem 1rem 0.85rem;
-    border: 1px solid var(--quill-rule);
-    border-radius: var(--quill-radius);
-    background-color: var(--quill-surface);
+    padding: 0.75rem 0;
+    border-block: 1px solid var(--quill-rule);
+    overflow-wrap: anywhere;
 }
 
 .md-typeset nav.quill-page-index > .topic-title {
     max-width: none;
     margin: 0 0 0.5rem;
     color: var(--md-default-fg-color--light);
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    font-size: 0.78rem;
+    font-weight: 500;
 }
 
 .md-typeset nav.quill-page-index ul {
@@ -823,6 +712,7 @@ html .md-typeset details > :last-child {
 
 .md-typeset dl.objdesc {
     margin: 1.5em 0;
+    overflow-wrap: anywhere;
 }
 
 .md-typeset dl.objdesc > dt {

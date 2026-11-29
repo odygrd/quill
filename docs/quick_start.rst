@@ -74,3 +74,11 @@ Next Steps
 - :doc:`Backend options <backend_options>` and :doc:`frontend options <frontend_options>` for worker and queue settings.
 - :doc:`Guides <guides>` for clocks, sinks, formatters, filters and backtraces.
 - :doc:`Recipes <recipes>` for common tasks, including logging STL and user-defined types.
+
+.. toctree::
+   :hidden:
+
+   installing
+   basic_example
+   overview
+   FAQ <faq>

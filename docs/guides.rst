@@ -4,6 +4,7 @@ Guides
 ======
 
 Choose a guide when you need to configure Quill beyond the initial setup, add an output or integrate logging with your application.
+See the :doc:`recipes` for worked examples.
 
 .. rubric:: Core behavior
    :heading-level: 2
@@ -57,6 +58,7 @@ Choose a guide when you need to configure Quill beyond the initial setup, add an
    :maxdepth: 2
    :hidden:
 
+   recipes
    backend_options
    backtrace_logging
    binary_protocols
