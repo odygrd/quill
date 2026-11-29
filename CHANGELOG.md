@@ -106,14 +106,6 @@
 
 ## v14.0.0
 
-This release adds binary logging with `LOG_BINARY`, `BinaryWriter` and `PcapWriter`, user clocks
-that the frontend calls without virtual dispatch, file headers, and higher backend throughput.
-Source files that log compile faster: a typical one takes roughly a quarter to a third less time
-with GCC, clang and MSVC. Custom sinks, filters, clocks and codecs need small source changes,
-listed under Breaking Changes. `FileSink` buffers its own writes on every platform and keeps them
-when a write fails, logger removal no longer waits for every queue to be empty, and many fixes
-cover rotating file sinks, signal handling, codecs and Windows.
-
 ### Breaking Changes
 
 - With C++20, the `const char[N]` format string of a macro-free call such as `quill::info()` must be
@@ -333,8 +325,9 @@ cover rotating file sinks, signal handling, codecs and Windows.
   of other writers from landing between a colour code and its reset.
 - Growing an unbounded queue no longer stalls the log call that triggers it while the whole new
   buffer is written, and the unused part of the buffer no longer takes up resident memory.
-- Reduced the compile time of `LOG_*` statements, most in source files with only a few of them, and
-  their code size with clang and with MSVC at `/O2`.
+- Source files that use `LOG_*` typically compile in roughly 25–33% less time with GCC, Clang and
+  MSVC, with the largest gains in files with few log statements. These statements also generate
+  less code with Clang and with MSVC at `/O2`.
 - Smaller binaries with GCC when `LOG_*` statements with the same argument types, or `METRIC`, are
   used in many source files, or when one source file logs many combinations of argument types.
 - Reduced the compile time and code size of the source file that starts the backend and creates the
