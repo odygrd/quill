@@ -1,5 +1,8 @@
 .. title:: Mapped Diagnostic Context
 
+.. meta::
+   :description: Attach request, user or session IDs to every later log line of a C++ thread with Quill's mapped diagnostic context (MDC), and print them with %(mdc).
+
 Mapped Diagnostic Context (MDC)
 ===============================
 

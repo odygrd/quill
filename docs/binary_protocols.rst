@@ -1,5 +1,8 @@
 .. title:: Binary Protocols
 
+.. meta::
+   :description: Log binary protocol messages such as SBE from C++: decode them into readable text on the backend thread, or write raw bytes and pcap captures for replay.
+
 Binary Protocols
 ================
 

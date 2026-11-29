@@ -1,8 +1,10 @@
+import json
 import os
 import sys
 from pathlib import Path
 from urllib.parse import quote
 
+import markupsafe
 from docutils import nodes
 
 # Configuration for Sphinx
@@ -48,7 +50,8 @@ default_role = "literal"
 
 templates_path = ['_templates']
 exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
-html_extra_path = ['build/quill.tag'] if tagfile_path.exists() else []
+# The full-size logo is the image of the link previews, see _add_search_metadata()
+html_extra_path = ['quill_logo.png'] + (['build/quill.tag'] if tagfile_path.exists() else [])
 
 # Below the summary of llms.txt. Its sections and page descriptions come from the pages themselves.
 llms_txt_notes = f"""\
@@ -114,8 +117,9 @@ object_description_options = [
     ("cpp:.*", {"include_fields_in_toc": False}),
     ("cpp:.*Param", {"include_in_toc": False}),
 ]
-html_logo = "quill_logo.png"
-html_favicon = "quill_logo.png"
+# 128 px: the 1024 px quill_logo.png would add 380 KB to the first page that a visitor opens
+html_logo = "quill_logo_128.png"
+html_favicon = "quill_logo_128.png"
 html_static_path = ['_static']
 html_css_files = ["theme_extra.css", "benchmark_charts.css"]
 html_js_files = ["benchmark_charts.js"]
@@ -128,6 +132,50 @@ def _add_canonical_url(_app, _pagename, _templatename, context, _doctree):
     page_url = context.get("pageurl")
     if page is not None and page_url:
         page["canonical_url"] = page_url
+
+
+def _add_search_metadata(app, pagename, _templatename, context, doctree):
+    """Open Graph and Twitter card tags for link previews, taken from the page's title, its
+    ``.. meta:: :description:`` and its canonical URL, and JSON-LD for search engines: the project
+    on the home page and the questions of the FAQ."""
+    page = context.get("page")
+    if page is None or doctree is None:
+        return
+
+    tags = page["meta"]["meta"]
+    description = next((tag["content"] for tag in tags if tag.get("name") == "description"), "")
+    home = pagename == app.config.root_doc
+    title = app.config.html_title if home else f"{markupsafe.Markup(page['title']).unescape()} - {project}"
+    url = page.get("canonical_url", "")
+    for key, value in (("og:type", "website" if home else "article"), ("og:site_name", project),
+                       ("og:title", title), ("og:description", description), ("og:url", url),
+                       ("og:image", f"{canonical_url}quill_logo.png"), ("og:image:alt", "Quill logo")):
+        if value:
+            tags.append({"property": key, "content": markupsafe.escape(value)})
+    tags.append({"name": "twitter:card", "content": "summary"})
+
+    if home:
+        data = {"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": project,
+                "description": description, "programmingLanguage": "C++",
+                "license": "https://opensource.org/licenses/MIT",
+                "codeRepository": "https://github.com/odygrd/quill", "url": url}
+    elif pagename == "faq":
+        # Each section whose title is a question, with the text of its paragraphs and lists, and its
+        # code with the line breaks
+        questions = []
+        for section in doctree.findall(nodes.section):
+            name = section[0].astext().strip()
+            if name.endswith("?"):
+                answer = "\n\n".join(node.astext() if isinstance(node, nodes.literal_block) else " ".join(node.astext().split())
+                                     for node in section.children[1:]
+                                     if isinstance(node, (nodes.paragraph, nodes.bullet_list, nodes.enumerated_list,
+                                                          nodes.literal_block)))
+                questions.append({"@type": "Question", "name": name,
+                                  "acceptedAnswer": {"@type": "Answer", "text": answer}})
+        data = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": questions}
+    else:
+        return
+    app.add_js_file(None, body=json.dumps(data).replace("</", "<\\/"), type="application/ld+json")
 
 
 def _link_home_example(app, docname, source):
@@ -235,3 +283,4 @@ def setup(app):
     app.connect("html-page-context", _add_home_assets)
     # Run after the theme creates its ``page`` context object.
     app.connect("html-page-context", _add_canonical_url, priority=999)
+    app.connect("html-page-context", _add_search_metadata, priority=1000)

@@ -1,5 +1,8 @@
 .. title:: Logging Macros
 
+.. meta::
+   :description: Quill's C++ logging macros: LOG_ with {fmt} format strings, LOGV_ and LOGJ_ for named values, rate-limited and tagged forms, and LOG_DYNAMIC.
+
 Logging Macros
 ==============
 

@@ -1,5 +1,8 @@
 .. title:: Timestamp Types
 
+.. meta::
+   :description: Choose the clock of a Quill logger: the TSC for the cheapest C++ log call, the system clock for wall time, or a custom clock for simulation and replay.
+
 Timestamp Types
 ===============
 

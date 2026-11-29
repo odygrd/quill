@@ -1,5 +1,8 @@
 .. title:: Basic Example
 
+.. meta::
+   :description: A complete C++ example that starts Quill's backend, creates a console sink and a named logger, and logs messages with the LOG_ macros.
+
 Basic Example
 =============
 

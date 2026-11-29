@@ -1,5 +1,8 @@
 .. title:: Filters
 
+.. meta::
+   :description: Route C++ log records per sink with Quill filters: keep or drop records by level, content or custom criteria before the backend thread writes them.
+
 Filters
 =======
 

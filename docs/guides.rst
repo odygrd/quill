@@ -1,5 +1,8 @@
 .. title:: Guides
 
+.. meta::
+   :description: Guides to configuring Quill beyond the quick start: loggers, sinks, formatters, filters, log levels, clocks, JSON, MDC, metrics and more C++ logging features.
+
 Guides
 ======
 

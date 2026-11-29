@@ -1,5 +1,8 @@
 .. title:: JSON Logging
 
+.. meta::
+   :description: Structured JSON logging in C++ with Quill: write JSON to files or the console, name fields with placeholders or the LOGJ_ macros, and keep text logs too.
+
 JSON Logging
 ============
 

@@ -1,5 +1,8 @@
 .. title:: CSV Writing
 
+.. meta::
+   :description: Write CSV files asynchronously from C++ with Quill's CsvWriter: the calling thread submits the fields of a row, the backend thread formats and writes them.
+
 CSV Writing
 ===========
 

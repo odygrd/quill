@@ -1,5 +1,8 @@
 .. title:: Formatters
 
+.. meta::
+   :description: Set the C++ log line layout with Quill's PatternFormatterOptions: pattern attributes, timestamp format, time zone, source location and multi-line messages.
+
 Formatters
 ==========
 

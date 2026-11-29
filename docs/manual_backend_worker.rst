@@ -1,5 +1,8 @@
 .. title:: Manual Backend Worker
 
+.. meta::
+   :description: Run Quill's logging backend on a thread that you own with ManualBackendWorker, polling it from your event loop or framework instead of a dedicated thread.
+
 Manual Backend Worker
 =====================
 

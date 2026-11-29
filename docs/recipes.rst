@@ -1,4 +1,7 @@
-.. title:: Recipes
+.. title:: Recipes: Logging STL and User-Defined Types
+
+.. meta::
+   :description: Worked C++ logging examples with Quill: log STL containers, enums and user-defined types, write formatters and codecs, and choose compile-time settings.
 
 .. _recipes:
 .. _cheat_sheet:

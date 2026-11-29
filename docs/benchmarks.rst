@@ -1,4 +1,4 @@
-.. title:: C++ Logging Library Benchmarks
+.. title:: C++ Logging Library Benchmarks: Latency, Throughput, Compile Time
 
 .. meta::
    :description: Comprehensive C++ logging library benchmarks: call latency, throughput and compile time of Quill, spdlog, fmtlog, BqLog, XTR, NanoLog, MS BinLog, Reckless, g3log and Boost.Log on Linux and Windows.

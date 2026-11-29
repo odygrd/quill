@@ -1,5 +1,8 @@
 .. title:: Frontend Options
 
+.. meta::
+   :description: Choose Quill's per-thread logging queue at compile time with FrontendOptions: unbounded or bounded, blocking or dropping, its capacity and huge pages.
+
 .. _frontend_options:
 
 Frontend Options
