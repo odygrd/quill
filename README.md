@@ -86,6 +86,8 @@
   <span>&nbsp;·&nbsp;</span>
   <a href="#-quick-start">Quick Start</a>
   <span>&nbsp;·&nbsp;</span>
+  <a href="#-ai-coding-agents">AI Coding Agents</a>
+  <span>&nbsp;·&nbsp;</span>
   <a href="#-features">Features</a>
   <span>&nbsp;·&nbsp;</span>
   <a href="#-performance">Performance</a>
@@ -329,6 +331,12 @@ logger->publish_metric(requests_total, 1.0);
 
 See the [Metrics guide](https://quillcpp.readthedocs.io/en/latest/metrics.html) for sink setup, custom sinks, and
 Prometheus integration.
+
+---
+
+## 🤖 AI Coding Agents
+
+With the [Quill skill](https://quillcpp.readthedocs.io/en/latest/ai_agents.html), coding agents write current Quill code and migrate projects from spdlog and other logging libraries. In Claude Code (2.1.275+) run `/plugin install quill --marketplace odygrd/quill`; for other agents, copy [`skills/quill`](skills/quill) into their skills folder.
 
 ---
 

@@ -1,0 +1,85 @@
+# Binary files, pcap, CSV, metrics
+
+The backend thread also writes data that is not log text. The calling thread pays what a log
+statement costs: a copy into its queue.
+
+```cpp
+#include "quill/Backend.h"
+#include "quill/BinaryWriter.h"
+#include "quill/CsvWriter.h"
+#include "quill/Frontend.h"
+#include "quill/LogMacros.h"
+#include "quill/Logger.h"
+#include "quill/PcapWriter.h"
+#include "quill/sinks/Sink.h"
+
+#include <cstdint>
+#include <cstdio>
+
+struct OrderCsvSchema
+{
+  static constexpr char const* header = "order_id,symbol,price";
+  static constexpr char const* format = "{},{},{:.2f}";
+};
+
+class PrintMetricsSink final : public quill::Sink
+{
+public:
+  void write_log(quill::LogRecord const&) override {}
+  void flush_sink(quill::SinkFlushReason) override {}
+
+  void write_metric(quill::MetricRecord const& record) override
+  {
+    std::printf("%s %f\n", record.metric_metadata->metric_name().c_str(), record.value);
+  }
+};
+
+int main()
+{
+  quill::Backend::start();
+
+  // Raw records: no formatting, level or filters. LOG_BINARY(logger, data, size) does the same on
+  // a logger of your own, which should have a file sink to itself
+  quill::FileSinkConfig binary_config;
+  binary_config.set_open_mode('w');
+  binary_config.set_binary_record_framing(quill::BinaryRecordFraming::TimestampAndSize); // or Size, None
+  quill::BinaryWriter binary_writer{"ticks.bin", binary_config};
+  uint64_t const tick{42};
+  binary_writer.write(&tick, sizeof(tick));
+  binary_writer.close(); // waits until everything is written
+
+  // A capture that Wireshark and tcpdump open; a RotatingFileSinkConfig starts a new one per interval
+  quill::PcapWriter pcap_writer{"capture.pcap"};
+  unsigned char const frame[14]{};
+  pcap_writer.write_packet(frame, sizeof(frame), uint64_t{1700000000000000000}); // ns since epoch
+  pcap_writer.close();
+
+  // CSV: the constructor appends, and writes the header to an empty file; 'w' truncates
+  quill::CsvWriter<OrderCsvSchema, quill::FrontendOptions> csv_writer{"orders.csv", 'w'};
+  csv_writer.append_row(13212123, "AAPL", 210.32321);
+  csv_writer.close();
+
+  // Metrics: register each series once, keep the pointer, publish doubles
+  auto sink = quill::Frontend::create_or_get_sink<PrintMetricsSink>("metrics_sink");
+  quill::Logger* metrics = quill::Frontend::create_or_get_logger("metrics", sink);
+  quill::MetricMetadata const* requests_total =
+    quill::Frontend::create_metric("requests_post_200", "requests_total", {{"method", "POST"}, {"status", "200"}});
+  METRIC(metrics, requests_total, 1.0);
+  DYNAMIC_METRIC(metrics, "requests_total", {{"method", "GET"}, {"status", "500"}}, 1.0); // copies name and labels
+  metrics->flush_log(); // before the drain at exit, in which MinGW's first printf("%f") hangs
+}
+```
+
+- `ConsoleSink` and the JSON sinks ignore binary records. A dropping queue loses them like log
+  records.
+- With custom `FrontendOptions` the types are `quill::BinaryWriterImpl<Options>`,
+  `quill::PcapWriterImpl<Options>` and `quill::CsvWriter<Schema, Options>`.
+- CSV fields are written as given: use `quill::utility::csv_escape_field(text)` (`quill/Utility.h`)
+  for text that can contain commas, quotes or line breaks.
+- To log a binary protocol message as text that the backend decodes, define
+  `using Msg = quill::BinaryData<struct MsgTag>;`, a `fmtquill::formatter<Msg>` and
+  `template <> struct quill::Codec<Msg> : quill::BinaryDataDeferredFormatCodec<Msg> {};`
+  (`quill/BinaryDataDeferredFormatCodec.h`), then `LOG_INFO(logger, "{}", Msg{data, size})`.
+- Guides: [Binary Protocols](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html),
+  [CSV Writing](https://quillcpp.readthedocs.io/en/latest/csv_writing.html),
+  [Metrics](https://quillcpp.readthedocs.io/en/latest/metrics.html), including the Prometheus sink.
