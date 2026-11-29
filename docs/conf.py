@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
@@ -32,8 +33,13 @@ canonical_url = os.environ.get(
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
+# Local extensions live in docs/_ext
+sys.path.insert(0, str(Path(__file__).resolve().parent / "_ext"))
+
 extensions = ["breathe", "sphinx.ext.autosectionlabel"]
 extensions.append("sphinx_immaterial")
+# Writes llms.txt and llms-full.txt into the HTML output
+extensions.append("llms_txt")
 breathe_default_project = "Quill"
 autosectionlabel_prefix_document = True
 
@@ -43,6 +49,19 @@ default_role = "literal"
 templates_path = ['_templates']
 exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
 html_extra_path = ['build/quill.tag'] if tagfile_path.exists() else []
+
+# Below the summary of llms.txt. Its sections and page descriptions come from the pages themselves.
+llms_txt_notes = f"""\
+Documentation of Quill {release}, a header-only C++17 library.
+
+- [llms-full.txt]({canonical_url}llms-full.txt): the pages below in one Markdown file, without the Optional ones
+- Each link below is the Markdown of a page. Remove `.md` from it for the HTML page.
+- [Agent skill](https://github.com/odygrd/quill/tree/master/skills/quill): rules, decisions, removed API names and
+  migration mappings for coding agents
+- The API changed in v4, v7, v10 and v14: `quill::start()`, `quill::get_logger()`, `quill::Config` and handlers no
+  longer exist. Write code from these pages, not from memory."""
+# Entries of the root toctree that llms.txt lists under "Optional" and llms-full.txt leaves out
+llms_txt_optional = ["benchmarks"]
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
