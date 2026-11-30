@@ -117,6 +117,14 @@ TEST_CASE("string_logging")
     std::string const utf8{"\xE4\xB8\xAD\xE6\x96\x87"};
     LOG_INFO(logger, "utf8 [{}]", utf8);
 
+    // The bytes after the last whole word are checked in one word: the first and the last 4 bytes
+    // of a message shorter than 8 bytes, and the last 8 bytes of a longer one. A message shorter
+    // than 4 bytes is checked byte by byte
+    LOG_INFO(logger, "{}", std::string_view{"ab\001cd"});
+    LOG_INFO(logger, "{}", std::string_view{"abcdef\001"});
+    LOG_INFO(logger, "{}", std::string_view{"12345678\001"});
+    LOG_INFO(logger, "{}", std::string_view{"z\002"});
+
     LOG_INFO(logger, "csn [{}]", csn);
     LOG_INFO(logger, "st [{}]", st);
     LOG_INFO(logger, "cas [{}]", cas);
@@ -175,7 +183,7 @@ TEST_CASE("string_logging")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), number_of_messages + 23);
+  REQUIRE_EQ(file_contents.size(), number_of_messages + 27);
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       csn []"}));
@@ -194,6 +202,18 @@ TEST_CASE("string_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       utf8 [\\xE4\\xB8\\xAD\\xE6\\x96\\x87]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       ab\\x01cd"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       abcdef\\x01"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       12345678\\x01"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       z\\x02"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       s [adipiscing]"}));
