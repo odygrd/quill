@@ -2,12 +2,12 @@
 
 .. meta::
    :google-site-verification: OdGHhtE4NLXZfqvQWdVxnV4z8MJeRUws09jAYCDjqhI
-   :description: Quill is an ultra-low-latency asynchronous C++17 logging and metrics library with deferred formatting, structured logging, and extensible sinks.
+   :description: Quill is an ultra-low-latency asynchronous C++17 library for logging, metrics and data capture, with deferred formatting, structured logging, and extensible sinks.
 
 .. _index:
 
-**Quill**: Ultra-low-latency C++ logging and metrics
-====================================================
+**Quill**: Ultra-low-latency C++ logging, metrics and data capture
+==================================================================
 
 .. rst-class:: quill-home-intro
 

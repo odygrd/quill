@@ -1,7 +1,7 @@
 .. title:: C++ Logging Libraries Compared: Notes and Verdict
 
 .. meta::
-   :description: How Quill, spdlog, fmtlog, BqLog, XTR, PlatformLab NanoLog, Iyengar NanoLog, MS BinLog, Reckless, g3log and Boost.Log work, their strengths and drawbacks, and how each was set up for the benchmarks.
+   :description: How Quill, spdlog, fmtlog, BqLog, XTR, g3log, Boost.Log, PlatformLab NanoLog, Iyengar NanoLog, MS BinLog and Reckless work, their strengths and drawbacks, and how each was set up for the benchmarks.
 
 .. _benchmarks_library_notes:
 
@@ -9,7 +9,7 @@ Library Notes and Verdict
 =========================
 
 These notes describe how each library works and how it was set up here, so a result can be read in the context
-of the work your application does, such as copying containers, waking a worker or waiting for a file write. They
+of the work your application does, such as copying STL containers, waking a worker or waiting for a file write. They
 are checked against the library versions in `logger_benchmarks <https://github.com/odygrd/logger_benchmarks>`__
 whenever the benchmarks are updated.
 
@@ -22,7 +22,11 @@ The state of each library in November 2026.
   and *unmaintained* none for three years or more, or an archived repository.
 - **Platforms:** Reckless no longer builds with the current Windows SDK and Iyengar NanoLog does not compile with
   MSVC.
-- **Output:** binary logs need the library's own decoder to read.
+- **Mode:** *sync* writes on the calling thread, *async* hands the message to another thread. Every benchmark uses
+  the async mode, and the other columns describe it.
+- **Output:** compact binary logs take less space than text, but need the library's own decoder to read.
+- **STL containers:** whether an STL container such as ``std::vector`` can be logged as one argument; *per element*
+  means writing its elements one by one.
 - **Full queue** and **Idle backend** show each library's default; the benchmarks change some of them, as each
   library's notes list.
 
@@ -33,15 +37,17 @@ The state of each library in November 2026.
    * - Library
      - Status
      - Platforms
+     - Mode
      - Output
      - Formats on
-     - Containers
+     - STL containers
      - Full queue
      - Idle backend
      - Waiting flush
    * - `Quill <https://github.com/odygrd/quill>`__
      - Active
      - Linux · Windows · macOS
+     - Async; sync simulated by immediate flush
      - Text, JSON
      - Backend
      - Yes
@@ -51,25 +57,28 @@ The state of each library in November 2026.
    * - `spdlog <https://github.com/gabime/spdlog>`__
      - Active
      - Linux · Windows · macOS
+     - Sync or async
      - Text
      - Calling thread
      - Yes
      - Block, overwrite or drop
      - Waits for work
-     - No (async)
+     - No
    * - `fmtlog <https://github.com/MengRao/fmtlog>`__
      - Low activity
      - Linux · Windows
+     - Async, polled by you
      - Text
      - Your poll thread
      - Yes
-     - Drops, or blocks at compile time
+     - Drops; blocks if built with ``FMTLOG_BLOCK=1``
      - Yours; built-in poller sleeps 1 s
      - Yes
    * - `BqLog <https://github.com/Tencent/BqLog>`__
      - Active
      - Linux · Windows · macOS
-     - Text, compressed binary
+     - Sync or async
+     - Text, compact binary
      - Backend
      - No
      - Block, drop or expand
@@ -78,51 +87,17 @@ The state of each library in November 2026.
    * - `XTR <https://github.com/choll/xtr>`__
      - Active
      - Linux · FreeBSD
+     - Async
      - Text
      - Backend
      - Yes
      - Blocks, or drops
      - Spins
      - Yes, with ``fsync``
-   * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
-     - Unmaintained (last code Dec 2020)
-     - Linux
-     - Binary
-     - Offline decoder
-     - No
-     - Blocks
-     - Polls every 1 µs
-     - Yes
-   * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-     - Unmaintained (last code Mar 2017)
-     - Linux
-     - Text
-     - Backend
-     - No
-     - Grows or overwrites
-     - Sleeps 50 µs
-     - No
-   * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-     - Archived (last code Jul 2024)
-     - Linux · Windows · macOS
-     - Binary
-     - Offline reader
-     - Yes
-     - Grows
-     - Yours
-     - Yes
-   * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-     - Unmaintained (last code Apr 2021)
-     - Linux
-     - Text
-     - Backend
-     - No
-     - Blocks
-     - Sleeps up to 1 s
-     - Yes
    * - `g3log <https://github.com/KjellKod/g3log>`__
      - Active
      - Linux · Windows · macOS
+     - Async
      - Text
      - Calling thread
      - No
@@ -132,11 +107,52 @@ The state of each library in November 2026.
    * - `Boost.Log <https://www.boost.org/doc/libs/release/libs/log/>`__
      - Active
      - Linux · Windows · macOS
+     - Sync or async
      - Text
      - Calling thread
      - Per element
      - Grows; bounded options
      - Waits for work
+     - Yes
+   * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
+     - Unmaintained (last code Dec 2020)
+     - Linux
+     - Async
+     - Compact binary
+     - Offline decoder
+     - No
+     - Blocks
+     - Polls every 1 µs
+     - Yes
+   * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+     - Unmaintained (last code Mar 2017)
+     - Linux
+     - Async
+     - Text
+     - Backend
+     - No
+     - Grows or overwrites
+     - Sleeps 50 µs
+     - No
+   * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+     - Archived (last code Jul 2024)
+     - Linux · Windows · macOS
+     - Async, consumed by you
+     - Compact binary
+     - Offline reader
+     - Yes
+     - Grows
+     - Yours
+     - Yes
+   * - `Reckless <https://github.com/mattiasflodin/reckless>`__
+     - Unmaintained (last code Apr 2021)
+     - Linux
+     - Async
+     - Text
+     - Backend
+     - No
+     - Blocks
+     - Sleeps up to 1 s
      - Yes
 
 Every library here is open source under a permissive license: MIT (Quill, spdlog, fmtlog, XTR, Iyengar NanoLog,
@@ -198,8 +214,7 @@ backend can also run on a thread of your own (:doc:`ManualBackendWorker <manual_
 - The backend never sleeps (``sleep_duration = 0``; the default is 500 µs). When every queue is empty it
   busy-waits with the CPU pause instruction for ``spin_wait_duration``, 10 µs by default, before reading them
   again, so it does not keep taking the queues' cache lines from the logging threads.
-- Latency: the default unbounded queue, and the bounded dropping queue at
-  :ref:`512 KiB per thread <benchmarks_latency:burst of 20 calls>`.
+- Latency: the default unbounded queue, and the bounded dropping queue at 512 KiB per thread.
 - Throughput: the default unbounded queue, which grows during the run.
 
 spdlog
@@ -216,17 +231,18 @@ workers (``init_thread_pool(queue_size, n)``), which drain the same queue.
 **The good**
 
 - By far the most used, with many sinks and a simple API.
+- Synchronous and asynchronous loggers share one API and the same sinks, so switching between them only changes
+  how the logger is created.
 - Three documented full-queue policies: block, overwrite the oldest message, or discard the new one.
-- The worker sleeps on a condition variable when idle, so it uses no CPU. The price is on the hot path: every
-  log call notifies it, which can mean a system call, and the first message after a quiet spell waits for the
-  worker to be woken and scheduled.
 
 **The bad**
 
 - It does not scale with more producer threads: they wait for each other on the one ``std::mutex`` that every
   producer and the worker share.
-- Formatting happens on the calling thread, so every call pays for it, and containers most of all. A message over
-  250 bytes allocates.
+- Waking the worker is on the hot path: when the worker is asleep, the next log call wakes it with a system call,
+  and that message waits until the worker is scheduled.
+- Formatting happens on the calling thread, so every call pays for it, and STL containers most of all. A message
+  over 250 bytes allocates.
 - More than one pool thread loses message order.
 - The asynchronous ``flush()`` only queues a flush and returns; nothing waits until messages are written.
 
@@ -239,8 +255,8 @@ workers (``init_thread_pool(queue_size, n)``), which drain the same queue.
 fmtlog
 ------
 
-`fmtlog <https://github.com/MengRao/fmtlog>`__ is a small {fmt}-based logger with a 1 MiB queue per thread. It has
-no backend thread of its own: nothing is written until the application calls ``fmtlog::poll()``.
+`fmtlog <https://github.com/MengRao/fmtlog>`__ is a {fmt}-based logger with a 1 MiB queue per thread. It has no
+backend thread of its own: nothing is written until the application calls ``fmtlog::poll()``.
 
 **Threading:** One poller for all queues: your own thread calling ``poll()``, or the thread
 ``startPollingThread()`` starts. Each thread logs into a queue of its own and never wakes the poller. Calling
@@ -248,9 +264,10 @@ no backend thread of its own: nothing is written until the application calls ``f
 
 **The good**
 
-- Little work on the calling thread for numbers and strings, formatted later by the poller; containers work
-  through {fmt}.
+- Little work on the calling thread for numbers and strings, formatted later by the poller; STL containers and
+  user-defined types work through {fmt}.
 - Timestamps from the CPU's timestamp counter.
+- A small code base, about 1,500 lines in two headers, usable header-only or as a compiled library.
 
 **The bad**
 
@@ -262,7 +279,7 @@ no backend thread of its own: nothing is written until the application calls ``f
 - Its queue publishes each message with ``volatile`` and plain stores rather than atomics, so the compiler may
   reorder them: in the GCC 14 build here the message size, which tells the backend a message is ready, is stored
   before the last argument, so the backend can read that argument before it is written.
-- Containers and other complex types are costly: the whole object, such as a vector and every string in it, is
+- STL containers and user-defined types are costly: the whole object, such as a vector and every string in it, is
   copied into the queue on the calling thread, with heap allocations, instead of being serialized into it.
 
 **As benchmarked**
@@ -279,11 +296,12 @@ formats them into text or compressed binary files.
 
 **Threading:** Synchronous, asynchronous (one worker for every log in the process) or independent (one worker per
 log). Threads that log rarely share one lock-free buffer and threads that log often get one of their own, as do the
-fast mode macros used here; a writer only wakes the worker when a buffer passes half full.
+fast mode macros used here. An idle worker sleeps up to ``log.worker_interval_ms``, 66 ms by default, and a writer
+only wakes it early when a buffer passes half full.
 
 **The good**
 
-- Little work on the calling thread with its fast mode macros.
+- Little work on the calling thread with its C++ fast mode.
 - Text and binary from the same log: a log object writes to any number of appenders, such as a readable
   ``text_file`` and a compact ``compressed_file`` (read with its decoder) at once, which suits devices with little
   storage or upload bandwidth; BqLog lists embedded Linux and mobile platforms among its targets.
@@ -291,22 +309,26 @@ fast mode macros used here; a writer only wakes the worker when a buffer passes 
 
 **The bad**
 
-- Where it sleeps: in the default ``async`` mode the one worker waits up to ``log.worker_interval_ms``, 66 ms by
-  default, when it finds nothing to write, and a writer only wakes it early when a buffer is half full or full.
-  In a quiet process a line can reach the file 66 ms after it was logged. Setting the interval to 0 makes the
-  worker spin on a core instead.
-- That interval is global in ``async`` mode: the log object created last sets it for every other one.
-- A thread only gets its fast per-thread buffer when it logs more than 1,000 messages per second.
+- Many modes to choose between, each with its own costs and limits: three thread modes, and in C++ a normal mode
+  and a separate fast mode, written as macros or, from C++20, as member templates. Fast mode quietly falls back to
+  the normal mode for a sync log or for a level set to print a stack trace.
+- Each ``BQ_LOG_FAST_*`` macro call site keeps the log object and format string of its first call: a helper
+  function that passes different ones to the same macro still writes to the first log object, with the first
+  format string. The C++20 ``log_obj.fast_info<"...">()`` form has no such limit.
+- In ``async`` mode the worker interval is global: the log object created last sets it for every other one.
+- In normal mode, a thread only gets a buffer of its own once it logs more than 1,000 messages per second.
 - It formats with its own implementation, not {fmt}: ``{}`` placeholders follow C++20 ``std::format`` rules
   without positional indexes or time formatting, so {fmt} formatters written for your own types do not apply.
-- No built-in support for STL containers or your own types: for each type you write two functions
+- No built-in support for STL containers or user-defined types: for each type you write two functions
   (``bq_log_format_str_size()`` and ``bq_log_format_str_chars()``) that turn the value into a string, which BqLog
   copies into the log when you make the call.
-- The default text line has millisecond timestamps and no file and line.
+- Timestamps only have millisecond precision, as each record stores milliseconds, and the text line has no file and
+  line.
+- ``{}`` prints a double with 15 fixed decimals, so ``0.5`` is written as ``0.500000000000000`` and a very small
+  value as zero.
+- Lines from different threads are not sorted by time: the worker writes records in the order it reads its buffers
+  and raises a timestamp older than the last one written, so a line can show a later time than its call.
 - Settings are a configuration string, so a misspelt key is silently ignored.
-- Its lowest calling-thread cost needs the C++ fast mode macros, and a fast mode call site is bound to the log
-  object and format string of its first call, so it cannot be used inside a helper that logs through different
-  objects.
 
 **As benchmarked**
 
@@ -328,14 +350,22 @@ spins. Asynchronous, with the option to drive the consumer from your own thread 
 
 **The good**
 
-- Little work on the calling thread for numbers and strings, and a fast consumer.
-- Logs containers through {fmt}, and offers io_uring output.
+- Little work on the calling thread for numbers and strings.
+- A fast consumer, helped by compiled lines: its macros join each statement's whole line, from the level to the
+  message, into one format string, which {fmt} compiles (``FMT_COMPILE``) into a formatting function for that
+  statement alone. The consumer parses no format string at run time and calls each argument's formatter directly.
+- Logs STL containers and user-defined types through {fmt}, and offers io_uring output.
 
 **The bad**
 
+- The price of compiled lines is a layout fixed when the program is built: level, timestamp, sink name, file and
+  line, then the message. There is no pattern to set and no structured output such as JSON; only the level text
+  can be restyled (``set_log_level_style()``), or the timestamp replaced by one you pass to the ``XTR_LOG_TS``
+  macros.
+- Lines from different threads are not sorted by time: the consumer writes each sink's queued records in turn.
 - Its background thread never sleeps: ``consumer::run`` calls ``run_once`` in a loop with no idle wait, so it
   keeps a CPU core fully busy even when nothing is logged.
-- Containers and other complex types are costly: the whole object, such as a vector and every string in it, is
+- STL containers and user-defined types are costly: the whole object, such as a vector and every string in it, is
   copied into the queue on the calling thread, with heap allocations, instead of being serialized into it.
 - Linux and FreeBSD only, so it is absent from the Windows results.
 - A full sink blocks the caller (``XTR_TRY_LOG`` drops instead).
@@ -349,6 +379,62 @@ spins. Asynchronous, with the option to drive the consumer from your own thread 
   io_uring turned off, so it writes with plain ``write`` calls like every other library.
 - Throughput: each producer thread has its own sink, and the log file's ``sync()`` does not call ``fsync``, so the
   clock stops once the data is handed to the operating system, as for every other library.
+
+g3log
+-----
+
+`g3log <https://github.com/KjellKod/g3log>`__ builds each message with a ``std::ostringstream`` on the calling thread
+and passes it to a background worker.
+
+**Threading:** One dispatcher thread, plus one thread per sink. All producers share one queue guarded by one
+``std::mutex``, and every log call notifies the worker. Asynchronous only.
+
+**The good**
+
+- Catches fatal signals and ``LOG(FATAL)`` and writes every pending message before the process exits.
+
+**The bad**
+
+- Every call pays for formatting with a stream on the calling thread, which takes hundreds of nanoseconds to
+  several microseconds at p90 in the latency tables.
+- It slows down as threads are added: all producers share one locked queue and notify the worker on every call.
+- Its queue is unbounded and has no full-queue policy.
+- No flush call.
+- No built-in support for STL containers.
+
+**As benchmarked**
+
+- Its default worker and file sink.
+- Not in the throughput tables: without a flush call its elapsed time cannot cover every message.
+
+Boost.Log
+---------
+
+`Boost.Log <https://www.boost.org/doc/libs/release/libs/log/>`__ is a very flexible framework of attributes, filters,
+formatters and sinks, used here with an asynchronous sink.
+
+**Threading:** Synchronous, unlocked or asynchronous sinks. Each asynchronous sink has a feeding thread of its own,
+so separate sinks process records in parallel, but all threads share each sink's queue, and with the default
+unbounded queue every record signals the sink's event.
+
+**The good**
+
+- Part of Boost, and the most configurable library here.
+- Its asynchronous sink can use an unbounded queue (the default) or a bounded one that blocks or drops, and
+  ``flush()`` waits.
+
+**The bad**
+
+- Every call pays for building and streaming the record on the calling thread, which puts it among the slowest
+  libraries in every latency table that logs a message.
+- STL containers are streamed element by element on the calling thread, with ``range_manip`` or a loop like
+  the benchmark's.
+- All threads share each asynchronous sink's queue, and the default queue signals the sink's event on every record.
+
+**As benchmarked**
+
+- An asynchronous sink with the default unbounded queue, fed by a thread pinned to the backend CPU, and the
+  thread-safe ``severity_logger_mt`` shared by every logging thread.
 
 PlatformLab NanoLog
 -------------------
@@ -370,7 +456,7 @@ buffer of its own and never wakes the backend. Asynchronous only.
 
 - A ``printf``-style API: every argument needs a conversion that matches its exact type (``%lu`` for a
   ``size_t``, ``%d`` for an ``int``, ``%s`` for a string), written out in every call, and there is no way to log
-  your own types or containers.
+  user-defined types or STL containers.
 - Binary output that needs the decompressor.
 - Buffer sizes and the poll interval are constants in its source, not settings.
 - Linux only.
@@ -392,7 +478,7 @@ only.
 
 **The good**
 
-- A small, simple code base.
+- A small, simple code base: about 900 lines in one header and one source file.
 
 **The bad**
 
@@ -400,7 +486,8 @@ only.
   lengthens the tails.
 - The guaranteed logger allocates a new buffer from the heap when the current one fills.
 - No flush call, so a program cannot wait until its messages are written.
-- No ``std::vector`` arguments, and it does not compile with MSVC.
+- It logs only numbers, characters and strings, with no STL containers or user-defined types, and it does not
+  compile with MSVC.
 
 **As benchmarked**
 
@@ -420,8 +507,8 @@ channel of its own and never wakes the consumer.
 
 **The good**
 
-- Little work on the calling thread for a structured log, containers included, which it serializes rather than
-  formats.
+- Little work on the calling thread for a structured log, STL containers included, which it serializes rather
+  than formats.
 - Compact logs that keep each record's timestamp, thread, severity and source location, for devices with little
   storage or upload bandwidth, such as an in-vehicle recorder. ``bread`` converts them to text later, sorted by
   time, without the program or a schema.
@@ -459,7 +546,7 @@ only.
 - A ``printf``-like API with its own, smaller set of conversions: integers take ``%d``, characters and strings
   ``%s``, so existing format strings often need changing, and a wrong conversion is only found when the line is
   written.
-- No runtime log level filter, and no ``std::vector`` arguments.
+- No runtime log level filter, and no built-in support for STL containers.
 - Not built on Windows here, because it conflicts with the current Windows SDK headers.
 
 **As benchmarked**
@@ -467,82 +554,47 @@ only.
 - The default buffer sizes.
 - A failed write blocks until it succeeds; by default Reckless ignores temporary write errors. No write fails here.
 
-g3log
------
-
-`g3log <https://github.com/KjellKod/g3log>`__ builds each message with a ``std::ostringstream`` on the calling thread
-and passes it to a background worker.
-
-**Threading:** One dispatcher thread, plus one thread per sink. All producers share one queue guarded by one
-``std::mutex``, and every log call notifies the worker. Asynchronous only.
-
-**The good**
-
-- Catches fatal signals and ``LOG(FATAL)`` and writes every pending message before the process exits.
-
-**The bad**
-
-- Every call pays for formatting with a stream on the calling thread.
-- It slows down as threads are added: all producers share one locked queue and notify the worker on every call.
-- Its queue is unbounded and has no full-queue policy.
-- No flush call.
-- No ``std::vector`` arguments.
-
-**As benchmarked**
-
-- Its default worker and file sink.
-- Not in the throughput tables: without a flush call its elapsed time cannot cover every message.
-
-Boost.Log
----------
-
-`Boost.Log <https://www.boost.org/doc/libs/release/libs/log/>`__ is a very flexible framework of attributes, filters,
-formatters and sinks, used here with an asynchronous sink.
-
-**Threading:** Synchronous, unlocked or asynchronous sinks. Each asynchronous sink has a feeding thread of its own,
-so separate sinks process records in parallel, but all threads share each sink's queue, and with the default
-unbounded queue every record signals the sink's event.
-
-**The good**
-
-- Part of Boost, and the most configurable library here.
-- Its asynchronous sink can use an unbounded queue (the default) or a bounded one that blocks or drops, and
-  ``flush()`` waits.
-
-**The bad**
-
-- Every call pays for building and streaming the record on the calling thread.
-- No direct ``std::vector`` support; its benchmark writes each element into the record.
-- All threads share each asynchronous sink's queue, and the default queue signals the sink's event on every record.
-
-**As benchmarked**
-
-- An asynchronous sink with the default unbounded queue, fed by a thread pinned to the backend CPU, and the
-  thread-safe ``severity_logger_mt`` shared by every logging thread.
-
 Verdict
 -------
 
-For a latency-sensitive application that wants readable logs, :ref:`Quill <benchmarks_library_notes:quill>` is the
-strongest general-purpose choice here:
+For a latency-sensitive application that wants readable logs, :ref:`Quill <benchmarks_library_notes:quill>` is a very
+strong general-purpose choice here:
 
-- **Latency:** with complex types, a vector of strings, it is first on every platform and in every scenario,
-  by a wide margin. With numbers and strings it is first or within about a nanosecond of the fastest in the single
-  call and burst scenarios on Linux, and first in most of them on Windows; on AMD the fastest libraries tie within
-  its 10 ns timer steps. :ref:`fmtlog <benchmarks_library_notes:fmtlog>` and :ref:`XTR <benchmarks_library_notes:xtr>`
-  match it for plain numbers but take many times longer for a vector of strings, which real applications log all
-  the time. In the disabled cold scenario, libraries such as fmtlog and XTR can reach their state faster
-  through a global or thread-local variable. On both Linux systems they also lead Quill's default queue in
-  the cold scenario with two integers and a double. Quill's calls first load the logger object held by the
-  application, which is cold in these scenarios. At p90, its C++20 logging functions are within two nanoseconds
-  of its macros for numbers and strings in the single-call and burst scenarios with GCC. With MSVC they cost
-  several nanoseconds more. The libraries that format on the calling thread pay for it on every call:
-  :ref:`g3log <benchmarks_library_notes:g3log>` takes microseconds and
-  :ref:`Boost.Log <benchmarks_library_notes:boost.log>` is among the slowest in every table.
+- **Latency:**
+
+  - **Complex types:** with a vector of strings, Quill is first on every platform and in every scenario, by a wide
+    margin. :ref:`fmtlog <benchmarks_library_notes:fmtlog>` and :ref:`XTR <benchmarks_library_notes:xtr>` match it
+    for plain numbers but take many times longer here: they copy-construct the vector into their queue, which
+    allocates memory for the vector and each of its strings, while Quill writes the strings' sizes and characters
+    straight into its queue, with no constructor calls or heap allocations. It encodes every STL container this way,
+    through the codecs in ``quill/std``, and a user-defined type through a ``Codec`` that can queue just the fields
+    its formatter needs. Of the other libraries, only :ref:`MS BinLog <benchmarks_library_notes:ms binlog>` also
+    serializes such types; the rest copy-construct them, format them on the calling thread or cannot log them.
+  - **Numbers and strings:** Quill is among the fastest, at most about a nanosecond behind the leader in the
+    single-call and burst scenarios on Linux and ahead in most of them on Windows. On AMD the fastest libraries tie
+    within its 10 ns timer steps.
+  - **Cold cache:** libraries such as fmtlog and XTR reach their state through a global or thread-local variable,
+    while Quill's calls first load the logger object held by the application, which is cold in these scenarios.
+    That extra load puts them ahead in the disabled cold scenario, and on both Linux systems ahead of Quill's
+    default queue in the cold scenario with two integers and a double, by up to about 20 ns at p90 on Linux and
+    about 35 to 40 ns in the disabled cold scenario on Windows. Quill stays among the fastest in every cold table.
+  - **Logging functions:** at p90, Quill's C++20 logging functions are within two nanoseconds of its macros for
+    numbers and strings in the single-call and burst scenarios with GCC, and cost several nanoseconds more with
+    MSVC. They still record each call's file and line, which no other library here does without a macro: spdlog's
+    logging functions, for one, leave the source location empty. Code that avoids macros therefore gives up
+    little, though the macros still skip a disabled statement's arguments and can be compiled out with
+    ``QUILL_COMPILE_ACTIVE_LOG_LEVEL``.
+
 - **Throughput:** its text throughput is near the top: third on Linux, a little behind
   :ref:`XTR <benchmarks_library_notes:xtr>` and :ref:`BqLog <benchmarks_library_notes:bqlog>`, and second on
-  Windows, behind :ref:`BqLog <benchmarks_library_notes:bqlog>`. Of the binary loggers,
-  :ref:`MS BinLog <benchmarks_library_notes:ms binlog>` has the highest throughput with several producer threads.
+  Windows, behind BqLog. Both do less per message: their line layouts are fixed, and neither sorts lines from
+  different threads by time. Of the binary loggers, :ref:`MS BinLog <benchmarks_library_notes:ms binlog>` has the
+  highest throughput with several producer threads. At these rates more throughput rarely matters: at about
+  6 million messages a second on Linux, Quill writes more than 2 TB an hour of the benchmark's lines, about
+  100 bytes each, so an application that logs anywhere near that rate runs out of disk space long before it
+  reaches the logger's limit.
+- **Control:** nearly every part is the application's to tune or replace, from the queues and the backend thread to
+  sinks, filters, patterns, clocks and how each of your own types is queued and formatted.
 - **Scope:** it runs on Linux, Windows and macOS with nothing to set up first, and the same backend also publishes
   metrics and writes CSV files, raw binary data and packet captures.
 
