@@ -24,6 +24,7 @@
   #include <cstddef>
   #include <cstdint>
   #include <cstring>
+  #include <limits>
   #include <string>
   #include <string_view>
   #include <utility>
@@ -293,6 +294,12 @@ private:
     bool is_padding_only{false};
   };
 
+  /** _write_padded() fills a field up to this width with stores of a fixed size */
+  static constexpr size_t fixed_fill_size{32};
+
+  /** _write_literal() copies a literal up to this size with a copy of this fixed size */
+  static constexpr size_t literal_copy_size{16};
+
   /** Attribute names, at the same index as the Attribute enum **/
   static constexpr std::array<std::string_view, Attribute::ATTR_NR_ITEMS> _attribute_names{
     "time",
@@ -389,6 +396,12 @@ private:
         part.specs = _parse_format_specs(attr.substr(colon_pos + 1u));
         part.has_format_specs = true;
         part.is_padding_only = _is_padding_only(part.specs);
+        _fixed_room += _padding_room(part);
+      }
+
+      if (_is_written_by_fmt(part))
+      {
+        _has_values_written_by_fmt = true;
       }
 
       _format_parts.push_back(part);
@@ -397,6 +410,13 @@ private:
     }
 
     _trailing_literal_pos = literal_begin;
+    _trailing_literal_size = _literal_buffer.size() - literal_begin;
+
+    // The room that a statement takes beyond its values, see _format()
+    _fixed_room += _literal_buffer.size() + literal_copy_size;
+
+    // A copy of literal_copy_size from the start of any literal stays in the string
+    _literal_buffer.append(literal_copy_size, '\0');
   }
 
   /***/
@@ -499,46 +519,143 @@ private:
     (void)fmtquill::detail::write<char>(out, fmtquill::string_view{value.data(), value.size()}, specs);
   }
 
-  /** Appends an ASCII `value` padded as fmt pads a string: aligned left unless specified */
-  void _append_padded(std::string_view value, fmtquill::format_specs const& specs)
+  /**
+   * Writes an ASCII `value` padded as fmt pads a string: aligned left unless specified. `dest` has
+   * room for the value and _padding_room() bytes more
+   * @return the end of the field
+   */
+  static char* _write_padded(char* dest, std::string_view value, fmtquill::format_specs const& specs) noexcept
   {
     auto const width = static_cast<size_t>(specs.width);
-    size_t const padding = (width > value.size()) ? (width - value.size()) : 0;
+
+    if (width <= value.size())
+    {
+      return detail::copy_bytes(dest, value.data(), value.size());
+    }
+
+    size_t const padding = width - value.size();
     size_t const left_padding = (specs.align() == fmtquill::align::right) ? padding
       : (specs.align() == fmtquill::align::center)                        ? padding / 2
                                                                           : 0;
 
-    size_t const offset = _formatted_log_message_buffer.size();
-    _formatted_log_message_buffer.try_resize(offset + value.size() + padding);
-
-    char* const dest = _formatted_log_message_buffer.data() + offset;
-    size_t const right_padding = padding - left_padding;
-
-    if ((left_padding != 0) && (right_padding != 0))
+    // The whole field is filled and the value is copied over it. A fill of a fixed size, which
+    // can write past the field, is a few stores instead of a call to memset
+    if (width <= fixed_fill_size)
     {
-      // Centred: one fill across the field costs less than two, and the copy overwrites the middle
-      std::memset(dest, specs.fill_unit<char>(), value.size() + padding);
+      std::memset(dest, specs.fill_unit<char>(), fixed_fill_size);
     }
-    else if (left_padding != 0)
+    else
     {
-      std::memset(dest, specs.fill_unit<char>(), left_padding);
-    }
-    else if (right_padding != 0)
-    {
-      std::memset(dest + value.size(), specs.fill_unit<char>(), right_padding);
+      std::memset(dest, specs.fill_unit<char>(), width);
     }
 
-    if (!value.empty())
-    {
-      std::memcpy(dest + left_padding, value.data(), value.size());
-    }
+    (void)detail::copy_bytes(dest + left_padding, value.data(), value.size());
+    return dest + width;
   }
 
-  /***/
+  /** @return the most bytes that _write_padded() writes in addition to the value of `part` */
+  QUILL_NODISCARD static size_t _padding_room(FormatPart const& part) noexcept
+  {
+    if (!part.is_padding_only)
+    {
+      return 0;
+    }
+
+    auto const width = static_cast<size_t>(part.specs.width);
+    return (width > fixed_fill_size) ? width : fixed_fill_size;
+  }
+
+  /**
+   * Makes room for `size` bytes after the formatted statement. The size is 64-bit, as the room of
+   * the widest fields does not fit a 32-bit size_t
+   * @return the end of the formatted statement, where its next piece is written
+   */
+  char* _reserve_formatted_log_message(uint64_t size)
+  {
+    size_t const used = _formatted_log_message_buffer.size();
+
+    if (QUILL_UNLIKELY(static_cast<uint64_t>(_formatted_log_message_buffer.capacity() - used) < size))
+    {
+      if (size > static_cast<uint64_t>((std::numeric_limits<size_t>::max)() - used))
+      {
+        QUILL_THROW(QuillError{"The formatted log statement is larger than the address space"});
+      }
+
+      _formatted_log_message_buffer.try_reserve(used + static_cast<size_t>(size));
+    }
+
+    return _formatted_log_message_buffer.data() + used;
+  }
+
+  /** @return true if fmt writes the value of `part` itself, so it takes no room of _format() */
+  QUILL_NODISCARD static bool _is_written_by_fmt(FormatPart const& part) noexcept
+  {
+    return part.has_format_specs && !part.is_padding_only;
+  }
+
+  /** @return the sum of the sizes of the values that fmt writes */
+  QUILL_NODISCARD uint64_t _size_of_values_written_by_fmt() const noexcept
+  {
+    uint64_t size{0};
+
+    for (FormatPart const& part : _format_parts)
+    {
+      if (_is_written_by_fmt(part))
+      {
+        size += _attribute_values[part.attribute].size();
+      }
+    }
+
+    return size;
+  }
+
+  /**
+   * @return the room that the parts from `part` on and the trailing literal take, see _format()
+   */
+  QUILL_NODISCARD uint64_t _room_from(FormatPart const* part) const noexcept
+  {
+    uint64_t room{_trailing_literal_size + literal_copy_size};
+
+    for (FormatPart const* const end = _format_parts.data() + _format_parts.size(); part != end; ++part)
+    {
+      room += part->literal_size + _padding_room(*part);
+
+      if (!_is_written_by_fmt(*part))
+      {
+        room += _attribute_values[part->attribute].size();
+      }
+    }
+
+    return room;
+  }
+
+  /**
+   * @return the size of the value, which is added to the room the statement takes
+   */
   template <size_t I, typename T>
-  void _set_arg_val(T const& arg)
+  size_t _set_arg_val(T const& arg)
   {
     _attribute_values[I] = arg;
+    return _attribute_values[I].size();
+  }
+
+  /**
+   * Copies a literal of the pattern. A short literal is copied with one move of a fixed size, which
+   * reads into the padding at the end of _literal_buffer and writes into the room of the statement
+   * @return the end of the literal in `dest`
+   */
+  static char* _write_literal(char* dest, char const* literal, size_t literal_size) noexcept
+  {
+    if (literal_size <= literal_copy_size)
+    {
+      std::memcpy(dest, literal, literal_copy_size);
+    }
+    else
+    {
+      std::memcpy(dest, literal, literal_size);
+    }
+
+    return dest + literal_size;
   }
 
   /**
@@ -573,15 +690,18 @@ private:
     MacroMetadata const& log_statement_metadata = *record.log_metadata;
     std::vector<std::pair<std::string, std::string>> const* named_args = record.named_args;
 
+    // The sum of the sizes of the values, for the room that the statement takes
+    uint64_t values_size{0};
+
     if (_is_set_in_pattern[Attribute::Time])
     {
-      _set_arg_val<Attribute::Time>(
+      values_size += _set_arg_val<Attribute::Time>(
         _timestamp_formatter.format_timestamp(std::chrono::nanoseconds{record.log_timestamp}));
     }
 
     if (_is_set_in_pattern[Attribute::FileName])
     {
-      _set_arg_val<Attribute::FileName>(log_statement_metadata.file_name());
+      values_size += _set_arg_val<Attribute::FileName>(log_statement_metadata.file_name());
     }
 
     if (_is_set_in_pattern[Attribute::CallerFunction])
@@ -590,69 +710,70 @@ private:
         ? _options.process_function_name(log_statement_metadata.caller_function())
         : std::string_view{log_statement_metadata.caller_function()};
 
-      _set_arg_val<Attribute::CallerFunction>(function_name);
+      values_size += _set_arg_val<Attribute::CallerFunction>(function_name);
     }
 
     if (_is_set_in_pattern[Attribute::LogLevel])
     {
-      _set_arg_val<Attribute::LogLevel>(record.log_level_description);
+      values_size += _set_arg_val<Attribute::LogLevel>(record.log_level_description);
     }
 
     if (_is_set_in_pattern[Attribute::LogLevelShortCode])
     {
-      _set_arg_val<Attribute::LogLevelShortCode>(record.log_level_short_code);
+      values_size += _set_arg_val<Attribute::LogLevelShortCode>(record.log_level_short_code);
     }
 
     if (_is_set_in_pattern[Attribute::LineNumber])
     {
-      _set_arg_val<Attribute::LineNumber>(log_statement_metadata.line());
+      values_size += _set_arg_val<Attribute::LineNumber>(log_statement_metadata.line());
     }
 
     if (_is_set_in_pattern[Attribute::Logger])
     {
-      _set_arg_val<Attribute::Logger>(record.logger_name);
+      values_size += _set_arg_val<Attribute::Logger>(record.logger_name);
     }
 
     if (_is_set_in_pattern[Attribute::FullPath])
     {
-      _set_arg_val<Attribute::FullPath>(log_statement_metadata.full_path());
+      values_size += _set_arg_val<Attribute::FullPath>(log_statement_metadata.full_path());
     }
 
     if (_is_set_in_pattern[Attribute::ThreadId])
     {
-      _set_arg_val<Attribute::ThreadId>(record.thread_id);
+      values_size += _set_arg_val<Attribute::ThreadId>(record.thread_id);
     }
 
     if (_is_set_in_pattern[Attribute::ThreadName])
     {
-      _set_arg_val<Attribute::ThreadName>(record.thread_name);
+      values_size += _set_arg_val<Attribute::ThreadName>(record.thread_name);
     }
 
     if (_is_set_in_pattern[Attribute::ProcessId])
     {
-      _set_arg_val<Attribute::ProcessId>(record.process_id);
+      values_size += _set_arg_val<Attribute::ProcessId>(record.process_id);
     }
 
     if (_is_set_in_pattern[Attribute::SourceLocation])
     {
-      _set_arg_val<Attribute::SourceLocation>(_process_source_location_path(
+      values_size += _set_arg_val<Attribute::SourceLocation>(_process_source_location_path(
         log_statement_metadata.source_location(), _options.source_location_path_strip_prefix,
         _options.source_location_remove_relative_paths));
     }
 
     if (_is_set_in_pattern[Attribute::ShortSourceLocation])
     {
-      _set_arg_val<Attribute::ShortSourceLocation>(log_statement_metadata.short_source_location());
+      values_size +=
+        _set_arg_val<Attribute::ShortSourceLocation>(log_statement_metadata.short_source_location());
     }
 
     if (_is_set_in_pattern[Attribute::NamedArgs])
     {
-      _set_arg_val<Attribute::NamedArgs>(_format_named_args(named_args));
+      values_size += _set_arg_val<Attribute::NamedArgs>(_format_named_args(named_args));
     }
 
     if (_is_set_in_pattern[Attribute::Mdc])
     {
-      _set_arg_val<Attribute::Mdc>(record.mdc);
+      values_size += _set_arg_val<Attribute::Mdc>(record.mdc);
     }
 
     if (_is_set_in_pattern[Attribute::Tags])
@@ -662,47 +783,75 @@ private:
         if (_options.process_tags)
         {
           _processed_tags = _options.process_tags(log_statement_metadata.tags());
-          _set_arg_val<Attribute::Tags>(_processed_tags);
+          values_size += _set_arg_val<Attribute::Tags>(_processed_tags);
         }
         else
         {
-          _set_arg_val<Attribute::Tags>(std::string_view{log_statement_metadata.tags()});
+          values_size += _set_arg_val<Attribute::Tags>(std::string_view{log_statement_metadata.tags()});
         }
       }
       else
       {
-        _set_arg_val<Attribute::Tags>(std::string_view{});
+        values_size += _set_arg_val<Attribute::Tags>(std::string_view{});
       }
     }
 
-    _set_arg_val<Attribute::Message>(log_msg);
+    if (_is_set_in_pattern[Attribute::Message])
+    {
+      values_size += _set_arg_val<Attribute::Message>(log_msg);
+    }
 
-    fmtquill::appender out{_formatted_log_message_buffer};
+    // A value that fmt writes because of its format specs, e.g. truncated to a precision, takes no
+    // room here
+    if (QUILL_UNLIKELY(_has_values_written_by_fmt))
+    {
+      values_size -= _size_of_values_written_by_fmt();
+    }
+
+    // The room for the whole statement is reserved once, and the pieces are written at a local
+    // position. Appending each piece to the buffer checks the capacity, stores the size and loads
+    // it back for the next one, as a write through a char* can change the buffer's fields
+    char* out = _reserve_formatted_log_message(values_size + _fixed_room);
 
     for (FormatPart const& part : _format_parts)
     {
-      detail::append_to_buffer(_formatted_log_message_buffer,
-                               std::string_view{_literal_buffer.data() + part.literal_pos, part.literal_size});
-
+      out = _write_literal(out, _literal_buffer.data() + part.literal_pos, part.literal_size);
       std::string_view const value = _attribute_values[part.attribute];
+
       if (!part.has_format_specs)
       {
         // All pattern attributes are string views, so the common case needs no fmt dispatch.
-        detail::append_to_buffer(_formatted_log_message_buffer, value);
+        out = detail::copy_bytes(out, value.data(), value.size());
       }
       else if (part.is_padding_only && _is_ascii(value))
       {
-        _append_padded(value, part.specs);
+        out = _write_padded(out, value, part.specs);
       }
       else
       {
-        _write_formatted(out, value, part.specs);
+        // fmt writes to the buffer itself, and can grow it. The parts after it get their room again
+        _formatted_log_message_buffer.try_resize(
+          static_cast<size_t>(out - _formatted_log_message_buffer.data()));
+        _write_formatted(fmtquill::appender{_formatted_log_message_buffer}, value, part.specs);
+
+        if (&part == &_format_parts.back())
+        {
+          // Only the trailing literal is left. It is appended without the room of a copy of a
+          // fixed size, so that a statement that fmt wrote up to the capacity does not grow the
+          // buffer again
+          detail::append_to_buffer(
+            _formatted_log_message_buffer,
+            std::string_view{_literal_buffer.data() + _trailing_literal_pos, _trailing_literal_size});
+          return std::string_view{_formatted_log_message_buffer.data(),
+                                  _formatted_log_message_buffer.size()};
+        }
+
+        out = _reserve_formatted_log_message(_room_from(&part + 1));
       }
     }
 
-    detail::append_to_buffer(_formatted_log_message_buffer,
-                             std::string_view{_literal_buffer.data() + _trailing_literal_pos,
-                                              _literal_buffer.size() - _trailing_literal_pos});
+    out = _write_literal(out, _literal_buffer.data() + _trailing_literal_pos, _trailing_literal_size);
+    _formatted_log_message_buffer.try_resize(static_cast<size_t>(out - _formatted_log_message_buffer.data()));
 
     return std::string_view{_formatted_log_message_buffer.data(), _formatted_log_message_buffer.size()};
   }
@@ -712,9 +861,12 @@ private:
   std::string _literal_buffer;
   std::vector<FormatPart> _format_parts;
   size_t _trailing_literal_pos{0};
+  size_t _trailing_literal_size{0};
+  uint64_t _fixed_room{0}; /** The room a statement takes beyond its values, see _set_pattern() */
 
   std::array<std::string_view, Attribute::ATTR_NR_ITEMS> _attribute_values{};
   std::bitset<Attribute::ATTR_NR_ITEMS> _is_set_in_pattern;
+  bool _has_values_written_by_fmt{false}; /** A part has format specs that fmt formats, see _format() */
 
   /** class responsible for formatting the timestamp */
   detail::TimestampFormatter _timestamp_formatter;
