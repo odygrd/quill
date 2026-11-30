@@ -1663,4 +1663,31 @@ TEST_CASE("pattern_timestamp_after_a_truncated_message")
              std::string(490, 'x') + "|2020-01-23T21:42:41.000023000Z\n");
 }
 
+TEST_CASE("pattern_format_specifiers_pad_values_with_non_ascii_last_bytes")
+{
+  // The bytes after the last whole word of a value are checked in one word, which can overlap the
+  // word before it, and a value shorter than 4 bytes is checked byte by byte. A value of 8 bytes or
+  // more, 4 to 7 or fewer than 4 whose only non-ASCII bytes are at its end still goes through fmt
+  PatternFormatter formatter{PatternFormatterOptions{
+    "|%(logger:<12)|%(thread_name:*^9)|%(log_level:<5)|%(message)|", "%H:%M:%S.%Qns", Timezone::GmtTime, false}};
+
+  uint64_t const ts{1579815761000023000};
+  char const* thread_id = "31341";
+  MacroMetadata macro_metadata{
+    __FILE__ ":" QUILL_STRINGIFY(__LINE__), __func__, "hello", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  std::vector<std::pair<std::string, std::string>> named_args;
+
+  std::string const logger_name = "abcdefgh\xc3\xa9";
+  std::string const thread_name_short = "abcd\xc3\xa9";
+  std::string const log_level = "a\xc3\xa9";
+  auto const& formatted_buffer =
+    formatter.format(ts, thread_id, thread_name_short, process_id, logger_name, log_level, "I",
+                     macro_metadata, &named_args, "hello", std::string_view{});
+
+  REQUIRE_EQ(fmtquill::to_string(formatted_buffer),
+             fmtquill::format("|{:<12}|{:*^9}|{:<5}|hello|\n", logger_name, thread_name_short, log_level));
+  REQUIRE_EQ(fmtquill::to_string(formatted_buffer),
+             std::string{"|abcdefgh\xc3\xa9   |**abcd\xc3\xa9**|a\xc3\xa9   |hello|\n"});
+}
+
 TEST_SUITE_END();
