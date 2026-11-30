@@ -151,41 +151,70 @@ public:
   /***/
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::string_view format_timestamp(std::chrono::nanoseconds time_since_epoch)
   {
+    size_t const size = prepare_timestamp(time_since_epoch);
+    _formatted_date.try_resize(size);
+    (void)write_timestamp(_formatted_date.data());
+    return std::string_view{_formatted_date.data(), size};
+  }
+
+  /**
+   * Formats a timestamp in two steps, for a caller that writes it into its own buffer: this one,
+   * and then write_timestamp()
+   * @return the size of the formatted timestamp
+   */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT size_t prepare_timestamp(std::chrono::nanoseconds time_since_epoch)
+  {
     int64_t const timestamp_ns = time_since_epoch.count();
 
     // convert timestamp to seconds
     int64_t const timestamp_secs = timestamp_ns / 1'000'000'000;
 
-    // First always clear our cached string
-    _formatted_date.clear();
-
-    // 1. we always format part 1
-    append_to_buffer(_formatted_date, _strftime_part_1.format_timestamp(timestamp_secs));
-
-    // 2. We add any special ms/us/ns specifier if any
     // Note: assumes timestamp_ns >= 0 (post-epoch). Pre-epoch timestamps are not supported.
-    auto const extracted_ns = static_cast<uint32_t>(timestamp_ns - (timestamp_secs * 1'000'000'000));
+    _fractional_seconds = static_cast<uint32_t>(timestamp_ns - (timestamp_secs * 1'000'000'000));
+
+    // The strftime parts are cached strings, which stay valid until the next call
+    _part_1 = &_strftime_part_1.format_timestamp(timestamp_secs);
+    _prepared_size = _part_1->size() + fractional_digits[_additional_format_specifier];
+
+    if (_has_format_part_2)
+    {
+      _part_2 = &_strftime_part_2.format_timestamp(timestamp_secs);
+      _prepared_size += _part_2->size();
+    }
+
+    return _prepared_size;
+  }
+
+  /** @return the size of the timestamp of the last prepare_timestamp() */
+  QUILL_NODISCARD size_t prepared_size() const noexcept { return _prepared_size; }
+
+  /**
+   * Writes the timestamp of the last prepare_timestamp() to `dest`, which has room for it
+   * @return the end of the timestamp in `dest`
+   */
+  QUILL_ATTRIBUTE_HOT char* write_timestamp(char* dest) const noexcept
+  {
+    dest = copy_bytes(dest, _part_1->data(), _part_1->size());
 
     if (_additional_format_specifier == AdditionalSpecifier::Qms)
     {
-      _append_fractional_seconds(extracted_ns / 1'000'000, 3);
+      dest = _write_fractional_seconds(dest, _fractional_seconds / 1'000'000, 3);
     }
     else if (_additional_format_specifier == AdditionalSpecifier::Qus)
     {
-      _append_fractional_seconds(extracted_ns / 1'000, 6);
+      dest = _write_fractional_seconds(dest, _fractional_seconds / 1'000, 6);
     }
     else if (_additional_format_specifier == AdditionalSpecifier::Qns)
     {
-      _append_fractional_seconds(extracted_ns, 9);
+      dest = _write_fractional_seconds(dest, _fractional_seconds, 9);
     }
 
-    // 3. format part 2 after fractional seconds - if any
     if (_has_format_part_2)
     {
-      append_to_buffer(_formatted_date, _strftime_part_2.format_timestamp(timestamp_secs));
+      dest = copy_bytes(dest, _part_2->data(), _part_2->size());
     }
 
-    return std::string_view{_formatted_date.data(), _formatted_date.size()};
+    return dest;
   }
 
   /***/
@@ -201,14 +230,14 @@ public:
 
 private:
   /**
-   * Appends the `digits` lowest decimal digits of `fractional_seconds`, zero padded. Writing two
+   * Writes the `digits` lowest decimal digits of `fractional_seconds`, zero padded. Writing two
    * digits per division halves the chain of dependent divisions compared to one digit at a time.
+   * @return the end of the digits in `dest`
    */
-  void _append_fractional_seconds(uint32_t fractional_seconds, uint32_t digits)
+  static char* _write_fractional_seconds(char* dest, uint32_t fractional_seconds, uint32_t digits) noexcept
   {
-    size_t const begin = _formatted_date.size();
-    _formatted_date.try_resize(begin + digits);
-    char* write_pos = _formatted_date.data() + begin + digits;
+    char* const end = dest + digits;
+    char* write_pos = end;
 
     while (digits >= 2)
     {
@@ -222,6 +251,8 @@ private:
     {
       *--write_pos = static_cast<char>('0' + (fractional_seconds % 10));
     }
+
+    return end;
   }
 
 private:
@@ -230,6 +261,9 @@ private:
 
   /** All special specifiers have same length at the moment **/
   static constexpr size_t specifier_length = 4u;
+
+  /** The fractional digits of each specifier, at the same index as the enum **/
+  static constexpr std::array<size_t, 4> fractional_digits{0, 3, 6, 9};
 
   std::string _time_format;
   std::string _warning;
@@ -241,6 +275,12 @@ private:
 
   /** Timezone, Local time by default **/
   Timezone _timestamp_timezone;
+
+  /** The timestamp of the last prepare_timestamp() */
+  std::string const* _part_1{nullptr};
+  std::string const* _part_2{nullptr};
+  size_t _prepared_size{0};
+  uint32_t _fractional_seconds{0};
 
   /** fractional seconds */
   AdditionalSpecifier _additional_format_specifier{AdditionalSpecifier::None};

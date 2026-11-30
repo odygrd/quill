@@ -281,6 +281,15 @@ private:
     return last_pos;
   }
 
+  /** How _format() writes the value of a part */
+  enum class PartKind : uint8_t
+  {
+    Value,          /**< Copied */
+    Timestamp,      /**< Written by TimestampFormatter::write_timestamp() */
+    PaddedValue,    /**< The specs only pad it to a width, which _format() does for ASCII values */
+    FormattedValue, /**< Written by fmt with its specs */
+  };
+
   /** A pre-parsed attribute and the literal text immediately preceding it. */
   struct FormatPart
   {
@@ -288,10 +297,7 @@ private:
     size_t literal_size{0};
     Attribute attribute{Attribute::ATTR_NR_ITEMS};
     fmtquill::format_specs specs;
-    bool has_format_specs{false};
-
-    /** The specs only pad the value to a width, which _format() does itself for ASCII values */
-    bool is_padding_only{false};
+    PartKind kind{PartKind::Value};
   };
 
   /** _write_padded() fills a field up to this width with stores of a fixed size */
@@ -389,19 +395,20 @@ private:
       _is_set_in_pattern.set(attr_index);
 
       FormatPart part{
-        literal_begin, _literal_buffer.size() - literal_begin, static_cast<Attribute>(attr_index), {}, false};
+        literal_begin, _literal_buffer.size() - literal_begin, static_cast<Attribute>(attr_index), {}, PartKind::Value};
 
       if (colon_pos != std::string_view::npos)
       {
         part.specs = _parse_format_specs(attr.substr(colon_pos + 1u));
-        part.has_format_specs = true;
-        part.is_padding_only = _is_padding_only(part.specs);
+        part.kind = _is_padding_only(part.specs) ? PartKind::PaddedValue : PartKind::FormattedValue;
         _fixed_room += _padding_room(part);
+        _has_values_written_by_fmt = _has_values_written_by_fmt || (part.kind == PartKind::FormattedValue);
       }
-
-      if (_is_written_by_fmt(part))
+      else if (part.attribute == Attribute::Time)
       {
-        _has_values_written_by_fmt = true;
+        // Written straight into the statement, see _format()
+        part.kind = PartKind::Timestamp;
+        _is_timestamp_written_in_place = true;
       }
 
       _format_parts.push_back(part);
@@ -556,7 +563,7 @@ private:
   /** @return the most bytes that _write_padded() writes in addition to the value of `part` */
   QUILL_NODISCARD static size_t _padding_room(FormatPart const& part) noexcept
   {
-    if (!part.is_padding_only)
+    if (part.kind != PartKind::PaddedValue)
     {
       return 0;
     }
@@ -587,12 +594,6 @@ private:
     return _formatted_log_message_buffer.data() + used;
   }
 
-  /** @return true if fmt writes the value of `part` itself, so it takes no room of _format() */
-  QUILL_NODISCARD static bool _is_written_by_fmt(FormatPart const& part) noexcept
-  {
-    return part.has_format_specs && !part.is_padding_only;
-  }
-
   /** @return the sum of the sizes of the values that fmt writes */
   QUILL_NODISCARD uint64_t _size_of_values_written_by_fmt() const noexcept
   {
@@ -600,7 +601,7 @@ private:
 
     for (FormatPart const& part : _format_parts)
     {
-      if (_is_written_by_fmt(part))
+      if (part.kind == PartKind::FormattedValue)
       {
         size += _attribute_values[part.attribute].size();
       }
@@ -620,7 +621,11 @@ private:
     {
       room += part->literal_size + _padding_room(*part);
 
-      if (!_is_written_by_fmt(*part))
+      if (part->kind == PartKind::Timestamp)
+      {
+        room += _timestamp_formatter.prepared_size();
+      }
+      else if (part->kind != PartKind::FormattedValue)
       {
         room += _attribute_values[part->attribute].size();
       }
@@ -695,8 +700,12 @@ private:
 
     if (_is_set_in_pattern[Attribute::Time])
     {
-      values_size += _set_arg_val<Attribute::Time>(
-        _timestamp_formatter.format_timestamp(std::chrono::nanoseconds{record.log_timestamp}));
+      // A timestamp without format specs is written straight into the statement, while it is
+      // formatted on its own for the specs
+      std::chrono::nanoseconds const timestamp{record.log_timestamp};
+      values_size += _is_timestamp_written_in_place
+        ? _timestamp_formatter.prepare_timestamp(timestamp)
+        : _set_arg_val<Attribute::Time>(_timestamp_formatter.format_timestamp(timestamp));
     }
 
     if (_is_set_in_pattern[Attribute::FileName])
@@ -818,12 +827,16 @@ private:
       out = _write_literal(out, _literal_buffer.data() + part.literal_pos, part.literal_size);
       std::string_view const value = _attribute_values[part.attribute];
 
-      if (!part.has_format_specs)
+      if (part.kind == PartKind::Value)
       {
         // All pattern attributes are string views, so the common case needs no fmt dispatch.
         out = detail::copy_bytes(out, value.data(), value.size());
       }
-      else if (part.is_padding_only && _is_ascii(value))
+      else if (part.kind == PartKind::Timestamp)
+      {
+        out = _timestamp_formatter.write_timestamp(out);
+      }
+      else if ((part.kind == PartKind::PaddedValue) && _is_ascii(value))
       {
         out = _write_padded(out, value, part.specs);
       }
@@ -867,6 +880,7 @@ private:
   std::array<std::string_view, Attribute::ATTR_NR_ITEMS> _attribute_values{};
   std::bitset<Attribute::ATTR_NR_ITEMS> _is_set_in_pattern;
   bool _has_values_written_by_fmt{false}; /** A part has format specs that fmt formats, see _format() */
+  bool _is_timestamp_written_in_place{false}; /** %(time) without format specs, see _format() */
 
   /** class responsible for formatting the timestamp */
   detail::TimestampFormatter _timestamp_formatter;
