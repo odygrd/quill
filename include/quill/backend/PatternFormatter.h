@@ -481,22 +481,44 @@ private:
       (specs.fill_size() == 1) && (specs.align() != fmtquill::align::numeric);
   }
 
-  /** @return true if every byte of `text` is ASCII */
+  /**
+   * @return true if every byte of `text` is ASCII. The bytes after the last whole word are read in
+   * one word, as the length of a value varies and a loop over them often mispredicts its end: the
+   * last 8 bytes, or the first and the last 4 or 1 of a shorter value
+   */
   QUILL_NODISCARD static bool _is_ascii(std::string_view text) noexcept
   {
+    char const* const data = text.data();
+    size_t const size = text.size();
     uint64_t bits{0};
-    size_t pos{0};
 
-    for (; (pos + sizeof(uint64_t)) <= text.size(); pos += sizeof(uint64_t))
+    if (size >= sizeof(uint64_t))
     {
-      uint64_t block;
-      std::memcpy(&block, text.data() + pos, sizeof(block));
-      bits |= block;
+      size_t pos{0};
+
+      for (; (pos + sizeof(uint64_t)) <= size; pos += sizeof(uint64_t))
+      {
+        uint64_t block;
+        std::memcpy(&block, data + pos, sizeof(block));
+        bits |= block;
+      }
+
+      uint64_t last;
+      std::memcpy(&last, data + size - sizeof(last), sizeof(last));
+      bits |= last;
     }
-
-    for (; pos < text.size(); ++pos)
+    else if (size >= sizeof(uint32_t))
     {
-      bits |= static_cast<unsigned char>(text[pos]);
+      uint32_t first;
+      uint32_t last;
+      std::memcpy(&first, data, sizeof(first));
+      std::memcpy(&last, data + size - sizeof(last), sizeof(last));
+      bits = first | last;
+    }
+    else if (size != 0)
+    {
+      bits = static_cast<unsigned char>(data[0]) | static_cast<unsigned char>(data[size / 2]) |
+        static_cast<unsigned char>(data[size - 1]);
     }
 
     return (bits & 0x8080808080808080ull) == 0;
