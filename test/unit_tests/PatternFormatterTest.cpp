@@ -1599,4 +1599,68 @@ TEST_CASE("pattern_with_literal_braces")
 #endif
 }
 
+TEST_CASE("pattern_padded_timestamp")
+{
+  // A timestamp with format specs is formatted on its own and then padded, while one without them
+  // is written straight into the statement
+  PatternFormatter formatter{
+    PatternFormatterOptions{"%(time:*>22)|%(message)", "%H:%M:%S.%Qns", Timezone::GmtTime, false}};
+
+  uint64_t const ts{1579815761000023000};
+  char const* thread_id = "31341";
+  std::string const logger_name = "test_logger";
+  MacroMetadata macro_metadata{
+    __FILE__ ":" QUILL_STRINGIFY(__LINE__), __func__, "hello", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  std::vector<std::pair<std::string, std::string>> named_args;
+
+  auto const& formatted_buffer =
+    formatter.format(ts, thread_id, thread_name, process_id, logger_name, "INFO", "I",
+                     macro_metadata, &named_args, "hello", std::string_view{});
+
+  REQUIRE_EQ(fmtquill::to_string(formatted_buffer), "****21:42:41.000023000|hello\n");
+}
+
+TEST_CASE("pattern_truncated_timestamp")
+{
+  // A timestamp truncated to a precision is written by fmt
+  PatternFormatter formatter{
+    PatternFormatterOptions{"%(time:.8)|%(message)", "%H:%M:%S.%Qns", Timezone::GmtTime, false}};
+
+  uint64_t const ts{1579815761000023000};
+  char const* thread_id = "31341";
+  std::string const logger_name = "test_logger";
+  MacroMetadata macro_metadata{
+    __FILE__ ":" QUILL_STRINGIFY(__LINE__), __func__, "hello", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  std::vector<std::pair<std::string, std::string>> named_args;
+
+  auto const& formatted_buffer =
+    formatter.format(ts, thread_id, thread_name, process_id, logger_name, "INFO", "I",
+                     macro_metadata, &named_args, "hello", std::string_view{});
+
+  REQUIRE_EQ(fmtquill::to_string(formatted_buffer), "21:42:41|hello\n");
+}
+
+TEST_CASE("pattern_timestamp_after_a_truncated_message")
+{
+  // fmt writes the truncated message nearly up to the capacity of the formatter's inline buffer,
+  // and the timestamp after it, which is written straight into the statement, gets its room again
+  PatternFormatter formatter{PatternFormatterOptions{
+    "%(message:.490)|%(time)", "%Y-%m-%dT%H:%M:%S.%QnsZ", Timezone::GmtTime, false}};
+
+  uint64_t const ts{1579815761000023000};
+  char const* thread_id = "31341";
+  std::string const logger_name = "test_logger";
+  MacroMetadata macro_metadata{
+    __FILE__ ":" QUILL_STRINGIFY(__LINE__), __func__, "{}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  std::vector<std::pair<std::string, std::string>> named_args;
+  std::string const message(1000, 'x');
+
+  auto const& formatted_buffer =
+    formatter.format(ts, thread_id, thread_name, process_id, logger_name, "INFO", "I",
+                     macro_metadata, &named_args, message, std::string_view{});
+
+  REQUIRE_EQ(fmtquill::to_string(formatted_buffer),
+             std::string(490, 'x') + "|2020-01-23T21:42:41.000023000Z\n");
+}
+
 TEST_SUITE_END();
