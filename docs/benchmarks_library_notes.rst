@@ -22,7 +22,10 @@ The state of each library in November 2026.
   and *unmaintained* none for three years or more, or an archived repository.
 - **Platforms:** Reckless no longer builds with the current Windows SDK and Iyengar NanoLog does not compile with
   MSVC.
+- **Mode:** *sync* writes on the calling thread, *async* hands the message to another thread. Every benchmark uses
+  the async mode, and the other columns describe it.
 - **Output:** binary logs need the library's own decoder to read.
+- **STL containers:** whether a ``std::vector`` or other STL container can be passed as a log argument.
 - **Full queue** and **Idle backend** show each library's default; the benchmarks change some of them, as each
   library's notes list.
 
@@ -33,15 +36,17 @@ The state of each library in November 2026.
    * - Library
      - Status
      - Platforms
+     - Mode
      - Output
      - Formats on
-     - Containers
+     - STL containers
      - Full queue
      - Idle backend
      - Waiting flush
    * - `Quill <https://github.com/odygrd/quill>`__
      - Active
      - Linux · Windows · macOS
+     - Async; sync simulated by immediate flush
      - Text, JSON
      - Backend
      - Yes
@@ -51,24 +56,27 @@ The state of each library in November 2026.
    * - `spdlog <https://github.com/gabime/spdlog>`__
      - Active
      - Linux · Windows · macOS
+     - Sync or async
      - Text
      - Calling thread
      - Yes
      - Block, overwrite or drop
      - Waits for work
-     - No (async)
+     - No
    * - `fmtlog <https://github.com/MengRao/fmtlog>`__
      - Low activity
      - Linux · Windows
+     - Async, polled by you
      - Text
      - Your poll thread
      - Yes
-     - Drops, or blocks at compile time
+     - Drops; blocks if built with ``FMTLOG_BLOCK=1``
      - Yours; built-in poller sleeps 1 s
      - Yes
    * - `BqLog <https://github.com/Tencent/BqLog>`__
      - Active
      - Linux · Windows · macOS
+     - Sync or async
      - Text, compressed binary
      - Backend
      - No
@@ -78,51 +86,17 @@ The state of each library in November 2026.
    * - `XTR <https://github.com/choll/xtr>`__
      - Active
      - Linux · FreeBSD
+     - Async
      - Text
      - Backend
      - Yes
      - Blocks, or drops
      - Spins
      - Yes, with ``fsync``
-   * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
-     - Unmaintained (last code Dec 2020)
-     - Linux
-     - Binary
-     - Offline decoder
-     - No
-     - Blocks
-     - Polls every 1 µs
-     - Yes
-   * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-     - Unmaintained (last code Mar 2017)
-     - Linux
-     - Text
-     - Backend
-     - No
-     - Grows or overwrites
-     - Sleeps 50 µs
-     - No
-   * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-     - Archived (last code Jul 2024)
-     - Linux · Windows · macOS
-     - Binary
-     - Offline reader
-     - Yes
-     - Grows
-     - Yours
-     - Yes
-   * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-     - Unmaintained (last code Apr 2021)
-     - Linux
-     - Text
-     - Backend
-     - No
-     - Blocks
-     - Sleeps up to 1 s
-     - Yes
    * - `g3log <https://github.com/KjellKod/g3log>`__
      - Active
      - Linux · Windows · macOS
+     - Async
      - Text
      - Calling thread
      - No
@@ -132,11 +106,52 @@ The state of each library in November 2026.
    * - `Boost.Log <https://www.boost.org/doc/libs/release/libs/log/>`__
      - Active
      - Linux · Windows · macOS
+     - Sync or async
      - Text
      - Calling thread
      - Per element
      - Grows; bounded options
      - Waits for work
+     - Yes
+   * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
+     - Unmaintained (last code Dec 2020)
+     - Linux
+     - Async
+     - Binary
+     - Offline decoder
+     - No
+     - Blocks
+     - Polls every 1 µs
+     - Yes
+   * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+     - Unmaintained (last code Mar 2017)
+     - Linux
+     - Async
+     - Text
+     - Backend
+     - No
+     - Grows or overwrites
+     - Sleeps 50 µs
+     - No
+   * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+     - Archived (last code Jul 2024)
+     - Linux · Windows · macOS
+     - Async, consumed by you
+     - Binary
+     - Offline reader
+     - Yes
+     - Grows
+     - Yours
+     - Yes
+   * - `Reckless <https://github.com/mattiasflodin/reckless>`__
+     - Unmaintained (last code Apr 2021)
+     - Linux
+     - Async
+     - Text
+     - Backend
+     - No
+     - Blocks
+     - Sleeps up to 1 s
      - Yes
 
 Every library here is open source under a permissive license: MIT (Quill, spdlog, fmtlog, XTR, Iyengar NanoLog,
