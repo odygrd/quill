@@ -3071,6 +3071,28 @@ private:
   }
 
   /**
+   * Writes the argument of a "{}" field as fmt's default_arg_formatter does. A string or a
+   * character is appended here, which costs less than fmt's appender, and the other types go to fmt
+   */
+  struct EmptyFieldWriter
+  {
+    void operator()(fmtquill::basic_string_view<char> value) const
+    {
+      append_to_buffer(out, std::string_view{value.data(), value.size()});
+    }
+
+    void operator()(char value) const { out.push_back(value); }
+
+    template <typename T>
+    void operator()(T value) const
+    {
+      fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{out}}(value);
+    }
+
+    fmtquill::detail::buffer<char>& out;
+  };
+
+  /**
    * Formats a message whose fields are all "{}" as vformat_to() does, without parsing the text
    * between them one byte at a time: each argument is formatted with the formatter of "{}". A
    * message with more fields than arguments reports the error of vformat_to()
@@ -3099,8 +3121,7 @@ private:
       }
 
       append_to_buffer(formatted_msg, std::string_view{text, static_cast<size_t>(field - text)});
-      _format_args_store.data()[arg_index].visit(
-        fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{formatted_msg}});
+      _format_args_store.data()[arg_index].visit(EmptyFieldWriter{formatted_msg});
 
       // Past the "{}" field
       ++arg_index;
