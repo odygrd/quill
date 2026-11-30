@@ -3202,43 +3202,79 @@ private:
     transit_event->macro_metadata = &runtime_metadata.macro_metadata;
   }
 
+  /**
+   * @return true if a byte of `word` is below ' ' or above '~', e.g. a new line. The high bit of a
+   * byte of `outside` is set for such a byte. A borrow or a carry only comes from such a byte, so
+   * it cannot hide one
+   */
+  QUILL_NODISCARD static bool _has_byte_outside_printable_ascii(uint64_t word) noexcept
+  {
+    constexpr uint64_t ones{0x0101010101010101ull};
+    constexpr uint64_t high_bits{0x8080808080808080ull};
+
+    uint64_t const outside = ((word - (ones * ' ')) & ~word) | (word + ones) | word;
+    return (outside & high_bits) != 0;
+  }
+
   /** @return true if `text` has a byte that is not printable */
   QUILL_NODISCARD static bool _contains_non_printable_char(std::string_view text,
                                                            PrintableChars const& printable_chars) noexcept
   {
+    char const* const data = text.data();
+    size_t const size = text.size();
     size_t pos = 0;
 
     if (printable_chars.printable_ascii)
     {
-      // Check 8 bytes at a time. The high bit of a byte of `outside` is set for a byte below ' ' or
-      // above '~', e.g. a new line. A borrow or a carry only comes from such a byte, so it cannot
-      // hide one, and only words that contain one are looked up byte by byte.
-      constexpr uint64_t ones{0x0101010101010101ull};
-      constexpr uint64_t high_bits{0x8080808080808080ull};
-
-      for (; (pos + sizeof(uint64_t)) <= text.size(); pos += sizeof(uint64_t))
+      // Check 8 bytes at a time, and look up byte by byte only the words that have a byte outside
+      // ' ' to '~'
+      for (; (pos + sizeof(uint64_t)) <= size; pos += sizeof(uint64_t))
       {
         uint64_t word;
-        std::memcpy(&word, text.data() + pos, sizeof(word));
+        std::memcpy(&word, data + pos, sizeof(word));
 
-        uint64_t const outside = ((word - (ones * ' ')) & ~word) | (word + ones) | word;
-
-        if (QUILL_UNLIKELY((outside & high_bits) != 0))
+        if (QUILL_UNLIKELY(_has_byte_outside_printable_ascii(word)))
         {
           for (size_t i = pos; i < (pos + sizeof(uint64_t)); ++i)
           {
-            if (!printable_chars.printable[static_cast<unsigned char>(text[i])])
+            if (!printable_chars.printable[static_cast<unsigned char>(data[i])])
             {
               return true;
             }
           }
         }
       }
+
+      if ((pos != size) && (size >= sizeof(uint32_t)))
+      {
+        // The bytes left are checked in one word, as the length of a message varies and a loop
+        // over them often mispredicts its end: the last 8 bytes, or the first and the last 4 of a
+        // shorter text. It can include bytes that were checked already
+        uint64_t word;
+
+        if (size >= sizeof(uint64_t))
+        {
+          std::memcpy(&word, data + size - sizeof(uint64_t), sizeof(word));
+        }
+        else
+        {
+          uint32_t first;
+          uint32_t last;
+          std::memcpy(&first, data, sizeof(first));
+          std::memcpy(&last, data + size - sizeof(last), sizeof(last));
+          word = (static_cast<uint64_t>(last) << 32u) | first;
+        }
+
+        if (!_has_byte_outside_printable_ascii(word))
+        {
+          return false;
+        }
+      }
     }
 
-    for (; pos < text.size(); ++pos)
+    for (; pos < size; ++pos)
     {
-      if (!printable_chars.printable[static_cast<unsigned char>(text[pos])])
+      if (!printable_chars.printable[static_cast<unsigned char>(data[pos])])
       {
         return true;
       }
