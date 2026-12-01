@@ -27,6 +27,9 @@
   #include <string_view>
   #include <utility>
   #include <vector>
+  #if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
+    #include <emmintrin.h>
+  #endif
 #endif
 
 QUILL_BEGIN_NAMESPACE
@@ -375,6 +378,56 @@ protected:
    */
   QUILL_NODISCARD static size_t _find_json_escape_candidate(char const* data, size_t pos, size_t size) noexcept
   {
+#if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
+    auto const mask = [](__m128i bytes)
+    {
+      __m128i const control = _mm_cmpeq_epi8(_mm_min_epu8(bytes, _mm_set1_epi8(31)), bytes);
+      __m128i const quotes = _mm_cmpeq_epi8(bytes, _mm_set1_epi8('"'));
+      __m128i const slash = _mm_cmpeq_epi8(bytes, _mm_set1_epi8('\\'));
+      __m128i const separators = _mm_cmpeq_epi8(bytes, _mm_set1_epi8(static_cast<char>(0xE2)));
+      return _mm_movemask_epi8(_mm_or_si128(_mm_or_si128(control, quotes), _mm_or_si128(slash, separators)));
+    };
+
+    size_t const left = size - pos;
+    if (left >= 16)
+    {
+      size_t const last = size - 16;
+      for (;;)
+      {
+        __m128i bytes;
+        std::memcpy(&bytes, data + pos, 16);
+        if (mask(bytes) != 0)
+        {
+          break;
+        }
+        if (pos == last)
+        {
+          return size;
+        }
+        pos += (std::min)(size_t{16}, last - pos);
+      }
+    }
+    else if (left >= 8)
+    {
+      __m128i bytes = _mm_loadl_epi64(reinterpret_cast<__m128i const*>(data + pos));
+      bytes = _mm_unpacklo_epi64(bytes, _mm_loadl_epi64(reinterpret_cast<__m128i const*>(data + size - 8)));
+      if (mask(bytes) == 0)
+      {
+        return size;
+      }
+    }
+    else if (left >= 4)
+    {
+      int first{0};
+      int last{0};
+      std::memcpy(&first, data + pos, 4);
+      std::memcpy(&last, data + size - 4, 4);
+      if ((mask(_mm_unpacklo_epi32(_mm_cvtsi32_si128(first), _mm_cvtsi32_si128(last))) & 255) == 0)
+      {
+        return size;
+      }
+    }
+#else
     // Check 8 bytes at a time. The bytes of a word with a candidate are checked one by one below
     for (; (pos + sizeof(uint64_t)) <= size; pos += sizeof(uint64_t))
     {
@@ -415,6 +468,8 @@ protected:
         return size;
       }
     }
+
+#endif
 
     for (; pos < size; ++pos)
     {
