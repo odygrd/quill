@@ -154,7 +154,8 @@ its header and arguments such as the full contents of a ``std::string``. See :re
 oversized records, full queues and the backend-thread exception to blocking.
 
 Reduce the backend's transit-event capacity and limits too. ``BackendOptions::transit_events_hard_limit``
-counts events per producer, regardless of formatted message size.
+counts events per producer, regardless of formatted message size. Each ``FileSink`` also holds a 256 KiB
+write buffer, which ``FileSinkConfig::set_write_buffer_size()`` can make smaller.
 
 .. literalinclude:: snippets/quill_docs_small_footprint.cpp
    :language: cpp

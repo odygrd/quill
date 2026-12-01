@@ -248,7 +248,7 @@ public:
    * fails, the rest of the record is kept for the next flush if the `FILE*` is unbuffered; a
    * buffered one can discard what it holds.
    *
-   * @note By default, a buffer of 64 KiB is used, or of 256 KiB on Windows.
+   * @note By default, a buffer of 256 KiB is used.
    * @param value Size of the buffer in bytes, 4096 at least, or 0 to disable the buffer.
    */
   QUILL_ATTRIBUTE_COLD void set_write_buffer_size(size_t value)
@@ -365,14 +365,10 @@ public:
 
 public:
   /**
-   * The write buffer size that is used by default. A write to a file takes a few microseconds on
-   * Windows whatever its size, so the buffer is larger there to make fewer of them.
+   * The write buffer size that is used by default. Each write to the file has a fixed cost on top
+   * of copying the data, a few microseconds on Windows, so a larger buffer pays it less often.
    */
-#if defined(_WIN32)
   static constexpr size_t default_write_buffer_size{256 * 1024};
-#else
-  static constexpr size_t default_write_buffer_size{64 * 1024};
-#endif
 
 private:
   std::string _open_mode{'a'};
