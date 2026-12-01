@@ -27,7 +27,7 @@ including rotations. Appending to a non-empty file preserves its header. ``FileE
 sees the file before the header is written.
 
 **Buffered writes.** The sink writes when its own buffer fills or the worker flushes it.
-``FileSinkConfig::set_write_buffer_size()`` sets capacity (default 64 KiB, or 256 KiB on Windows).
+``FileSinkConfig::set_write_buffer_size()`` sets capacity (default 256 KiB).
 Writes through the callback handle stay in order with records. ``setvbuf`` on that handle does not resize
 the sink buffer. On failure such as a full disk, the sink retains buffered bytes and the remainder of a
 record larger than its buffer for a later successful write. Bytes it cannot retain are lost, possibly

@@ -55,7 +55,7 @@ quill::Logger* create_app_logger()
   level (calling thread), then the level and filters of each sink (backend thread, so the record
   was queued).
 - A sink has no setter for its pattern: set it on the config before creating the sink.
-- Directories of a file path are created. A file sink buffers 64 KiB (256 KiB on Windows) and is
+- Directories of a file path are created. A file sink has a 256 KiB write buffer and is
   flushed when the backend is idle, at most every `BackendOptions::sink_min_flush_interval` (200 ms).
 - Windows: rotation renames the file, which fails while another program holds it open without
   `FILE_SHARE_DELETE`; the file then grows past its limit, without an error, until a rename succeeds.
