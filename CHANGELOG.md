@@ -1,3 +1,4 @@
+- [v14.1.0](#v1410)
 - [v14.0.0](#v1400)
 - [v13.1.0](#v1310)
 - [v13.0.0](#v1300)
@@ -103,6 +104,36 @@
 - [v1.2.0](#v120)
 - [v1.1.0](#v110)
 - [v1.0.0](#v100)
+
+## v14.1.0
+
+### API and Behaviour Changes
+
+- `FileSink` and the sinks built on it, such as `RotatingFileSink`, now default to a 256 KiB write
+  buffer on every platform, up from 64 KiB outside Windows, which increases backend throughput. Each
+  open file sink allocates it; `FileSinkConfig::set_write_buffer_size()` sets another size, or 0 for
+  none.
+- `BackendOptions::transit_events_hard_limit` now defaults to 16,384 records per logging thread, down
+  from 65,536, which increases backend throughput, but while the backend falls behind the logging
+  thread's queue grows sooner, or a bounded queue blocks or drops sooner. A
+  `transit_events_soft_limit` or `transit_event_buffer_initial_capacity` above 16,384 now makes
+  `Backend::start()` and `ManualBackendWorker::init()` fail unless the hard limit is raised too, e.g.
+  to 65,536, the previous default.
+
+### Performance
+
+- Increased backend throughput when formatting log statements with the default pattern and with
+  custom patterns, including their timestamps and padded or truncated attributes such as
+  `%(logger:<12)`.
+- Increased backend throughput when logging string and character arguments, especially with format
+  strings of printable ASCII that have only `{}` fields and a `BackendOptions::check_printable_char`
+  that accepts printable ASCII, such as the default one.
+- Increased backend throughput when records of several logging threads are waiting to be written.
+- Increased backend throughput when logging named arguments, with `{name}` fields in format strings,
+  the `LOGJ_*` macros or the macro-free functions, and with the `%(named_args)` pattern attribute.
+- Increased the throughput of `JsonFileSink` and `JsonConsoleSink` on x86-64.
+- Increased backend throughput for `CsvWriter` and for sinks using `%(message)` alone with the default
+  new line suffix.
 
 ## v14.0.0
 
