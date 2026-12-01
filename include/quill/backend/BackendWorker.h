@@ -946,7 +946,7 @@ private:
 
       if (cached_transit_events_count != 0)
       {
-        _thread_contexts_with_cached_transit_events.push_back(thread_context);
+        _add_thread_context_with_cached_events(*thread_context);
         total_cached_transit_events_count += cached_transit_events_count;
       }
     }
@@ -1473,6 +1473,16 @@ private:
       !_thread_contexts_with_cached_transit_events.empty();
   }
 
+  /**
+   * A thread with cached transit events and the timestamp of its oldest one. A read adds events
+   * after it, and only _process_lowest_timestamp_transit_event() removes it, so it is updated there
+   */
+  struct CachedThreadContext
+  {
+    uint64_t front_timestamp;
+    ThreadContext* thread_context;
+  };
+
   /** The queue reads of one batch check */
   struct BatchReads
   {
@@ -1660,7 +1670,7 @@ private:
 
       if (cached_transit_events_count != 0)
       {
-        _thread_contexts_with_cached_transit_events.push_back(&thread_context);
+        _add_thread_context_with_cached_events(thread_context);
         return true;
       }
 
@@ -1684,6 +1694,13 @@ private:
     }
 
     return true;
+  }
+
+  /** Adds a thread with cached events to _thread_contexts_with_cached_transit_events */
+  void _add_thread_context_with_cached_events(ThreadContext& thread_context)
+  {
+    _thread_contexts_with_cached_transit_events.push_back(CachedThreadContext{
+      thread_context._transit_event_buffer->front()->timestamp, &thread_context});
   }
 
   QUILL_NODISCARD static bool _is_queue_empty(ThreadContext& thread_context) noexcept
@@ -1716,20 +1733,21 @@ private:
     }
 
     // Get the lowest timestamp. Only the threads with cached events are compared, so that the
-    // cost of an event does not grow with the number of the threads that are not logging
-    size_t lowest_timestamp_index{0};
-    uint64_t min_ts{_thread_contexts_with_cached_transit_events[0]->_transit_event_buffer->front()->timestamp};
+    // cost of an event does not grow with the number of the threads that are not logging. The
+    // timestamp of the oldest event of each is kept next to it, so the comparison reads one array.
+    // Which thread is oldest changes from one event to the next when several threads log, so the
+    // oldest entry is selected with conditional expressions, which the compiler can turn into
+    // conditional moves instead of an often mispredicted branch. The first of equal timestamps is kept
+    CachedThreadContext* const first = _thread_contexts_with_cached_transit_events.data();
+    CachedThreadContext* const end = first + _thread_contexts_with_cached_transit_events.size();
+    CachedThreadContext* oldest{first};
+    uint64_t min_ts{oldest->front_timestamp};
 
-    for (size_t i = 1; i < _thread_contexts_with_cached_transit_events.size(); ++i)
+    for (CachedThreadContext* it = first + 1; it != end; ++it)
     {
-      uint64_t const timestamp =
-        _thread_contexts_with_cached_transit_events[i]->_transit_event_buffer->front()->timestamp;
-
-      if (min_ts > timestamp)
-      {
-        min_ts = timestamp;
-        lowest_timestamp_index = i;
-      }
+      uint64_t const timestamp = it->front_timestamp;
+      oldest = (timestamp < min_ts) ? it : oldest;
+      min_ts = (timestamp < min_ts) ? timestamp : min_ts;
     }
 
     if (min_ts > max_timestamp)
@@ -1737,7 +1755,7 @@ private:
       return false;
     }
 
-    ThreadContext* thread_context = _thread_contexts_with_cached_transit_events[lowest_timestamp_index];
+    ThreadContext* thread_context = oldest->thread_context;
     TransitEvent* transit_event = thread_context->_transit_event_buffer->front();
     QUILL_ASSERT(
       transit_event,
@@ -1779,13 +1797,19 @@ private:
 
     thread_context->_transit_event_buffer->pop_front();
 
-    if (QUILL_UNLIKELY(thread_context->_transit_event_buffer->empty()))
+    // The event that followed is now the oldest of the thread. Processing an event does not add
+    // events to the buffer, so it is where it was
+    if (QUILL_UNLIKELY(!next_event))
     {
-      _thread_contexts_with_cached_transit_events.erase(_thread_contexts_with_cached_transit_events.begin() +
-                                                        static_cast<std::ptrdiff_t>(lowest_timestamp_index));
+      _thread_contexts_with_cached_transit_events.erase(
+        _thread_contexts_with_cached_transit_events.begin() + (oldest - first));
 
       // Records still in its queue can be older than the next cached event
       _batch_drained_thread_context = thread_context;
+    }
+    else
+    {
+      oldest->front_timestamp = next_event->timestamp;
     }
 
     if (flush_flag)
@@ -3402,7 +3426,7 @@ private:
   std::vector<std::string> _removed_loggers; /** Even an empty vector causes an allocation on Windows */
   std::vector<LoggerBase const*> _loggers_pending_removal; /** Sorted. The loggers that are removed when the records logged before their removal are processed */
   std::vector<ThreadContext*> _active_thread_contexts_cache;
-  std::vector<ThreadContext*> _thread_contexts_with_cached_transit_events; /** Subset of _active_thread_contexts_cache */
+  std::vector<CachedThreadContext> _thread_contexts_with_cached_transit_events; /** Subset of _active_thread_contexts_cache */
   std::vector<ThreadContext*> _batch_idle_thread_contexts; /** Valid threads with nothing cached or queued, looked at before each batch event */
   std::vector<ThreadContext*> _new_thread_contexts; /** Threads whose transit buffer was created since the last batch check */
   ThreadContext* _batch_drained_thread_context{nullptr}; /** Thread whose cached events ran out in the last batch event */
