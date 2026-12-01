@@ -99,7 +99,15 @@ public:
     append_to_buffer(_json_message, std::string_view{"\",\"log_level\":\""});
     append_json_escaped(_json_message, record.log_level_description);
     append_to_buffer(_json_message, std::string_view{"\",\"message\":\""});
-    append_json_escaped(_json_message, message_format);
+    if ((message_format == log_metadata->message_format()) && log_metadata->has_json_safe_format())
+    {
+      // Found when the metadata was constructed, at compile time for the logging macros
+      append_to_buffer(_json_message, std::string_view{message_format, log_metadata->message_format_size()});
+    }
+    else
+    {
+      append_json_escaped(_json_message, message_format);
+    }
     append_to_buffer(_json_message, std::string_view{"\""});
 
     // Add args as key-values
@@ -174,7 +182,8 @@ protected:
     std::string_view const log_message = record.log_message;
 
     char const* const message_format = log_metadata->message_format();
-    if (!log_metadata->is_rate_limited() && (strchr(message_format, '\n') == nullptr))
+    if (!log_metadata->is_rate_limited() &&
+        (log_metadata->has_json_safe_format() || (strchr(message_format, '\n') == nullptr)))
     {
       return message_format;
     }

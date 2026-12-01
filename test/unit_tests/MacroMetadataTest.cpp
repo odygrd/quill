@@ -423,6 +423,18 @@ TEST_CASE("has_only_empty_fields")
   REQUIRE_FALSE(MacroMetadata::contains_named_args("{} {0} {{name}}"));
 }
 
+namespace
+{
+/** Constructs the metadata in a constant evaluation, as a logging macro does */
+constexpr bool has_json_safe_format(char const* fmt)
+{
+  return MacroMetadata{"f.cpp:1", "", fmt, nullptr, LogLevel::Info, MacroMetadata::Event::Log}.has_json_safe_format();
+}
+
+/** Compilers without __builtin_is_constant_evaluated(), e.g. GCC 8, do not find the flag */
+constexpr bool finds_json_safe_format = has_json_safe_format("{}");
+} // namespace
+
 TEST_CASE("has_printable_ascii_format")
 {
   auto const has_printable_ascii_format = [](char const* fmt)
@@ -443,13 +455,19 @@ TEST_CASE("has_printable_ascii_format")
   REQUIRE_FALSE(has_printable_ascii_format("{\x01}"));
   REQUIRE_FALSE(has_printable_ascii_format("caf\xC3\xA9 {}"));
 
-  // The record of a macro-free call with a literal format string keeps the flags in 2 bits
+  // The record of a macro-free call with a literal format string keeps the flags in 2 bits,
+  // without has_json_safe_format(): the JSON sinks escape its format string
   constexpr MacroMetadata printable_metadata{
     "f.cpp:1", "", "{}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
   REQUIRE(printable_metadata.has_printable_ascii_format());
+  REQUIRE_EQ(printable_metadata.has_json_safe_format(), finds_json_safe_format);
   StaticRuntimeMetadata const record{
     "{}", "f.cpp", "", StaticRuntimeMetadata::pack(1, 2, 5, 0, printable_metadata.format_flags())};
-  REQUIRE_EQ(record.format_flags(), printable_metadata.format_flags());
+  MacroMetadata const unpacked{
+    "f.cpp:1", 5, 0, "", "{}", 2, record.format_flags(), nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  REQUIRE(unpacked.has_only_empty_fields());
+  REQUIRE(unpacked.has_printable_ascii_format());
+  REQUIRE_FALSE(unpacked.has_json_safe_format());
 
   constexpr MacroMetadata other_metadata{
     "f.cpp:1", "", "\t{}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
@@ -457,6 +475,40 @@ TEST_CASE("has_printable_ascii_format")
   StaticRuntimeMetadata const other_record{
     "\t{}", "f.cpp", "", StaticRuntimeMetadata::pack(1, 3, 5, 0, other_metadata.format_flags())};
   REQUIRE_EQ(other_record.format_flags(), other_metadata.format_flags());
+}
+
+TEST_CASE("has_json_safe_format")
+{
+#if defined(QUILL_DETAIL_HAS_IS_CONSTANT_EVALUATED)
+  static_assert(finds_json_safe_format, "found at compile time");
+#endif
+
+  static_assert(has_json_safe_format("") == finds_json_safe_format, "empty");
+  static_assert(has_json_safe_format("request {} done in {:.2f} ms | ~ {{escaped}}") == finds_json_safe_format,
+                "printable ASCII");
+  static_assert(has_json_safe_format("request {id} done in {ms:.2f} ms") == finds_json_safe_format,
+                "named fields");
+
+  static_assert(!has_json_safe_format("a \"quoted\" {}"), "quote");
+  static_assert(!has_json_safe_format("C:\\temp {}"), "backslash");
+  static_assert(!has_json_safe_format("{name} then a \"quote\""), "quote after a named field");
+  static_assert(!has_json_safe_format("a \"quote\" then {name}"), "quote before a named field");
+  static_assert(!has_json_safe_format("first line\nsecond line {}"), "control character");
+  static_assert(!has_json_safe_format("{} \x7F"), "DEL");
+  static_assert(!has_json_safe_format("caf\xC3\xA9 {}"), "UTF-8");
+  static_assert(!has_json_safe_format("{name} {"), "unmatched brace after a named field");
+
+  // The scan goes on after a named field, which is still found, also when it stops at one
+  static_assert(MacroMetadata::contains_named_args("{name} {"), "named");
+  static_assert(MacroMetadata::contains_named_args("a \"quote\" then {name}"),
+                "named after a quote");
+
+  // Metadata constructed at run time, e.g. by the macro-free functions, does not look for it
+  std::string const fmt{"request {}"};
+  MacroMetadata const runtime_metadata{
+    "f.cpp:1", "", std::string_view{fmt}, nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  REQUIRE(runtime_metadata.has_printable_ascii_format());
+  REQUIRE_FALSE(runtime_metadata.has_json_safe_format());
 }
 
 TEST_CASE("static_runtime_metadata_packs_the_facts_of_a_call")
@@ -516,11 +568,13 @@ TEST_CASE("literal_format_string_facts")
   REQUIRE_EQ(literal.metadata.file_len(), 18u);
   REQUIRE_EQ(literal.metadata.file_name_pos(), 9u);
 
-  // The flags are the ones of the metadata of a macro
+  // The flags are the ones of the metadata of a macro, without has_json_safe_format()
   static constexpr MacroMetadata named_args_metadata{
     "f.cpp:1", "", "{name} {}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
   static constexpr FormatString named_args{"{name} {}", SourceLocation{"f.cpp", "", 1}};
-  REQUIRE_EQ(named_args.metadata.format_flags(), named_args_metadata.format_flags());
+  REQUIRE(named_args_metadata.has_named_args());
+  REQUIRE_EQ(named_args_metadata.has_json_safe_format(), finds_json_safe_format);
+  REQUIRE_EQ(named_args.metadata.format_flags(), 1u);
   REQUIRE_EQ(FormatString{"{} {}", SourceLocation{"f.cpp", "", 1}}.metadata.format_flags(),
              literal.metadata.format_flags());
   REQUIRE_EQ(FormatString{"{:>5}", SourceLocation{"f.cpp", "", 1}}.metadata.format_flags(), 0u);

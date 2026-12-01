@@ -146,3 +146,6 @@ argument of `create_or_get_logger`. The defaults are
 - For another layout derive from the sink and override
   `generate_json_message(quill::LogRecord const& record, char const* message_format)`:
   [JSON Logging](https://quillcpp.readthedocs.io/en/latest/json_logging.html).
+- In such an override, write `record.log_metadata->message_format()` unescaped only when
+  `record.log_metadata->has_json_safe_format()` is true; escape any other string, including a
+  `message_format` argument that is not that pointer, with `append_json_escaped`.
