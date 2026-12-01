@@ -416,6 +416,36 @@ private:
       pos = closed_paren_pos + 1u;
     }
 
+    // A pattern usually starts with %(time) and often ends with %(message). Without format specs,
+    // and with no literal before the timestamp, they are written before and after the parts, which
+    // then leave fewer parts to go through for each statement
+    if (!_format_parts.empty() && _format_parts.front().kind == PartKind::Timestamp &&
+        _format_parts.front().literal_size == 0)
+    {
+      _starts_with_timestamp = true;
+      _format_parts.erase(_format_parts.begin());
+    }
+
+    // The default pattern ends with %(message)%(mdc), and the MDC is usually empty
+    size_t const parts_count = _format_parts.size();
+    if ((parts_count >= 2) && (_format_parts.back().attribute == Attribute::Mdc) &&
+        (_format_parts.back().kind == PartKind::Value) && (_format_parts.back().literal_size == 0) &&
+        (_format_parts[parts_count - 2].attribute == Attribute::Message) &&
+        (_format_parts[parts_count - 2].kind == PartKind::Value))
+    {
+      _ends_with_mdc = true;
+      _format_parts.pop_back();
+    }
+
+    if (!_format_parts.empty() && _format_parts.back().attribute == Attribute::Message &&
+        _format_parts.back().kind == PartKind::Value)
+    {
+      // Its literal is right before the trailing literal in _literal_buffer
+      _message_literal_size = _format_parts.back().literal_size;
+      _ends_with_message = true;
+      _format_parts.pop_back();
+    }
+
     _trailing_literal_pos = literal_begin;
     _trailing_literal_size = _literal_buffer.size() - literal_begin;
 
@@ -827,7 +857,11 @@ private:
       }
     }
 
-    if (_is_set_in_pattern[Attribute::Message])
+    if (_ends_with_message)
+    {
+      values_size += log_msg.size();
+    }
+    else if (_is_set_in_pattern[Attribute::Message])
     {
       values_size += _set_arg_val<Attribute::Message>(log_msg);
     }
@@ -843,6 +877,11 @@ private:
     // position. Appending each piece to the buffer checks the capacity, stores the size and loads
     // it back for the next one, as a write through a char* can change the buffer's fields
     char* out = _reserve_formatted_log_message(values_size + _fixed_room);
+
+    if (_starts_with_timestamp)
+    {
+      out = _timestamp_formatter.write_timestamp(out);
+    }
 
     for (FormatPart const& part : _format_parts)
     {
@@ -869,7 +908,7 @@ private:
           static_cast<size_t>(out - _formatted_log_message_buffer.data()));
         _write_formatted(fmtquill::appender{_formatted_log_message_buffer}, value, part.specs);
 
-        if (&part == &_format_parts.back())
+        if (&part == &_format_parts.back() && !_ends_with_message)
         {
           // Only the trailing literal is left. It is appended without the room of a copy of a
           // fixed size, so that a statement that fmt wrote up to the capacity does not grow the
@@ -881,7 +920,31 @@ private:
                                   _formatted_log_message_buffer.size()};
         }
 
-        out = _reserve_formatted_log_message(_room_from(&part + 1));
+        uint64_t room = _room_from(&part + 1);
+        if (_ends_with_message)
+        {
+          room += _message_literal_size;
+          room += log_msg.size();
+          room += _ends_with_mdc ? record.mdc.size() : 0;
+        }
+        out = _reserve_formatted_log_message(room);
+      }
+    }
+
+    if (_ends_with_message)
+    {
+      out = _write_literal(out, _literal_buffer.data() + (_trailing_literal_pos - _message_literal_size),
+                           _message_literal_size);
+      if (!log_msg.empty())
+      {
+        std::memcpy(out, log_msg.data(), log_msg.size());
+        out += log_msg.size();
+      }
+
+      if (_ends_with_mdc && !record.mdc.empty())
+      {
+        std::memcpy(out, record.mdc.data(), record.mdc.size());
+        out += record.mdc.size();
       }
     }
 
@@ -897,12 +960,16 @@ private:
   std::vector<FormatPart> _format_parts;
   size_t _trailing_literal_pos{0};
   size_t _trailing_literal_size{0};
+  size_t _message_literal_size{0}; /** The literal before a trailing %(message), see _set_pattern() */
   uint64_t _fixed_room{0}; /** The room a statement takes beyond its values, see _set_pattern() */
 
   std::array<std::string_view, Attribute::ATTR_NR_ITEMS> _attribute_values{};
   std::bitset<Attribute::ATTR_NR_ITEMS> _is_set_in_pattern;
   bool _has_values_written_by_fmt{false}; /** A part has format specs that fmt formats, see _format() */
   bool _is_timestamp_written_in_place{false}; /** %(time) without format specs, see _format() */
+  bool _starts_with_timestamp{false}; /** %(time) is written before the parts, see _set_pattern() */
+  bool _ends_with_message{false}; /** %(message) is written after the parts, see _set_pattern() */
+  bool _ends_with_mdc{false};     /** %(mdc) follows the trailing %(message), see _set_pattern() */
 
   /** class responsible for formatting the timestamp */
   detail::TimestampFormatter _timestamp_formatter;

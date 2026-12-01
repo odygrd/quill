@@ -3168,7 +3168,7 @@ private:
     char const* const end = message_format + message_format_size;
     int arg_index{0};
 
-    while (true)
+    while (text != end)
     {
       auto const* const field =
         static_cast<char const*>(std::memchr(text, '{', static_cast<size_t>(end - text)));
