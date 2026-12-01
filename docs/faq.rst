@@ -187,6 +187,11 @@ Check :cpp:member:`BackendOptions::sleep_duration`. Zero with the default idle p
 Increase the sleep duration to reduce CPU use at the cost of write latency. See :ref:`backend_options:idle waits`
 for :cpp:member:`BackendOptions::spin_wait_duration` and explicit wake-ups.
 
+Each process that logs runs its own backend, and an idle backend still wakes once per ``sleep_duration``. A hundred
+or more backends that share a core, for example many processes pinned to the same CPU, can keep it busy with these
+wake-ups alone and delay each other's writes. Give :cpp:member:`BackendOptions::cpu_affinity` several cores, so the
+operating system can move the backends between them, or raise ``sleep_duration`` to a few milliseconds.
+
 Logging drains the battery of a mobile device
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
