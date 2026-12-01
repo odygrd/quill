@@ -2,11 +2,15 @@
 
 #include "misc/TestUtilities.h"
 #include "quill/Backend.h"
+#include "quill/DeferredFormatCodec.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -49,6 +53,61 @@ bool operator!=(CustomAllocator<T> const&, CustomAllocator<U> const&)
 {
   return false;
 }
+
+/** A user-defined type whose formatter writes a non-printable character */
+struct Bell
+{
+};
+
+template <>
+struct fmtquill::formatter<Bell>
+{
+  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); }
+
+  auto format(Bell const&, format_context& ctx) const
+  {
+    return fmtquill::format_to(ctx.out(), "bell\a");
+  }
+};
+
+template <>
+struct quill::Codec<Bell> : quill::DeferredFormatCodec<Bell>
+{
+};
+
+/** A string with static storage, which the backend formats as a C string from its pointer */
+struct StaticText
+{
+  char const* text;
+};
+
+template <>
+struct quill::Codec<StaticText>
+{
+  static size_t compute_encoded_size(SizeCacheVector&, StaticText const&) noexcept
+  {
+    return sizeof(char const*);
+  }
+
+  static void encode(std::byte*& buffer, SizeCacheVector const&, uint32_t&, StaticText const& arg) noexcept
+  {
+    std::memcpy(buffer, &arg.text, sizeof(arg.text));
+    buffer += sizeof(arg.text);
+  }
+
+  static char const* decode_arg(std::byte*& buffer)
+  {
+    char const* text;
+    std::memcpy(&text, buffer, sizeof(text));
+    buffer += sizeof(text);
+    return text;
+  }
+
+  static void decode_and_store_arg(std::byte*& buffer, DynamicFormatArgStore* args_store)
+  {
+    args_store->push_back(decode_arg(buffer));
+  }
+};
 
 /***/
 TEST_CASE("string_logging")
@@ -125,6 +184,15 @@ TEST_CASE("string_logging")
     LOG_INFO(logger, "{}", std::string_view{"12345678\001"});
     LOG_INFO(logger, "{}", std::string_view{"z\002"});
 
+    // A message is not checked as a whole when its format string has only printable ASCII and
+    // "{}" fields and its string and character arguments are printable. These are checked
+    LOG_INFO(logger, "caf\xC3\xA9 [{}]", std::string_view{"ok"});
+    LOG_INFO(logger, "ctl\001 [{}]", std::string_view{"ok"});
+    LOG_INFO(logger, "char [{}] [{}]", 'a', '\033');
+    LOG_INFO(logger, "spec [{}] [{:c}]", std::string_view{"ok"}, 27);
+    LOG_INFO(logger, "custom [{}]", Bell{});
+    LOG_INFO(logger, "static [{}]", StaticText{"bell\a"});
+
     LOG_INFO(logger, "csn [{}]", csn);
     LOG_INFO(logger, "st [{}]", st);
     LOG_INFO(logger, "cas [{}]", cas);
@@ -183,7 +251,7 @@ TEST_CASE("string_logging")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), number_of_messages + 27);
+  REQUIRE_EQ(file_contents.size(), number_of_messages + 33);
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       csn []"}));
@@ -214,6 +282,24 @@ TEST_CASE("string_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       z\\x02"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       caf\\xC3\\xA9 [ok]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       ctl\\x01 [ok]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       char [a] [\\x1B]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       spec [ok] [\\x1B]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       custom [bell\\x07]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       static [bell\\x07]"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       s [adipiscing]"}));

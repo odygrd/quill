@@ -3027,6 +3027,10 @@ private:
                  "A rate-limited log event must contain its occurrence count");
     int const user_arg_count = _format_args_store.size() - static_cast<int>(is_rate_limited);
 
+    // The message is checked for non-printable characters when an argument is a string, a
+    // character or of a user-defined type
+    bool check_printable = _options.check_printable_char && _format_args_store.has_string_related_type();
+
     QUILL_TRY
     {
       if (named_args_template)
@@ -3036,8 +3040,24 @@ private:
       else if (transit_event->macro_metadata->has_only_empty_fields())
       {
         // The metadata describes message_format: only the one of named args, which it does not
-        // flag, is rewritten
-        _format_empty_fields(formatted_msg, message_format, message_format_size, user_arg_count);
+        // flag, is rewritten.
+        //
+        // The message needs no check when the check accepts printable ASCII and each byte of the
+        // message is one: the bytes of the format string are, and so are those that "{}" writes
+        // for a number, a bool or a pointer. A string or a character argument is checked as it is
+        // written. The output of a user-defined type is known only once formatted, so its message
+        // is checked whole
+        bool const check_arguments = check_printable && _printable_chars.printable_ascii &&
+          transit_event->macro_metadata->has_printable_ascii_format() &&
+          !_format_args_store.has_custom_type();
+
+        bool has_non_printable_argument{false};
+        _format_empty_fields(formatted_msg, message_format, message_format_size, user_arg_count,
+                             check_arguments ? &_printable_chars : nullptr, has_non_printable_argument);
+
+        // Not an if statement, which costs GCC 14 about 5% more instructions on a message that is
+        // then checked whole
+        check_printable = check_printable && (!check_arguments || has_non_printable_argument);
       }
       else
       {
@@ -3046,7 +3066,7 @@ private:
           fmtquill::basic_format_args<fmtquill::format_context>{_format_args_store.data(), user_arg_count});
       }
 
-      if (_options.check_printable_char && _format_args_store.has_string_related_type())
+      if (check_printable)
       {
         sanitize_non_printable_chars(formatted_msg, _printable_chars);
       }
@@ -3072,16 +3092,31 @@ private:
 
   /**
    * Writes the argument of a "{}" field as fmt's default_arg_formatter does. A string or a
-   * character is appended here, which costs less than fmt's appender, and the other types go to fmt
+   * character is appended here, which costs less than fmt's appender, and the other types go to
+   * fmt. The store holds a C string as a std::string, which comes here as a string
    */
   struct EmptyFieldWriter
   {
     void operator()(fmtquill::basic_string_view<char> value) const
     {
       append_to_buffer(out, std::string_view{value.data(), value.size()});
+
+      if (printable_chars &&
+          _contains_non_printable_char(std::string_view{value.data(), value.size()}, *printable_chars))
+      {
+        has_non_printable = true;
+      }
     }
 
-    void operator()(char value) const { out.push_back(value); }
+    void operator()(char value) const
+    {
+      out.push_back(value);
+
+      if (printable_chars && !printable_chars->printable[static_cast<unsigned char>(value)])
+      {
+        has_non_printable = true;
+      }
+    }
 
     template <typename T>
     void operator()(T value) const
@@ -3090,15 +3125,20 @@ private:
     }
 
     fmtquill::detail::buffer<char>& out;
+    PrintableChars const* printable_chars; /** Checks the strings and the characters if not nullptr */
+    bool& has_non_printable;               /** Set when one of them has a non-printable character */
   };
 
   /**
    * Formats a message whose fields are all "{}" as vformat_to() does, without parsing the text
    * between them one byte at a time: each argument is formatted with the formatter of "{}". A
-   * message with more fields than arguments reports the error of vformat_to()
+   * message with more fields than arguments reports the error of vformat_to(). With
+   * `printable_chars`, `has_non_printable` is set when a string or a character argument has a
+   * non-printable character
    */
   void _format_empty_fields(fmtquill::detail::buffer<char>& formatted_msg, char const* message_format,
-                            size_t message_format_size, int user_arg_count)
+                            size_t message_format_size, int user_arg_count,
+                            PrintableChars const* printable_chars, bool& has_non_printable)
   {
     char const* text = message_format;
     char const* const end = message_format + message_format_size;
@@ -3121,7 +3161,7 @@ private:
       }
 
       append_to_buffer(formatted_msg, std::string_view{text, static_cast<size_t>(field - text)});
-      _format_args_store.data()[arg_index].visit(EmptyFieldWriter{formatted_msg});
+      _format_args_store.data()[arg_index].visit(EmptyFieldWriter{formatted_msg, printable_chars, has_non_printable});
 
       // Past the "{}" field
       ++arg_index;

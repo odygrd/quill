@@ -423,19 +423,55 @@ TEST_CASE("has_only_empty_fields")
   REQUIRE_FALSE(MacroMetadata::contains_named_args("{} {0} {{name}}"));
 }
 
+TEST_CASE("has_printable_ascii_format")
+{
+  auto const has_printable_ascii_format = [](char const* fmt)
+  {
+    MacroMetadata const macro_metadata{
+      __FILE__ ":" QUILL_STRINGIFY(__LINE__), __FUNCTION__, fmt, nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+    return macro_metadata.has_printable_ascii_format();
+  };
+
+  REQUIRE(has_printable_ascii_format(""));
+  REQUIRE(has_printable_ascii_format(" request {} | done ~"));
+  REQUIRE(has_printable_ascii_format("{:.2f} {{escaped}}"));
+
+  REQUIRE_FALSE(has_printable_ascii_format("first line\nsecond line {}"));
+  REQUIRE_FALSE(has_printable_ascii_format("\t{}"));
+  REQUIRE_FALSE(has_printable_ascii_format("{} \x1F"));
+  REQUIRE_FALSE(has_printable_ascii_format("{} \x7F"));
+  REQUIRE_FALSE(has_printable_ascii_format("{\x01}"));
+  REQUIRE_FALSE(has_printable_ascii_format("caf\xC3\xA9 {}"));
+
+  // The record of a macro-free call with a literal format string keeps the flags in 2 bits
+  constexpr MacroMetadata printable_metadata{
+    "f.cpp:1", "", "{}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  REQUIRE(printable_metadata.has_printable_ascii_format());
+  StaticRuntimeMetadata const record{
+    "{}", "f.cpp", "", StaticRuntimeMetadata::pack(1, 2, 5, 0, printable_metadata.format_flags())};
+  REQUIRE_EQ(record.format_flags(), printable_metadata.format_flags());
+
+  constexpr MacroMetadata other_metadata{
+    "f.cpp:1", "", "\t{}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  REQUIRE_FALSE(other_metadata.has_printable_ascii_format());
+  StaticRuntimeMetadata const other_record{
+    "\t{}", "f.cpp", "", StaticRuntimeMetadata::pack(1, 3, 5, 0, other_metadata.format_flags())};
+  REQUIRE_EQ(other_record.format_flags(), other_metadata.format_flags());
+}
+
 TEST_CASE("static_runtime_metadata_packs_the_facts_of_a_call")
 {
   StaticRuntimeMetadata const largest{
     "fmt", "file", "function",
     StaticRuntimeMetadata::pack(StaticRuntimeMetadata::max_line, StaticRuntimeMetadata::max_fmt_len,
                                 StaticRuntimeMetadata::max_file_len,
-                                StaticRuntimeMetadata::max_file_name_pos, 3u)};
+                                StaticRuntimeMetadata::max_file_name_pos, 6u)};
 
   REQUIRE_EQ(largest.line(), StaticRuntimeMetadata::max_line);
   REQUIRE_EQ(largest.fmt_len(), StaticRuntimeMetadata::max_fmt_len);
   REQUIRE_EQ(largest.file_len(), StaticRuntimeMetadata::max_file_len);
   REQUIRE_EQ(largest.file_name_pos(), StaticRuntimeMetadata::max_file_name_pos);
-  REQUIRE_EQ(largest.format_flags(), 3u);
+  REQUIRE_EQ(largest.format_flags(), 6u);
 
   StaticRuntimeMetadata const small{"fmt", "file", "function", StaticRuntimeMetadata::pack(42, 9, 18, 9, 2u)};
 

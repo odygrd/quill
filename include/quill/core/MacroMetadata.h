@@ -140,6 +140,16 @@ public:
     return (_format_flags & _only_empty_fields_flag) != 0;
   }
 
+  /**
+   * @return true if each character of message_format() is printable ASCII, from ' ' to '~'. The
+   * backend reads it only for a format string that has_only_empty_fields(), so it can be false for
+   * a printable format string with named fields or that fmt rejects
+   */
+  QUILL_NODISCARD constexpr bool has_printable_ascii_format() const noexcept
+  {
+    return (_format_flags & _printable_ascii_flag) != 0;
+  }
+
   QUILL_NODISCARD Event event() const noexcept { return _event; }
 
   QUILL_NODISCARD bool is_rate_limited() const noexcept { return _is_rate_limited; }
@@ -208,11 +218,13 @@ private:
   /** The flags that _scan_format() finds in a format string */
   static constexpr uint8_t _named_args_flag{1u};
   static constexpr uint8_t _only_empty_fields_flag{2u};
+  static constexpr uint8_t _printable_ascii_flag{4u};
 
   /**
    * @return _named_args_flag if `fmt` contains named args, else _only_empty_fields_flag if each of
-   * its braces is in a "{}" field, else 0. Both are found in one pass: the macro-free functions
-   * construct the metadata of every record at run time
+   * its braces is in a "{}" field and _printable_ascii_flag if each of its characters is printable
+   * ASCII. They are found in one pass: the macro-free functions construct the metadata of every
+   * record at run time
    */
   QUILL_NODISCARD static constexpr uint8_t _scan_format(std::string_view fmt) noexcept
   {
@@ -221,12 +233,20 @@ private:
     char const* const data = fmt.data();
     size_t const size = fmt.size();
     bool has_only_empty_fields{true};
+    bool is_printable_ascii{true};
     size_t pos{0};
 
     while (pos < size)
     {
       char const c = data[pos];
       ++pos;
+
+      // The most common case, printable ASCII below the braces, takes one test: each test costs
+      // much more in a constant evaluation, which runs for every log statement
+      if ((c >= ' ') && (c < '{'))
+      {
+        continue;
+      }
 
       if (c == '}')
       {
@@ -237,6 +257,8 @@ private:
 
       if (c != '{')
       {
+        // '|' and '~' are the printable ASCII characters left
+        is_printable_ascii = is_printable_ascii && ((c == '|') || (c == '~'));
         continue;
       }
 
@@ -270,7 +292,8 @@ private:
       }
     }
 
-    return has_only_empty_fields ? _only_empty_fields_flag : uint8_t{0};
+    return static_cast<uint8_t>((has_only_empty_fields ? _only_empty_fields_flag : 0u) |
+                                (is_printable_ascii ? _printable_ascii_flag : 0u));
   }
 
   /** @return the position after the last path separator of `str`, 0 without one */
@@ -350,7 +373,9 @@ namespace detail
  *   fmt_len       16 bits
  *   file_len      14 bits
  *   file_name_pos 12 bits
- *   format_flags   2 bits, MacroMetadata::format_flags()
+ *   format_flags   2 bits for the 3 bits of MacroMetadata::format_flags(): named args (1) and
+ *                  only empty fields (2) are never both set, so 3 stands for only empty fields
+ *                  in a printable ASCII format string (6), see has_printable_ascii_format()
  */
 struct StaticRuntimeMetadata
 {
@@ -375,7 +400,7 @@ struct StaticRuntimeMetadata
 
     return static_cast<uint64_t>(line) | (static_cast<uint64_t>(fmt_len) << 20u) |
       (static_cast<uint64_t>(file_len) << 36u) | (static_cast<uint64_t>(file_name_pos) << 50u) |
-      (static_cast<uint64_t>(format_flags) << 62u);
+      (static_cast<uint64_t>(((format_flags & 6u) == 6u) ? 3u : (format_flags & 3u)) << 62u);
   }
 
   QUILL_NODISCARD constexpr uint32_t line() const noexcept
@@ -400,7 +425,8 @@ struct StaticRuntimeMetadata
 
   QUILL_NODISCARD constexpr uint8_t format_flags() const noexcept
   {
-    return static_cast<uint8_t>(packed >> 62u);
+    auto const flags = static_cast<uint8_t>(packed >> 62u);
+    return (flags == 3u) ? static_cast<uint8_t>(6u) : flags;
   }
 
   char const* fmt;
