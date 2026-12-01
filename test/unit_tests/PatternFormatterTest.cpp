@@ -1690,4 +1690,52 @@ TEST_CASE("pattern_format_specifiers_pad_values_with_non_ascii_last_bytes")
              std::string{"|abcdefgh\xc3\xa9   |**abcd\xc3\xa9**|a\xc3\xa9   |hello|\n"});
 }
 
+TEST_CASE("pattern_starting_with_time_and_ending_with_message")
+{
+  // A leading %(time) and a trailing %(message) are written before and after the other parts
+  uint64_t const ts{1579815761000023000};
+  char const* thread_id = "31341";
+  std::string const logger_name = "test_logger";
+  MacroMetadata macro_metadata{
+    __FILE__ ":" QUILL_STRINGIFY(__LINE__), __func__, "{}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  std::vector<std::pair<std::string, std::string>> named_args;
+
+  auto format = [&](char const* pattern, std::string_view message, std::string_view mdc = {})
+  {
+    PatternFormatter formatter{PatternFormatterOptions{pattern, "%H:%M:%S.%Qns", Timezone::GmtTime, false}};
+    auto const& formatted_buffer = formatter.format(ts, thread_id, thread_name, process_id, logger_name,
+                                                    "INFO", "I", macro_metadata, &named_args, message, mdc);
+    return fmtquill::to_string(formatted_buffer);
+  };
+
+  REQUIRE_EQ(format("%(time)%(message)", "hello"), std::string{"21:42:41.000023000hello\n"});
+  REQUIRE_EQ(format("%(time)%(message)", ""), std::string{"21:42:41.000023000\n"});
+  REQUIRE_EQ(format("%(time) [%(logger)] %(message)", "hello"),
+             std::string{"21:42:41.000023000 [test_logger] hello\n"});
+  REQUIRE_EQ(format("%(time)", "hello"), std::string{"21:42:41.000023000\n"});
+  REQUIRE_EQ(format("%(message)", "hello"), std::string{"hello\n"});
+  REQUIRE_EQ(format("%(message)", ""), std::string{"\n"});
+
+  // A trailing %(message)%(mdc), as in the default pattern, is written after the other parts too
+  REQUIRE_EQ(format("%(time) %(message)%(mdc)", "hello", " [request_id: 7]"),
+             std::string{"21:42:41.000023000 hello [request_id: 7]\n"});
+  REQUIRE_EQ(format("%(time) %(message)%(mdc)", "hello"), std::string{"21:42:41.000023000 hello\n"});
+  REQUIRE_EQ(format("%(message)%(mdc)|", "", " [request_id: 7]"), std::string{" [request_id: 7]|\n"});
+  REQUIRE_EQ(format("%(message) %(mdc)", "hello", "[request_id: 7]"), std::string{"hello [request_id: 7]\n"});
+  REQUIRE_EQ(format("%(message:<7)%(mdc)", "hello", "[request_id: 7]"), std::string{"hello  [request_id: 7]\n"});
+  REQUIRE_EQ(format("%(message)%(mdc:>5.2)", "M", "abcd"), std::string{"M   ab\n"});
+
+  // A literal before %(time), format specs, or another attribute at an end keep the part in the loop
+  REQUIRE_EQ(format("[%(time)] %(message)", "hello"), std::string{"[21:42:41.000023000] hello\n"});
+  REQUIRE_EQ(format("%(time:>20) %(message:<7)|", "hello"), std::string{"  21:42:41.000023000 hello  |\n"});
+  REQUIRE_EQ(format("%(message) %(logger)", "hello"), std::string{"hello test_logger\n"});
+
+  // A message longer than the formatter's initial buffer, after a value that fmt writes
+  std::string const long_message(2000, 'x');
+  REQUIRE_EQ(format("%(time) %(logger:*^15.11) %(message)", long_message),
+             "21:42:41.000023000 **test_logger** " + long_message + "\n");
+  REQUIRE_EQ(format("%(time) %(logger:*^15.11) %(message)%(mdc)", long_message, long_message),
+             "21:42:41.000023000 **test_logger** " + long_message + long_message + "\n");
+}
+
 TEST_SUITE_END();
