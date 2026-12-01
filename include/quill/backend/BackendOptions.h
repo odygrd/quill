@@ -126,11 +126,13 @@ struct BackendOptions
    *
    * This limit is the maximum size of the backend event buffer of a frontend thread. When reached,
    * the backend stops reading that thread's queue until there is space available in the buffer.
+   * The records that do not fit wait in the queue, so while the backend falls behind a lower limit
+   * makes an unbounded queue grow sooner and a bounded queue block or drop records sooner.
    *
    * @note This number represents a limit PER frontend thread. It must be a power of two. A value
    *       of zero is normalized to one.
    */
-  size_t transit_events_hard_limit = 65'536;
+  size_t transit_events_hard_limit = 16'384;
 
   /**
    * The backend iterates through all frontend lock-free queues and pops all messages from each
