@@ -429,6 +429,8 @@ private:
     _active_sinks_cache_generation = 0;
     _named_arg_value_buffer = fmtquill::memory_buffer{};
     _named_args_template_cache.clear();
+    _release_memory(_runtime_named_format);
+    _release_memory(_runtime_arg_names);
     _release_memory(_dynamic_metric_labels);
     _release_memory(_mdc_fields);
     _release_memory(_mdc_keys);
@@ -1315,12 +1317,13 @@ private:
               // Runtime metadata format strings are user generated and can be unique per call;
               // caching them would grow the cache without bound for the lifetime of the backend, so
               // process them without caching
-              auto const [message_format, arg_names] = process_named_args_format_message(std::string_view{
-                macro_metadata.message_format(), macro_metadata.message_format_size()});
+              process_named_args_format_message(
+                {macro_metadata.message_format(), macro_metadata.message_format_size()},
+                _runtime_named_format, _runtime_arg_names);
 
-              (void)_populate_formatted_named_args(transit_event, arg_names);
-              _populate_formatted_log_message(transit_event, formatted_msg, message_format.data(),
-                                              message_format.size(), nullptr);
+              (void)_populate_formatted_named_args(transit_event, _runtime_arg_names);
+              _populate_formatted_log_message(transit_event, formatted_msg, _runtime_named_format.data(),
+                                              _runtime_named_format.size(), nullptr);
               _sanitize_named_arg_values(transit_event);
             }
             else
@@ -1335,11 +1338,18 @@ private:
 
               std::string const& positional_format = named_args_template.format();
 
-              _populate_formatted_log_message(
+              bool const built_from_values = has_all_values && named_args_template.can_build_from_values();
+              bool const values_need_check = _populate_formatted_log_message(
                 transit_event, formatted_msg, positional_format.data(), positional_format.size(),
-                (has_all_values && named_args_template.can_build_from_values()) ? &named_args_template : nullptr);
+                built_from_values ? &named_args_template : nullptr);
 
-              _sanitize_named_arg_values(transit_event);
+              // Each named value occurs verbatim in a successfully assembled message. When that
+              // message contained no rejected byte, only additional, unprinted values need checking.
+              if (!built_from_values || values_need_check ||
+                  (transit_event->extra_data->named_args.size() != named_args_template.arg_names().size()))
+              {
+                _sanitize_named_arg_values(transit_event);
+              }
             }
 
             _set_transit_event_mdc(*thread_context, transit_event);
@@ -2893,10 +2903,41 @@ private:
     }
   }
 
+  /** Writes the common default-formatted values into the string the record owns. */
+  struct NamedValueWriter
+  {
+    void operator()(fmtquill::string_view text) const
+    {
+      if (text.size() != 0)
+      {
+        value.assign(text.data(), text.size());
+      }
+    }
+
+    template <typename T>
+    void operator()(T arg) const
+    {
+      if constexpr (std::is_same_v<T, int> || std::is_same_v<T, unsigned int> ||
+                    std::is_same_v<T, long long> || std::is_same_v<T, unsigned long long>)
+      {
+        fmtquill::format_int const digits{arg};
+        value.assign(digits.data(), digits.size());
+      }
+      else
+      {
+        fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{buffer}}(arg);
+        value.assign(buffer.data(), buffer.size());
+      }
+    }
+
+    std::string& value;
+    fmtquill::memory_buffer& buffer;
+  };
+
   /**
    * Formats each named-arg value individually using the corresponding argument tail.
-   * @param value_buffer scratch buffer that each value is formatted into before it is copied into
-   * its string, which keeps the capacity of both
+   * @param value_buffer scratch buffer for the values that fmt formats before they are copied into
+   * their strings; strings and integers of {} fields are written to their strings directly
    */
   static void _format_and_split_arguments(std::vector<std::pair<std::string, std::string>> const& orig_arg_names,
                                           std::vector<std::pair<std::string, std::string>>& named_args,
@@ -2924,14 +2965,12 @@ private:
 
         fmtquill::detail::vformat_to(
           value_buffer, fmtquill::string_view{field_format.data(), field_format.size()}, format_args);
+        named_args[i].second.assign(value_buffer.data(), value_buffer.size());
       }
       else
       {
-        // What vformat_to() does for "{}"
-        format_args.get(0).visit(fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{value_buffer}});
+        format_args_store.data()[i].visit(NamedValueWriter{named_args[i].second, value_buffer});
       }
-
-      named_args[i].second.assign(value_buffer.data(), value_buffer.size());
     }
   }
 
@@ -3038,8 +3077,9 @@ private:
    * @param message_format_size the length of message_format
    * @param named_args_template when not nullptr, the message is built from the values of the
    * event's named arguments instead of formatting the arguments again
+   * @return true if the message was sanitized for non-printable characters or formatting failed
    */
-  QUILL_ATTRIBUTE_HOT void _populate_formatted_log_message(TransitEvent* transit_event,
+  QUILL_ATTRIBUTE_HOT bool _populate_formatted_log_message(TransitEvent* transit_event,
                                                            fmtquill::detail::buffer<char>& formatted_msg,
                                                            char const* message_format, size_t message_format_size,
                                                            NamedArgsTemplate const* named_args_template)
@@ -3055,6 +3095,7 @@ private:
     // character or of a user-defined type
     bool check_printable = _options.check_printable_char && _format_args_store.has_string_related_type();
 
+    bool sanitized{false};
     QUILL_TRY
     {
       if (named_args_template)
@@ -3092,7 +3133,7 @@ private:
 
       if (check_printable)
       {
-        sanitize_non_printable_chars(formatted_msg, _printable_chars);
+        sanitized = sanitize_non_printable_chars(formatted_msg, _printable_chars);
       }
 
       if (is_rate_limited)
@@ -3101,6 +3142,7 @@ private:
                              fmtquill::basic_format_args<fmtquill::format_context>{
                                _format_args_store.data() + user_arg_count, 1});
       }
+      return sanitized;
     }
 #if !defined(QUILL_NO_EXCEPTIONS)
     QUILL_CATCH(std::exception const& e)
@@ -3112,6 +3154,7 @@ private:
       _set_format_error_message(transit_event, formatted_msg, "Caught unhandled exception.");
     }
 #endif
+    return true;
   }
 
   /**
@@ -3369,11 +3412,11 @@ private:
   }
 
   template <typename TFormattedMsg>
-  static void sanitize_non_printable_chars(TFormattedMsg& formatted_msg, PrintableChars const& printable_chars)
+  static bool sanitize_non_printable_chars(TFormattedMsg& formatted_msg, PrintableChars const& printable_chars)
   {
     if (!_contains_non_printable_char(std::string_view{formatted_msg.data(), formatted_msg.size()}, printable_chars))
     {
-      return;
+      return false;
     }
 
     // in this rare event we will replace the non-printable chars with their hex values
@@ -3397,6 +3440,7 @@ private:
         formatted_msg.push_back(hex[byte & 0xF]);
       }
     }
+    return true;
   }
 
 private:
@@ -3421,6 +3465,8 @@ private:
 
   DynamicFormatArgStore _format_args_store; /** Format args tmp storage as member to avoid reallocation */
   LogRecord _log_record; /** The record passed to the sinks, refilled for each log statement */
+  std::string _runtime_named_format; /** The positional format of a macro-free named-args record */
+  std::vector<std::pair<std::string, std::string>> _runtime_arg_names; /** Its names and specs */
   NamedArgsTemplateCache _named_args_template_cache; /** Named-args format strings, rewritten once */
   std::vector<MetricLabel> _dynamic_metric_labels;   /** Runtime metric label scratch storage */
   std::vector<std::string> _removed_loggers; /** Even an empty vector causes an allocation on Windows */
