@@ -3213,10 +3213,15 @@ private:
 
     while (text != end)
     {
+#if defined(_MSC_VER) && !defined(__clang__)
+      // MSVC's std::find looks for a byte 32 at a time with AVX2, faster than its memchr()
+      char const* const field = std::find(text, end, '{');
+      if (field == end)
+#else
       auto const* const field =
         static_cast<char const*>(std::memchr(text, '{', static_cast<size_t>(end - text)));
-
       if (!field)
+#endif
       {
         append_to_buffer(formatted_msg, std::string_view{text, static_cast<size_t>(end - text)});
         return;
