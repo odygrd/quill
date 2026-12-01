@@ -131,7 +131,9 @@
 - Increased backend throughput when records of several logging threads are waiting to be written.
 - Increased backend throughput when logging named arguments, with `{name}` fields in format strings,
   the `LOGJ_*` macros or the macro-free functions, and with the `%(named_args)` pattern attribute.
-- Increased the throughput of `JsonFileSink` and `JsonConsoleSink` on x86-64.
+- Increased the throughput of `JsonFileSink` and `JsonConsoleSink` on x86-64. The format string of a
+  logging macro such as `LOG_INFO` is no longer escaped for each record when it is printable ASCII
+  without double quotes or backslashes.
 - Increased backend throughput for `CsvWriter` and for sinks using `%(message)` alone with the default
   new line suffix.
 

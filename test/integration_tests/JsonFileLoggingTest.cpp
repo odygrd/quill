@@ -130,6 +130,9 @@ TEST_CASE("json_file_logging")
           escaped_chars.push_back('\x01');
           LOG_INFO(logger, "json escaping {quoted}", escaped_chars);
 
+          // A format string with characters to escape, as the values above
+          LOG_INFO(logger, "format with \"quotes\" and a \\ backslash {value}", 7);
+
 #if !defined(QUILL_NO_EXCEPTIONS)
           // log an invalid format for testing, only from the first thread
           LOG_INFO(logger, "invalid format [{%f}]", 321.1);
@@ -166,13 +169,13 @@ TEST_CASE("json_file_logging")
   std::vector<std::string> const file_contents_s = quill::testing::file_contents(filename);
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 8);
+  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 9);
   // The plain text sink receives the actual newline and carriage-return characters in the
   // escaped_chars payload, so this file no longer has a stable one-record-per-line count.
-  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 8));
+  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 9));
 #else
-  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 7);
-  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 7));
+  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 8);
+  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 8));
 #endif
 
   for (size_t i = 0; i < number_of_threads; ++i)
@@ -217,6 +220,12 @@ TEST_CASE("json_file_logging")
     std::string expected_escaped_fmt = "json escaping quote:\" slash:\\ backspace:";
     REQUIRE(quill::testing::file_contains(file_contents, expected_escaped_json));
     REQUIRE(quill::testing::file_contains(file_contents_s, expected_escaped_fmt));
+
+    std::string expected_escaped_format_json =
+      R"("message":"format with \"quotes\" and a \\ backslash {value}","value":"7")";
+    REQUIRE(quill::testing::file_contains(file_contents, expected_escaped_format_json));
+    REQUIRE(
+      quill::testing::file_contains(file_contents_s, "format with \"quotes\" and a \\ backslash 7"));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
     std::string expected_invalid_fmt_json = R"("log_level":"INFO","message":"invalid format [{%f}]")";

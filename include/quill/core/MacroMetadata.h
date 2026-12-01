@@ -16,6 +16,18 @@
   #include <string_view>
 #endif
 
+// Defined where the compiler offers __builtin_is_constant_evaluated(), which Clang 8 does not.
+// Asked with __has_builtin where the preprocessor has it, else known for GCC 9 and MSVC, but not
+// under nvcc, whose front end can lack it with a host compiler that has it
+#if defined(__has_builtin)
+  #if __has_builtin(__builtin_is_constant_evaluated)
+    #define QUILL_DETAIL_HAS_IS_CONSTANT_EVALUATED
+  #endif
+#elif !defined(__CUDACC__) &&                                                                      \
+  ((defined(__GNUC__) && (__GNUC__ >= 9)) || (defined(_MSC_VER) && (_MSC_VER >= 1928)))
+  #define QUILL_DETAIL_HAS_IS_CONSTANT_EVALUATED
+#endif
+
 QUILL_BEGIN_NAMESPACE
 
 namespace detail
@@ -35,6 +47,20 @@ QUILL_NODISCARD constexpr std::string_view c_string_view(char const* str) noexce
   }
 #endif
   return std::string_view{str};
+}
+
+/**
+ * @return true in a constant evaluation, e.g. the one of the metadata of a logging macro, and
+ * false at run time, also where the compiler cannot tell: a scan can then find a fact only at
+ * compile time without costing the metadata that is constructed at run time
+ */
+QUILL_NODISCARD constexpr bool is_constant_evaluated() noexcept
+{
+#if defined(QUILL_DETAIL_HAS_IS_CONSTANT_EVALUATED)
+  return __builtin_is_constant_evaluated();
+#else
+  return false;
+#endif
 }
 } // namespace detail
 
@@ -150,6 +176,16 @@ public:
     return (_format_flags & _printable_ascii_flag) != 0;
   }
 
+  /**
+   * @return true if message_format() can be written between the quotes of a JSON string as it is:
+   * printable ASCII without '"' or '\\'. It is true also for a format string with named fields.
+   * It is found only for metadata constructed at compile time, e.g. the one of a logging macro
+   */
+  QUILL_NODISCARD constexpr bool has_json_safe_format() const noexcept
+  {
+    return (_format_flags & _json_safe_flag) != 0;
+  }
+
   QUILL_NODISCARD Event event() const noexcept { return _event; }
 
   QUILL_NODISCARD bool is_rate_limited() const noexcept { return _is_rate_limited; }
@@ -219,12 +255,14 @@ private:
   static constexpr uint8_t _named_args_flag{1u};
   static constexpr uint8_t _only_empty_fields_flag{2u};
   static constexpr uint8_t _printable_ascii_flag{4u};
+  static constexpr uint8_t _json_safe_flag{8u};
 
   /**
    * @return _named_args_flag if `fmt` contains named args, else _only_empty_fields_flag if each of
    * its braces is in a "{}" field and _printable_ascii_flag if each of its characters is printable
-   * ASCII. They are found in one pass: the macro-free functions construct the metadata of every
-   * record at run time
+   * ASCII, with _json_safe_flag in both cases if it is printable ASCII without '"' or '\\'. They
+   * are found in one pass: the macro-free functions construct the metadata of every record at run
+   * time, where _json_safe_flag is not looked for, so that the JSON sinks alone pay for it
    */
   QUILL_NODISCARD static constexpr uint8_t _scan_format(std::string_view fmt) noexcept
   {
@@ -232,6 +270,10 @@ private:
     // member as a function, for every character of every log statement
     char const* const data = fmt.data();
     size_t const size = fmt.size();
+    // Not const: the initializer of a const bool is itself a constant evaluation, where
+    // is_constant_evaluated() is always true. It starts false at run time, which never looks for it
+    bool is_json_safe{detail::is_constant_evaluated()};
+    bool has_named_args{false};
     bool has_only_empty_fields{true};
     bool is_printable_ascii{true};
     size_t pos{0};
@@ -241,10 +283,15 @@ private:
       char const c = data[pos];
       ++pos;
 
-      // The most common case, printable ASCII below the braces, takes one test: each test costs
-      // much more in a constant evaluation, which runs for every log statement
+      // The most common case, printable ASCII below the braces, takes the fewest tests: each test
+      // costs much more in a constant evaluation, which runs for every log statement
       if ((c >= ' ') && (c < '{'))
       {
+        // The JSON sinks escape these two
+        if (is_json_safe && ((c == '"') || (c == '\\')))
+        {
+          is_json_safe = false;
+        }
         continue;
       }
 
@@ -264,7 +311,7 @@ private:
 
       if (pos >= size)
       {
-        return 0;
+        return has_named_args ? _named_args_flag : 0u;
       }
 
       // first character after the {
@@ -288,12 +335,26 @@ private:
       // such as the dynamic width in "{:{}} {name}" cannot hide a named field that follows it
       if ((fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z') || (fc == '_'))
       {
-        return _named_args_flag;
+        // At run time, or after a '"' or '\\'
+        if (!is_json_safe)
+        {
+          return _named_args_flag;
+        }
+
+        // Scan on for the JSON sinks, which write the format string of a named args message
+        has_named_args = true;
       }
     }
 
+    uint8_t const json_safe = (is_printable_ascii && is_json_safe) ? _json_safe_flag : 0u;
+
+    if (has_named_args)
+    {
+      return static_cast<uint8_t>(_named_args_flag | json_safe);
+    }
+
     return static_cast<uint8_t>((has_only_empty_fields ? _only_empty_fields_flag : 0u) |
-                                (is_printable_ascii ? _printable_ascii_flag : 0u));
+                                (is_printable_ascii ? _printable_ascii_flag : 0u) | json_safe);
   }
 
   /** @return the position after the last path separator of `str`, 0 without one */
@@ -375,7 +436,8 @@ namespace detail
  *   file_name_pos 12 bits
  *   format_flags   2 bits for the 3 bits of MacroMetadata::format_flags(): named args (1) and
  *                  only empty fields (2) are never both set, so 3 stands for only empty fields
- *                  in a printable ASCII format string (6), see has_printable_ascii_format()
+ *                  in a printable ASCII format string (6), see has_printable_ascii_format().
+ *                  has_json_safe_format() is not kept: the JSON sinks escape the format string
  */
 struct StaticRuntimeMetadata
 {
