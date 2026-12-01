@@ -1065,6 +1065,19 @@ TEST_CASE("pattern_suffix_newline_trimming")
     "Message with trailing newline\n|"; // Original \n preserved, custom | added
 
   REQUIRE_EQ(formatted_string_custom, expected_string_custom);
+
+  // An empty message is a new line, and a message that ends with new lines keeps them, also with
+  // named args and an MDC, which a pattern of %(message) alone does not write
+  REQUIRE_EQ(fmtquill::to_string(formatter_newline.format(
+               ts, thread_id, thread_name, process_id, logger_name, "INFO", "I", macro_metadata,
+               &named_args, std::string_view{}, std::string_view{})),
+             std::string{"\n"});
+
+  std::vector<std::pair<std::string, std::string>> const populated_named_args{{"key", "value"}};
+  REQUIRE_EQ(fmtquill::to_string(formatter_newline.format(
+               ts, thread_id, thread_name, process_id, logger_name, "INFO", "I", macro_metadata,
+               &populated_named_args, std::string_view{"a\n\n"}, std::string_view{" [request_id: 7]"})),
+             std::string{"a\n\n"});
 }
 
 TEST_CASE("pattern_suffix_multiline_with_custom_suffix")

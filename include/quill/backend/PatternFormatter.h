@@ -76,6 +76,7 @@ public:
       _timestamp_formatter(_options.timestamp_pattern, _options.timestamp_timezone)
   {
     _set_pattern();
+    _message_with_newline = (_options.format_pattern == "%(message)") && (_options.pattern_suffix == '\n');
   }
 
   /***/
@@ -107,6 +108,11 @@ public:
     _formatted_log_message_buffer.clear();
 
     std::string_view const log_msg = record.log_message;
+    // A pattern of %(message) alone, e.g. of CsvWriter, is the message and a new line
+    if (_message_with_newline)
+    {
+      return _format_message_with_newline(log_msg);
+    }
 
     if (QUILL_UNLIKELY(log_msg.empty()))
     {
@@ -164,6 +170,17 @@ public:
     }
 
     return formatted_log_msg;
+  }
+
+  /** Out of line, so that format() stays small enough to inline into its caller */
+  QUILL_NOINLINE std::string_view _format_message_with_newline(std::string_view log_msg)
+  {
+    detail::append_to_buffer(_formatted_log_message_buffer, log_msg);
+    if (log_msg.empty() || log_msg.back() != '\n')
+    {
+      _formatted_log_message_buffer.push_back('\n');
+    }
+    return {_formatted_log_message_buffer.data(), _formatted_log_message_buffer.size()};
   }
 
   /**
@@ -968,6 +985,7 @@ private:
   bool _has_values_written_by_fmt{false}; /** A part has format specs that fmt formats, see _format() */
   bool _is_timestamp_written_in_place{false}; /** %(time) without format specs, see _format() */
   bool _starts_with_timestamp{false}; /** %(time) is written before the parts, see _set_pattern() */
+  bool _message_with_newline{false}; /** The pattern is only %(message) with a new line, see format() */
   bool _ends_with_message{false}; /** %(message) is written after the parts, see _set_pattern() */
   bool _ends_with_mdc{false};     /** %(mdc) follows the trailing %(message), see _set_pattern() */
 
