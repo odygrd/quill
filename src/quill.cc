@@ -107,6 +107,9 @@ module;
     #include <xtimec.h>
   #endif
 #endif
+#if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
+  #include <emmintrin.h>
+#endif
 #if !defined(__INTEL_COMPILER)
   #if QUILL_HAS_INCLUDE(<x86gprintrin.h>)
     #include <x86gprintrin.h>
