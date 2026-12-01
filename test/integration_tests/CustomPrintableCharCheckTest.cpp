@@ -34,7 +34,11 @@ TEST_CASE("custom_printable_char_check")
     }(),
     FileEventNotifier{});
 
-  Logger* logger = Frontend::create_or_get_logger(logger_name, std::move(file_sink));
+  Logger* logger = Frontend::create_or_get_logger(logger_name, file_sink);
+
+  // Named argument values are checked on their own too: an extra value is not in the message
+  Logger* named_logger = Frontend::create_or_get_logger(
+    "printable_named", std::move(file_sink), PatternFormatterOptions{"%(message) [%(named_args)]"});
 
   // A message with a string or a character argument is checked, its format string too
   LOG_INFO(logger, "max [{}]", std::string_view{"ok"});
@@ -44,12 +48,15 @@ TEST_CASE("custom_printable_char_check")
   // A message without one is not
   LOG_INFO(logger, "index [{}]", 1);
 
+  LOG_INFO(named_logger, "{shown}", "ok", "x");
+
   logger->flush_log();
   Frontend::remove_logger(logger);
+  Frontend::remove_logger(named_logger);
   Backend::stop();
 
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 4);
+  REQUIRE_EQ(file_contents.size(), 5);
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "    ma\\x78 [ok]"}));
@@ -62,6 +69,8 @@ TEST_CASE("custom_printable_char_check")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "    index [1]"}));
+
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"ok [shown: ok, _1: \\x78]"}));
 
   testing::remove_file(filename);
 }

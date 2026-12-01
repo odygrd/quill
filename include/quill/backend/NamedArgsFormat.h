@@ -138,26 +138,26 @@ QUILL_NODISCARD inline std::string normalize_named_arg_syntax(std::string_view a
 /**
  * Process the format of a log message that contains named args
  * @param fmt_template a log message containing named arguments
- * @return first: fmt string without the named arguments, second: a vector extracted keys
+ * @param fmt_str set to the fmt string without the named arguments; its capacity is reused
+ * @param keys set to the extracted keys and their format specs; its capacity is reused
  */
-QUILL_ATTRIBUTE_HOT inline std::pair<std::string, std::vector<std::pair<std::string, std::string>>> process_named_args_format_message(
-  std::string_view fmt_template)
+QUILL_ATTRIBUTE_HOT inline void process_named_args_format_message(
+  std::string_view fmt_template, std::string& fmt_str, std::vector<std::pair<std::string, std::string>>& keys)
 {
-  // It would be nice to do this at compile time and store it in macro metadata, but without
-  // constexpr vector and string in c++17 it is not possible
-  std::string fmt_str;
-  std::vector<std::pair<std::string, std::string>> keys;
+  fmt_str.clear();
+  keys.clear();
   fmt_str.reserve(fmt_template.size());
 
   size_t pos = 0;
   while (pos < fmt_template.size())
   {
-    if (fmt_template[pos] != '{')
+    size_t const field = fmt_template.find('{', pos);
+    fmt_str.append(fmt_template.substr(pos, field - pos));
+    if (field == std::string_view::npos)
     {
-      fmt_str += fmt_template[pos];
-      ++pos;
-      continue;
+      break;
     }
+    pos = field;
 
     if ((pos + 1 < fmt_template.size()) && (fmt_template[pos + 1] == '{'))
     {
@@ -172,7 +172,7 @@ QUILL_ATTRIBUTE_HOT inline std::pair<std::string, std::vector<std::pair<std::str
     size_t const close_bracket_pos = find_placeholder_closing_brace(fmt_template, pos);
     if (close_bracket_pos == std::string_view::npos)
     {
-      fmt_str += std::string{fmt_template.substr(placeholder_start)};
+      fmt_str.append(fmt_template.substr(placeholder_start));
       break;
     }
 
@@ -193,13 +193,13 @@ QUILL_ATTRIBUTE_HOT inline std::pair<std::string, std::vector<std::pair<std::str
     }
 
     size_t dynamic_arg_count{0};
-    std::string const normalized_arg_syntax = normalize_named_arg_syntax(arg_syntax, dynamic_arg_count);
+    std::string normalized_arg_syntax = normalize_named_arg_syntax(arg_syntax, dynamic_arg_count);
 
     fmt_str += "{";
     fmt_str += normalized_arg_syntax;
     fmt_str += "}";
 
-    keys.emplace_back(make_unique_named_arg_key(keys, arg_name), normalized_arg_syntax);
+    keys.emplace_back(make_unique_named_arg_key(keys, arg_name), std::move(normalized_arg_syntax));
     // Width and precision consume argument slots before the next outer field.
     for (size_t i = 0; i < dynamic_arg_count; ++i)
     {
@@ -207,7 +207,18 @@ QUILL_ATTRIBUTE_HOT inline std::pair<std::string, std::vector<std::pair<std::str
     }
     pos = close_bracket_pos + 1;
   }
+}
 
+/**
+ * Process the format of a log message that contains named args
+ * @param fmt_template a log message containing named arguments
+ * @return first: fmt string without the named arguments, second: a vector extracted keys
+ */
+inline std::pair<std::string, std::vector<std::pair<std::string, std::string>>> process_named_args_format_message(std::string_view fmt_template)
+{
+  std::string fmt_str;
+  std::vector<std::pair<std::string, std::string>> keys;
+  process_named_args_format_message(fmt_template, fmt_str, keys);
   return std::make_pair(std::move(fmt_str), std::move(keys));
 }
 } // namespace detail
