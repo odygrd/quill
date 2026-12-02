@@ -247,6 +247,9 @@
 - A `FileSink` whose file is renamed and replaced by a new file at its path, e.g. by logrotate
   without `copytruncate`, writes the next records to the new file. Before, it kept writing to the
   renamed file, and only a removed file was replaced.
+- Records of a `UserClockSource` returning `TimestampType::EpochNanoseconds` that runs ahead of system
+  time are written while a record of another clock waits for `log_timestamp_ordering_grace_period` and
+  the backend writes a backlog. Before, they waited until that record was written.
 
 ## v14.0.0
 

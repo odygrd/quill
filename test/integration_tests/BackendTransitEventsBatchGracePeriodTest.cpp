@@ -83,7 +83,8 @@ public:
  * With the system clock alone a batch never gets to such a record: the events cached when it
  * starts, which it may write, are all older. A record of a clock of the epoch that runs ahead is
  * cached as well, as such records do not wait for the grace period, so the batch could write the
- * newer record of the system clock before it ends.
+ * newer record of the system clock before it ends. The batch writes the record of the ahead clock
+ * instead, past its limit, as the timestamps of such a clock are not ordered with system time.
  *
  * An MDC event of a logger with the system clock does not wait for the grace period, as it is not
  * written, so the record behind it in the queue is read.
@@ -160,8 +161,8 @@ TEST_CASE("backend_transit_events_batch_grace_period")
     std::this_thread::sleep_for(3 * grace_period);
   };
 
-  // The batch writes the backlog, and neither the newer record nor the ahead one while the
-  // waiting record waits
+  // The batch writes the backlog and the ahead record, but not the newer record while the waiting
+  // record waits
   manual_backend_worker->poll_one();
 
   // Disarmed, in case the batch ended before it wrote a record
@@ -184,6 +185,8 @@ TEST_CASE("backend_transit_events_batch_grace_period")
     expected_records.push_back("backlog " + std::to_string(i) + "\n");
   }
 
+  expected_records.emplace_back("ahead record\n");
+
   REQUIRE_EQ(records_after_batch.size(), expected_records.size());
 
   for (size_t i = 0; i < expected_records.size(); ++i)
@@ -193,7 +196,6 @@ TEST_CASE("backend_transit_events_batch_grace_period")
 
   expected_records.emplace_back("waiting record\n");
   expected_records.emplace_back("newer record\n");
-  expected_records.emplace_back("ahead record\n");
 
   REQUIRE_EQ(sink->records.size(), expected_records.size());
 
