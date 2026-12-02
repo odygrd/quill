@@ -267,6 +267,9 @@
   terminated by `SIGALRM`, when `SignalHandlerOptions::timeout_seconds` is not 0.
 - The C++20 module of `QUILL_BUILD_MODULE` with `QUILL_IMPORT_STD` no longer includes `<ctime>` in the
   module purview on Linux and macOS.
+- `Backend::start()` with `SignalHandlerOptions` blocks the signals of the calling thread with
+  `pthread_sigmask()` while it starts the backend thread. Before, it used `sigprocmask()`, whose effect
+  in a process with several threads POSIX leaves unspecified.
 
 ## v14.0.0
 
