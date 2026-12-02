@@ -109,7 +109,9 @@ TEST_CASE("manual_backend_worker_timeout_poll_drains_incrementally")
   auto* sink_ptr = static_cast<SlowCountingSink*>(slow_sink.get());
   size_t const partial_writes = sink_ptr->writes.load(std::memory_order_relaxed);
 
-  worker->poll();
+  // A timeout that never runs out drains the queues. Before, microseconds::max() overflowed when it
+  // was compared with the time of the steady clock, and the call returned after one poll
+  worker->poll(std::chrono::microseconds::max());
 
   size_t const drained_writes = sink_ptr->writes.load(std::memory_order_relaxed);
 
