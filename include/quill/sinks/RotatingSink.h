@@ -24,6 +24,7 @@
   #include <string>
   #include <string_view>
   #include <system_error>
+  #include <type_traits>
   #include <utility>
   #include <vector>
 #endif
@@ -282,53 +283,32 @@ public:
                 std::move(file_event_notifier), false, start_time),
       _config(config)
   {
-#if defined(_WIN32)
-    // Windows has no /dev/null device. FileSink discards the output without opening a file, so
-    // there is nothing to rotate. POSIX opens the real device below and only skips its rotation.
-    if (this->is_null())
-    {
-      return;
-    }
-#endif
+    _open_first_file(start_time);
+  }
 
-    uint64_t const start_time_ns = static_cast<uint64_t>(
-      std::chrono::duration_cast<std::chrono::nanoseconds>(start_time.time_since_epoch()).count());
-
-    _clean_and_recover_files(this->_filename, _config.open_mode(), start_time_ns);
-
-    if (_config.rotation_frequency() != RotatingFileSinkConfig::RotationFrequency::Disabled)
-    {
-      // Calculate next rotation time
-      _next_rotation_time = _calculate_initial_rotation_tp(start_time_ns, config);
-    }
-
-    _open_file_timestamp = start_time_ns;
-    _created_files.emplace(_created_files.begin(), this->_filename, 0, std::string{});
-
-    // Rotate an existing startup file before the initial open so mode='w' does not truncate it.
-    bool const rotation_on_creation_requested =
-      _config.rotation_on_creation() && !this->is_null() && (_get_file_size(this->_filename) > 0);
-    bool const can_rotate_on_creation = rotation_on_creation_requested &&
-      ((_created_files.size() <= _config.max_backup_files()) || _config.overwrite_rolled_files());
-
-    if (can_rotate_on_creation)
-    {
-      _rotate_closed_file(start_time_ns);
-    }
-    else
-    {
-      // If startup rotation was requested but cannot proceed, preserve the existing file and
-      // continue without truncating it.
-      std::string const open_mode = rotation_on_creation_requested
-        ? _reopen_mode_after_failed_rotation(_config.open_mode())
-        : _config.open_mode();
-      this->open_file(this->_filename, open_mode);
-    }
-
-    if (!this->is_null())
-    {
-      this->_file_size = _get_file_size(this->_filename);
-    }
+  /**
+   * @brief Constructor for a base sink that takes a configuration of its own after its
+   * FileSinkConfig, e.g. `RotatingSink<JsonFileSink>` with a JsonSinkConfig.
+   *
+   * @param filename The base file name to be used for logs.
+   * @param config The sink configuration.
+   * @param base_config The configuration of the base sink.
+   * @param file_event_notifier file event notifier
+   * @param start_time start time
+   * @throws QuillError as the constructor above, or as the constructor of the base sink
+   */
+  template <typename TBaseConfig,
+            typename = std::enable_if_t<std::is_constructible_v<TBase, fs::path const&, FileSinkConfig const&, TBaseConfig const&, FileEventNotifier,
+                                                                bool, std::chrono::system_clock::time_point>>>
+  QUILL_ATTRIBUTE_COLD RotatingSink(fs::path const& filename, RotatingFileSinkConfig const& config,
+                                    TBaseConfig const& base_config,
+                                    FileEventNotifier file_event_notifier = FileEventNotifier{},
+                                    std::chrono::system_clock::time_point start_time = std::chrono::system_clock::now())
+    : base_type(filename, static_cast<FileSinkConfig const&>(config), base_config,
+                std::move(file_event_notifier), false, start_time),
+      _config(config)
+  {
+    _open_first_file(start_time);
   }
 
   ~RotatingSink() override = default;
@@ -383,6 +363,58 @@ protected:
   }
 
 private:
+  /** Opens the file of a new sink, after rotating or recovering the files of earlier runs */
+  QUILL_ATTRIBUTE_COLD void _open_first_file(std::chrono::system_clock::time_point start_time)
+  {
+#if defined(_WIN32)
+    // Windows has no /dev/null device. FileSink discards the output without opening a file, so
+    // there is nothing to rotate. POSIX opens the real device below and only skips its rotation.
+    if (this->is_null())
+    {
+      return;
+    }
+#endif
+
+    uint64_t const start_time_ns = static_cast<uint64_t>(
+      std::chrono::duration_cast<std::chrono::nanoseconds>(start_time.time_since_epoch()).count());
+
+    _clean_and_recover_files(this->_filename, _config.open_mode(), start_time_ns);
+
+    if (_config.rotation_frequency() != RotatingFileSinkConfig::RotationFrequency::Disabled)
+    {
+      // Calculate next rotation time
+      _next_rotation_time = _calculate_initial_rotation_tp(start_time_ns, _config);
+    }
+
+    _open_file_timestamp = start_time_ns;
+    _created_files.emplace(_created_files.begin(), this->_filename, 0, std::string{});
+
+    // Rotate an existing startup file before the initial open so mode='w' does not truncate it.
+    bool const rotation_on_creation_requested =
+      _config.rotation_on_creation() && !this->is_null() && (_get_file_size(this->_filename) > 0);
+    bool const can_rotate_on_creation = rotation_on_creation_requested &&
+      ((_created_files.size() <= _config.max_backup_files()) || _config.overwrite_rolled_files());
+
+    if (can_rotate_on_creation)
+    {
+      _rotate_closed_file(start_time_ns);
+    }
+    else
+    {
+      // If startup rotation was requested but cannot proceed, preserve the existing file and
+      // continue without truncating it.
+      std::string const open_mode = rotation_on_creation_requested
+        ? _reopen_mode_after_failed_rotation(_config.open_mode())
+        : _config.open_mode();
+      this->open_file(this->_filename, open_mode);
+    }
+
+    if (!this->is_null())
+    {
+      this->_file_size = _get_file_size(this->_filename);
+    }
+  }
+
   /**
    * @return true if the open file has records when it has this size. What the sink wrote when it
    * created the file is not a record: its header, see FileSinkConfig::set_file_header(), and the
