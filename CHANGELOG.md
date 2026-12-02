@@ -254,6 +254,8 @@
   `%(named_args)`, `JsonFileSink` and `LogfmtFileSink` records matches the message when its
   `fmtquill::formatter` reads an earlier argument of the statement, such as a precision. Before, the
   formatter saw only the arguments from its own onwards.
+- `ManualBackendWorker::poll(std::chrono::microseconds::max())` drains the queues. Before, the timeout
+  overflowed when it was compared with the steady clock, and the call returned after one poll.
 
 ## v14.0.0
 

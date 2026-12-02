@@ -187,9 +187,12 @@ public:
     {
       poll_one();
 
-      auto const now = std::chrono::steady_clock::now();
+      // Compared in whole microseconds first, as a timeout such as microseconds::max() overflows
+      // the nanoseconds of the steady clock
+      auto const elapsed = std::chrono::steady_clock::now() - start;
+      auto const elapsed_us = std::chrono::duration_cast<std::chrono::microseconds>(elapsed);
 
-      if ((now - start) > timeout)
+      if ((elapsed_us > timeout) || ((elapsed_us == timeout) && (elapsed > elapsed_us)))
       {
         // Out of budget with records still pending, the next call resumes the drain
         return;
