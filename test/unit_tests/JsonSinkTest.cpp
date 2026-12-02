@@ -71,13 +71,8 @@ std::string json_line(quill::fs::path const& filename, quill::JsonSinkConfig con
     "Request {id} done",   nullptr,
     quill::LogLevel::Info, quill::MacroMetadata::Event::Log};
 
+  auto const write_record = [log_level, log_level_description, named_args](quill::JsonFileSink& sink)
   {
-    quill::FileSinkConfig file_config;
-    file_config.set_open_mode('w');
-
-    quill::JsonFileSink sink = json_config ? quill::JsonFileSink{filename, file_config, *json_config}
-                                           : quill::JsonFileSink{filename, file_config};
-
     // 2023-01-01 00:30:00 UTC and 1 ns
     sink.write_log(quill::LogRecord{&macro_metadata,
                                     1'672'533'000'000'000'001ull,
@@ -93,6 +88,20 @@ std::string json_line(quill::fs::path const& filename, quill::JsonSinkConfig con
                                     "ignored statement\n",
                                     {}});
     sink.flush_sink(quill::SinkFlushReason::Explicit);
+  };
+
+  quill::FileSinkConfig file_config;
+  file_config.set_open_mode('w');
+
+  if (json_config)
+  {
+    quill::JsonFileSink sink{filename, file_config, *json_config};
+    write_record(sink);
+  }
+  else
+  {
+    quill::JsonFileSink sink{filename, file_config};
+    write_record(sink);
   }
 
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
