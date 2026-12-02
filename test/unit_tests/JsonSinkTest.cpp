@@ -58,8 +58,11 @@ public:
 /** Returns a sink as code written before JsonSinkConfig does */
 quill::JsonConsoleSink make_json_console_sink() { return {}; }
 
-/** Writes one record, a statement at request.cpp:42 of the "request handler" logger, to a JSON file */
-std::string json_line(quill::fs::path const& filename, quill::JsonSinkConfig const& json_config,
+/**
+ * Writes one record, a statement at request.cpp:42 of the "request handler" logger, to a JSON file,
+ * in the layout of `json_config`, or of generate_json_message() when it is nullptr
+ */
+std::string json_line(quill::fs::path const& filename, quill::JsonSinkConfig const* json_config,
                       quill::LogLevel log_level, std::string_view log_level_description,
                       std::vector<std::pair<std::string, std::string>> const* named_args)
 {
@@ -72,7 +75,8 @@ std::string json_line(quill::fs::path const& filename, quill::JsonSinkConfig con
     quill::FileSinkConfig file_config;
     file_config.set_open_mode('w');
 
-    quill::JsonFileSink sink{filename, file_config, json_config};
+    quill::JsonFileSink sink = json_config ? quill::JsonFileSink{filename, file_config, *json_config}
+                                           : quill::JsonFileSink{filename, file_config};
 
     // 2023-01-01 00:30:00 UTC and 1 ns
     sink.write_log(quill::LogRecord{&macro_metadata,
@@ -95,6 +99,14 @@ std::string json_line(quill::fs::path const& filename, quill::JsonSinkConfig con
   quill::testing::remove_file(filename);
   REQUIRE_EQ(file_contents.size(), 1);
   return file_contents.front();
+}
+
+/***/
+std::string json_line(quill::fs::path const& filename, quill::JsonSinkConfig const& json_config,
+                      quill::LogLevel log_level, std::string_view log_level_description,
+                      std::vector<std::pair<std::string, std::string>> const* named_args)
+{
+  return json_line(filename, &json_config, log_level, log_level_description, named_args);
 }
 
 std::string to_chars(uint64_t value)
@@ -319,15 +331,53 @@ TEST_CASE("json_sink_formats_decimals_as_to_chars")
 }
 
 /***/
+TEST_CASE("json_sink_repairs_keys_before_resolving_name_collisions")
+{
+  std::string const repaired_key{"key\xEF\xBF\xBD"};
+  quill::JsonSinkConfig config;
+  config.set_logger_key("key\xFF");
+
+  std::vector<std::pair<std::string, std::string>> const named_args{
+    {repaired_key, "valid"},
+    {"key\xFE", "invalid"},
+    {repaired_key + "_1", "reserved suffix"},
+    {"key\xFD", "another invalid"}};
+
+  std::string const line =
+    json_line("json_sink_repaired_keys.log", config, quill::LogLevel::Info, "INFO", &named_args);
+
+  CHECK(line.find(R"("key\uFFFD":"request handler")") != std::string::npos);
+  CHECK(line.find("\"" + repaired_key + "_1\":\"reserved suffix\"") != std::string::npos);
+  CHECK(line.find("\"" + repaired_key + "_2\":\"valid\"") != std::string::npos);
+  CHECK(line.find("\"" + repaired_key + "_3\":\"invalid\"") != std::string::npos);
+  CHECK(line.find("\"" + repaired_key + "_4\":\"another invalid\"") != std::string::npos);
+}
+
+TEST_CASE("json_sink_rejects_configured_keys_that_match_after_repair")
+{
+#if defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  quill::JsonSinkConfig config;
+  config.set_logger_key("key\xFF");
+  config.set_message_key("key\xFE");
+  CHECK_THROWS_AS((quill::JsonConsoleSink{config}), quill::QuillError);
+#endif
+}
+
 TEST_CASE("json_sink_config_default_layout")
 {
-  std::vector<std::pair<std::string, std::string>> const named_args{{"id", "7"},
-                                                                    {"message", "taken"}};
+  // The suffix of the argument named `message` skips the key of another argument
+  std::vector<std::pair<std::string, std::string>> const named_args{
+    {"id", "7"}, {"message", "taken"}, {"message_1", "also taken"}};
 
   std::string const expected =
     R"({"timestamp":"1672533000000000001","file_name":"request.cpp","line":"42","thread_id":"4127",)"
     R"("logger":"request handler","log_level":"INFO","message":"Request {id} done","id":"7",)"
-    R"("message_1":"taken"})";
+    R"("message_2":"taken","message_1":"also taken"})";
+
+  REQUIRE_EQ(json_line("json_sink_config_default_layout.log", nullptr, quill::LogLevel::Info, "INFO", &named_args),
+             expected);
 
   REQUIRE_EQ(json_line("json_sink_config_default_layout.log", quill::JsonSinkConfig{},
                        quill::LogLevel::Info, "INFO", &named_args),

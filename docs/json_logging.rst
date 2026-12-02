@@ -18,8 +18,8 @@ The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``l
 no other key of the record has.
 
 Keys and values are written as JSON strings. Quotes, backslashes, control characters, U+2028 and U+2029 are escaped,
-and valid UTF-8 is written as it is. Each byte that is not part of valid UTF-8, e.g. of Latin-1 text, is written as
-``\uFFFD``, the replacement character, so that each record stays valid JSON.
+and valid UTF-8 is written as it is. Each byte that is not part of valid UTF-8, e.g. of Latin-1 text, is replaced
+with U+FFFD so that each record stays valid JSON. Key collisions are resolved after this replacement.
 
 Logging Json to Console
 -----------------------
