@@ -92,6 +92,7 @@ private:
     _backend_worker.stop();
 
     std::lock_guard<std::mutex> const start_lock{_start_mutex};
+    // A ManualBackendWorker and Backend::start() cannot be used together in one process.
     _is_started = false;
   }
 

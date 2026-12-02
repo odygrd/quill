@@ -170,6 +170,12 @@
 - When Quill rebuilds a `std::array` or C array with its declared `std::variant` element type, a
   valueless element that cannot be copied now takes its default value if the variant type is
   default-constructible. The backend can then continue writing that thread's records.
+- `Logger::set_mdc()`, `erase_mdc()`, `clear_mdc()`, `init_backtrace()` and `flush_backtrace()`
+  return when a dropping queue is full and no backend runs, e.g. before `Backend::start()` or after
+  `Backend::stop()`, and drop the event. Before, they never returned.
+- On Windows, with Quill in a DLL whose backend thread was terminated before `Backend::stop()`, a
+  sink or error notifier that logs with immediate flush, or into a full blocking queue, during the
+  final drain of `Backend::stop()` no longer makes it wait forever.
 
 ## v14.0.0
 

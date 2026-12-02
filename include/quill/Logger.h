@@ -451,7 +451,8 @@ public:
    * subsequent log messages from the same frontend thread until erased or cleared.
    *
    * This operation is not on the hot path. On frontend threads, if a dropping queue is configured
-   * and is temporarily full, this function retries until the control event is queued.
+   * and is temporarily full, this function retries until the control event is queued. While no
+   * backend runs, a full dropping queue drops the event instead.
    * An event larger than a bounded queue's capacity is rejected with QuillError.
    */
   template <typename... Args>
@@ -472,7 +473,7 @@ public:
    * Erases one or more MDC fields for the calling thread.
    *
    * Missing keys are ignored. On frontend threads, the operation retries until queued when a
-   * dropping queue is temporarily full.
+   * dropping queue is temporarily full. While no backend runs, a full dropping queue drops it.
    */
   template <typename... Keys>
   void erase_mdc(Keys&&... keys)
@@ -489,7 +490,7 @@ public:
    * Clears all MDC fields for the calling thread.
    *
    * On frontend threads, the operation retries until queued when a dropping queue is temporarily
-   * full.
+   * full. While no backend runs, a full dropping queue drops it.
    */
   void clear_mdc()
   {
@@ -906,8 +907,9 @@ private:
   /**
    * Enqueues a control event that must not be dropped, retrying while a dropping queue is full.
    * The backend thread cannot wait for itself to drain the queue, so there a full queue returns
-   * false without enqueuing. So does an event larger than an unbounded queue that could not
-   * grow, which is dropped and counted because retrying could never enqueue it.
+   * false without enqueuing. So does a full queue while no backend runs, and an event larger than
+   * an unbounded queue that could not grow, which is dropped and counted because retrying could
+   * never enqueue it.
    */
   template <typename... Args>
   bool _enqueue_control_event(MacroMetadata const* macro_metadata, Args&&... args)
@@ -921,6 +923,12 @@ private:
 
       if (QUILL_UNLIKELY(_thread_context->last_event_larger_than_queue()))
       {
+        return false;
+      }
+
+      if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
+      {
+        // A full dropping queue that no backend would drain
         return false;
       }
 

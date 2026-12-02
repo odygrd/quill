@@ -73,6 +73,7 @@ struct TransitEvent
 
     if (extra_data)
     {
+      // This can copy an unused named-argument slot. The reader checks has_named_args().
       other.extra_data = std::make_unique<ExtraData>(*extra_data);
 
       if (extra_data->runtime_metadata && (macro_metadata == &extra_data->runtime_metadata->macro_metadata))

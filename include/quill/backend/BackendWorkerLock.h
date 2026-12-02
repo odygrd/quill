@@ -64,6 +64,7 @@ public:
 #if defined(_WIN32)
     std::string name = "Local\\QuillBackendLock" + pid;
 
+    // The mutex detects a duplicate backend by name. No thread waits to acquire it.
     // Create a named mutex. If it already exists in this process, the flag ERROR_ALREADY_EXISTS is set.
     _handle = CreateMutexA(nullptr, TRUE, name.data());
 

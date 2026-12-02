@@ -144,6 +144,7 @@ public:
       // try to resync again with higher lag
       if (!resync(_ticks_of(resync_lag_ns * 2u)))
       {
+        // Later resyncs while processing records or waiting idle can establish a valid snapshot.
         std::fprintf(stderr, "Failed to sync RdtscClock. Timestamps will be incorrect\n");
       }
     }
@@ -173,6 +174,7 @@ public:
   }
 
   /***/
+  // The second base read hits the same cache line. This conversion is off the logging path.
   uint64_t time_since_epoch_safe(uint64_t rdtsc_value) const noexcept
   {
     // thread-safe, can be called by anyone

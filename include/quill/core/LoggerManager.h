@@ -394,6 +394,7 @@ public:
     return _next_unique_logger_id.fetch_add(1, std::memory_order_relaxed);
   }
 
+  // Public for tests. The library calls it with _spinlock held.
   QUILL_ATTRIBUTE_COLD void parse_log_level_from_env()
   {
     constexpr char const* field = "QUILL_LOG_LEVEL";

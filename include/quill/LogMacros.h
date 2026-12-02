@@ -419,6 +419,7 @@
     }                                                                                              \
   } while (0)
 
+// Zero allows every call. A negative interval does too if the resulting deadline is non-negative.
 #define QUILL_LOGGER_CALL_LIMIT(min_interval, likelyhood, logger, tags, log_level, fmt, ...)               \
   do                                                                                                       \
   {                                                                                                        \
@@ -445,6 +446,8 @@
     }                                                                                                      \
   } while (0)
 
+// With n_occurrences == 0, only the initial call is logged before the counter wraps.
+// The inner level check runs only when the call count reaches the next logging iteration.
 #define QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, likelyhood, logger, tags, log_level, fmt, ...)       \
   do                                                                                                        \
   {                                                                                                         \

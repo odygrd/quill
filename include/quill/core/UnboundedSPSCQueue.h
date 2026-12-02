@@ -201,6 +201,7 @@ public:
       return;
     }
 
+    // Frontend writes use finish_and_commit_write*, so the old queue is already published.
     // We want to shrink the queue, we will create a new queue with a smaller size
     // the consumer will switch to the newer queue after emptying and deallocating the older queue
     auto const next_node = new Node{capacity, _producer->bounded_queue.huge_pages_policy()};
@@ -338,6 +339,7 @@ private:
       return nullptr;
     }
 
+    // BoundedSPSCQueue rejects unsupported capacities before allocating the backing storage.
     // We failed to reserve because the queue was full, create a new node with a new queue.
     // Growing must not throw from the log call: on failure (out of memory, huge pages
     // unavailable) keep using the current node and block or drop as at the maximum capacity.
