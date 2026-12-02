@@ -480,7 +480,7 @@ if (QUILL_MASTER_PROJECT OR QUILL_ENABLE_INSTALL)
     set(QUILL_INC_DIR ${CMAKE_INSTALL_INCLUDEDIR} CACHE STRING
             "Installation directory for include files, relative to ${CMAKE_INSTALL_PREFIX}.")
 
-    set(QUILL_PKGCONFIG_DIR ${CMAKE_INSTALL_LIBDIR}/pkgconfig CACHE PATH
+    set(QUILL_PKGCONFIG_DIR ${CMAKE_INSTALL_LIBDIR}/pkgconfig CACHE STRING
             "Installation directory for pkgconfig (.pc) files, relative to ${CMAKE_INSTALL_PREFIX}.")
 
     # Use the thread lib flag that find_package(Threads) resolved for this platform
@@ -491,14 +491,43 @@ if (QUILL_MASTER_PROJECT OR QUILL_ENABLE_INSTALL)
         set(QUILL_PTHREAD_LIBS "${CMAKE_THREAD_LIBS_INIT}")
     endif ()
 
+    # The include directory of quill.pc. Under the prefix it is given relative to the .pc file, so
+    # that the package can be installed to another prefix with cmake --install --prefix
+    if (IS_ABSOLUTE "${QUILL_INC_DIR}")
+        set(QUILL_PKGCONFIG_INCLUDEDIR "${QUILL_INC_DIR}")
+    elseif (IS_ABSOLUTE "${QUILL_PKGCONFIG_DIR}")
+        # Only the headers move with --prefix. Resolve their prefix when CMake installs the file.
+        set(QUILL_PKGCONFIG_INCLUDEDIR "\${CMAKE_INSTALL_PREFIX}/${QUILL_INC_DIR}")
+    else ()
+        file(RELATIVE_PATH quill_pkgconfig_to_include "${CMAKE_INSTALL_PREFIX}/${QUILL_PKGCONFIG_DIR}"
+                "${CMAKE_INSTALL_PREFIX}/${QUILL_INC_DIR}")
+        set(QUILL_PKGCONFIG_INCLUDEDIR "\${pcfiledir}/${quill_pkgconfig_to_include}")
+    endif ()
+
     # Generate pkgconfig
     configure_file(
             "${CMAKE_CURRENT_LIST_DIR}/cmake/quill.pc.in"
             "${pkgconfig}"
             @ONLY)
 
-    # Copy pkgconfig
     install(FILES "${pkgconfig}" DESTINATION "${QUILL_PKGCONFIG_DIR}")
+    if (IS_ABSOLUTE "${QUILL_PKGCONFIG_DIR}" AND NOT IS_ABSOLUTE "${QUILL_INC_DIR}")
+        # Keep CMake's normal installation permissions, manifest and absolute-destination checks.
+        string(CONFIGURE [[
+            file(READ "@pkgconfig@" quill_pc_contents)
+            string(REPLACE "\${CMAKE_INSTALL_PREFIX}" "${CMAKE_INSTALL_PREFIX}"
+                    quill_pc_contents "${quill_pc_contents}")
+            set(quill_pc_destination "$ENV{DESTDIR}@QUILL_PKGCONFIG_DIR@/quill.pc")
+            # CMAKE_INSTALL_MODE can install the template as a symlink. Only this installation
+            # receives the resolved prefix, so replace the link before writing its contents.
+            if (IS_SYMLINK "${quill_pc_destination}")
+                file(REMOVE "${quill_pc_destination}")
+                configure_file("@pkgconfig@" "${quill_pc_destination}" COPYONLY)
+            endif ()
+            file(WRITE "${quill_pc_destination}" "${quill_pc_contents}")
+        ]] quill_pkgconfig_install_code @ONLY)
+        install(CODE "${quill_pkgconfig_install_code}")
+    endif ()
 
     # Generate the version, config and target files into the build directory.
     # Installed packages also satisfy requests for older versions.
