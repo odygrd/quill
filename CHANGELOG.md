@@ -259,6 +259,9 @@
 - A `std::map`, `std::set`, `std::unordered_map` or `std::unordered_set` with `std::variant` keys, e.g.
   `std::map<std::variant<int, std::string>, int>`, now compiles when passed to a log statement with
   `quill/std/Variant.h` and the header of the container.
+- On Windows, a signal raised on a thread that is already running the handler of
+  `init_signal_handler()`, e.g. by `abort()` while the handler logs, no longer hangs the process: the
+  handler restores the default action of the signal and returns, as it does on Linux and macOS.
 
 ## v14.0.0
 
