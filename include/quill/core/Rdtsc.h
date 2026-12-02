@@ -57,6 +57,24 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t rdtsc() noexcept
   // instead, which was already the fallback when user-mode PMU access was unavailable
   return detail::get_steady_time_ns();
 }
+#elif defined(__riscv) && (__riscv_xlen == 32)
+QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t rdtsc() noexcept
+{
+  // RV32 reads the 64-bit time counter in two halves. The high half is read again, and the read
+  // repeated when the low half wrapped in between
+  uint32_t high;
+  uint32_t low;
+  uint32_t high_again;
+
+  do
+  {
+    __asm__ volatile("rdtimeh %0" : "=r"(high));
+    __asm__ volatile("rdtime %0" : "=r"(low));
+    __asm__ volatile("rdtimeh %0" : "=r"(high_again));
+  } while (high != high_again);
+
+  return (static_cast<uint64_t>(high) << 32) | low;
+}
 #elif defined(__riscv)
 QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t rdtsc() noexcept
 {
