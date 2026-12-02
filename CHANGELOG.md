@@ -274,6 +274,10 @@
 - On 32-bit RISC-V, loggers using `ClockSourceType::Tsc`, the default, read the full 64-bit time counter.
   Before, they read its low 32 bits only, which wrap within minutes and made the backend write wrong
   timestamps.
+- On Windows, both overloads of `Frontend::get_sink()` find a file sink by the name it was
+  created with when the file id of the requested path cannot be queried, e.g. after the directory of an
+  extended-length path was renamed. Before, the lookup reported that the sink does not exist, or failed
+  with the error of the query.
 
 ## v14.0.0
 

@@ -38,8 +38,9 @@ namespace detail
 class SinkManager
 {
 private:
-  // Returns the id of the file of a normalized path, and whether the path led to an existing file
-  using FileSinkIdFunction = std::string (*)(fs::path const&, bool&);
+  // Returns the id of the file of a normalized path, and whether the path led to an existing file.
+  // With an error string, a failure sets it and returns an empty id instead of throwing
+  using FileSinkIdFunction = std::string (*)(fs::path const&, bool&, std::string*);
 
   // Windows file keys are UTF-8. Opaque sink names may use any encoding.
   struct SinkId
@@ -261,34 +262,37 @@ private:
     std::string error;
     fs::path const path = detail::try_normalize_file_sink_path(requested_path, false, error);
 
-    // A path that cannot be normalized, e.g. its directory was renamed, is looked up as spelled
+    // A path that cannot be normalized, e.g. its directory was renamed, or whose file id cannot be
+    // queried, is looked up as spelled
     bool resolved{false};
     SinkId id{detail::file_sink_path_string(requested_path), _use_separate_file_ids()};
+    bool has_file_id{false};
 
     if (error.empty() && !path.empty())
     {
-      id.value = file_sink_id(path, resolved);
+      std::string file_id = file_sink_id(path, resolved, &error);
+      has_file_id = error.empty();
+
+      if (has_file_id)
+      {
+        id.value = static_cast<std::string&&>(file_id);
+      }
     }
 
     LockGuard const lock{_spinlock};
 
+    // A path that leads to an existing file only finds its sink. A Windows file and an opaque
+    // sink with the same name use separate ids.
     std::shared_ptr<Sink> sink = _find_sink_by_id(id, true);
-    if (sink)
+    bool const id_only = std::is_same_v<TName, fs::path> ? resolved : id.is_windows_file;
+    if (sink || (has_file_id && id_only))
     {
       return sink;
     }
 
-    // A path that leads to an existing file only finds its sink. A Windows file and an opaque
-    // sink with the same name use separate ids.
-    bool const id_only = std::is_same_v<TName, fs::path> ? resolved : id.is_windows_file;
-    if (id_only)
-    {
-      return nullptr;
-    }
-
     // A dangling link can now point to a different missing target. Fall back to the normalized
     // path the sink was created with even though the target supplied its lookup id.
-    if (!resolved && !path.empty())
+    if (has_file_id && !resolved)
     {
       id.value = detail::file_sink_path_string(path);
     }
@@ -331,7 +335,7 @@ private:
     }
   }
 
-  static std::string _canonical_file_sink_id(fs::path const& path, bool& resolved)
+  static std::string _canonical_file_sink_id(fs::path const& path, bool& resolved, std::string* /* error */)
   {
     // Resolve existing file aliases for lookup without changing the configured I/O path.
     resolved = false;
@@ -357,7 +361,7 @@ private:
     resolved = false;
     auto const file_sink_id = _file_sink_id_function<TSink>();
 
-    return file_sink_id ? file_sink_id(path, resolved) : normalized_name;
+    return file_sink_id ? file_sink_id(path, resolved, nullptr) : normalized_name;
   }
 
   template <typename TSink>
