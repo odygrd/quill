@@ -154,7 +154,8 @@ endif ()
 # Strip MSVC default /EHsc when building without exceptions so that /EHs-c- is not
 # silently overridden. Must happen at directory scope; doing this inside a function
 # would be a no-op because CMAKE_CXX_FLAGS assignments would not escape the function.
-if (QUILL_NO_EXCEPTIONS AND CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+# MSVC is also true for clang-cl, whose default flags have /EHsc as well.
+if (QUILL_NO_EXCEPTIONS AND MSVC)
     string(REPLACE "/EHsc" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 endif ()
 
@@ -444,10 +445,13 @@ if (QUILL_BUILD_MODULE)
     endif ()
 
     if (QUILL_NO_EXCEPTIONS)
-        # The module and its importers must agree on exception and RTTI support.
-        target_compile_options(quill_module PUBLIC
-                $<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-fno-exceptions;-fno-rtti>
-                $<$<CXX_COMPILER_ID:MSVC>:/GR-;/EHs-c-;/D_HAS_EXCEPTIONS=0>)
+        # The module and its importers must agree on exception and RTTI support. MSVC is true for
+        # cl and clang-cl, which take MSVC options, see set_common_compile_options()
+        if (MSVC)
+            target_compile_options(quill_module PUBLIC /GR- /EHs-c- /D_HAS_EXCEPTIONS=0)
+        elseif (CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+            target_compile_options(quill_module PUBLIC -fno-exceptions -fno-rtti)
+        endif ()
     endif ()
 endif ()
 

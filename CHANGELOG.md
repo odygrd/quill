@@ -281,6 +281,10 @@
 - `JsonFileSink`, `JsonConsoleSink` and `RotatingJsonFileSink` records stay valid JSON when a key, value or
   format string has bytes that are not valid UTF-8, e.g. Latin-1 text: each such byte is replaced
   with U+FFFD. Valid UTF-8 is written as before.
+- With `QUILL_NO_EXCEPTIONS` and clang-cl, the `quill::quill_module` CMake target and Quill's tests and
+  examples are built with `/GR- /EHs-c-`, which clang-cl takes, instead of `-fno-exceptions -fno-rtti`,
+  which it ignores. With Clang's GNU command line on Windows, Quill's tests and examples are no longer
+  given the MSVC options `/bigobj /WX /W4`, which it read as file names.
 
 ## v14.0.0
 

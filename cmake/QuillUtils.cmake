@@ -77,23 +77,28 @@ function(set_common_compile_options target_name)
             $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>,$<NOT:$<PLATFORM_ID:Windows>>>:
             -Wno-gnu-zero-variadic-macro-arguments
             >
-
-            # Windows-specific options
-            $<$<PLATFORM_ID:Windows>:$<$<OR:$<CXX_COMPILER_ID:MSVC>,$<CXX_COMPILER_ID:Clang>>:/bigobj /WX /W4>>
     )
+
+    # The options are spelled for the command line of the compiler: MSVC is true for cl and for
+    # clang-cl, which take MSVC options, and false for GCC and for Clang with its GNU command line,
+    # also on Windows. clang-cl ignores -fno-exceptions and -fno-rtti, and clang++ reads /W4 as a file
+    if (MSVC)
+        target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} /bigobj /WX /W4)
+    endif ()
 
     if (QUILL_NO_EXCEPTIONS)
         # Add flags -fno-exceptions -fno-rtti to make sure we support them.
         # Note: for MSVC, /EHsc is stripped from CMAKE_CXX_FLAGS at the root
         # CMakeLists.txt scope (function-local string(REPLACE ...) would be a no-op).
-        target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY}
-                $<$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>>:
-                -fno-exceptions -fno-rtti>
-                $<$<CXX_COMPILER_ID:MSVC>:/wd4702 /GR- /EHs-c- /D_HAS_EXCEPTIONS=0>)
-    else ()
+        if (MSVC)
+            target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY}
+                    /wd4702 /GR- /EHs-c- /D_HAS_EXCEPTIONS=0)
+        elseif (CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+            target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} -fno-exceptions -fno-rtti)
+        endif ()
+    elseif (MSVC)
         # Additional MSVC specific options - only set for non-QUILL_NO_EXCEPTIONS builds
-        target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY}
-                $<$<CXX_COMPILER_ID:MSVC>:/EHsc>)
+        target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} /EHsc)
     endif ()
 endfunction()
 
