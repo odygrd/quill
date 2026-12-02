@@ -24,6 +24,9 @@ Bzlmod             ``bazel_dep(name = "quill", version = "x.y.z")``
 xmake              ``xrepo install quill``
 =================  ============================================
 
+Some 32-bit targets, e.g. ARMv5, need ``libatomic`` for 64-bit atomics. CMake and Meson link it when a test program
+needs it. Bazel cannot test the toolchain: build for such a target with ``--@quill//:link_libatomic``.
+
 CMake-Integration
 -----------------
 
