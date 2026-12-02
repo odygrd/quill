@@ -12,8 +12,10 @@
 #include "quill/sinks/FileSink.h"
 #include "quill/sinks/NullSink.h"
 #include "quill/sinks/RotatingFileSink.h"
+#include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <future>
 
 TEST_SUITE_BEGIN("SinkManager");
 
@@ -282,6 +284,76 @@ TEST_CASE("sink_with_virtual_base_can_be_created_and_retrieved")
 }
 
 /***/
+/***/
+TEST_CASE("file_sink_created_through_its_target_and_a_dangling_symlink_at_once_returns_same_sink")
+{
+#if !defined(_WIN32)
+  fs::path const base_dir = fs::path{"sink_manager_concurrent_symlink_dir"};
+  fs::path const target_path = base_dir / "target.log";
+  fs::path const symlink_path = base_dir / "current.log";
+
+  std::error_code ec;
+  fs::create_directories(base_dir, ec);
+  REQUIRE_FALSE(ec);
+
+  fs::create_symlink(target_path.filename(), symlink_path, ec);
+  if (ec)
+  {
+    fs::remove(base_dir, ec);
+    return;
+  }
+
+  {
+    FileSinkConfig overwrite_config;
+    overwrite_config.set_open_mode('w');
+
+    // The sink of the target waits before opening its file, while the target does not exist yet
+    std::promise<void> entered_open;
+    std::promise<void> release_open;
+    std::shared_future<void> const release_open_future = release_open.get_future().share();
+
+    FileEventNotifier notifier;
+    notifier.before_open = [&entered_open, release_open_future](fs::path const&)
+    {
+      entered_open.set_value();
+      release_open_future.wait();
+    };
+
+    auto target_sink_future = std::async(std::launch::async,
+                                         [&target_path, &overwrite_config, &notifier]()
+                                         {
+                                           return SinkManager::instance().create_or_get_sink<FileSink>(
+                                             target_path.string(), overwrite_config, notifier);
+                                         });
+
+    entered_open.get_future().wait();
+
+    // The symlink leads to the file being opened, so it waits for that sink instead of opening the
+    // file itself, which the target's sink would then truncate
+    auto symlink_sink_future = std::async(std::launch::async,
+                                          [&symlink_path, &overwrite_config]()
+                                          {
+                                            return SinkManager::instance().create_or_get_sink<FileSink>(
+                                              symlink_path.string(), overwrite_config);
+                                          });
+
+    CHECK_EQ(symlink_sink_future.wait_for(std::chrono::milliseconds{100}), std::future_status::timeout);
+    release_open.set_value();
+
+    std::shared_ptr<Sink> const target_sink = target_sink_future.get();
+    std::shared_ptr<Sink> const symlink_sink = symlink_sink_future.get();
+    REQUIRE_EQ(symlink_sink, target_sink);
+  }
+
+  REQUIRE_EQ(SinkManager::instance().cleanup_unused_sinks(), 1);
+
+  fs::remove(symlink_path, ec);
+  fs::remove(target_path, ec);
+  fs::remove(base_dir, ec);
+  REQUIRE_FALSE(ec);
+#endif
+}
+
 TEST_CASE("file_sink_retargeted_symlink_returns_sink_of_new_target")
 {
 #if !defined(_WIN32)
@@ -380,6 +452,14 @@ TEST_CASE("file_sink_is_found_by_path_after_its_symlink_target_was_removed")
 
     REQUIRE_EQ(SinkManager::instance().get_sink(symlink_path.string()), sink);
     REQUIRE_EQ(SinkManager::instance().get_file_sink(symlink_path), sink);
+
+    // The configured path still names the sink if the link points to a different missing file.
+    REQUIRE(fs::remove(symlink_path));
+    fs::create_symlink("missing.log", symlink_path);
+    REQUIRE_EQ(SinkManager::instance().get_file_sink(symlink_path), sink);
+    REQUIRE_EQ(SinkManager::instance().get_sink(symlink_path.string()), sink);
+    REQUIRE_EQ(SinkManager::instance().create_or_get_file_sink<FileSink>(symlink_path), sink);
+    REQUIRE_FALSE(fs::exists(base_dir / "missing.log"));
   }
 
   REQUIRE_EQ(SinkManager::instance().cleanup_unused_sinks(), 1);

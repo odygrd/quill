@@ -16,13 +16,14 @@ registers sinks so loggers can share them.
   request each name only with its original type or a compatible base.
 - :cpp:func:`FrontendImpl::get_sink` retrieves a sink by name and throws ``QuillError`` if absent.
 
-File sinks open each normalized path once. On POSIX, lookup resolves existing file aliases. File I/O uses
-the configured path.
+File sinks open each normalized path once. On POSIX a symbolic link and its target share the same sink,
+even when concurrent callers are creating the target. File I/O uses the configured path.
 
 .. warning::
 
    A sink name is reserved during construction. A ``FileEventNotifier`` construction callback that calls
-   ``create_sink`` or ``create_or_get_sink`` with that name waits for itself. It may create a differently named sink.
+   ``create_sink`` or ``create_or_get_sink`` for that name or an alias of the same file waits for itself.
+   It may create a sink for a different file.
 
 In ``QUILL_NO_EXCEPTIONS`` builds, conditions that throw ``QuillError`` usually invoke Quill's fatal error path.
 Backend file, stream or systemd sink I/O failures (such as a full disk or a failed reopen) still go to

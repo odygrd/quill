@@ -241,6 +241,9 @@
 - A `BackendOptions::error_notifier` that logs through `simple_logger()` or
   `simple_logger_with_signal_handler()` while the backend starts, e.g. after it fails to set
   `cpu_affinity`, no longer deadlocks `Backend::start()`.
+- On POSIX, creating a `FileSink` through a symlink whose target does not exist yet, while another thread
+  creates the sink of that target, returns the same sink. Before, the second sink to open the file
+  with open mode `'w'` truncated the records the first one had written.
 
 ## v14.0.0
 
