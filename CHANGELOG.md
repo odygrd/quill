@@ -206,6 +206,9 @@
 - With `QUILL_USE_SEQUENTIAL_THREAD_ID` and `-fvisibility=hidden`, an executable that contains
   `QUILL_DEFINE_SEQUENTIAL_THREAD_ID` links with a shared library that logs, where it failed with
   "hidden symbol `g_cached_thread_id` ... is referenced by DSO".
+- A `StreamSink`, such as a `ConsoleSink` writing to a pipe, reports a flush interrupted by a signal
+  through `BackendOptions::error_notifier`. Before, the records that the stream discarded were lost
+  without an error.
 
 ## v14.0.0
 
