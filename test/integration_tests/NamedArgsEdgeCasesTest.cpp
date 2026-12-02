@@ -96,6 +96,10 @@ TEST_CASE("named_args_edge_cases")
   LOG_WARNING(logger, "Malformed named arg {param_1", 42);
   // 3. Named arg followed by }} — unmatched } in output format string, format error
   LOG_INFO(logger, "{name}} text", "value");
+  // 21. Rate-limited, with fewer arguments than named args — format error
+  LOG_INFO_LIMIT(std::chrono::milliseconds{1}, logger, "{first_field} {second_field}", 7);
+  // 22. Rate-limited, without the argument of a nested width — format error
+  LOG_INFO_LIMIT(std::chrono::milliseconds{1}, logger, "{padded_field:{field_width}}", 123);
 #endif
   // 2. Named arg followed by literal } via }}} — should work
   LOG_INFO(logger, "{name}}} text", "value");
@@ -146,9 +150,9 @@ TEST_CASE("named_args_edge_cases")
   std::vector<std::string> const text_file_contents = quill::testing::file_contents(text_filename);
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-  REQUIRE_EQ(json_file_contents.size(), 23u);
-  REQUIRE_EQ(text_file_contents.size(), 23u);
-  REQUIRE_EQ(error_messages.size(), 2u);
+  REQUIRE_EQ(json_file_contents.size(), 25u);
+  REQUIRE_EQ(text_file_contents.size(), 25u);
+  REQUIRE_EQ(error_messages.size(), 4u);
 
   // Check the malformed case (1)
   std::string const expected_json_statement =
@@ -163,6 +167,12 @@ TEST_CASE("named_args_edge_cases")
     text_file_contents, R"([Could not format log statement. message: "Malformed named arg {param_1")"));
   REQUIRE(quill::testing::file_contains(
     text_file_contents, R"([Could not format log statement. message: "{name}} text")"));
+
+  // The occurrence count of the rate-limited case (21) is not the value of a named arg
+  REQUIRE(quill::testing::file_contains(json_file_contents, R"("first_field":"7","second_field":"","occurred":"1")"));
+
+  // The occurrence count is kept when a value of the rate-limited case (22) cannot be formatted
+  REQUIRE(quill::testing::file_contains(json_file_contents, R"("padded_field":"","_1":"","occurred":"1")"));
 #else
   REQUIRE_EQ(json_file_contents.size(), 21u);
   REQUIRE_EQ(text_file_contents.size(), 21u);

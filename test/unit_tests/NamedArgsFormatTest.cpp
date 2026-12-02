@@ -51,6 +51,27 @@ TEST_CASE("process_named_args_format_message_keeps_unterminated_placeholder")
 }
 
 /***/
+TEST_CASE("process_named_args_format_message_keeps_malformed_name")
+{
+  // A name with a brace is kept as it is, so that formatting reports the error
+  auto const [fmt_str, keys] =
+    process_named_args_format_message("name={name, id={id}} {a{b{c:-}}} {x}");
+
+  REQUIRE_EQ(fmt_str, "name={name, id={id}} {a{b{c:-}}} {}");
+  REQUIRE_EQ(keys, NamedArgs{{"x", ""}});
+}
+
+/***/
+TEST_CASE("process_named_args_format_message_keeps_malformed_nested_name")
+{
+  // A nested field of a format spec whose name has a brace is kept the same way
+  auto const [fmt_str, keys] = process_named_args_format_message("bad v={v:{w{x}}} {v:{width}}");
+
+  REQUIRE_EQ(fmt_str, "bad v={v:{w{x}}} {:{}}");
+  REQUIRE_EQ(keys, NamedArgs{{"v", ":{}"}, {"_1", ""}});
+}
+
+/***/
 TEST_CASE("process_named_args_format_message_reuses_its_outputs")
 {
   // The backend passes the same string and vector for every record; a second, shorter format

@@ -96,11 +96,13 @@ QUILL_NODISCARD inline size_t find_placeholder_closing_brace(std::string_view te
 
 /**
  * Replaces nested named fields in a format spec, e.g. ":{width}" becomes ":{}".
+ * @param normalized set to the format spec with the replaced fields
  * @param dynamic_arg_count incremented for each nested field, as each one consumes an argument
+ * @return false if the name of a nested field holds a brace, e.g. ":{w{x}}"
  */
-QUILL_NODISCARD inline std::string normalize_named_arg_syntax(std::string_view arg_syntax, size_t& dynamic_arg_count)
+QUILL_NODISCARD inline bool normalize_named_arg_syntax(std::string_view arg_syntax,
+                                                       std::string& normalized, size_t& dynamic_arg_count)
 {
-  std::string normalized;
   normalized.reserve(arg_syntax.size());
 
   size_t pos = 0;
@@ -127,12 +129,17 @@ QUILL_NODISCARD inline std::string normalize_named_arg_syntax(std::string_view a
       break;
     }
 
+    if (arg_syntax.substr(pos + 1, close_bracket_pos - pos - 1).find_first_of("{}") != std::string_view::npos)
+    {
+      return false;
+    }
+
     normalized += "{}";
     ++dynamic_arg_count;
     pos = close_bracket_pos + 1;
   }
 
-  return normalized;
+  return true;
 }
 
 /**
@@ -193,7 +200,16 @@ QUILL_ATTRIBUTE_HOT inline void process_named_args_format_message(
     }
 
     size_t dynamic_arg_count{0};
-    std::string normalized_arg_syntax = normalize_named_arg_syntax(arg_syntax, dynamic_arg_count);
+    std::string normalized_arg_syntax;
+
+    if ((arg_name.find_first_of("{}") != std::string_view::npos) ||
+        !normalize_named_arg_syntax(arg_syntax, normalized_arg_syntax, dynamic_arg_count))
+    {
+      // A malformed field, e.g. "{a{b}}" or "{v:{w{x}}}": keep it, so that formatting reports the error
+      fmt_str.append(fmt_template.substr(placeholder_start, close_bracket_pos + 1 - placeholder_start));
+      pos = close_bracket_pos + 1;
+      continue;
+    }
 
     fmt_str += "{";
     fmt_str += normalized_arg_syntax;

@@ -178,6 +178,13 @@
 - On Windows, with Quill in a DLL whose backend thread was terminated before `Backend::stop()`, a
   sink or error notifier that logs with immediate flush, or into a full blocking queue, during the
   final drain of `Backend::stop()` no longer makes it wait forever.
+- A named argument with a brace in its name, such as `"{name, id={id}}"` or the width in
+  `"{v:{w{x}}}"`, now logs the format error instead of a record that silently left out arguments.
+- A rate-limited statement, e.g. `LOG_INFO_LIMIT`, with fewer arguments than named arguments no
+  longer writes its occurrence count as the value of a named argument in `%(named_args)` and JSON
+  sinks, and writes it in `occurred`, also when one of its values cannot be formatted.
+- `LOG_INFO_LIMIT_EVERY_N` and the other rate-limited macros compile in a program that imports the
+  `quill` C++20 module without declaring `uint64_t` itself.
 
 ## v14.0.0
 
