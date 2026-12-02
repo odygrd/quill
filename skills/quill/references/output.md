@@ -22,6 +22,7 @@ creates it.
 | `RotatingFileSink` | `RotatingFileSink.h` | `RotatingFileSinkConfig` |
 | `JsonConsoleSink`, `JsonFileSink` | `JsonSink.h` | none, `FileSinkConfig` |
 | `RotatingJsonFileSink` | `RotatingJsonFileSink.h` | `RotatingFileSinkConfig` |
+| `LogfmtConsoleSink`, `LogfmtFileSink` | `LogfmtSink.h` | none, `FileSinkConfig` (optional) |
 | `SyslogSink`, `SystemdSink` | `SyslogSink.h`, `SystemdSink.h` | their config (optional); not on Windows, and `SystemdSink` links `libsystemd`. `<syslog.h>` defines `LOG_INFO` and others as numbers: include these headers only in a setup `.cpp` that defines `QUILL_DISABLE_NON_PREFIXED_MACROS` before any include and logs with `QUILL_LOG_*` |
 | `AndroidSink`, `NullSink` | `AndroidSink.h`, `NullSink.h` | config (optional; link the NDK `log` library), none |
 | `StreamSink` | `StreamSink.h` | `"stdout"`, `"stderr"`, or a label and a `FILE*` that you own |
@@ -149,3 +150,8 @@ argument of `create_or_get_logger`. The defaults are
 - In such an override, write `record.log_metadata->message_format()` unescaped only when
   `record.log_metadata->has_json_safe_format()` is true; escape any other string, including a
   `message_format` argument that is not that pointer, with `append_json_escaped`.
+- `LogfmtFileSink` and `LogfmtConsoleSink` write the same records as logfmt lines, with the
+  formatted message in `msg`:
+  `time=2026-12-02T09:30:15.123456789Z level=INFO logger=app caller=main.cpp:25 thread=546036 msg="POST returned 200" method=POST status=200`.
+  They ignore the pattern too. `quill::RotatingSink<quill::LogfmtFileSink>`, from
+  `quill/sinks/RotatingSink.h`, takes a `RotatingFileSinkConfig` and rotates the file.

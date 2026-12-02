@@ -187,6 +187,7 @@ import std;
 #include "quill/sinks/FileSink.h"
 #include "quill/sinks/JsonSink.h"
 #include "quill/sinks/LogRecord.h"
+#include "quill/sinks/LogfmtSink.h"
 #include "quill/sinks/MetricRecord.h"
 #include "quill/sinks/NullSink.h"
 #include "quill/sinks/RotatingFileSink.h"

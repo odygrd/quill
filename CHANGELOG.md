@@ -120,6 +120,12 @@
   `Backend::start()` and `ManualBackendWorker::init()` fail unless the hard limit is raised too, e.g.
   to 65,536, the previous default.
 
+### New Features
+
+- Added `LogfmtFileSink` and `LogfmtConsoleSink`, which write each record as one logfmt line of
+  space-separated `key=value` pairs, with the formatted message and each named argument as a key, e.g.
+  `msg="Request 7 done" request_id=7`.
+
 ### Performance
 
 - Increased backend throughput when formatting log statements with the default pattern and with
