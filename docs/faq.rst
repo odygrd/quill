@@ -306,11 +306,11 @@ My log messages are not appearing
 Call ``quill::Backend::start()`` early in ``main()`` so the worker can process queued records. ``simple_logger()``
 starts it automatically.
 
-I see ``LOG_INFO`` macro conflicts with syslog.h or systemd headers
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+I see ``LOG_INFO`` macro conflicts with syslog.h, SyslogSink or SystemdSink
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``<syslog.h>`` and ``<systemd/sd-journal.h>`` define names such as ``LOG_INFO`` and ``LOG_WARNING``. See
-:ref:`sink_types:syslogsink` for header isolation and prefixed macros.
+``<syslog.h>``, which ``SyslogSink.h`` and ``SystemdSink.h`` include, defines names such as ``LOG_INFO`` and
+``LOG_WARNING``. See :ref:`sink_types:syslogsink` for header isolation and prefixed macros.
 
 GCC warns about log statements without arguments in strict C++17 mode
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
