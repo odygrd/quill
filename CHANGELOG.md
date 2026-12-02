@@ -185,6 +185,13 @@
   sinks, and writes it in `occurred`, also when one of its values cannot be formatted.
 - `LOG_INFO_LIMIT_EVERY_N` and the other rate-limited macros compile in a program that imports the
   `quill` C++20 module without declaring `uint64_t` itself.
+- With `SignalHandlerOptions::timeout_seconds` set to 0, the signal handler no longer cancels an
+  `alarm()` of the application. A signal in `SignalHandlerOptions::catchable_signals` whose default
+  action is to ignore it, such as `SIGWINCH`, no longer ends the process `timeout_seconds` later,
+  and the handler handles the next signal, including one another thread received while the
+  handler was running.
+- The signal handler can log after a stack overflow when the affected thread has an alternate stack
+  set with `sigaltstack()`.
 
 ## v14.0.0
 
