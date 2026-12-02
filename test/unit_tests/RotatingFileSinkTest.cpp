@@ -18,7 +18,10 @@
 #if defined(_WIN32)
   #include <winioctl.h>
 #else
+  #include <fcntl.h>
   #include <sys/stat.h>
+  #include <sys/wait.h>
+  #include <unistd.h>
 #endif
 
 TEST_SUITE_BEGIN("RotatingFileSink");
@@ -7260,6 +7263,57 @@ TEST_CASE("mktime_throws_for_a_time_that_cannot_be_represented")
   unrepresentable_time.tm_isdst = -1;
 
   REQUIRE_THROWS_AS(detail::mktime(&unrepresentable_time), QuillError);
+#endif
+}
+
+/***/
+TEST_CASE("rotating_sinks_that_fail_to_open_leave_stdout_and_stderr_open")
+{
+#if defined(_WIN32) || defined(QUILL_NO_EXCEPTIONS) || QUILL_HAS_FEATURE(thread_sanitizer) ||      \
+  defined(__SANITIZE_THREAD__)
+  // The check needs POSIX file descriptors and a fork, which is unsupported under TSan
+  return;
+#else
+  // StreamSink gives the file names stdout and stderr the streams of the process. The sinks are
+  // created in a child, so that a stream that they close does not hide the output of the test.
+  // What is buffered is written first, so that the child does not write it again
+  std::fflush(nullptr);
+  pid_t const child = fork();
+  REQUIRE_NE(child, -1);
+
+  if (child == 0)
+  {
+    FileEventNotifier failing_open;
+    failing_open.before_open = [](fs::path const&) { throw QuillError{"before_open failed"}; };
+
+    int thrown{0};
+
+    try
+    {
+      RotatingFileSink sink{"stdout", RotatingFileSinkConfig{}, failing_open};
+    }
+    catch (QuillError const&)
+    {
+      ++thrown;
+    }
+
+    try
+    {
+      RotatingJsonFileSink sink{"stderr", RotatingFileSinkConfig{}, failing_open};
+    }
+    catch (QuillError const&)
+    {
+      ++thrown;
+    }
+
+    bool const streams_open = (fcntl(STDOUT_FILENO, F_GETFD) != -1) && (fcntl(STDERR_FILENO, F_GETFD) != -1);
+    std::_Exit(((thrown == 2) && streams_open) ? EXIT_SUCCESS : EXIT_FAILURE);
+  }
+
+  int status{0};
+  REQUIRE_EQ(waitpid(child, &status, 0), child);
+  REQUIRE(WIFEXITED(status));
+  REQUIRE_EQ(WEXITSTATUS(status), EXIT_SUCCESS);
 #endif
 }
 
