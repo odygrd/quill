@@ -52,6 +52,15 @@ inline Logger* simple_logger_impl(std::string const& output)
 
   return logger;
 }
+
+/**
+ * The backend worker calls error_notifier while Backend::start() waits for it to start, so a
+ * notifier that calls simple_logger() must not start the backend again from the backend thread.
+ */
+QUILL_NODISCARD inline bool should_start_backend() noexcept
+{
+  return !Backend::is_running() && !LoggerBase::is_current_thread_backend_thread();
+}
 } // namespace detail
 
 /**
@@ -82,7 +91,7 @@ inline Logger* simple_logger(std::string const& output = "stdout")
 {
   Logger* logger = detail::simple_logger_impl(output);
 
-  if (!Backend::is_running())
+  if (detail::should_start_backend())
   {
     Backend::start(BackendOptions{});
   }
@@ -108,7 +117,7 @@ inline Logger* simple_logger_with_signal_handler(std::string const& output = "st
 {
   Logger* logger = detail::simple_logger_impl(output);
 
-  if (!Backend::is_running())
+  if (detail::should_start_backend())
   {
     Backend::start<FrontendOptions>(BackendOptions{}, signal_handler_options);
   }
