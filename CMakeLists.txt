@@ -482,6 +482,8 @@ if (QUILL_MASTER_PROJECT OR QUILL_ENABLE_INSTALL)
 
     set(QUILL_PKGCONFIG_DIR ${CMAKE_INSTALL_LIBDIR}/pkgconfig CACHE STRING
             "Installation directory for pkgconfig (.pc) files, relative to ${CMAKE_INSTALL_PREFIX}.")
+    # install(FILES) converts backslashes to slashes. Use the same path in install(CODE).
+    string(REPLACE "\\" "/" QUILL_PKGCONFIG_DIR "${QUILL_PKGCONFIG_DIR}")
 
     # Use the thread lib flag that find_package(Threads) resolved for this platform
     # (e.g. -pthread on FreeBSD, -lpthread on older Linux, empty where pthread is in libc).
