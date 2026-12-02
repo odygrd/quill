@@ -645,6 +645,7 @@ private:
 #else
     // MSVC may warn that a variable with the same name is hidden by this declaration,
     // so the variable is prefixed with an underscore ('_') to avoid shadowing.
+    // Without RTTI this cast relies on the process using a single FrontendOptions type.
     auto* _logger_cast = static_cast<logger_t*>(logger_base);
 #endif
 

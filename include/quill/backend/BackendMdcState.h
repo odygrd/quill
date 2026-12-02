@@ -36,6 +36,7 @@ public:
     _fields[std::string{key}] = std::string{value};
   }
 
+  // C++17 std::map::erase requires an owning key here.
   void erase(std::string_view key) { _fields.erase(std::string{key}); }
 
   QUILL_NODISCARD std::string_view formatted_mdc() const noexcept { return _formatted_mdc; }

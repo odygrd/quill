@@ -364,6 +364,8 @@ private:
    */
   static integer_type _validate_capacity(integer_type capacity)
   {
+    // A log record needs at least 32 bytes. Smaller queues reject writes, and an unbounded queue
+    // grows.
     size_t const rounded_capacity = next_power_of_two(static_cast<size_t>(capacity));
 
     if (QUILL_UNLIKELY(!_is_supported_capacity(rounded_capacity)))

@@ -123,6 +123,7 @@ public:
    */
   QUILL_NODISCARD uint64_t time_since_epoch(uint64_t rdtsc_value) const
   {
+    // Clock conversions keep the last configuration check until the next backend start.
     if (QUILL_UNLIKELY(!_is_rdtsc_clock_config_valid.load(std::memory_order_relaxed)))
     {
       QUILL_THROW(
@@ -318,6 +319,7 @@ public:
 
         // exit
         _run_guarded([&]() { _exit(); });
+        _clear_backend_thread_flag();
 
         // Before the thread-local destructors of this thread run: one that logs with immediate
         // flush would queue a flush that no backend processes, and stop() would wait forever
@@ -364,8 +366,11 @@ public:
     {
       // The backend thread was terminated externally without completing its exit sequence.
       // This can happen on Windows when Quill is used inside a DLL
-      // Drain any remaining log messages on this thread as a best-effort fallback.
+      // Drain any remaining log messages on this thread as a best-effort fallback, marked as the
+      // backend thread so a sink callback that logs does not wait for itself.
+      LoggerBase::set_current_thread_is_backend_thread(true);
       _run_guarded([&]() { _exit(); });
+      _clear_backend_thread_flag();
       _clear_backend_running_flag();
     }
 
@@ -726,6 +731,7 @@ private:
           // set the flag back to false since we woke up here
           _wake_up_flag = false;
 
+          // Only notify() contends with the short resync under the wake-up mutex.
           // After waking up resync rdtsc clock again and resume
           _resync_rdtsc_clock();
         }
@@ -747,6 +753,7 @@ private:
       }
     }
 
+    // A decode allocation failure can exit this poll before the end hook runs.
     // poll hook
     if (QUILL_UNLIKELY(static_cast<bool>(_options.backend_worker_on_poll_end)))
     {
@@ -890,6 +897,7 @@ private:
         continue;
       }
 
+      // A decode allocation failure can end the drain early. FileSink still flushes on destruction.
       // The frontend threads are expected to have stopped logging, so there is nothing to wait for
       size_t const cached_transit_events_count = _populate_transit_events_from_frontend_queues(false);
       if (cached_transit_events_count > 0)
@@ -907,7 +915,6 @@ private:
     _cleanup_invalidated_thread_contexts();
 
     _draining_shutdown_diagnostics = false;
-    _clear_backend_thread_flag();
   }
 
   /**
@@ -1145,6 +1152,7 @@ private:
       // attempt succeeds at the current capacity without allocating.
       // Pass a literal here: formatting a message could allocate and throw again, and an
       // exception escaping this handler would skip event processing and prevent recovery.
+      // Converting the literal to std::string can still throw if memory remains exhausted.
       _notify_error(
         "Quill ERROR: Failed to expand the transit event buffer (allocation failure). "
         "The log message remains in the thread queue and will be retried");
@@ -1913,6 +1921,7 @@ private:
         transit_event.logger_base->_backtrace_storage = std::make_shared<BacktraceStorage>();
       }
 
+      // The frontend formats this capacity from a uint32_t as an unsigned decimal.
       transit_event.logger_base->_backtrace_storage->set_capacity(
         static_cast<uint32_t>(std::stoul(std::string{transit_event.formatted_msg})));
     }
@@ -1944,6 +1953,7 @@ private:
     }
     else if (transit_event.macro_metadata->event() == MacroMetadata::Event::Metric)
     {
+      // Metric decoding sets the payload before this event can be processed.
       _check_output_timestamp_order(transit_event);
       _write_metric_sample(transit_event, thread_context.thread_id(), thread_context.thread_name());
 
