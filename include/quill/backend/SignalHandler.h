@@ -39,6 +39,7 @@
 
   #include <windows.h>
 #else
+  #include <ctime>
   #include <unistd.h>
 #endif
 
@@ -131,13 +132,15 @@ inline bool install_signal_handler(int signal_number, signal_handler_t handler,
   previous.previous_handler = std::signal(signal_number, handler);
   return previous.previous_handler != SIG_ERR;
 #else
-  // Same semantics as glibc's signal(): restart interrupted calls, keep the handler installed
+  // Same semantics as glibc's signal(): restart interrupted calls, keep the handler installed.
+  // SA_ONSTACK runs it on the alternate stack the application set with sigaltstack(), if any, so
+  // that a stack overflow can be logged
   struct sigaction action
   {
   };
   action.sa_handler = handler;
   sigemptyset(&action.sa_mask);
-  action.sa_flags = SA_RESTART;
+  action.sa_flags = SA_RESTART | SA_ONSTACK;
   return ::sigaction(signal_number, &action, &previous.previous_action) == 0;
 #endif
 }
@@ -273,8 +276,9 @@ public:
   std::vector<std::string> excluded_logger_substrings{};
   std::string logger_name{};
   std::atomic<int32_t> signal_number{0};
+  // The thread id of the thread running the handler, 0 when no thread runs it. A single word lets
+  // a second signal on that thread tell, at any point, that it interrupted the handler
   std::atomic<uint32_t> lock{0};
-  std::atomic<uint32_t> handler_thread_id{0};
   std::atomic<uint32_t> backend_thread_id{0};
   std::atomic<uint32_t> signal_handler_timeout_seconds{20};
   std::atomic<bool> should_reraise_signal{true};
@@ -329,64 +333,77 @@ bool flush_without_logging()
   return true;
 }
 
+/**
+ * Called when on_signal() returns and the process can continue, e.g. after a signal whose default
+ * action is to ignore it, such as SIGWINCH: cancels the alarm and lets the next signal in
+ */
+inline void release_signal_handler() noexcept
+{
+#if !defined(_WIN32)
+  if (SignalHandlerContext::instance().signal_handler_timeout_seconds.load() != 0)
+  {
+    alarm(0);
+  }
+#endif
+
+  SignalHandlerContext::instance().lock.store(0);
+}
+
 /***/
 template <typename TFrontendOptions>
 void on_signal(int32_t signal_number)
 {
-  // This handler can be entered by multiple threads.
-  uint32_t const lock = SignalHandlerContext::instance().lock.fetch_add(1);
+  // This handler can be entered by multiple threads. Only one runs it at a time: the others wait
+  // until it terminates the process, or until it returns and lets the next one in, e.g. after a
+  // signal whose default action is to ignore it, such as SIGWINCH.
+  uint32_t const thread_id = get_thread_id();
+  uint32_t const owner_id = (thread_id != 0) ? thread_id : 1;
 
-  if (lock != 0)
+  uint32_t expected_lock{0};
+  while (!SignalHandlerContext::instance().lock.compare_exchange_strong(expected_lock, owner_id))
   {
-    // We only allow the first thread to enter the signal handler
-
 #if !defined(_WIN32)
-    if (SignalHandlerContext::instance().handler_thread_id.load() == get_thread_id())
+    if (expected_lock == owner_id)
     {
       // A second signal on the thread that is already running the handler, such as a fault while
-      // logging, or the trap abort() executes when SIGABRT did not end the process. Parking this
-      // thread would hang the process. Restore the default action and return instead: a fault
-      // then terminates the process when it runs again, and the first signal is still handled.
+      // logging, or the trap abort() executes when SIGABRT did not end the process. Waiting on
+      // this thread would hang the process. Restore the default action and return instead: a
+      // fault then terminates the process when it runs again, and the first signal is still handled.
       std::signal(signal_number, SIG_DFL);
       return;
     }
-#endif
 
-    // sleep until a signal is delivered that either terminates the process or causes the
-    // invocation of a signal-catching function.
-
-    // Loop because pause() also returns after an unrelated signal handler runs.
-    while (true)
-    {
-#if defined(_WIN32)
-      detail::sleep_for_ns(24'000ull * 3'600ull * 1'000'000'000ull); // 24000 hours
+    // nanosleep() is async-signal-safe
+    timespec const wait_time{0, 1'000'000};
+    nanosleep(&wait_time, nullptr);
 #else
-      pause();
+    detail::sleep_for_ns(1'000'000);
 #endif
-    }
+
+    expected_lock = 0;
   }
 
 #if defined(_WIN32)
   // nothing to do, windows do not have alarm
 #else
-  // Lets a second signal on this thread tell that it interrupted the handler
-  SignalHandlerContext::instance().handler_thread_id.store(get_thread_id());
-
   // Store the original signal number for the alarm
   SignalHandlerContext::instance().signal_number.store(signal_number);
 
-  // Set up an alarm to crash after 20 seconds by redelivering the original signal,
-  // in case anything else goes wrong
-  alarm(SignalHandlerContext::instance().signal_handler_timeout_seconds.load());
+  // Set up an alarm to crash after timeout_seconds by redelivering the original signal, in case
+  // anything else goes wrong. 0 leaves an alarm of the application alone
+  uint32_t const timeout_seconds = SignalHandlerContext::instance().signal_handler_timeout_seconds.load();
+  if (timeout_seconds != 0)
+  {
+    alarm(timeout_seconds);
+  }
 #endif
 
   // Get the id of this thread in the handler and make sure it is not the backend worker thread
   uint32_t const backend_thread_id = SignalHandlerContext::instance().backend_thread_id.load();
-  uint32_t const current_thread_id = get_thread_id();
   bool const should_reraise_signal = SignalHandlerContext::instance().should_reraise_signal.load();
 
   // Logging and flushing need a running backend on another thread
-  if ((backend_thread_id != 0) && (current_thread_id != backend_thread_id))
+  if ((backend_thread_id != 0) && (thread_id != backend_thread_id))
   {
     LoggerBase* logger_base = SignalHandlerContext::instance().get_logger();
 
@@ -458,6 +475,8 @@ void on_signal(int32_t signal_number)
     }
 #endif
 
+    release_signal_handler();
+
     // On POSIX the signal is blocked while its handler is running, so raise() leaves it pending.
     // Returning restores the previous signal mask and allows the default disposition to run. Do
     // not replace this return with _Exit(), because that would suppress signal status and core dumps.
@@ -470,6 +489,8 @@ void on_signal(int32_t signal_number)
   {
     std::_Exit(EXIT_FAILURE);
   }
+
+  release_signal_handler();
 }
 } // namespace detail
 
