@@ -240,58 +240,14 @@ public:
     append_to_buffer(_json_message, std::string_view{"\",\"log_level\":\""});
     append_json_escaped(_json_message, record.log_level_description);
     append_to_buffer(_json_message, std::string_view{"\",\"message\":\""});
-    if ((message_format == log_metadata->message_format()) && log_metadata->has_json_safe_format())
-    {
-      // Found when the metadata was constructed, at compile time for the logging macros
-      append_to_buffer(_json_message, std::string_view{message_format, log_metadata->message_format_size()});
-    }
-    else
-    {
-      append_json_escaped(_json_message, message_format);
-    }
+    _append_json_message_format(_json_message, *log_metadata, message_format);
     append_to_buffer(_json_message, std::string_view{"\""});
 
     // Add args as key-values
     if (named_args)
     {
-      for (auto const& [key, value] : *named_args)
-      {
-        append_to_buffer(_json_message, std::string_view{",\""});
-
-        if (_is_reserved_json_key(key))
-        {
-          std::string suffixed_key;
-          size_t suffix{1};
-          bool key_exists;
-
-          do
-          {
-            suffixed_key = key;
-            suffixed_key += '_';
-            suffixed_key += std::to_string(suffix++);
-
-            key_exists = false;
-            for (auto const& named_arg : *named_args)
-            {
-              if (named_arg.first == suffixed_key)
-              {
-                key_exists = true;
-                break;
-              }
-            }
-          } while (key_exists);
-
-          append_json_escaped(_json_message, suffixed_key);
-        }
-        else
-        {
-          append_json_escaped(_json_message, key);
-        }
-
-        append_to_buffer(_json_message, std::string_view{"\":\""});
-        append_json_escaped(_json_message, value);
-        append_to_buffer(_json_message, std::string_view{"\""});
-      }
+      _append_json_named_args(_json_message, *named_args,
+                              [](std::string_view key) { return _is_reserved_json_key(key); });
     }
   }
 
@@ -378,6 +334,154 @@ protected:
   }
 
   /**
+   * Appends the format string of the message, escaped unless it was found to need no escape when
+   * the metadata was constructed, at compile time for the logging macros
+   */
+  static void _append_json_message_format(fmtquill::memory_buffer& out,
+                                          MacroMetadata const& log_metadata, char const* message_format)
+  {
+    if ((message_format == log_metadata.message_format()) && log_metadata.has_json_safe_format())
+    {
+      append_to_buffer(out, std::string_view{message_format, log_metadata.message_format_size()});
+    }
+    else
+    {
+      append_json_escaped(out, message_format);
+    }
+  }
+
+  /**
+   * Appends a `,"key":"value"` field for each named argument. A key that `is_field_key` finds among
+   * the fields of the record gets the first of `_1`, `_2` and so on that neither a
+   * field nor another named argument has
+   */
+  template <typename TIsFieldKey>
+  QUILL_ATTRIBUTE_HOT static void _append_json_named_args(fmtquill::memory_buffer& out,
+                                                          std::vector<std::pair<std::string, std::string>> const& named_args,
+                                                          TIsFieldKey const& is_field_key)
+  {
+    size_t const args_offset = out.size();
+    for (auto const& [key, value] : named_args)
+    {
+      append_to_buffer(out, std::string_view{",\""});
+
+      if (QUILL_UNLIKELY(is_field_key(key)))
+      {
+        std::string const unique_key = _unique_named_arg_key(
+          key,
+          [&](std::string_view candidate)
+          {
+            return is_field_key(candidate) ||
+              std::any_of(named_args.begin(), named_args.end(),
+                          [candidate](auto const& arg) { return arg.first == candidate; });
+          });
+        append_json_escaped(out, unique_key);
+      }
+      else if (QUILL_UNLIKELY(_append_json_escaped(out, key)))
+      {
+        // Repair can turn distinct byte strings into the same key, including keys already emitted.
+        out.try_resize(args_offset);
+        _append_repaired_json_named_args(out, named_args, is_field_key);
+        return;
+      }
+
+      _append_json_named_arg_value(out, value);
+    }
+  }
+
+  template <typename TIsTaken>
+  QUILL_NODISCARD QUILL_ATTRIBUTE_COLD QUILL_NOINLINE static std::string _unique_named_arg_key(
+    std::string_view key, TIsTaken const& is_taken)
+  {
+    std::string unique_key{key};
+
+    for (size_t suffix{1};; ++suffix)
+    {
+      unique_key.resize(key.size());
+      unique_key += '_';
+      unique_key += std::to_string(suffix);
+
+      if (!is_taken(unique_key))
+      {
+        return unique_key;
+      }
+    }
+  }
+
+  static void _append_json_named_arg_value(fmtquill::memory_buffer& out, std::string_view value)
+  {
+    append_to_buffer(out, std::string_view{"\":\""});
+    append_json_escaped(out, value);
+    append_to_buffer(out, std::string_view{"\""});
+  }
+
+  template <typename TIsFieldKey>
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE static void _append_repaired_json_named_args(
+    fmtquill::memory_buffer& out, std::vector<std::pair<std::string, std::string>> const& named_args,
+    TIsFieldKey const& is_field_key)
+  {
+    std::vector<std::string> keys;
+    keys.reserve(named_args.size());
+    for (auto const& arg : named_args)
+    {
+      keys.push_back(_repaired_json_key(arg.first));
+    }
+
+    std::vector<std::string> emitted_keys;
+    emitted_keys.reserve(keys.size());
+    auto const was_emitted = [&emitted_keys](std::string_view key)
+    { return std::find(emitted_keys.begin(), emitted_keys.end(), key) != emitted_keys.end(); };
+
+    for (size_t i = 0; i < keys.size(); ++i)
+    {
+      std::string const& key = keys[i];
+      if (is_field_key(key) || was_emitted(key))
+      {
+        emitted_keys.push_back(
+          _unique_named_arg_key(key,
+                                [&](std::string_view candidate)
+                                {
+                                  return is_field_key(candidate) || was_emitted(candidate) ||
+                                    (std::find(keys.begin(), keys.end(), candidate) != keys.end());
+                                }));
+      }
+      else
+      {
+        emitted_keys.push_back(key);
+      }
+
+      append_to_buffer(out, std::string_view{",\""});
+      append_json_escaped(out, emitted_keys.back());
+      _append_json_named_arg_value(out, named_args[i].second);
+    }
+  }
+
+  /** Repairs a key to plain UTF-8 for equality checks before JSON escaping. */
+  static std::string _repaired_json_key(std::string_view key)
+  {
+    std::string repaired;
+    repaired.reserve(key.size());
+
+    for (size_t pos = 0; pos < key.size();)
+    {
+      size_t const byte_count = static_cast<unsigned char>(key[pos]) < 0x80
+        ? 1
+        : _utf8_sequence_size(key.data(), pos, key.size());
+      if (byte_count == 0)
+      {
+        repaired += "\xEF\xBF\xBD";
+        ++pos;
+      }
+      else
+      {
+        repaired.append(key.substr(pos, byte_count));
+        pos += byte_count;
+      }
+    }
+    return repaired;
+  }
+
+  /**
    * Appends `value` to `out` escaped for use inside a JSON string, e.g. a key or value written by
    * an overridden generate_json_message(). Quotes, backslashes and control characters are escaped,
    * and U+2028 and U+2029 as well. Valid UTF-8 is kept as it is, and each byte that is not part of
@@ -385,6 +489,12 @@ protected:
    * stays valid JSON.
    */
   static void append_json_escaped(fmtquill::memory_buffer& out, std::string_view value)
+  {
+    (void)_append_json_escaped(out, value);
+  }
+
+  /** @return true if the value contained malformed UTF-8. */
+  static bool _append_json_escaped(fmtquill::memory_buffer& out, std::string_view value)
   {
     // Pre-computed escape table for control characters (0x00..0x1F). Each entry is the 6-byte
     // \uXXXX form. Faster and locale-safe compared to per-byte snprintf.
@@ -399,6 +509,7 @@ protected:
 
     // Bytes that need no escape, nearly all of them, are appended in runs rather than one by one
     size_t run_begin = 0;
+    bool repaired{false};
 
     for (size_t i = _find_json_escape_candidate(data, 0, size); i < size;
          i = _find_json_escape_candidate(data, i, size))
@@ -444,6 +555,7 @@ protected:
         {
           escaped = std::string_view{"\\uFFFD"};
           byte_count = 1;
+          repaired = true;
         }
         else if ((c == 0xE2) && (static_cast<unsigned char>(data[i + 1]) == 0x80) &&
                  ((static_cast<unsigned char>(data[i + 2]) == 0xA8) ||
@@ -471,6 +583,7 @@ protected:
     }
 
     append_to_buffer(out, std::string_view{data + run_begin, size - run_begin});
+    return repaired;
   }
 
   /**
@@ -748,8 +861,9 @@ private:
           return std::string{};
         }
 
-        // A JSON reader would keep one of two fields with the same key
-        if (_is_field_key(key))
+        // Uniqueness is checked after repair, as a JSON reader sees the key.
+        std::string repaired_key = _repaired_json_key(key);
+        if (_is_field_key(repaired_key))
         {
           QUILL_THROW(QuillError{"Two fields of a JSON record have the key \"" + key + "\""});
         }
@@ -758,7 +872,7 @@ private:
         append_to_buffer(prefix, _field_keys.empty() ? std::string_view{"{\""} : std::string_view{"\",\""});
         append_json_escaped(prefix, key);
         append_to_buffer(prefix, std::string_view{"\":\""});
-        _field_keys.push_back(key);
+        _field_keys.push_back(std::move(repaired_key));
 
         return std::string{prefix.data(), prefix.size()};
       };
@@ -812,63 +926,17 @@ private:
       }
 
       append_to_buffer(json_message, _message_prefix);
-      if ((message_format == log_metadata->message_format()) && log_metadata->has_json_safe_format())
-      {
-        // Found when the metadata was constructed, at compile time for the logging macros
-        append_to_buffer(json_message, std::string_view{message_format, log_metadata->message_format_size()});
-      }
-      else
-      {
-        append_json_escaped(json_message, message_format);
-      }
+      _append_json_message_format(json_message, *log_metadata, message_format);
       append_to_buffer(json_message, std::string_view{"\""});
 
       if (record.named_args)
       {
-        std::vector<std::pair<std::string, std::string>> const& named_args = *record.named_args;
-
-        for (auto const& [key, value] : named_args)
-        {
-          append_to_buffer(json_message, std::string_view{",\""});
-
-          if (QUILL_UNLIKELY(_is_field_key(key)))
-          {
-            append_json_escaped(json_message, _unique_named_arg_key(key, named_args));
-          }
-          else
-          {
-            append_json_escaped(json_message, key);
-          }
-
-          append_to_buffer(json_message, std::string_view{"\":\""});
-          append_json_escaped(json_message, value);
-          append_to_buffer(json_message, std::string_view{"\""});
-        }
+        _append_json_named_args(json_message, *record.named_args,
+                                [this](std::string_view key) { return _is_field_key(key); });
       }
     }
 
   private:
-    QUILL_NODISCARD std::string _unique_named_arg_key(std::string_view key,
-                                                      std::vector<std::pair<std::string, std::string>> const& named_args) const
-    {
-      // Keep suffixing here because the reserved field keys depend on the JSON layout.
-      std::string unique_key{key};
-      auto const matches_key = [&unique_key](auto const& named_arg)
-      { return named_arg.first == unique_key; };
-
-      for (size_t suffix{1};; ++suffix)
-      {
-        unique_key.resize(key.size());
-        unique_key += '_';
-        unique_key += std::to_string(suffix);
-
-        if (!_is_field_key(unique_key) && std::none_of(named_args.begin(), named_args.end(), matches_key))
-        {
-          return unique_key;
-        }
-      }
-    }
-
     /** Appends `prefix` and `value`, unless the field is left out */
     static void _append_field(fmtquill::memory_buffer& json_message, std::string const& prefix, std::string_view value)
     {
