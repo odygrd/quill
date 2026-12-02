@@ -39,7 +39,9 @@
 
   #include <windows.h>
 #else
-  #include <ctime>
+  // The POSIX header of nanosleep(), not <ctime>: a module build with QUILL_IMPORT_STD has no C++
+  // standard header before the module purview, where this include is
+  #include <time.h>
   #include <unistd.h>
 #endif
 

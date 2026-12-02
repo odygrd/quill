@@ -265,6 +265,8 @@
 - After the built-in signal handler returned from a signal whose default action is to ignore it, such
   as `SIGWINCH`, a later `SIGALRM` ended the process with an exit status instead of being reported as
   terminated by `SIGALRM`, when `SignalHandlerOptions::timeout_seconds` is not 0.
+- The C++20 module of `QUILL_BUILD_MODULE` with `QUILL_IMPORT_STD` no longer includes `<ctime>` in the
+  module purview on Linux and macOS.
 
 ## v14.0.0
 
