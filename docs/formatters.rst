@@ -103,7 +103,9 @@ logger's formatter, so the logger's records are not written; each reports the er
 different error intervenes. ``QUILL_NO_EXCEPTIONS`` builds terminate on the first affected record.
 
 Use ``%%`` for a literal percent sign, including ``%%Qms`` or ``%%T``. Unsupported ``strftime()`` patterns
-produce a formatting error. Support depends on the platform's C runtime.
+produce a formatting error. Support depends on the platform's C runtime: MinGW builds that use ``msvcrt.dll``
+rather than the Universal C runtime have only the C89 directives, without ``%e``, ``%D``, ``%F`` and the ``E``
+and ``O`` modifiers.
 
 **Timestamp caching**
 

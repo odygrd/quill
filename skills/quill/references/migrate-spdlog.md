@@ -118,6 +118,9 @@ in two places cannot be reproduced.
 | `%^`, `%$`, `%o`, `%i`, `%u`, `%O` | none: drop them |
 | `%+` | spell it out, as below |
 
+MinGW with `msvcrt.dll` (MSYS2 `mingw64`, not `ucrt64`) has only the C89 `strftime()` letters: there
+`%e` and `%D` are rejected, so write `%d` and `%m/%d/%y`.
+
 spdlog's default line, `[2025-01-31 10:15:00.123] [net] [info] message`:
 
 ```cpp

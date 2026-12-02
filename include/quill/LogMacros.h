@@ -15,7 +15,7 @@
 #else
   // Modules do not export macros, so provide the required helpers here.
   #ifndef QUILL_LIKELY
-    #if defined(__GNUC__)
+    #if defined(__GNUC__) || defined(__clang__)
       #define QUILL_LIKELY(x) (__builtin_expect((x), 1))
     #else
       #define QUILL_LIKELY(x) (x)
@@ -23,7 +23,7 @@
   #endif
 
   #ifndef QUILL_UNLIKELY
-    #if defined(__GNUC__)
+    #if defined(__GNUC__) || defined(__clang__)
       #define QUILL_UNLIKELY(x) (__builtin_expect((x), 0))
     #else
       #define QUILL_UNLIKELY(x) (x)

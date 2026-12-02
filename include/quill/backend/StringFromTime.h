@@ -571,6 +571,7 @@ protected:
   /***/
   QUILL_NODISCARD static time_t _next_quarter_hour_timestamp(time_t timestamp) noexcept
   {
+    // Log timestamps come from uint64_t nanoseconds, well below the end of 64-bit time_t.
     time_t const next_quarter_hour_ts = _nearest_quarter_hour_timestamp(timestamp) + 900;
     return next_quarter_hour_ts;
   }

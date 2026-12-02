@@ -71,6 +71,7 @@ public:
     static_assert(std::is_base_of_v<UserClockSource, TClock>,
                   "ClockSource::custom() requires a UserClockSource object");
 
+    // The eventual conversion to UserClockSource* requires a mutable, accessible base.
     return UserClockRef<TClock>{clock};
   }
 

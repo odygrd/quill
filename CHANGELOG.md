@@ -156,6 +156,8 @@
   without double quotes or backslashes.
 - Increased backend throughput for `CsvWriter` and for sinks using `%(message)` alone with the default
   new line suffix.
+- With clang-cl, the log macros and the backend now give the compiler their branch hints, as with
+  clang and GCC on other platforms.
 
 ### Bug Fixes
 
@@ -192,6 +194,18 @@
   handler was running.
 - The signal handler can log after a stack overflow when the affected thread has an alternate stack
   set with `sigaltstack()`.
+- With `QUILL_NO_EXCEPTIONS`, `Backend::start()` no longer aborts on Windows versions without
+  `SetThreadDescription`, before Windows 10 1607 and Windows Server 2016, where the backend thread is
+  now left unnamed.
+- With MinGW builds that use `msvcrt.dll` rather than the Universal C runtime, such as MSYS2's
+  `mingw64`, a timestamp pattern with a C99 directive it lacks, such as `%e` or `%F`, is reported as
+  a `QuillError` instead of ending the process.
+- On 32-bit ARM, PowerPC and Windows on ARM, where the TSC clock reads the steady clock, the first
+  `StopWatchTsc`, and the backend at the first record with the TSC clock, no longer wait 10 ms to
+  calibrate it.
+- With `QUILL_USE_SEQUENTIAL_THREAD_ID` and `-fvisibility=hidden`, an executable that contains
+  `QUILL_DEFINE_SEQUENTIAL_THREAD_ID` links with a shared library that logs, where it failed with
+  "hidden symbol `g_cached_thread_id` ... is referenced by DSO".
 
 ## v14.0.0
 

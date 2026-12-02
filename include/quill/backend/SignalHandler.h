@@ -610,6 +610,7 @@ LONG WINAPI on_exception(EXCEPTION_POINTERS* exception_p)
     {
       auto logger = static_cast<LoggerImpl<TFrontendOptions>*>(logger_base);
 
+      // Windows passes valid EXCEPTION_POINTERS to the installed top-level filter.
       QUILL_SIGNAL_HANDLER_LOG(logger, LogLevel::Info, "Received exception: {} (Code: {})",
                                get_error_message(exception_p->ExceptionRecord->ExceptionCode),
                                exception_p->ExceptionRecord->ExceptionCode);

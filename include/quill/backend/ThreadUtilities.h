@@ -7,7 +7,6 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/core/QuillError.h"
 
 // Defines the other frontend functions that quill/core leaves to the backend. A program that logs
 // links get_thread_name() from a file with this header, so it finds them there too
@@ -81,6 +80,7 @@ QUILL_NODISCARD inline std::wstring s2ws(std::string const& str)
     return std::wstring{};
   }
 
+  // Thread descriptions fit in the int length used by the Windows conversion.
   int const size_needed =
     ::MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), nullptr, 0);
 
@@ -106,6 +106,7 @@ QUILL_NODISCARD inline std::string ws2s(std::wstring_view wstr)
     return std::string{};
   }
 
+  // Thread descriptions fit in the int length used by the Windows conversion.
   int const size_needed = ::WideCharToMultiByte(
     CP_UTF8, 0, wstr.data(), static_cast<int>(wstr.size()), nullptr, 0, nullptr, nullptr);
 
@@ -118,37 +119,6 @@ QUILL_NODISCARD inline std::string ws2s(std::wstring_view wstr)
   ::WideCharToMultiByte(CP_UTF8, 0, wstr.data(), static_cast<int>(wstr.size()), &ret_val[0],
                         size_needed, nullptr, nullptr);
   return ret_val;
-}
-
-/***/
-template <typename ReturnT, typename Signature, typename... Args>
-ReturnT callRunTimeDynamicLinkedFunction(std::string const& dll_name,
-                                         std::string const& function_name, Args... args)
-{
-  // https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getthreaddescription
-  // Windows Server 2016, Windows 10 LTSB 2016 and Windows 10 version 1607:
-  // GetThreadDescription is only available by Run Time Dynamic Linking in KernelBase.dll.
-  // Use GetModuleHandleA since the target DLLs (e.g. KernelBase.dll) are always loaded.
-  HMODULE const hinstLibrary = ::GetModuleHandleA(dll_name.c_str());
-
-  if (QUILL_UNLIKELY(hinstLibrary == nullptr))
-  {
-    QUILL_THROW(QuillError{std::string{"Failed to get module handle for " + dll_name}});
-  }
-
-  // Using a C-style cast or memcpy to avoid Clang's strict function pointer casting rules
-  FARPROC proc_address = GetProcAddress(hinstLibrary, function_name.c_str());
-
-  if (QUILL_UNLIKELY(proc_address == nullptr))
-  {
-    QUILL_THROW(QuillError{std::string{"Failed to call " + function_name + " " + dll_name}});
-  }
-
-  // Use memcpy to avoid the strict cast warning in Clang
-  Signature callable;
-  std::memcpy(&callable, &proc_address, sizeof(proc_address));
-
-  return callable(static_cast<Args&&>(args)...);
 }
 #endif
 
@@ -217,8 +187,9 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED inline std::string get_thread_
 }
 
 #if defined(QUILL_USE_SEQUENTIAL_THREAD_ID) && !defined(QUILL_MODULE)
-extern std::atomic<uint32_t> g_next_thread_id;
-extern QUILL_THREAD_LOCAL uint32_t g_cached_thread_id;
+// Defined by QUILL_DEFINE_SEQUENTIAL_THREAD_ID, e.g. in an executable whose shared libraries use them
+extern QUILL_VISIBILITY_DEFAULT std::atomic<uint32_t> g_next_thread_id;
+extern QUILL_VISIBILITY_DEFAULT QUILL_THREAD_LOCAL uint32_t g_cached_thread_id;
 #endif
 
 /**
@@ -250,12 +221,14 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED inline uint32_t get_thread_id(
   return static_cast<uint32_t>(::syscall(SYS_gettid));
 #elif defined(__APPLE__)
   uint64_t tid64;
+  // A null thread argument queries the current thread, which is always valid.
   pthread_threadid_np(nullptr, &tid64);
   return static_cast<uint32_t>(tid64);
 #elif defined(__NetBSD__)
   return static_cast<uint32_t>(_lwp_self());
 #elif defined(__FreeBSD__)
   long lwpid;
+  // thr_self queries the caller and writes to a valid local address.
   thr_self(&lwpid);
   return static_cast<uint32_t>(lwpid);
 #elif defined(__DragonFly__)

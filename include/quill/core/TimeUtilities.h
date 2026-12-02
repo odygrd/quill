@@ -79,10 +79,16 @@ inline size_t checked_strftime(char* buffer, size_t size, char const* format, tm
   invalid_format = false;
 
 #if defined(_WIN32)
-  // The directives of the Universal C runtime, checked before strftime() is entered: its
-  // invalid parameter handler ends the process by default, and the debug runtime displays an
-  // assertion first. This also covers MinGW, which cannot replace the handler for the call
+  // The directives of the C runtime, checked before strftime() is entered: its invalid parameter
+  // handler ends the process by default, and the debug runtime displays an assertion first. This
+  // also covers MinGW, which cannot replace the handler for the call
+  #if defined(__MINGW32__) && !defined(_UCRT)
+  // msvcrt.dll, the C runtime before the Universal one, has neither the C99 directives nor the E
+  // and O modifiers
+  constexpr char conversions[] = "aAbBcdHIjmMpSUwWxXyYzZ%";
+  #else
   constexpr char conversions[] = "aAbBcCdDeFgGhHIjmMnprRStTuwUWVxXyYzZ%";
+  #endif
   for (char const* spec = std::strchr(format, '%'); spec; spec = std::strchr(spec + 1, '%'))
   {
     ++spec;
@@ -91,10 +97,12 @@ inline size_t checked_strftime(char* buffer, size_t size, char const* format, tm
       ++spec;
     }
 
+  #if !defined(__MINGW32__) || defined(_UCRT)
     if ((*spec == 'E') || (*spec == 'O'))
     {
       ++spec;
     }
+  #endif
 
     if ((*spec == '\0') || !std::strchr(conversions, *spec))
     {
@@ -162,6 +170,7 @@ inline tm* gmtime_rs(time_t const* timer, tm* buf)
   tm* res = gmtime_r(timer, buf);
   if (QUILL_UNLIKELY(!res))
   {
+    // glibc and musl use static messages for these errors.
     QUILL_THROW(QuillError{std::string{"failed to call gmtime_rs, with error message errno: " +
                                        std::to_string(errno) + " error: " + std::strerror(errno)}});
   }
@@ -190,6 +199,7 @@ inline tm* localtime_rs(time_t const* timer, tm* buf)
   tm* res = localtime_r(timer, buf);
   if (QUILL_UNLIKELY(!res))
   {
+    // glibc and musl use static messages for these errors.
     QUILL_THROW(QuillError{std::string{"failed to call localtime_rs, with error message errno: " +
                                        std::to_string(errno) + " error: " + std::strerror(errno)}});
   }
@@ -204,6 +214,7 @@ inline tm* localtime_rs(time_t const* timer, tm* buf)
  */
 inline time_t timegm(tm* tm)
 {
+  // Rotation dates come from uint64_t nanoseconds, within the range of 64-bit timegm.
 #if defined(_WIN32)
   errno = 0;
   time_t const ret_val = ::_mkgmtime(tm);
