@@ -1740,8 +1740,10 @@ private:
 
   /**
    * Processes the cached transit event with the minimum timestamp
-   * @param max_timestamp the newest timestamp that can be processed, see _batch_timestamp_limit
+   * @param max_timestamp the newest timestamp that can be processed, see _batch_timestamp_limit.
+   * The events of custom clocks of epoch time are processed past it
    * @return false when there is no cached event, or when the oldest is newer than max_timestamp
+   * and none is of a custom clock of epoch time
    */
   QUILL_ATTRIBUTE_HOT bool _process_lowest_timestamp_transit_event(
     uint64_t max_timestamp = (std::numeric_limits<uint64_t>::max)())
@@ -1770,9 +1772,14 @@ private:
       min_ts = (timestamp < min_ts) ? timestamp : min_ts;
     }
 
-    if (min_ts > max_timestamp)
+    if (QUILL_UNLIKELY(min_ts > max_timestamp))
     {
-      return false;
+      oldest = _find_oldest_custom_epoch_clock_event();
+
+      if (!oldest)
+      {
+        return false;
+      }
     }
 
     ThreadContext* thread_context = oldest->thread_context;
@@ -1972,15 +1979,43 @@ private:
     }
   }
 
+  /**
+   * The events of a custom clock of epoch time, e.g. the time of a simulation, never wait for the
+   * grace period, and their timestamps are not ordered with those of other clocks. A batch limited
+   * to the events up to a cutoff of system time, see _batch_timestamp_limit, still writes them: the
+   * oldest event of a thread is taken only, so the order of each thread is kept.
+   * @return the thread with the oldest such event first in its cache, or nullptr
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE CachedThreadContext* _find_oldest_custom_epoch_clock_event() noexcept
+  {
+    CachedThreadContext* oldest{nullptr};
+
+    for (CachedThreadContext& cached : _thread_contexts_with_cached_transit_events)
+    {
+      if (_has_custom_epoch_clock(*cached.thread_context->_transit_event_buffer->front()) &&
+          (!oldest || (cached.front_timestamp < oldest->front_timestamp)))
+      {
+        oldest = &cached;
+      }
+    }
+
+    return oldest;
+  }
+
+  /***/
+  QUILL_NODISCARD static bool _has_custom_epoch_clock(TransitEvent const& transit_event) noexcept
+  {
+    UserClockSource const* const user_clock = transit_event.logger_base->_user_clock;
+    return user_clock && (user_clock->timestamp_type() == TimestampType::EpochNanoseconds);
+  }
+
   /** Checks regular output records after selection, leaving the transit buffers in timestamp order. */
   QUILL_ATTRIBUTE_HOT void _check_output_timestamp_order(TransitEvent& transit_event)
   {
     // A simulation can use an arbitrary epoch while another logger in the same process uses wall
     // time, so the timestamps of custom epoch clocks are not compared with the other ones. Custom
     // wall clocks use the normal timeline.
-    auto const* user_clock = transit_event.logger_base->_user_clock;
-    bool const has_custom_epoch_clock =
-      user_clock && (user_clock->timestamp_type() == TimestampType::EpochNanoseconds);
+    bool const has_custom_epoch_clock = _has_custom_epoch_clock(transit_event);
 
     if (_options.ensure_monotonic_output_timestamps)
     {
@@ -3505,8 +3540,9 @@ private:
   // needs no limit: with a normal clock, a record that is still waiting is newer than any record
   // already read.
   // When the clock jumps backwards, the records already written are newer than the ones that
-  // follow, so the order cannot be kept anyway, and custom epoch clocks keep their own time.
-  // Keeping the limit across polls for them only made records wait as long as the clock jump.
+  // follow, so the order cannot be kept anyway, and custom epoch clocks keep their own time: their
+  // events are written past the limit. Keeping the limit across polls for them only made records
+  // wait as long as the clock jump.
   uint64_t _batch_timestamp_limit{(std::numeric_limits<uint64_t>::max)()}; /** The newest timestamp that the current batch writes, see above */
   size_t _batch_reads_left{0}; /** The queue reads that the current batch can still take records with */
   bool _batch_full_check_needed{true};
