@@ -144,7 +144,7 @@ public:
           // We do not want the signal handler to run in the backend worker thread.
           // Block signals in the caller thread so the backend worker inherits that mask.
           sigfillset(&set);
-          if (sigprocmask(SIG_SETMASK, &set, &oldset) != 0)
+          if (pthread_sigmask(SIG_SETMASK, &set, &oldset) != 0)
           {
             QUILL_THROW(QuillError{"Failed to block signals before starting the backend thread"});
           }
@@ -164,7 +164,7 @@ public:
         // nothing to do
 #else
           // Unblock signals in the caller thread so subsequent threads do not inherit the blocked mask
-          if (sigprocmask(SIG_SETMASK, &oldset, nullptr) != 0)
+          if (pthread_sigmask(SIG_SETMASK, &oldset, nullptr) != 0)
           {
             QUILL_THROW(
               QuillError{"Failed to restore the caller signal mask after backend startup"});
@@ -196,7 +196,7 @@ public:
   #else
           if (signal_mask_modified)
           {
-            sigprocmask(SIG_SETMASK, &oldset, nullptr);
+            pthread_sigmask(SIG_SETMASK, &oldset, nullptr);
           }
   #endif
           throw;
