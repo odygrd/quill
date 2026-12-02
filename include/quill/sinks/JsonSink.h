@@ -379,7 +379,10 @@ protected:
 
   /**
    * Appends `value` to `out` escaped for use inside a JSON string, e.g. a key or value written by
-   * an overridden generate_json_message(). Quotes, backslashes and control characters are escaped.
+   * an overridden generate_json_message(). Quotes, backslashes and control characters are escaped,
+   * and U+2028 and U+2029 as well. Valid UTF-8 is kept as it is, and each byte that is not part of
+   * it, e.g. of Latin-1 text, is written as \uFFFD, the replacement character, so that the record
+   * stays valid JSON.
    */
   static void append_json_escaped(fmtquill::memory_buffer& out, std::string_view value)
   {
@@ -402,6 +405,7 @@ protected:
     {
       unsigned char const c = static_cast<unsigned char>(data[i]);
       std::string_view escaped;
+      size_t byte_count{1}; // The bytes of the character at `i`
 
       switch (c)
       {
@@ -426,38 +430,105 @@ protected:
       case '\t':
         escaped = std::string_view{"\\t"};
         break;
-      // U+2028 (LINE SEPARATOR) and U+2029 (PARAGRAPH SEPARATOR) are valid JSON characters
-      // but they break some JavaScript consumers that treat JSON as JS source. Escape the
-      // 3-byte UTF-8 sequences E2 80 A8 and E2 80 A9 when we see them.
-      case 0xE2:
-        if (i + 2 < size && static_cast<unsigned char>(data[i + 1]) == 0x80 &&
-            (static_cast<unsigned char>(data[i + 2]) == 0xA8 || static_cast<unsigned char>(data[i + 2]) == 0xA9))
-        {
-          escaped = static_cast<unsigned char>(data[i + 2]) == 0xA8 ? std::string_view{"\\u2028"}
-                                                                    : std::string_view{"\\u2029"};
-        }
-        break;
       default:
-        escaped = std::string_view{control_escape_table[c], 6};
+        if (c < 0x20)
+        {
+          escaped = std::string_view{control_escape_table[c], 6};
+          break;
+        }
+
+        // A byte from 0x80 starts a UTF-8 sequence, which stays in the run when it is valid
+        byte_count = _utf8_sequence_size(data, i, size);
+
+        if (byte_count == 0)
+        {
+          escaped = std::string_view{"\\uFFFD"};
+          byte_count = 1;
+        }
+        else if ((c == 0xE2) && (static_cast<unsigned char>(data[i + 1]) == 0x80) &&
+                 ((static_cast<unsigned char>(data[i + 2]) == 0xA8) ||
+                  (static_cast<unsigned char>(data[i + 2]) == 0xA9)))
+        {
+          // U+2028 (LINE SEPARATOR) and U+2029 (PARAGRAPH SEPARATOR) are valid JSON characters
+          // but they break some JavaScript consumers that treat JSON as JS source
+          escaped = (static_cast<unsigned char>(data[i + 2]) == 0xA8) ? std::string_view{"\\u2028"}
+                                                                      : std::string_view{"\\u2029"};
+        }
         break;
       }
 
       if (escaped.empty())
       {
-        // 0xE2 that does not start a line or paragraph separator stays in the run
-        ++i;
+        i += byte_count;
         continue;
       }
 
       append_to_buffer(out, std::string_view{data + run_begin, i - run_begin});
       append_to_buffer(out, escaped);
 
-      // A separator escapes three bytes
-      i += (c == 0xE2) ? 3u : 1u;
+      i += byte_count;
       run_begin = i;
     }
 
     append_to_buffer(out, std::string_view{data + run_begin, size - run_begin});
+  }
+
+  /**
+   * @return the size of the valid UTF-8 sequence at `pos`, whose first byte is 0x80 or above, or 0
+   * when it does not start one: a continuation byte, an overlong form, a surrogate, a code point
+   * above U+10FFFF or a sequence cut short
+   */
+  QUILL_NODISCARD static size_t _utf8_sequence_size(char const* data, size_t pos, size_t size) noexcept
+  {
+    unsigned char const lead = static_cast<unsigned char>(data[pos]);
+
+    // The range of the second byte, which excludes the overlong forms, the surrogates and the code
+    // points above U+10FFFF, and of the bytes after it
+    size_t sequence_size{0};
+    unsigned char second_min{0x80};
+    unsigned char second_max{0xBF};
+
+    if ((lead >= 0xC2) && (lead <= 0xDF))
+    {
+      sequence_size = 2;
+    }
+    else if ((lead >= 0xE0) && (lead <= 0xEF))
+    {
+      sequence_size = 3;
+      second_min = (lead == 0xE0) ? 0xA0 : 0x80;
+      second_max = (lead == 0xED) ? 0x9F : 0xBF;
+    }
+    else if ((lead >= 0xF0) && (lead <= 0xF4))
+    {
+      sequence_size = 4;
+      second_min = (lead == 0xF0) ? 0x90 : 0x80;
+      second_max = (lead == 0xF4) ? 0x8F : 0xBF;
+    }
+    else
+    {
+      return 0;
+    }
+
+    if ((size - pos) < sequence_size)
+    {
+      return 0;
+    }
+
+    unsigned char const second = static_cast<unsigned char>(data[pos + 1]);
+    if ((second < second_min) || (second > second_max))
+    {
+      return 0;
+    }
+
+    for (size_t i = 2; i < sequence_size; ++i)
+    {
+      if ((static_cast<unsigned char>(data[pos + i]) & 0xC0u) != 0x80u)
+      {
+        return 0;
+      }
+    }
+
+    return sequence_size;
   }
 
   /**
@@ -514,7 +585,7 @@ protected:
 
   /**
    * @return true if a byte of `word` may need an escape, see _find_json_escape_candidate(). The
-   * high bit of a byte of `candidates` is set for a byte below 0x20 and for a byte equal to one of
+   * high bit of a byte of `candidates` is set for a byte below 0x20, from 0x80 and equal to one of
    * the others, and bytes above such a byte can be set as well by a borrow
    */
   QUILL_NODISCARD static bool _has_json_escape_candidate(uint64_t word) noexcept
@@ -522,20 +593,20 @@ protected:
     constexpr uint64_t ones{0x0101010101010101ull};
     constexpr uint64_t high_bits{0x8080808080808080ull};
 
-    // Bytes equal to '"', '\\' or 0xE2 are zero in these
+    // Bytes equal to '"' or '\\' are zero in these
     uint64_t const quote = word ^ (ones * '"');
     uint64_t const backslash = word ^ (ones * '\\');
-    uint64_t const separator = word ^ (ones * 0xE2u);
 
-    uint64_t const candidates = ((word - (ones * 0x20u)) & ~word) | ((quote - ones) & ~quote) |
-      ((backslash - ones) & ~backslash) | ((separator - ones) & ~separator);
+    uint64_t const candidates =
+      (word - (ones * 0x20u)) | word | ((quote - ones) & ~quote) | ((backslash - ones) & ~backslash);
 
     return (candidates & high_bits) != 0;
   }
 
   /**
    * @return the position of the first byte from `pos` that may need an escape: a control
-   * character, '"', '\\', or 0xE2, which starts U+2028 and U+2029. `size` if there is none
+   * character, '"', '\\', or a byte from 0x80, which starts a UTF-8 sequence to check, U+2028 and
+   * U+2029 among them. `size` if there is none
    */
   QUILL_NODISCARD static size_t _find_json_escape_candidate(char const* data, size_t pos, size_t size) noexcept
   {
@@ -545,8 +616,8 @@ protected:
       __m128i const control = _mm_cmpeq_epi8(_mm_min_epu8(bytes, _mm_set1_epi8(31)), bytes);
       __m128i const quotes = _mm_cmpeq_epi8(bytes, _mm_set1_epi8('"'));
       __m128i const slash = _mm_cmpeq_epi8(bytes, _mm_set1_epi8('\\'));
-      __m128i const separators = _mm_cmpeq_epi8(bytes, _mm_set1_epi8(static_cast<char>(0xE2)));
-      return _mm_movemask_epi8(_mm_or_si128(_mm_or_si128(control, quotes), _mm_or_si128(slash, separators)));
+      // The high bit of a byte from 0x80 is taken as it is
+      return _mm_movemask_epi8(_mm_or_si128(_mm_or_si128(control, quotes), _mm_or_si128(slash, bytes)));
     };
 
     size_t const left = size - pos;
@@ -638,7 +709,7 @@ protected:
     {
       unsigned char const c = static_cast<unsigned char>(data[pos]);
 
-      if ((c < 0x20) || (c == '"') || (c == '\\') || (c == 0xE2))
+      if ((c < 0x20) || (c == '"') || (c == '\\') || (c >= 0x80))
       {
         return pos;
       }
