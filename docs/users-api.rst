@@ -200,6 +200,12 @@ RotatingFileSink Alias
 
 .. doxygentypedef:: RotatingFileSink
 
+JsonSinkConfig Class
+--------------------
+
+.. doxygenclass:: JsonSinkConfig
+   :members:
+
 JsonFileSink Class
 ------------------
 

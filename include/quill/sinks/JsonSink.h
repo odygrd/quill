@@ -6,12 +6,15 @@
 
 #pragma once
 
+#include "quill/backend/TimestampFormatter.h"
 #include "quill/bundled/fmt/base.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/BufferUtilities.h"
+#include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/LogLevel.h"
 #include "quill/core/MacroMetadata.h"
+#include "quill/core/QuillError.h"
 #include "quill/sinks/FileSink.h"
 #include "quill/sinks/StreamSink.h"
 
@@ -19,12 +22,15 @@
 
 #ifndef QUILL_MODULE
   #include <algorithm>
+  #include <array>
   #include <chrono>
   #include <cstdint>
   #include <cstring>
   #include <limits>
+  #include <memory>
   #include <string>
   #include <string_view>
+  #include <type_traits>
   #include <utility>
   #include <vector>
   #if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
@@ -36,8 +42,143 @@ QUILL_BEGIN_NAMESPACE
 
 QUILL_BEGIN_EXPORT
 
+/**
+ * The layout of the records of JsonFileSink, JsonConsoleSink and RotatingJsonFileSink: the key of
+ * each field, the names of the log levels and how the timestamp is written. The default layout is
+ * `{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036",
+ * "logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST",
+ * "status":"200"}`, with the named arguments of the log statement after the message.
+ *
+ * A sink created with a JsonSinkConfig writes its layout in place of generate_json_message(). The
+ * keys that it writes must differ and the message key cannot be empty, or creating the sink throws
+ * QuillError. A named argument with one of the keys gets the first of `_1`, `_2`, ... that makes
+ * its key differ from the others.
+ */
+class JsonSinkConfig
+{
+public:
+  /** How the timestamp of a record is written */
+  enum class TimestampFormat : uint8_t
+  {
+    /** The nanoseconds since epoch, e.g. "1795908492713818483" */
+    EpochNanoseconds,
+
+    /**
+     * RFC 3339 in UTC with nanoseconds, e.g. "2026-11-28T23:28:12.713818483Z", of the timestamp
+     * as nanoseconds since the Unix epoch: a custom clock with another epoch shows another date
+     */
+    Rfc3339Utc
+  };
+
+  /**
+   * @brief Sets the key of the timestamp, "timestamp" by default. An empty key leaves the field
+   * out, as it does for the keys of the other fields except the message.
+   * @param key The key.
+   */
+  QUILL_ATTRIBUTE_COLD void set_timestamp_key(std::string key) { _timestamp_key = std::move(key); }
+
+  /**
+   * @brief Sets the key of the file name of the log statement, "file_name" by default.
+   * @param key The key, or empty to leave the field out.
+   */
+  QUILL_ATTRIBUTE_COLD void set_file_name_key(std::string key) { _file_name_key = std::move(key); }
+
+  /**
+   * @brief Sets the key of the line of the log statement, "line" by default.
+   * @param key The key, or empty to leave the field out.
+   */
+  QUILL_ATTRIBUTE_COLD void set_line_key(std::string key) { _line_key = std::move(key); }
+
+  /**
+   * @brief Sets the key of the id of the thread that logged, "thread_id" by default.
+   * @param key The key, or empty to leave the field out.
+   */
+  QUILL_ATTRIBUTE_COLD void set_thread_id_key(std::string key) { _thread_id_key = std::move(key); }
+
+  /**
+   * @brief Sets the key of the logger name, "logger" by default.
+   * @param key The key, or empty to leave the field out.
+   */
+  QUILL_ATTRIBUTE_COLD void set_logger_key(std::string key) { _logger_key = std::move(key); }
+
+  /**
+   * @brief Sets the key of the log level, "log_level" by default.
+   * @param key The key, or empty to leave the field out.
+   */
+  QUILL_ATTRIBUTE_COLD void set_log_level_key(std::string key) { _log_level_key = std::move(key); }
+
+  /**
+   * @brief Sets the key of the message, the format string of the log statement, "message" by
+   * default. Every record has a message, so a sink with an empty key throws QuillError.
+   * @param key The key.
+   */
+  QUILL_ATTRIBUTE_COLD void set_message_key(std::string key) { _message_key = std::move(key); }
+
+  /**
+   * @brief Sets the name of a log level in the records of the sink, e.g. "WARN" for
+   * LogLevel::Warning. A level without one has the name that the backend gives it, see
+   * BackendOptions::log_level_descriptions.
+   * @param log_level The log level.
+   * @param description The name, or empty for the one of the backend.
+   */
+  QUILL_ATTRIBUTE_COLD void set_log_level_description(LogLevel log_level, std::string description)
+  {
+    _log_level_descriptions[static_cast<size_t>(log_level)] = std::move(description);
+  }
+
+  /**
+   * @brief Sets how the timestamp is written, TimestampFormat::EpochNanoseconds by default.
+   * @param timestamp_format The format.
+   */
+  QUILL_ATTRIBUTE_COLD void set_timestamp_format(TimestampFormat timestamp_format)
+  {
+    _timestamp_format = timestamp_format;
+  }
+
+  /** Getters **/
+  QUILL_NODISCARD std::string const& timestamp_key() const noexcept { return _timestamp_key; }
+  QUILL_NODISCARD std::string const& file_name_key() const noexcept { return _file_name_key; }
+  QUILL_NODISCARD std::string const& line_key() const noexcept { return _line_key; }
+  QUILL_NODISCARD std::string const& thread_id_key() const noexcept { return _thread_id_key; }
+  QUILL_NODISCARD std::string const& logger_key() const noexcept { return _logger_key; }
+  QUILL_NODISCARD std::string const& log_level_key() const noexcept { return _log_level_key; }
+  QUILL_NODISCARD std::string const& message_key() const noexcept { return _message_key; }
+  QUILL_NODISCARD std::string const& log_level_description(LogLevel log_level) const noexcept
+  {
+    return _log_level_descriptions[static_cast<size_t>(log_level)];
+  }
+  QUILL_NODISCARD TimestampFormat timestamp_format() const noexcept { return _timestamp_format; }
+
+private:
+  std::string _timestamp_key{"timestamp"};
+  std::string _file_name_key{"file_name"};
+  std::string _line_key{"line"};
+  std::string _thread_id_key{"thread_id"};
+  std::string _logger_key{"logger"};
+  std::string _log_level_key{"log_level"};
+  std::string _message_key{"message"};
+  std::array<std::string, LogLevelCount> _log_level_descriptions;
+  TimestampFormat _timestamp_format{TimestampFormat::EpochNanoseconds};
+};
+
 namespace detail
 {
+/**
+ * Appends the fields of a record in the layout of a JsonSinkConfig, see JsonSink. A sink reaches
+ * it through this class, so that a sink without a JsonSinkConfig compiles none of its code
+ */
+class JsonLayout
+{
+public:
+  virtual ~JsonLayout() = default;
+
+  /**
+   * Appends the fields of `record` to `json_message`, as generate_json_message() does in its layout
+   */
+  virtual void append_fields(fmtquill::memory_buffer& json_message, LogRecord const& record,
+                             char const* message_format) = 0;
+};
+
 template <typename TBase>
 class JsonSink : public TBase
 {
@@ -60,7 +201,7 @@ public:
       char const* const message_format = _normalized_message_format(record);
 
       _json_message.clear();
-      generate_json_message(record, message_format);
+      _append_json_fields(record, message_format);
       append_to_buffer(_json_message, std::string_view{"}\n"});
     }
 
@@ -166,7 +307,7 @@ protected:
     _json_message.clear();
 
     char const* const message_format = _normalized_message_format(record);
-    generate_json_message(record, message_format);
+    _append_json_fields(record, message_format);
 
     append_to_buffer(_json_message, std::string_view{"}\n"});
     _json_message_ready = true;
@@ -174,6 +315,17 @@ protected:
   }
 
   void discard_write_estimate() noexcept { _json_message_ready = false; }
+
+  /**
+   * Writes the records in the layout of `config` rather than with generate_json_message(). The
+   * constructors of the JSON sinks that take a JsonSinkConfig call it.
+   * @throws QuillError if two fields that the layout writes have the same key, or if the message
+   * key is empty
+   */
+  void _set_json_sink_config(JsonSinkConfig const& config)
+  {
+    _json_layout = std::make_unique<ConfiguredJsonLayout>(config);
+  }
 
   QUILL_NODISCARD char const* _normalized_message_format(LogRecord const& record)
   {
@@ -496,6 +648,220 @@ protected:
   fmtquill::memory_buffer _json_message;
   std::string _format;
   bool _json_message_ready{false};
+
+private:
+  /** The layout of a JsonSinkConfig, see JsonLayout */
+  class ConfiguredJsonLayout final : public JsonLayout
+  {
+  public:
+    /**
+     * @throws QuillError if two fields that the layout writes have the same key, or if the message
+     * key is empty
+     */
+    explicit ConfiguredJsonLayout(JsonSinkConfig const& config)
+      : _timestamp_format(config.timestamp_format())
+    {
+      // Every record has a message. A config that was moved from can have an empty key too
+      if (config.message_key().empty())
+      {
+        QUILL_THROW(QuillError{"The message key of a JSON record cannot be empty"});
+      }
+
+      // `{"key":"` for the first field, `","key":"` for the others, and empty for a field left out
+      auto const make_prefix = [this](std::string const& key)
+      {
+        if (key.empty())
+        {
+          return std::string{};
+        }
+
+        // A JSON reader would keep one of two fields with the same key
+        if (_is_field_key(key))
+        {
+          QUILL_THROW(QuillError{"Two fields of a JSON record have the key \"" + key + "\""});
+        }
+
+        fmtquill::memory_buffer prefix;
+        append_to_buffer(prefix, _field_keys.empty() ? std::string_view{"{\""} : std::string_view{"\",\""});
+        append_json_escaped(prefix, key);
+        append_to_buffer(prefix, std::string_view{"\":\""});
+        _field_keys.push_back(key);
+
+        return std::string{prefix.data(), prefix.size()};
+      };
+
+      _timestamp_prefix = make_prefix(config.timestamp_key());
+      _file_name_prefix = make_prefix(config.file_name_key());
+      _line_prefix = make_prefix(config.line_key());
+      _thread_id_prefix = make_prefix(config.thread_id_key());
+      _logger_prefix = make_prefix(config.logger_key());
+      _log_level_prefix = make_prefix(config.log_level_key());
+      _message_prefix = make_prefix(config.message_key());
+
+      for (size_t i = 0; i < _log_level_descriptions.size(); ++i)
+      {
+        fmtquill::memory_buffer description;
+        append_json_escaped(description, config.log_level_description(static_cast<LogLevel>(i)));
+        _log_level_descriptions[i].assign(description.data(), description.size());
+      }
+    }
+
+    void append_fields(fmtquill::memory_buffer& json_message, LogRecord const& record, char const* message_format) override
+    {
+      MacroMetadata const* const log_metadata = record.log_metadata;
+
+      if (!_timestamp_prefix.empty())
+      {
+        append_to_buffer(json_message, _timestamp_prefix);
+        _append_timestamp(json_message, record.log_timestamp);
+      }
+
+      _append_field(json_message, _file_name_prefix, log_metadata->file_name());
+      _append_field(json_message, _line_prefix, log_metadata->line());
+      _append_field(json_message, _thread_id_prefix, record.thread_id);
+      _append_field(json_message, _logger_prefix, record.logger_name);
+
+      if (!_log_level_prefix.empty())
+      {
+        append_to_buffer(json_message, _log_level_prefix);
+
+        std::string const& log_level_description =
+          _log_level_descriptions[static_cast<size_t>(record.log_level)];
+
+        if (log_level_description.empty())
+        {
+          append_json_escaped(json_message, record.log_level_description);
+        }
+        else
+        {
+          append_to_buffer(json_message, log_level_description);
+        }
+      }
+
+      append_to_buffer(json_message, _message_prefix);
+      if ((message_format == log_metadata->message_format()) && log_metadata->has_json_safe_format())
+      {
+        // Found when the metadata was constructed, at compile time for the logging macros
+        append_to_buffer(json_message, std::string_view{message_format, log_metadata->message_format_size()});
+      }
+      else
+      {
+        append_json_escaped(json_message, message_format);
+      }
+      append_to_buffer(json_message, std::string_view{"\""});
+
+      if (record.named_args)
+      {
+        std::vector<std::pair<std::string, std::string>> const& named_args = *record.named_args;
+
+        for (auto const& [key, value] : named_args)
+        {
+          append_to_buffer(json_message, std::string_view{",\""});
+
+          if (QUILL_UNLIKELY(_is_field_key(key)))
+          {
+            append_json_escaped(json_message, _unique_named_arg_key(key, named_args));
+          }
+          else
+          {
+            append_json_escaped(json_message, key);
+          }
+
+          append_to_buffer(json_message, std::string_view{"\":\""});
+          append_json_escaped(json_message, value);
+          append_to_buffer(json_message, std::string_view{"\""});
+        }
+      }
+    }
+
+  private:
+    QUILL_NODISCARD std::string _unique_named_arg_key(std::string_view key,
+                                                      std::vector<std::pair<std::string, std::string>> const& named_args) const
+    {
+      // Keep suffixing here because the reserved field keys depend on the JSON layout.
+      std::string unique_key{key};
+      auto const matches_key = [&unique_key](auto const& named_arg)
+      { return named_arg.first == unique_key; };
+
+      for (size_t suffix{1};; ++suffix)
+      {
+        unique_key.resize(key.size());
+        unique_key += '_';
+        unique_key += std::to_string(suffix);
+
+        if (!_is_field_key(unique_key) && std::none_of(named_args.begin(), named_args.end(), matches_key))
+        {
+          return unique_key;
+        }
+      }
+    }
+
+    /** Appends `prefix` and `value`, unless the field is left out */
+    static void _append_field(fmtquill::memory_buffer& json_message, std::string const& prefix, std::string_view value)
+    {
+      if (!prefix.empty())
+      {
+        append_to_buffer(json_message, prefix);
+        append_json_escaped(json_message, value);
+      }
+    }
+
+    void _append_timestamp(fmtquill::memory_buffer& json_message, uint64_t timestamp)
+    {
+      if (_timestamp_format == JsonSinkConfig::TimestampFormat::EpochNanoseconds)
+      {
+        _append_decimal(json_message, timestamp);
+        return;
+      }
+
+      size_t const timestamp_size =
+        _timestamp_formatter.prepare_timestamp(std::chrono::nanoseconds{static_cast<int64_t>(timestamp)});
+      size_t const timestamp_offset = json_message.size();
+      json_message.try_resize(timestamp_offset + timestamp_size);
+      _timestamp_formatter.write_timestamp(json_message.data() + timestamp_offset);
+      json_message.push_back('Z');
+    }
+
+    /** @return true for the key of a field that the layout writes */
+    QUILL_NODISCARD bool _is_field_key(std::string_view key) const noexcept
+    {
+      return std::find(_field_keys.begin(), _field_keys.end(), key) != _field_keys.end();
+    }
+
+    std::string _timestamp_prefix;
+    std::string _file_name_prefix;
+    std::string _line_prefix;
+    std::string _thread_id_prefix;
+    std::string _logger_prefix;
+    std::string _log_level_prefix;
+    std::string _message_prefix;
+
+    /** Escaped, or empty for the description of the backend */
+    std::array<std::string, LogLevelCount> _log_level_descriptions;
+
+    /** The keys that the layout writes, as they are configured */
+    std::vector<std::string> _field_keys;
+
+    /** RFC 3339 in UTC with nanoseconds, without the Z of UTC that follows it */
+    TimestampFormatter _timestamp_formatter{"%Y-%m-%dT%H:%M:%S.%Qns", Timezone::GmtTime};
+    JsonSinkConfig::TimestampFormat _timestamp_format;
+  };
+
+  /** Appends the fields of the record, in the layout of the JsonSinkConfig of the sink if it has one */
+  QUILL_ATTRIBUTE_HOT void _append_json_fields(LogRecord const& record, char const* message_format)
+  {
+    if (QUILL_UNLIKELY(_json_layout != nullptr))
+    {
+      _json_layout->append_fields(_json_message, record, message_format);
+    }
+    else
+    {
+      generate_json_message(record, message_format);
+    }
+  }
+
+  /** Set by _set_json_sink_config() */
+  std::unique_ptr<JsonLayout> _json_layout;
 };
 } // namespace detail
 
@@ -516,6 +882,32 @@ public:
   {
   }
 
+  /**
+   * Writes the records with the keys, the log level names and the timestamp of `json_config`. The
+   * other parameters are the ones of the constructor above. It is a template only so that `{}` as
+   * the third argument still is the FileEventNotifier of the constructor above.
+   * @throws QuillError if two fields that the sink writes have the same key, or if the message key
+   * is empty, before the file is opened
+   */
+  template <typename TJsonSinkConfig, typename = std::enable_if_t<std::is_same_v<TJsonSinkConfig, JsonSinkConfig>>>
+  JsonFileSink(fs::path const& filename, FileSinkConfig const& config, TJsonSinkConfig const& json_config,
+               FileEventNotifier file_event_notifier = FileEventNotifier{}, bool do_fopen = true,
+               std::chrono::system_clock::time_point start_time = std::chrono::system_clock::now())
+    : JsonFileSink(filename, config, std::move(file_event_notifier), false, start_time)
+  {
+    // StreamSink gives the names stdout and stderr the stream of the process, which the destructor
+    // would close if the sink throws below. It holds no stream until it opens its file
+    _file = nullptr;
+
+    // Before the file is opened, so that a config that throws does not truncate it in open mode 'w'
+    _set_json_sink_config(json_config);
+
+    if (do_fopen && _opens_file())
+    {
+      open_file(_filename, _config.open_mode());
+    }
+  }
+
   ~JsonFileSink() override = default;
 
 protected:
@@ -533,6 +925,18 @@ class JsonConsoleSink : public detail::JsonSink<StreamSink>
 {
 public:
   JsonConsoleSink() : detail::JsonSink<StreamSink>("stdout", nullptr) {}
+
+  /**
+   * Writes the records to stdout with the keys, the log level names and the timestamp of
+   * `json_config`
+   * @throws QuillError if two fields that the sink writes have the same key, or if the message key
+   * is empty
+   */
+  explicit JsonConsoleSink(JsonSinkConfig const& json_config) : JsonConsoleSink()
+  {
+    _set_json_sink_config(json_config);
+  }
+
   ~JsonConsoleSink() override = default;
 };
 QUILL_END_EXPORT

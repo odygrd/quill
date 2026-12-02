@@ -13,8 +13,9 @@ same named arguments as ``key=value`` lines.
 Name fields with ``{name}`` in ``LOG_*``, or let ``LOGJ_*`` name up to 26 l-values automatically. See
 :ref:`logging_macros:named placeholders` for positional matching and the difference from ``fmt::arg()``.
 
-The default JSON sinks reserve ``timestamp``, ``file_name``, ``line``, ``thread_id``, ``logger``, ``log_level`` and
-``message``. A colliding argument name gets ``_1``, ``_2`` and so on until unique.
+The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``line``, ``thread_id``, ``logger``,
+``log_level`` and ``message``, are reserved. A colliding argument name gets the first of ``_1``, ``_2`` and so on that
+no other key of the record has.
 
 Logging Json to Console
 -----------------------
@@ -29,6 +30,35 @@ Logging Json to File
 .. literalinclude:: snippets/quill_docs_example_json_logging.cpp
    :language: cpp
    :linenos:
+
+Keys, Level Names and Timestamps
+--------------------------------
+
+Pass a :cpp:class:`JsonSinkConfig` after the file configuration of :cpp:class:`JsonFileSink` or
+:cpp:type:`RotatingJsonFileSink`, or alone to :cpp:class:`JsonConsoleSink`, to write the field names, level names
+and timestamp that your log pipeline expects:
+
+- ``set_timestamp_key()``, ``set_file_name_key()``, ``set_line_key()``, ``set_thread_id_key()``,
+  ``set_logger_key()``, ``set_log_level_key()`` and ``set_message_key()`` rename a field. An empty key leaves the
+  field out, except for the message. The message key cannot be empty and the keys that the sink writes must differ,
+  or creating the sink throws ``QuillError``.
+- ``set_log_level_description()`` names a log level for the sink, e.g. ``WARN`` for ``LogLevel::Warning``. The other
+  levels keep the names of the backend, ``BackendOptions::log_level_descriptions``.
+- ``set_timestamp_format(JsonSinkConfig::TimestampFormat::Rfc3339Utc)`` writes the time in RFC 3339 in UTC with
+  nanoseconds, e.g. ``2026-12-02T09:30:15.123456789Z``, rather than in nanoseconds since epoch. It reads the
+  timestamp as nanoseconds since the Unix epoch, so a :ref:`custom clock <timestamp_types:providing a custom timestamp>`
+  with another epoch shows another date.
+- A sink with a ``JsonSinkConfig`` writes this layout in place of ``generate_json_message()``, see below.
+
+.. literalinclude:: snippets/quill_docs_json_sink_config.cpp
+   :language: cpp
+   :linenos:
+
+Output:
+
+.. code-block:: text
+
+   {"ts":"2026-12-02T09:30:15.123456789Z","file_name":"main.cpp","line":"27","logger":"app","severity":"WARN","message":"Request {request_id} took {duration_ms} ms","request_id":"7","duration_ms":"1250"}
 
 Customising Json Format
 -----------------------

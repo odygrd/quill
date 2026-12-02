@@ -125,6 +125,9 @@
 - Added `LogfmtFileSink` and `LogfmtConsoleSink`, which write each record as one logfmt line of
   space-separated `key=value` pairs, with the formatted message and each named argument as a key, e.g.
   `msg="Request 7 done" request_id=7`.
+- Added `JsonSinkConfig`, which renames or leaves out the keys of `JsonFileSink`, `JsonConsoleSink` and
+  `RotatingJsonFileSink` records, e.g. `ts` and `severity`, names their log levels and can write RFC 3339
+  timestamps, so the records match what a log pipeline expects without a custom sink.
 
 ### Performance
 

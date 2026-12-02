@@ -20,8 +20,8 @@ creates it.
 | `ConsoleSink` | `ConsoleSink.h` | `ConsoleSinkConfig` (optional) |
 | `FileSink` | `FileSink.h` | `FileSinkConfig` (optional) |
 | `RotatingFileSink` | `RotatingFileSink.h` | `RotatingFileSinkConfig` |
-| `JsonConsoleSink`, `JsonFileSink` | `JsonSink.h` | none, `FileSinkConfig` |
-| `RotatingJsonFileSink` | `RotatingJsonFileSink.h` | `RotatingFileSinkConfig` |
+| `JsonConsoleSink`, `JsonFileSink` | `JsonSink.h` | `JsonSinkConfig` (optional); `FileSinkConfig`, then `JsonSinkConfig` (optional) |
+| `RotatingJsonFileSink` | `RotatingJsonFileSink.h` | `RotatingFileSinkConfig`, then `JsonSinkConfig` (optional) |
 | `LogfmtConsoleSink`, `LogfmtFileSink` | `LogfmtSink.h` | none, `FileSinkConfig` (optional) |
 | `SyslogSink`, `SystemdSink` | `SyslogSink.h`, `SystemdSink.h` | their config (optional); not on Windows, and `SystemdSink` links `libsystemd`. `<syslog.h>` defines `LOG_INFO` and others as numbers: include these headers only in a setup `.cpp` that defines `QUILL_DISABLE_NON_PREFIXED_MACROS` before any include and logs with `QUILL_LOG_*` |
 | `AndroidSink`, `NullSink` | `AndroidSink.h`, `NullSink.h` | config (optional; link the NDK `log` library), none |
@@ -130,8 +130,9 @@ argument of `create_or_get_logger`. The defaults are
   silence the logger like an invalid pattern.
 - A multi-line message without named arguments gets the prefix on every line unless
   `options.add_metadata_to_multi_line_logs = false`.
-- Level names are process-wide: `BackendOptions::log_level_descriptions` and
-  `log_level_short_codes`, arrays indexed by `quill::LogLevel`.
+- Level names are set for the backend, so for every logger: `BackendOptions::log_level_descriptions`
+  and `log_level_short_codes`, arrays indexed by `quill::LogLevel`. A `JsonSinkConfig` can rename
+  them for one JSON sink.
 - More fields and examples: [Formatters](https://quillcpp.readthedocs.io/en/latest/formatters.html).
 
 ## JSON
@@ -144,6 +145,20 @@ argument of `create_or_get_logger`. The defaults are
   names: [features.md](features.md).
 - JSON sinks ignore the pattern and write neither MDC fields nor tags. Give a logger that has only
   JSON sinks `quill::PatternFormatterOptions{""}`, so that no unused text line is formatted.
+- For other field names pass a `quill::JsonSinkConfig`, after the `FileSinkConfig` of
+  `JsonFileSink` or the `RotatingFileSinkConfig` of `RotatingJsonFileSink`, or alone to
+  `JsonConsoleSink`:
+  - `set_timestamp_key`, `set_file_name_key`, `set_line_key`, `set_thread_id_key`,
+    `set_logger_key`, `set_log_level_key`, `set_message_key` rename a field, read back by
+    `timestamp_key()` to `message_key()`. An empty key leaves the field out. An empty message
+    key, or two equal keys that are written, make the sink constructor throw `QuillError`.
+  - `set_log_level_description(quill::LogLevel::Warning, "WARN")` and
+    `log_level_description(level)`: the name of a level in this sink; an empty one keeps the
+    backend's name.
+  - `set_timestamp_format()` and `timestamp_format()`: `JsonSinkConfig::TimestampFormat::EpochNanoseconds`
+    (default) or `Rfc3339Utc`, `2026-12-02T09:30:15.123456789Z`, which assumes Unix-epoch
+    timestamps.
+- An argument named like a key of the record gets the first free suffix of `_1`, `_2`, ...
 - For another layout derive from the sink and override
   `generate_json_message(quill::LogRecord const& record, char const* message_format)`:
   [JSON Logging](https://quillcpp.readthedocs.io/en/latest/json_logging.html).
