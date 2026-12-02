@@ -78,6 +78,7 @@ TEST_CASE("string_logging_dynamic_log_level")
     LOG_DYNAMIC(logger, LogLevel::Error, "c_style_string [{}]", c_style_string);
     LOG_DYNAMIC(logger, LogLevel::Critical, "c_style_char_array_empty [{}]", c_style_char_array_empty);
     LOG_DYNAMIC(logger, LogLevel::Info, "c_style_char_array [{}]", c_style_char_array);
+    LOG_DYNAMIC(logger, LogLevel::None, "log_level_none [{}]", c_style_char_array);
     LOG_DYNAMIC(logger, LogLevel::Info, "c_style_string_array_non_terminated [{}]",
                 c_style_string_array_non_terminated);
 
@@ -133,6 +134,7 @@ TEST_CASE("string_logging_dynamic_log_level")
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
   REQUIRE_EQ(file_contents.size(), (number_of_messages * 2) + 15);
+  REQUIRE_FALSE(quill::testing::file_contains(file_contents, std::string{"log_level_none"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_TRACE_L3  " + logger_name + "       s [adipiscing]"}));

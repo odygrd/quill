@@ -72,11 +72,18 @@ TEST_CASE("logger_should_log")
   logger_1->set_log_level(LogLevel::TraceL3);
   REQUIRE(logger_1->should_log_statement<LogLevel::TraceL3>());
   REQUIRE(logger_1->should_log_statement<LogLevel::Critical>());
+  REQUIRE(logger_1->should_log_statement(LogLevel::Critical));
+
+  // A statement with LogLevel::None is never logged
+  REQUIRE_UNARY_FALSE(logger_1->should_log_statement<LogLevel::None>());
+  REQUIRE_UNARY_FALSE(logger_1->should_log_statement(LogLevel::None));
 
   // change log level
   logger_1->set_log_level(LogLevel::None);
   REQUIRE_UNARY_FALSE(logger_1->should_log_statement<LogLevel::TraceL3>());
   REQUIRE_UNARY_FALSE(logger_1->should_log_statement<LogLevel::Critical>());
+  REQUIRE_UNARY_FALSE(logger_1->should_log_statement<LogLevel::None>());
+  REQUIRE_UNARY_FALSE(logger_1->should_log_statement(LogLevel::None));
 }
 
 TEST_SUITE_END();
