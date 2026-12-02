@@ -227,4 +227,40 @@ TEST_CASE("file_event_notifier_write_order")
   }
 }
 
+/***/
+TEST_CASE("file_event_notifier_append_footer_without_records")
+{
+  // The footer follows what the file holds also when neither after_open nor a record has
+  // written to it
+  fs::path const filename{"file_event_notifier_append_footer_without_records.log"};
+  testing::create_file(filename, "existing\n");
+
+  FileSinkConfig config;
+  config.set_open_mode('a');
+
+  FileEventNotifier notifier;
+  notifier.before_close = [](fs::path const&, FileEventNotifierHandle handle)
+  {
+    std::string_view const footer{"footer\n"};
+#if defined(_WIN32)
+    DWORD written{0};
+    REQUIRE(::WriteFile(handle, footer.data(), static_cast<DWORD>(footer.size()), &written, nullptr));
+    REQUIRE_EQ(written, footer.size());
+#else
+    REQUIRE_EQ(std::fwrite(footer.data(), 1, footer.size(), handle), footer.size());
+#endif
+  };
+
+  {
+    FileSink sink{filename, config, notifier};
+  }
+
+  auto const contents = testing::file_contents(filename);
+  REQUIRE_EQ(contents.size(), 2u);
+  CHECK_EQ(contents[0], "existing");
+  CHECK_EQ(contents[1], "footer");
+
+  testing::remove_file(filename);
+}
+
 TEST_SUITE_END();

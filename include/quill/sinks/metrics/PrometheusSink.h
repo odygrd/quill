@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -172,6 +173,7 @@ public:
                           Registry::InsertBehavior insert_behavior = Registry::InsertBehavior::Merge)
     : _registry(insert_behavior), _insert_behavior(insert_behavior)
   {
+    // The exposer owns URI matching. Quill only requires a non-empty route.
     if (exposer_config.uri.empty())
     {
       QUILL_THROW(QuillError{"Prometheus exposer uri must not be empty"});
@@ -688,6 +690,17 @@ private:
       FamilyHandle& handle = _get_or_create_family<TFamily>(key, std::move(help));
       _configure_family<TFamily>(handle, key, std::move(adder));
       handle.keep_empty = true;
+
+      // The family registers its label combinations again, also those unregister_metric() removed
+      auto series_it = _metric_series.find(metric_name);
+      if (series_it != _metric_series.end())
+      {
+        auto& label_series = series_it->second;
+        for (auto it = label_series.begin(); it != label_series.end();)
+        {
+          it = it->second ? std::next(it) : label_series.erase(it);
+        }
+      }
     }
 #if !defined(QUILL_NO_EXCEPTIONS)
     QUILL_CATCH_ALL()
@@ -773,6 +786,7 @@ private:
   /** Throws for bucket boundaries prometheus::Histogram rejects, using its own check */
   static void _validate_histogram_buckets(HistogramBuckets const& bucket_boundaries)
   {
+    // prometheus-cpp checks strict ordering. Callers must keep NaNs out of the boundaries.
     prometheus::Histogram const histogram{bucket_boundaries};
     (void)histogram;
   }
@@ -850,6 +864,7 @@ private:
 
   static prometheus::Summary::Quantiles _to_prometheus_quantiles(SummaryQuantiles const& quantiles)
   {
+    // Quantile targets pass through to prometheus-cpp, including 0 and 1.
     prometheus::Summary::Quantiles prometheus_quantiles;
     prometheus_quantiles.reserve(quantiles.size());
 
@@ -979,6 +994,7 @@ private:
   mutable detail::Spinlock _spinlock;
   std::map<FamilyKey, FamilyHandle> _families;
   // Keep removed series as empty entries even after their registry family is released.
+  // Registry rejects a second family of the same name with different constant labels or type.
   std::map<std::string, std::map<Labels, metric_series_t>> _metric_series;
   std::unordered_map<MetricMetadata const*, metric_series_t*> _metrics;
   std::unordered_map<std::string, MetricMetadata const*> _metric_keys;

@@ -1164,6 +1164,7 @@ private:
       if ((flags & 1u) == 0)
       {
         std::wstring const name = path.filename().native();
+        // An empty filename is rejected here on a case-insensitive path, before the file is opened.
         int const count = ::LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, name.c_str(),
                                           static_cast<int>(name.size()), nullptr, 0, nullptr, nullptr, 0);
         if (count == 0)
@@ -1266,6 +1267,19 @@ protected:
     // of its end: a pipe or a device needs offsets of zero
     _append_mode = !mode.empty() && (mode[0] == 'a') &&
       (::GetFileType(opened_file_guard.handle) == FILE_TYPE_DISK);
+
+    // The callbacks of the FileEventNotifier write through the handle, at its file pointer
+    if (_append_mode)
+    {
+      LARGE_INTEGER offset{};
+      if (!::SetFilePointerEx(opened_file_guard.handle, offset, nullptr, FILE_END))
+      {
+        DWORD const seek_error = ::GetLastError();
+        QUILL_THROW_OR_RETURN_VALUE(
+          QuillError{"SetFilePointerEx failed. GetLastError: " + std::to_string(seek_error)}, false);
+      }
+    }
+
     return true;
   }
 
@@ -1276,17 +1290,6 @@ protected:
    */
   QUILL_NODISCARD bool _notify_after_open(HANDLE file_handle, fs::path const& filename)
   {
-    if (_append_mode)
-    {
-      LARGE_INTEGER offset{};
-      if (!::SetFilePointerEx(file_handle, offset, nullptr, FILE_END))
-      {
-        DWORD const seek_error = ::GetLastError();
-        QUILL_THROW_OR_RETURN_VALUE(
-          QuillError{"SetFilePointerEx failed. GetLastError: " + std::to_string(seek_error)}, false);
-      }
-    }
-
     _file_event_notifier.after_open(filename, file_handle);
     return true;
   }
@@ -1316,8 +1319,6 @@ protected:
       QUILL_CATCH_ALL()
       {
         HANDLE native_file_handle = _native_file_handle;
-        QUILL_TRY { (void)_flush_native_write_buffer(); }
-        QUILL_CATCH_ALL() {}
         _native_file_handle = INVALID_HANDLE_VALUE;
         _append_mode = false;
         _native_write_pos = 0;
@@ -1681,6 +1682,7 @@ protected:
   /** @return false if the file was not emptied, with the reason in errno */
   QUILL_NODISCARD static bool _truncate_native_file(FILE* file) noexcept
   {
+    // Truncation is for regular log files, where a local filesystem does not need an EINTR retry.
     return ::ftruncate(fileno(file), 0) == 0;
   }
 

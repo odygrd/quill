@@ -155,6 +155,7 @@ public:
   }
 
   /***/
+  // closelog releases the identifier passed to openlog before the config is destroyed.
   ~SyslogSink() override { ::closelog(); }
 
   /**
@@ -172,6 +173,7 @@ public:
       message_length = static_cast<size_t>((std::numeric_limits<int>::max)());
     }
 
+    // The platform formatter handles an empty view with zero string precision.
     ::syslog(_config.get_syslog_level(record.log_level), "%.*s", static_cast<int>(message_length),
              message.data());
   }

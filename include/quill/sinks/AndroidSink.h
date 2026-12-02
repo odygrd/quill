@@ -117,6 +117,7 @@ public:
       message_length = static_cast<size_t>((std::numeric_limits<int>::max)());
     }
 
+    // Android's printf-style logging call truncates messages at about 1 KiB.
     __android_log_print(_config.get_android_level(record.log_level), _config.tag().data(), "%.*s",
                         static_cast<int>(message_length), message.data());
   }

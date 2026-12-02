@@ -244,6 +244,11 @@ TEST_CASE("get_sink_finds_non_path_sink_names_while_a_file_sink_exists")
 
 #if !defined(QUILL_NO_EXCEPTIONS)
     REQUIRE_THROWS_AS((void)SinkManager::instance().get_file_sink(non_file_sink_path), QuillError);
+
+    // Nor by another spelling of its name, which only finds the sink of a file
+    std::string const other_spelling =
+      (non_file_sink_path.parent_path() / "." / non_file_sink_path.filename()).string();
+    REQUIRE_THROWS_AS((void)SinkManager::instance().get_sink(other_spelling), QuillError);
 #endif
   }
 
@@ -745,6 +750,75 @@ TEST_CASE("file_sink_with_a_date_suffix_is_found_by_the_file_it_opened")
 
   // The sink is registered by its path and by the file it opened
   REQUIRE_EQ(SinkManager::instance().cleanup_unused_sinks(), 2u);
+  REQUIRE(fs::remove(opened_filename));
+}
+
+/***/
+TEST_CASE("file_sink_with_a_date_suffix_does_not_take_the_file_of_a_live_sink")
+{
+  std::string const configured_name{"sink_manager_date_suffix_collision.log"};
+
+  FileSinkConfig dated_config;
+  dated_config.set_filename_append_option(FilenameAppendOption::StartDate);
+
+  auto& manager = SinkManager::instance();
+  fs::path opened_filename;
+
+  {
+    auto const dated_sink = manager.create_sink<FileSink>(configured_name, dated_config);
+    opened_filename = dated_sink->get_filename();
+  }
+
+  REQUIRE_EQ(manager.cleanup_unused_sinks(), 2u);
+
+  {
+    // The second sink opens the file of the first one through its date suffix. The first one
+    // stays the sink of that file, also once the second is gone
+    auto const file_sink = manager.create_sink<FileSink>(opened_filename.string());
+    auto dated_sink = manager.create_sink<FileSink>(configured_name, dated_config);
+    REQUIRE_EQ(dated_sink->get_filename(), opened_filename);
+    REQUIRE_EQ(manager.get_sink(opened_filename.string()), file_sink);
+
+    dated_sink.reset();
+    REQUIRE_EQ(manager.get_sink(opened_filename.string()), file_sink);
+    REQUIRE_EQ(manager.create_or_get_sink<FileSink>(opened_filename.string()), file_sink);
+  }
+
+  REQUIRE_EQ(manager.cleanup_unused_sinks(), 3u);
+  REQUIRE(fs::remove(opened_filename));
+}
+
+/***/
+TEST_CASE("file_sink_with_a_date_suffix_is_found_when_the_first_sink_of_its_file_is_gone")
+{
+  std::string const configured_name{"sink_manager_date_suffix_first_gone.log"};
+
+  FileSinkConfig dated_config;
+  dated_config.set_filename_append_option(FilenameAppendOption::StartDate);
+
+  auto& manager = SinkManager::instance();
+  fs::path opened_filename;
+
+  {
+    auto const dated_sink = manager.create_sink<FileSink>(configured_name, dated_config);
+    opened_filename = dated_sink->get_filename();
+  }
+
+  REQUIRE_EQ(manager.cleanup_unused_sinks(), 2u);
+
+  {
+    // The first sink of the file is destroyed first. The second one, which opened the file through
+    // its date suffix, is then the sink of the file
+    auto file_sink = manager.create_sink<FileSink>(opened_filename.string());
+    auto const dated_sink = manager.create_sink<FileSink>(configured_name, dated_config);
+    REQUIRE_EQ(dated_sink->get_filename(), opened_filename);
+
+    file_sink.reset();
+    REQUIRE_EQ(manager.get_sink(opened_filename.string()), dated_sink);
+    REQUIRE_EQ(manager.create_or_get_sink<FileSink>(opened_filename.string()), dated_sink);
+  }
+
+  REQUIRE_EQ(manager.cleanup_unused_sinks(), 3u);
   REQUIRE(fs::remove(opened_filename));
 }
 

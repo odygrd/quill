@@ -209,6 +209,19 @@
 - A `StreamSink`, such as a `ConsoleSink` writing to a pipe, reports a flush interrupted by a signal
   through `BackendOptions::error_notifier`. Before, the records that the stream discarded were lost
   without an error.
+- On Windows, what `FileEventNotifier::before_close` writes to a `FileSink` in append mode follows
+  the existing file when the sink has no `after_open` callback. Before, when no record was written
+  to the file, it overwrote the start of the file.
+- `Frontend::get_sink()` and `Frontend::create_or_get_sink()` keep finding a live `FileSink` of a file
+  when a second sink opens the same file through a date suffix, e.g. `app.log` with
+  `FilenameAppendOption::StartDate` while a sink of `app_20261202.log` exists. Before, once either
+  sink was destroyed, `create_or_get_sink()` could open the file again while the other still wrote to it.
+- `Frontend::get_sink()` finds only a file sink by another spelling of its name, e.g. `./app.log`.
+  Before, it could return a sink of another kind, such as a `NullSink`, named with the absolute path
+  of `app.log`.
+- `PrometheusSink::register_counter_family()` and the other `register_*_family()` functions take the
+  samples of labels whose metric was removed with `unregister_metric()`. Before, those samples were
+  dropped until a metric with the same labels was registered again.
 
 ## v14.0.0
 

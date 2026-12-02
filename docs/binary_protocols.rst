@@ -251,7 +251,8 @@ use nanoseconds.
 
 - The default file mode appends. For a non-empty file, byte order, timestamp precision, snapshot length and
   link type must match its existing header or construction throws ``QuillError``. The sink rechecks on every
-  later open, including after file removal, and stays closed on mismatch.
+  later open, including after file removal, and stays closed on mismatch. In ``QUILL_NO_EXCEPTIONS`` builds a
+  mismatch, at construction or on a later open, invokes Quill's fatal error path instead.
 - Writers sharing a filename must agree on its pcap header, including link type, or creation throws ``QuillError``.
 - For truncated input, ``write_packet(packet, captured_size, original_size, timestamp_ns)`` records both sizes.
 - A timestamp or size outside the pcap record field range throws ``QuillError``.

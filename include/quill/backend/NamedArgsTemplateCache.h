@@ -44,6 +44,7 @@ public:
     {
       Entry fresh;
       fresh.text = format;
+      // Parse on a cache miss. Later calls reuse the prepared template while the text is unchanged.
       fresh.named_args_template.prepare(format);
       return _entries.emplace(format, std::move(fresh)).first->second.named_args_template;
     }
