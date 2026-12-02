@@ -287,6 +287,9 @@
   given the MSVC options `/bigobj /WX /W4`, which it read as file names.
 - Configuring Quill with CMake no longer needs a C compiler. Before, its first `project()` call enabled C
   as well as C++, which failed on a system or toolchain without one.
+- The `quill.pc` file that the CMake build installs gives the include directory that `QUILL_INC_DIR`
+  sets, and stays correct when Quill is installed to another prefix with `cmake --install --prefix`.
+  Before, it gave the default include directory of the prefix set when configuring.
 
 ## v14.0.0
 
