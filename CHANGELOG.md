@@ -256,6 +256,9 @@
   formatter saw only the arguments from its own onwards.
 - `ManualBackendWorker::poll(std::chrono::microseconds::max())` drains the queues. Before, the timeout
   overflowed when it was compared with the steady clock, and the call returned after one poll.
+- A `std::map`, `std::set`, `std::unordered_map` or `std::unordered_set` with `std::variant` keys, e.g.
+  `std::map<std::variant<int, std::string>, int>`, now compiles when passed to a log statement with
+  `quill/std/Variant.h` and the header of the container.
 
 ## v14.0.0
 

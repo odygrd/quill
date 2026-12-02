@@ -88,6 +88,25 @@ struct DecodedVariant
     }
   }
 
+  /**
+   * A decoded variant can be the key of a decoded map or set. It is ordered, compared and hashed
+   * as a std::variant, where a variant without a value comes first
+   */
+  friend bool operator<(DecodedVariant const& lhs, DecodedVariant const& rhs)
+  {
+    return lhs.value < rhs.value;
+  }
+
+  friend bool operator>(DecodedVariant const& lhs, DecodedVariant const& rhs)
+  {
+    return lhs.value > rhs.value;
+  }
+
+  friend bool operator==(DecodedVariant const& lhs, DecodedVariant const& rhs)
+  {
+    return lhs.value == rhs.value;
+  }
+
   std::optional<variant_type> value;
 };
 
@@ -299,6 +318,16 @@ public:
     }
 
     return _underlying.format(*decoded_variant.value, ctx);
+  }
+};
+
+/** Hashes a decoded variant, the key of a decoded unordered map or set, as a std::variant */
+template <typename... Types>
+struct std::hash<quill::detail::DecodedVariant<Types...>>
+{
+  size_t operator()(quill::detail::DecodedVariant<Types...> const& decoded_variant) const
+  {
+    return std::hash<std::optional<std::variant<Types...>>>{}(decoded_variant.value);
   }
 };
 

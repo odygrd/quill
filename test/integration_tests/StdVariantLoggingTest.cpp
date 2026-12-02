@@ -9,13 +9,22 @@
 #include "quill/sinks/FileSink.h"
 
 #include "quill/std/Array.h"
+#include "quill/std/Map.h"
+#include "quill/std/Set.h"
+#include "quill/std/UnorderedMap.h"
+#include "quill/std/UnorderedSet.h"
 #include "quill/std/Variant.h"
 #include "quill/std/Vector.h"
 
 #include <array>
 #include <cstdio>
+#include <functional>
+#include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <variant>
 #include <vector>
 
@@ -242,6 +251,21 @@ TEST_CASE("std_variant_logging")
   LOG_INFO(logger, "const_int_variant {}", const_int_variant);
   LOG_INFO(logger, "const_string_variant {}", const_string_variant);
 
+  // Variant keys of ordered and unordered containers, kept in the order of the variant
+  std::map<std::variant<int, std::string>, int> const variant_key_map{
+    {std::string{"b"}, 1}, {std::string{"a"}, 2}, {3, 3}};
+  std::set<std::variant<int, std::string>> const variant_key_set{std::string{"set"}, 5};
+  std::set<std::variant<int, std::string>, std::greater<std::variant<int, std::string>>> const variant_key_descending_set{
+    5, std::string{"set"}};
+  std::unordered_map<std::variant<int, std::string>, int> const variant_key_unordered_map{
+    {std::string{"key"}, 6}};
+  std::unordered_set<std::variant<int, std::string>> const variant_key_unordered_set{8};
+  LOG_INFO(logger, "variant_key_map {}", variant_key_map);
+  LOG_INFO(logger, "variant_key_set {}", variant_key_set);
+  LOG_INFO(logger, "variant_key_descending_set {}", variant_key_descending_set);
+  LOG_INFO(logger, "variant_key_unordered_map {}", variant_key_unordered_map);
+  LOG_INFO(logger, "variant_key_unordered_set {}", variant_key_unordered_set);
+
   // The variant cannot be copied, so it is logged without the copy that keeps a valueless variant
   std::variant<int, VariantMoveOnly> const move_only_variant{std::in_place_index<1>, 4};
   LOG_INFO(logger, "move_only_variant {}", move_only_variant);
@@ -340,6 +364,20 @@ TEST_CASE("std_variant_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, logger_name + " nested_variants " + fmtquill::format("{}", nested_variants)));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, logger_name + " variant_key_map " + fmtquill::format("{}", variant_key_map)));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, logger_name + " variant_key_set " + fmtquill::format("{}", variant_key_set)));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, logger_name + " variant_key_descending_set " + fmtquill::format("{}", variant_key_descending_set)));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, logger_name + " variant_key_unordered_map {variant(\"key\"): 6}"));
+
+  REQUIRE(quill::testing::file_contains(file_contents, logger_name + " variant_key_unordered_set {variant(8)}"));
 
   REQUIRE(quill::testing::file_contains(file_contents, logger_name + " const_int_variant variant(77)"));
 
