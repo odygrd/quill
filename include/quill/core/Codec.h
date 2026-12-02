@@ -32,6 +32,8 @@ namespace detail
     #pragma GCC diagnostic ignored "-Wredundant-decls"
   #endif
 
+// The backend also supplies the definitions for a ManualBackendWorker used from another
+// translation unit.
 /** We forward declare these to avoid including Utf8Conv.h **/
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern std::string utf8_encode(std::wstring_view str);
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern std::string utf8_encode(std::byte const* data,
@@ -287,6 +289,7 @@ struct Codec
     else if constexpr (std::conjunction_v<std::is_array<Arg>, std::is_same<detail::remove_cvref_t<std::remove_extent_t<Arg>>, char>>)
     {
       size_t constexpr N = std::extent_v<Arg>;
+      // The encoder needs a known array bound, and encoded lengths are limited to 32 bits.
       uint32_t const len = detail::clamp_encoded_string_length(detail::safe_strnlen(arg, N) + 1u);
       return conditional_arg_size_cache.push_back(len);
     }
@@ -393,7 +396,8 @@ struct Codec
     if constexpr (std::disjunction_v<std::is_arithmetic<Arg>, std::is_enum<Arg>,
                                      std::is_same<Arg, void const*>, std::is_same<Arg, void*>>)
     {
-      Arg arg;
+      // A map's mapped type can be const, but decoding needs writable storage.
+      std::remove_const_t<Arg> arg;
       std::memcpy(&arg, buffer, sizeof(Arg));
       buffer += sizeof(Arg);
       return arg;
@@ -548,6 +552,29 @@ QUILL_NODISCARD decltype(auto) decode_element(std::byte*& buffer)
   }
 }
 
+/** Opts a Quill decoded type and its matching member type into custom assignment */
+template <typename TDecoded, typename TMember>
+inline constexpr bool assigns_decoded_member_v{false};
+
+/**
+ * Assigns a value that decode_members() decoded to its member. A decoded value can assign itself,
+ * e.g. a valueless std::variant that was encoded without a value leaves its member as it is.
+ */
+template <typename TMember>
+void decode_member(std::byte*& buffer, TMember& member)
+{
+  using MemberCodec = Codec<remove_cvref_t<TMember>>;
+  using Decoded = remove_cvref_t<decltype(MemberCodec::decode_arg(buffer))>;
+  if constexpr (assigns_decoded_member_v<Decoded, TMember>)
+  {
+    MemberCodec::decode_arg(buffer).assign_to_member(member);
+  }
+  else
+  {
+    member = MemberCodec::decode_arg(buffer);
+  }
+}
+
 /**
  * @return std::move(value) when T can be moved, otherwise value, so that a decoded value whose
  * move constructor is deleted is copied, e.g. into its container
@@ -562,6 +589,7 @@ QUILL_NODISCARD constexpr std::conditional_t<std::is_move_constructible_v<T>, T&
  * False for the types whose Codec does not use the SizeCacheVector: arithmetic types, void
  * pointers, std::string and std::string_view
  */
+// Arithmetic codec specializations must use exactly sizeof(T) bytes without a size cache.
 template <typename T>
 inline constexpr bool may_use_size_cache_v =
   !(std::is_arithmetic_v<T> || std::is_same_v<T, void const*> || std::is_same_v<T, void*> ||
@@ -649,7 +677,7 @@ template <typename T, typename... TMembers>
 void decode_members(std::byte*& buffer, T&, TMembers&... members)
 {
   // T& arg is not used but if we remove it, it will crash all users who are passing the extra argument without a compile time error
-  ((members = Codec<detail::remove_cvref_t<TMembers>>::decode_arg(buffer)), ...);
+  (detail::decode_member(buffer, members), ...);
 }
 
 QUILL_END_EXPORT

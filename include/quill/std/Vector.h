@@ -31,6 +31,7 @@ template <typename T, typename Allocator>
 struct Codec<std::vector<T, Allocator>>
 {
 private:
+  // Arithmetic elements are copied as raw bytes. A custom decoder must consume sizeof(T).
   static constexpr bool use_memcpy_fast_path = std::is_arithmetic_v<T> && !std::is_same_v<T, bool>;
 
 public:

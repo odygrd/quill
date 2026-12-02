@@ -147,13 +147,21 @@ public:
 
   /**
    * Adds an argument that lives in the frontend queue, where it stays alive until clear(). The
-   * store does not copy or move the object: it refers to it, or keeps what the object is
-   * formatted through, its conversion to std::string or the value that it maps to.
+   * store refers to the object or keeps the std::string or value it is formatted through.
    */
   template <typename T>
   void push_back_queued(T& object)
   {
-    _push_back<true>(static_cast<T&&>(object));
+    if constexpr (std::is_convertible_v<T*, std::string const*>)
+    {
+      // Copy the string base so it remains available if decoding the record has to be retried.
+      _push_back<true>(object);
+    }
+    else
+    {
+      // Preserve the value category used to invoke an application-defined conversion.
+      _push_back<true>(static_cast<T&&>(object));
+    }
   }
 
   /**
@@ -202,6 +210,7 @@ private:
     // A type with its own formatter is stored as itself even when it also converts to std::string,
     // otherwise the conversion would replace the user formatter (or throw, e.g. nlohmann::json).
     // A type without a formatter is still formatted through its conversion to std::string
+    // C-string codecs must supply a non-null pointer when the store copies it into std::string.
     constexpr bool store_as_std_string =
       !_has_user_formatter<bare_type> && std::is_convertible_v<bare_type, std::string>;
     using stored_type = std::conditional_t<store_as_std_string, std::string, bare_type>;

@@ -8,9 +8,11 @@
 #include "quill/MemberwiseCodec.h"
 #include "quill/sinks/FileSink.h"
 
+#include "quill/std/Array.h"
 #include "quill/std/Variant.h"
 #include "quill/std/Vector.h"
 
+#include <array>
 #include <cstdio>
 #include <stdexcept>
 #include <string>
@@ -32,6 +34,9 @@ struct VariantMoveOnly
 
   VariantMoveOnly& operator=(VariantMoveOnly const&) = delete;
   VariantMoveOnly& operator=(VariantMoveOnly&&) noexcept = default;
+
+  // Not trivially copyable, so a failed emplace() leaves a variant of it valueless with libstdc++
+  ~VariantMoveOnly() {}
 
   int value{0};
 };
@@ -58,6 +63,89 @@ struct quill::Codec<VariantMoveOnly> : quill::MemberwiseCodec<VariantMoveOnly, &
 {
 };
 
+namespace
+{
+/** Has no default constructor */
+struct VariantStatus
+{
+  explicit VariantStatus(int in_value) : value(in_value) {}
+
+  int value;
+};
+} // namespace
+
+template <>
+struct fmtquill::formatter<VariantStatus>
+{
+  template <typename FormatContext>
+  constexpr auto parse(FormatContext& ctx)
+  {
+    return ctx.begin();
+  }
+
+  template <typename FormatContext>
+  auto format(::VariantStatus const& status, FormatContext& ctx) const
+  {
+    return fmtquill::format_to(ctx.out(), "VariantStatus({})", status.value);
+  }
+};
+
+template <>
+struct quill::Codec<VariantStatus>
+{
+  static size_t compute_encoded_size(quill::SizeCacheVector& conditional_arg_size_cache,
+                                     VariantStatus const& status) noexcept
+  {
+    return quill::Codec<int>::compute_encoded_size(conditional_arg_size_cache, status.value);
+  }
+
+  static void encode(std::byte*& buffer, quill::SizeCacheVector const& conditional_arg_size_cache,
+                     uint32_t& conditional_arg_size_cache_index, VariantStatus const& status) noexcept
+  {
+    quill::Codec<int>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index,
+                              status.value);
+  }
+
+  static VariantStatus decode_arg(std::byte*& buffer)
+  {
+    return VariantStatus{quill::Codec<int>::decode_arg(buffer)};
+  }
+};
+
+/**
+ * MemberwiseCodec decodes the variant member back into its own type. The variant cannot be
+ * default constructed
+ */
+struct VariantMember
+{
+  int id{0};
+  std::variant<VariantStatus, VariantMoveOnly> value{std::in_place_index<0>, 17};
+  int trailer{0};
+};
+
+template <>
+struct fmtquill::formatter<VariantMember>
+{
+  template <typename FormatContext>
+  constexpr auto parse(FormatContext& ctx)
+  {
+    return ctx.begin();
+  }
+
+  template <typename FormatContext>
+  auto format(::VariantMember const& member, FormatContext& ctx) const
+  {
+    return fmtquill::format_to(ctx.out(), "VariantMember({}, {}, {})", member.id, member.value,
+                               member.trailer);
+  }
+};
+
+template <>
+struct quill::Codec<VariantMember>
+  : quill::MemberwiseCodec<VariantMember, &VariantMember::id, &VariantMember::value, &VariantMember::trailer>
+{
+};
+
 #if !defined(QUILL_NO_EXCEPTIONS)
 namespace
 {
@@ -76,6 +164,12 @@ struct VariantThrowOnConstruction
   VariantThrowOnConstruction& operator=(VariantThrowOnConstruction&&) = default;
 
   int value;
+};
+
+/** Throws when converted, so that constructing a VariantMoveOnly from it fails */
+struct VariantThrowingInt
+{
+  operator int() const { throw std::runtime_error{"variant int conversion failure"}; }
 };
 } // namespace
 
@@ -182,6 +276,37 @@ TEST_CASE("std_variant_logging")
 
   nested_valueless_variants.push_back(valueless_string_variant);
   LOG_INFO(logger, "nested_valueless_variants {}", nested_valueless_variants);
+
+  // The variant cannot be copied, so its valueless state is not encoded
+  std::array<std::variant<int, VariantMoveOnly>, 1> valueless_move_only_array;
+
+  try
+  {
+    valueless_move_only_array[0].emplace<VariantMoveOnly>(VariantThrowingInt{});
+  }
+  catch (std::runtime_error const&)
+  {
+  }
+
+  REQUIRE(valueless_move_only_array[0].valueless_by_exception());
+  LOG_INFO(logger, "valueless_move_only_array {}", valueless_move_only_array);
+
+  // The member keeps the value the backend initialized it with, and the member after it is decoded
+  VariantMember valueless_member;
+  valueless_member.id = 7;
+  valueless_member.trailer = 9;
+
+  try
+  {
+    valueless_member.value.emplace<VariantMoveOnly>(VariantThrowingInt{});
+  }
+  catch (std::runtime_error const&)
+  {
+  }
+
+  REQUIRE(valueless_member.value.valueless_by_exception());
+  LOG_INFO(logger, "valueless_member {}", valueless_member);
+  LOG_INFO(logger, "after_valueless_member");
 #endif
 
   logger->flush_log();
@@ -232,6 +357,15 @@ TEST_CASE("std_variant_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, logger_name + " nested_valueless_variants [variant(valueless by exception)]"));
+
+  // The array is rebuilt with its declared element type, so the variant decoded without a value is
+  // written as a default variant, and the record does not stay in the queue
+  REQUIRE(quill::testing::file_contains(file_contents, logger_name + " valueless_move_only_array [variant(0)]"));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, logger_name + " valueless_member VariantMember(7, variant(VariantStatus(17)), 9)"));
+
+  REQUIRE(quill::testing::file_contains(file_contents, logger_name + " after_valueless_member"));
 #endif
 
   testing::remove_file(filename);

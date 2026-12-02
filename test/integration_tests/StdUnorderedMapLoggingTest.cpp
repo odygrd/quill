@@ -79,6 +79,9 @@ TEST_CASE("std_unordered_map_logging")
     // Test with temporary unordered_map
     LOG_INFO(logger, "temp_unordered_map {}",
              std::unordered_map<int, std::string>{{10, "ten"}, {20, "twenty"}, {30, "thirty"}});
+
+    std::unordered_map<int, int const> const_value_map{{1, 2}};
+    LOG_INFO(logger, "const_value_map {}", const_value_map);
   }
 
   logger->flush_log();
@@ -115,6 +118,9 @@ TEST_CASE("std_unordered_map_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       temp_unordered_map {"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       const_value_map {1: 2}"}));
 
   testing::remove_file(filename);
 }

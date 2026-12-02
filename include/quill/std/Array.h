@@ -31,6 +31,8 @@ template <typename T, std::size_t N>
 struct Codec<T[N], std::enable_if_t<std::negation_v<std::is_same<T, char>>>>
 {
 private:
+  // Rebuilding T lets its formatter run, even if the codec already returned formatted text.
+  // This requires movable or copyable elements, which excludes std::atomic.
   // When T can be constructed from the decoded element (e.g. std::string
   // from std::string_view), we materialise the declared element type so that the
   // decoded std::array matches T and can be assigned by decode_members().
@@ -108,6 +110,7 @@ public:
     {
       // Copy in one go: decoding element by element through a pack expansion makes compile time
       // and memory grow steeply with N
+      // Arithmetic arrays copy raw bytes and bypass the element codec.
       std::array<T, N> arg;
       std::memcpy(arg.data(), buffer, sizeof(T) * N);
       buffer += sizeof(T) * N;
@@ -134,6 +137,8 @@ private:
   // encoded and decoded through the underlying element codec
   using UT = detail::remove_cvref_t<T>;
 
+  // Rebuilding UT lets its formatter run, even if the codec already returned formatted text.
+  // This requires movable or copyable elements, which excludes std::atomic.
   // When UT can be constructed from the decoded element (e.g. std::string
   // from std::string_view), we materialise the declared element type so that the
   // decoded std::array matches UT and can be assigned by decode_members().
@@ -216,6 +221,7 @@ public:
     {
       // Copy in one go: decoding element by element through a pack expansion makes compile time
       // and memory grow steeply with N
+      // Arithmetic arrays copy raw bytes and bypass the element codec.
       std::array<UT, N> arg;
 
       if constexpr (N > 0)

@@ -51,6 +51,7 @@ struct Codec<ChronoType<TimeSpec, DurationType>,
 {
 };
 
+// The codec copies tm_zone as a pointer where present. The referenced string must outlive decoding.
 template <>
 struct Codec<std::tm> : DeferredFormatCodec<std::tm>
 {
