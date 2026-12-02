@@ -460,6 +460,46 @@ TEST_CASE("rotating_sink_io_failure")
     manual_backend_worker->poll();
   }
 
+  {
+    std::string const name{"rotating_sink_io_failure_external_rotation"};
+    fs::path const filename = name + ".log";
+    fs::path const backup = name + ".1.log";
+    fs::remove(filename);
+    fs::remove(backup);
+
+    FileSinkConfig config;
+    config.set_fsync_enabled(true);
+    config.set_minimum_fsync_interval(std::chrono::hours{1});
+    auto sink = Frontend::create_or_get_sink<FileSink>(filename, config);
+    Logger* logger = Frontend::create_or_get_logger(name, std::move(sink), pattern_formatter_options);
+
+    LOG_INFO(logger, "first sync");
+    manual_backend_worker->poll();
+    fs::rename(filename, backup);
+    std::ofstream{filename}.close();
+
+    // An external rotation closes the renamed file, so it must sync the new records even though
+    // the minimum interval has not elapsed. On failure the next poll still has the old handle.
+    failed_syncs = 0;
+    sync_fails = true;
+    LOG_INFO(logger, "failed sync");
+    manual_backend_worker->poll();
+    sync_fails = false;
+    REQUIRE_GT(failed_syncs, 0u);
+
+    LOG_INFO(logger, "retried sync");
+    manual_backend_worker->poll();
+    LOG_INFO(logger, "replacement");
+    manual_backend_worker->poll();
+    REQUIRE_EQ(read_file_bytes(backup), "first sync\nfailed sync\nretried sync\n");
+    REQUIRE_EQ(read_file_bytes(filename), "replacement\n");
+
+    Frontend::remove_logger(logger);
+    manual_backend_worker->poll();
+    testing::remove_file(filename);
+    testing::remove_file(backup);
+  }
+
   for (bool const defer_periodic_sync : {false, true})
   {
     // A rotation whose sync fails, e.g. on a failing disk: the sync of the flush before it, or,

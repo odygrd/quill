@@ -136,6 +136,8 @@ TEST_CASE("file_sink_failed_write")
   fs::path const framed_filename = "file_sink_failed_write_framed.bin";
   fs::path const framed_large_filename = "file_sink_failed_write_framed_large.bin";
   fs::path const removed_filename = "file_sink_failed_write_removed.log";
+  fs::path const rotated_filename = "file_sink_failed_write_rotated.log";
+  fs::path const rotated_backup = "file_sink_failed_write_rotated.log.1";
   fs::path const limited_filename = "file_sink_failed_write_limited.log";
   fs::path const limited_filename_1 = "file_sink_failed_write_limited.1.log";
   fs::path const sized_filename = "file_sink_failed_write_sized.log";
@@ -147,6 +149,8 @@ TEST_CASE("file_sink_failed_write")
   testing::remove_file(framed_filename);
   testing::remove_file(framed_large_filename);
   testing::remove_file(removed_filename);
+  testing::remove_file(rotated_filename);
+  testing::remove_file(rotated_backup);
   testing::remove_file(limited_filename);
   testing::remove_file(limited_filename_1);
   testing::remove_file(sized_filename);
@@ -436,12 +440,38 @@ TEST_CASE("file_sink_failed_write")
   }
 
   REQUIRE_EQ(read_file_bytes(removed_filename), "record after\n");
+
+  // A rotation tool can take time to create the replacement. Retry the unwritten bytes in the
+  // renamed file whether the configured path is still missing or already names the replacement.
+  {
+    FileSink file_sink{rotated_filename};
+    std::string const rotated_record{"partial record for the renamed file\n"};
+    write_log_statement(file_sink, rotated_record);
+    fs::rename(rotated_filename, rotated_backup);
+
+    disturbed_writes = 3;
+    REQUIRE_THROWS_AS(file_sink.flush_sink(SinkFlushReason::Explicit), QuillError);
+    REQUIRE_EQ(read_file_bytes(rotated_backup), rotated_record.substr(0, 10));
+    REQUIRE_FALSE(fs::exists(rotated_filename));
+
+    std::ofstream{rotated_filename}.close();
+    disturbed_writes = 1;
+    REQUIRE_THROWS_AS(file_sink.flush_sink(SinkFlushReason::Explicit), QuillError);
+    file_sink.flush_sink(SinkFlushReason::Explicit);
+    REQUIRE_EQ(read_file_bytes(rotated_backup), rotated_record);
+
+    write_log_statement(file_sink, "record after rotation\n");
+    file_sink.flush_sink(SinkFlushReason::Explicit);
+    REQUIRE_EQ(read_file_bytes(rotated_filename), "record after rotation\n");
+  }
   #endif
 
   testing::remove_file(filename);
   testing::remove_file(framed_filename);
   testing::remove_file(framed_large_filename);
   testing::remove_file(removed_filename);
+  testing::remove_file(rotated_filename);
+  testing::remove_file(rotated_backup);
   testing::remove_file(limited_filename);
   testing::remove_file(limited_filename_1);
   testing::remove_file(sized_filename);

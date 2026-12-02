@@ -26,6 +26,12 @@ FileSink
 including rotations. Appending to a non-empty file preserves its header. ``FileEventNotifier::after_open``
 sees the file before the header is written.
 
+If an external tool renames the file and creates a regular file at its path, a flush following a
+write detects the replacement. It writes buffered records to the renamed file, then reopens the
+configured path with the original open mode and callbacks. With ``fsync`` enabled, it syncs the
+renamed file before closing it even if the minimum interval has not elapsed. On POSIX, retargeting a
+symbolic link leaves the original sink attached to the file it opened.
+
 **Buffered writes.** The sink writes when its own buffer fills or the worker flushes it.
 ``FileSinkConfig::set_write_buffer_size()`` sets capacity (default 256 KiB).
 Writes through the callback handle stay in order with records. ``setvbuf`` on that handle does not resize
