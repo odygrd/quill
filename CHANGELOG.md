@@ -119,6 +119,14 @@
   `transit_events_soft_limit` or `transit_event_buffer_initial_capacity` above 16,384 now makes
   `Backend::start()` and `ManualBackendWorker::init()` fail unless the hard limit is raised too, e.g.
   to 65,536, the previous default.
+- `quill::utility::StringRef` can no longer be constructed from a temporary `std::string`, e.g.
+  `StringRef{std::to_string(id)}`, which compiled and left the backend reading a destroyed string.
+
+### New Features
+
+- `QUILL_LOGGABLE_DEFERRED_FORMAT` and `QUILL_LOGGABLE_DIRECT_FORMAT` (`quill/HelperMacros.h`) accept a
+  type whose name has commas, such as `QUILL_LOGGABLE_DIRECT_FORMAT(ns::Pair<int, int>)`, without an
+  alias.
 
 ### New Features
 

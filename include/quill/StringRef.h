@@ -37,6 +37,10 @@ class StringRef
 {
 public:
   explicit StringRef(std::string const& str) : _str_view(str) {}
+
+  /** A temporary std::string is destroyed before the backend reads it */
+  StringRef(std::string const&&) = delete;
+
   explicit StringRef(std::string_view str) : _str_view(str) {}
   explicit StringRef(char const* str) : _str_view(str ? str : "", detail::safe_strnlen(str)) {}
   StringRef(char const* str, size_t size) : _str_view(str ? str : "", str ? size : 0)

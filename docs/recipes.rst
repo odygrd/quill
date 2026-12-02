@@ -272,6 +272,7 @@ Logging Strings Without Additional Copy
 ---------------------------------------
 Use ``quill::utility::StringRef`` to skip the default deep copy for an immutable string that stays valid
 until the backend reads it, such as a literal or static string.
+Pass a temporary ``std::string`` directly to the logging call so Quill copies it.
 
 .. code:: cpp
 
@@ -770,6 +771,7 @@ Include ``quill/HelperMacros.h`` to generate a codec specialization for a stream
 
 - ``QUILL_LOGGABLE_DIRECT_FORMAT`` formats immediately for pointer members or other lifetime dependencies.
 - ``QUILL_LOGGABLE_DEFERRED_FORMAT`` copies a value-only type for backend formatting.
+- Both take a type with commas, such as a template: ``QUILL_LOGGABLE_DIRECT_FORMAT(ns::Pair<int, int>)``.
 
 .. code:: cpp
 
