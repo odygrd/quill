@@ -236,6 +236,8 @@
   Quill set the build type of every target of the project to `Release`.
 - The CMake package that Quill installs finds its headers in the directory that `QUILL_INC_DIR` sets.
   A target that links `quill::quill` is compiled with C++17 or later.
+- A `RotatingFileSink` or `RotatingJsonFileSink` named `stdout` or `stderr` whose file fails to open
+  when it is created no longer closes the standard output or error stream of the process.
 
 ## v14.0.0
 

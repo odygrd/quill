@@ -576,6 +576,10 @@ public:
         QuillError{"Cannot set a non-zero minimum fsync interval when fsync is disabled."});
     }
 
+    // StreamSink gives the names stdout and stderr the stream of the process, which the destructor
+    // would close if a derived sink fails to open its file. It holds no stream until it opens one
+    _file = nullptr;
+
     if (do_fopen && _opens_file())
     {
       open_file(_filename, _config.open_mode());
