@@ -285,6 +285,8 @@
   examples are built with `/GR- /EHs-c-`, which clang-cl takes, instead of `-fno-exceptions -fno-rtti`,
   which it ignores. With Clang's GNU command line on Windows, Quill's tests and examples are no longer
   given the MSVC options `/bigobj /WX /W4`, which it read as file names.
+- Configuring Quill with CMake no longer needs a C compiler. Before, its first `project()` call enabled C
+  as well as C++, which failed on a system or toolchain without one.
 
 ## v14.0.0
 
