@@ -159,6 +159,7 @@ private:
 
     auto append_key = [this](std::string_view part)
     {
+      // Typical metric label lengths fit in the small-string buffer. This runs on the backend.
       _dynamic_metric_key.append(std::to_string(part.size()));
       _dynamic_metric_key.push_back(':');
       _dynamic_metric_key.append(part);

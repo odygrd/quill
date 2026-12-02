@@ -52,6 +52,7 @@ public:
               : (size > (std::numeric_limits<uint32_t>::max)() ? (std::numeric_limits<uint32_t>::max)()
                                                                : static_cast<uint32_t>(size))}
   {
+    // A buffer of 4 GiB or larger cannot fit in a 32-bit address space.
     static_assert(sizeof(U) == 1, "BinaryData only accepts byte-sized element types");
   }
 

@@ -283,7 +283,8 @@ private:
     }
     else
     {
-      return id.is_windows_file ? _find_sink_by_id(id) : _find_sink(id, id.value);
+      std::shared_ptr<Sink> sink = _find_sink_by_id(id, true);
+      return (sink || id.is_windows_file) ? sink : _find_sink_by_name(id.value, false, true);
     }
   }
 
@@ -298,8 +299,7 @@ private:
 
   /** FileSink and the sinks derived from it are registered by their file */
   template <typename TSink>
-  static constexpr bool _is_file_sink{
-    std::disjunction_v<std::is_same<FileSink, TSink>, std::is_base_of<FileSink, TSink>>};
+  static constexpr bool _is_file_sink{std::is_base_of_v<FileSink, TSink>};
 
   template <typename TSink>
   static SinkId _make_sink_id(std::string id)
@@ -605,23 +605,29 @@ private:
     _erase_pending_sink(name_id);
   }
 
-  /***/
+  /**
+   * Sinks that opened the same file, e.g. a second one through a date suffix, are kept in creation
+   * order under one id, so that lookups find the first one that is still alive.
+   */
   void _insert_sink(SinkId const& sink_id, std::string const& sink_name,
                     std::shared_ptr<Sink> const& sink, FileSinkIdFunction file_sink_id)
   {
-    auto search_it =
+    auto const first =
       std::lower_bound(_sinks.begin(), _sinks.end(), sink_id,
                        [](SinkInfo const& elem, SinkId const& b) { return elem.sink_id < b; });
 
-    if (search_it != _sinks.end() && search_it->sink_id == sink_id && search_it->sink_ptr.expired())
+    auto last = first;
+    while (last != _sinks.end() && last->sink_id == sink_id)
     {
-      search_it->sink_ptr = sink;
-      search_it->sink_name = sink_name;
-      search_it->file_sink_id = file_sink_id;
-      return;
+      ++last;
     }
 
-    _sinks.insert(search_it, SinkInfo{sink_id, sink_name, sink, file_sink_id});
+    // Drop the expired entries of the id, so that recreating a sink keeps one entry
+    auto const expired_begin =
+      std::remove_if(first, last, [](SinkInfo const& elem) { return elem.sink_ptr.expired(); });
+    auto const insert_it = _sinks.erase(expired_begin, last);
+
+    _sinks.insert(insert_it, SinkInfo{sink_id, sink_name, sink, file_sink_id});
   }
 
   QUILL_NODISCARD bool _is_sink_pending(SinkId const& key) const noexcept
@@ -673,14 +679,21 @@ private:
   QUILL_NODISCARD std::shared_ptr<Sink> _find_sink_by_id(SinkId const& sink_id,
                                                          bool file_sinks_only = false) const noexcept
   {
-    auto search_it =
-      std::lower_bound(_sinks.begin(), _sinks.end(), sink_id,
-                       [](SinkInfo const& elem, SinkId const& b) { return elem.sink_id < b; });
-
-    if (search_it != std::end(_sinks) && search_it->sink_id == sink_id &&
-        (!file_sinks_only || search_it->file_sink_id))
+    for (auto search_it =
+           std::lower_bound(_sinks.begin(), _sinks.end(), sink_id,
+                            [](SinkInfo const& elem, SinkId const& b) { return elem.sink_id < b; });
+         (search_it != std::end(_sinks)) && (search_it->sink_id == sink_id); ++search_it)
     {
-      return search_it->sink_ptr.lock();
+      if (file_sinks_only && !search_it->file_sink_id)
+      {
+        continue;
+      }
+
+      std::shared_ptr<Sink> sink = search_it->sink_ptr.lock();
+      if (sink)
+      {
+        return sink;
+      }
     }
 
     return nullptr;

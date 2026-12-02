@@ -354,6 +354,7 @@ private:
 
     if (_options.pattern_suffix != PatternFormatterOptions::NO_SUFFIX)
     {
+      // Use a literal line terminator here, such as '\n'.
       pattern += _options.pattern_suffix;
     }
 

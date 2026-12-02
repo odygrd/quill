@@ -330,6 +330,7 @@ private:
 #ifdef _WIN32
     // Enable ANSI colour support on Windows. With ColourMode::Always colours are written even if
     // the console cannot interpret them
+    // Console mode is independent of the later NO_COLOR check, which controls emitted escapes.
     bool const ansi_enabled = _activate_ansi_support(file);
     if (colour_mode == ConsoleSinkConfig::ColourMode::Always)
     {

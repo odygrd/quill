@@ -140,6 +140,14 @@ int main()
 
   prometheus_sink->register_histogram_family("batch_size", "Batch size", {1.0, 10.0});
 
+  // The samples of labels whose metric was unregistered reach the family registered afterwards
+  quill::MetricMetadata const* job_duration = quill::Frontend::create_metric(
+    "job_duration_seconds_a", "job_duration_seconds", {{"queue", "a"}});
+
+  prometheus_sink->register_histogram(job_duration, "Job duration", {0.1, 0.5});
+  prometheus_sink->unregister_metric(job_duration);
+  prometheus_sink->register_histogram_family("job_duration_seconds", "Job duration", {0.1, 0.5});
+
   // A summary window that prometheus-cpp would divide by zero for, or rotate without end, is
   // rejected before anything is registered, so the corrected registration succeeds
   quill::MetricMetadata const* response_size =
@@ -234,6 +242,7 @@ int main()
   logger->publish_metric(route_a_latency, 0.2);
   logger->publish_metric(queue_latency, 0.2);
   logger->publish_dynamic_metric("batch_size", {{"stage", "decode"}}, 5.0);
+  logger->publish_dynamic_metric("job_duration_seconds", {{"queue", "a"}}, 0.2);
   logger->publish_metric(response_size, 512.0);
   logger->publish_dynamic_metric("request_size_bytes", {{"route", "a"}}, 256.0);
 
@@ -246,11 +255,10 @@ int main()
     char const* label_value;
   };
 
-  ExpectedSample const expected_samples[] = {{"request_latency_seconds", "route", "a"},
-                                             {"queue_latency_seconds", "queue", "orders"},
-                                             {"app_latency_seconds", "source", "app"},
-                                             {"app_owned_seconds", "source", "app"},
-                                             {"batch_size", "stage", "decode"}};
+  ExpectedSample const expected_samples[] = {
+    {"request_latency_seconds", "route", "a"}, {"queue_latency_seconds", "queue", "orders"},
+    {"app_latency_seconds", "source", "app"},  {"app_owned_seconds", "source", "app"},
+    {"batch_size", "stage", "decode"},         {"job_duration_seconds", "queue", "a"}};
 
   size_t missing_samples{0};
   for (ExpectedSample const& expected : expected_samples)

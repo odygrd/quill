@@ -248,6 +248,7 @@ public:
     }
 #else
     StreamSink::safe_fwrite(TCsvSchema::header, sizeof(char), std::strlen(TCsvSchema::header), file);
+    // Without exceptions the header write can return after an error. The newline is still tried.
     StreamSink::safe_fwrite("\n", sizeof(char), 1, file);
 #endif
   }

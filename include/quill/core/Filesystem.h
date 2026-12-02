@@ -43,6 +43,7 @@ QUILL_NODISCARD inline fs::path to_extended_windows_path(fs::path const& path)
 QUILL_NODISCARD inline fs::path to_ordinary_windows_path(fs::path const& path)
 {
   std::wstring const& native = path.native();
+  // GetFinalPathNameByHandleW and to_extended_windows_path both spell the prefix in uppercase.
   if (native.compare(0, 8, L"\\\\?\\UNC\\") == 0)
   {
     return fs::path{L"\\\\" + native.substr(8)};
