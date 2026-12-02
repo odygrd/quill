@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <csignal>
 #include <thread>
 
 #if !defined(_WIN32)
@@ -84,7 +85,8 @@ TEST_CASE("signal_handler_return_cancels_alarm_and_releases_handler")
       context.should_reraise_signal.store(should_reraise_signal);
       quill::detail::on_signal<quill::FrontendOptions>(SIGWINCH);
 
-      bool const released = (alarm(0) == 0) && (context.lock.load() == 0);
+      bool const released =
+        (alarm(0) == 0) && (context.lock.load() == 0) && (context.signal_number.load() == 0);
       std::_Exit(released ? 0 : 1);
     }
 
@@ -93,6 +95,33 @@ TEST_CASE("signal_handler_return_cancels_alarm_and_releases_handler")
     REQUIRE(WIFEXITED(status));
     CHECK_EQ(WEXITSTATUS(status), 0);
   }
+#endif
+}
+
+TEST_CASE("signal_alarm_after_a_handled_signal_takes_its_own_default_action")
+{
+#if defined(_WIN32) || QUILL_HAS_FEATURE(thread_sanitizer) || defined(__SANITIZE_THREAD__)
+  return;
+#else
+  pid_t const child = fork();
+  REQUIRE_NE(child, -1);
+  if (child == 0)
+  {
+    // The handler returns after SIGWINCH, whose default action is to ignore it. A SIGALRM that
+    // arrives later is not the alarm of that handler, and ends the process as SIGALRM. Before, the
+    // alarm handler raised SIGWINCH again, which was ignored, and exited with a status
+    quill::detail::SignalHandlerContext::instance().signal_handler_timeout_seconds.store(100);
+    quill::detail::init_signal_handler<quill::FrontendOptions>({SIGWINCH});
+
+    std::raise(SIGWINCH);
+    std::raise(SIGALRM);
+    std::_Exit(1);
+  }
+
+  int status{0};
+  REQUIRE_EQ(waitpid(child, &status, 0), child);
+  REQUIRE(WIFSIGNALED(status));
+  CHECK_EQ(WTERMSIG(status), SIGALRM);
 #endif
 }
 
