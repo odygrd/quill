@@ -247,6 +247,8 @@ public:
     std::thread worker(
       [this, options]()
       {
+        // Initialization can invoke callbacks before the worker is published as running.
+        LoggerBase::set_current_thread_is_backend_thread(true);
         QUILL_TRY { _init(options); }
 #if !defined(QUILL_NO_EXCEPTIONS)
         QUILL_CATCH(std::exception const& e)

@@ -238,6 +238,9 @@
   A target that links `quill::quill` is compiled with C++17 or later.
 - A `RotatingFileSink` or `RotatingJsonFileSink` named `stdout` or `stderr` whose file fails to open
   when it is created no longer closes the standard output or error stream of the process.
+- A `BackendOptions::error_notifier` that logs through `simple_logger()` or
+  `simple_logger_with_signal_handler()` while the backend starts, e.g. after it fails to set
+  `cpu_affinity`, no longer deadlocks `Backend::start()`.
 
 ## v14.0.0
 
