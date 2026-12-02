@@ -405,14 +405,9 @@ protected:
    */
   QUILL_ATTRIBUTE_HOT bool flush()
   {
-    // Retry on EINTR — a signal delivered during fflush() causes it to fail transiently.
-    int result{0};
-    do
-    {
-      result = std::fflush(_file);
-    } while (result != 0 && errno == EINTR);
-
-    if (QUILL_UNLIKELY(result != 0))
+    // A failed flush is not tried again, also when it was interrupted: the stream can have
+    // discarded what it had buffered, and the next flush would report success for lost bytes.
+    if (QUILL_UNLIKELY(std::fflush(_file) != 0))
     {
       int const saved_errno = errno;
       std::clearerr(_file); // Reset error state
