@@ -132,14 +132,7 @@ public:
       for (size_t i = 0; i < number_of_elements; ++i)
       {
         auto elem = detail::decode_element<T>(buffer);
-        if constexpr (std::is_move_constructible_v<ReturnType>)
-        {
-          arg.emplace_back(std::move(elem));
-        }
-        else
-        {
-          arg.emplace_back(elem);
-        }
+        arg.emplace_back(detail::move_if_movable(elem));
       }
     }
 

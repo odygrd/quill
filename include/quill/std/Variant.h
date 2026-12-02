@@ -70,23 +70,6 @@ struct DecodedVariant
   std::optional<variant_type> value;
 };
 
-template <size_t Index, typename DecodedVariantType, typename DecodedType>
-QUILL_NODISCARD inline DecodedVariantType make_decoded_variant(DecodedType&& decoded_type)
-{
-  using StoredType = std::remove_reference_t<DecodedType>;
-  using VariantType = typename DecodedVariantType::variant_type;
-
-  if constexpr (std::is_move_constructible_v<StoredType>)
-  {
-    return DecodedVariantType{std::optional<VariantType>{std::in_place, std::in_place_index<Index>,
-                                                         std::forward<DecodedType>(decoded_type)}};
-  }
-  else
-  {
-    return DecodedVariantType{std::optional<VariantType>{std::in_place, std::in_place_index<Index>, decoded_type}};
-  }
-}
-
 } // namespace detail
 
 QUILL_BEGIN_EXPORT
@@ -139,7 +122,8 @@ private:
   {
     using OriginalType = detail::remove_cvref_t<std::variant_alternative_t<Index, VariantType>>;
     auto decoded_value = detail::decode_element<OriginalType>(buffer);
-    return detail::make_decoded_variant<Index, DecodedVariantType>(std::move(decoded_value));
+    return DecodedVariantType{std::optional<DecodedVariantValueType>{
+      std::in_place, std::in_place_index<Index>, detail::move_if_movable(decoded_value)}};
   }
 
   template <size_t... Indices>
