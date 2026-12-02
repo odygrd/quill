@@ -167,22 +167,31 @@ public:
 
   /**
    * Checks if the given log_statement_level can be logged by this logger
-   * @return bool if a statement can be logged based on the current log level
+   * @return bool if a statement can be logged based on the current log level. Never for
+   * LogLevel::None
    */
   template <LogLevel log_statement_level>
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT bool should_log_statement() const noexcept
   {
-    return log_statement_level >= get_log_level();
+    if constexpr (log_statement_level >= LogLevel::None)
+    {
+      return false;
+    }
+    else
+    {
+      return log_statement_level >= get_log_level();
+    }
   }
 
   /**
    * Checks if the given log_statement_level can be logged by this logger
    * @param log_statement_level The log level of the log statement to be logged
-   * @return bool if a statement can be logged based on the current log level
+   * @return bool if a statement can be logged based on the current log level. Never for
+   * LogLevel::None
    */
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT bool should_log_statement(LogLevel log_statement_level) const noexcept
   {
-    return log_statement_level >= get_log_level();
+    return (log_statement_level < LogLevel::None) && (log_statement_level >= get_log_level());
   }
 
   /***/
