@@ -278,6 +278,9 @@
   created with when the file id of the requested path cannot be queried, e.g. after the directory of an
   extended-length path was renamed. Before, the lookup reported that the sink does not exist, or failed
   with the error of the query.
+- `JsonFileSink`, `JsonConsoleSink` and `RotatingJsonFileSink` records stay valid JSON when a key, value or
+  format string has bytes that are not valid UTF-8, e.g. Latin-1 text: each such byte is replaced
+  with U+FFFD. Valid UTF-8 is written as before.
 
 ## v14.0.0
 

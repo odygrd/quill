@@ -104,7 +104,40 @@ std::string to_chars(uint64_t value)
   return std::string{buffer, result.ptr};
 }
 
-/** Escapes one byte at a time */
+/** The size of the UTF-8 sequence at `pos` from the code point it decodes to, 0 if it is not valid */
+size_t reference_utf8_size(std::string_view value, size_t pos)
+{
+  unsigned char const lead = static_cast<unsigned char>(value[pos]);
+  size_t const size = (lead >= 0xF0) ? 4 : (lead >= 0xE0) ? 3 : (lead >= 0xC0) ? 2 : 0;
+
+  if ((size == 0) || ((pos + size) > value.size()))
+  {
+    return 0;
+  }
+
+  uint32_t code_point = lead & (0x7Fu >> size);
+
+  for (size_t i = 1; i < size; ++i)
+  {
+    unsigned char const next = static_cast<unsigned char>(value[pos + i]);
+
+    if ((next & 0xC0u) != 0x80u)
+    {
+      return 0;
+    }
+
+    code_point = (code_point << 6u) | (next & 0x3Fu);
+  }
+
+  // The shortest form, no surrogate and at most U+10FFFF
+  uint32_t const min_code_point = (size == 2) ? 0x80u : (size == 3) ? 0x800u : 0x10000u;
+  bool const valid = (code_point >= min_code_point) && (code_point <= 0x10FFFFu) &&
+    ((code_point < 0xD800u) || (code_point > 0xDFFFu));
+
+  return valid ? size : 0;
+}
+
+/** Escapes one character at a time */
 std::string reference_escape(std::string_view value)
 {
   std::string escaped;
@@ -114,6 +147,7 @@ std::string reference_escape(std::string_view value)
     unsigned char const c = static_cast<unsigned char>(value[i]);
     bool const is_separator = (c == 0xE2) && ((i + 2) < value.size()) && (value[i + 1] == '\x80') &&
       ((value[i + 2] == '\xA8') || (value[i + 2] == '\xA9'));
+    size_t const utf8_size = (c >= 0x80) ? reference_utf8_size(value, i) : 0;
 
     if (c == '"')
     {
@@ -152,9 +186,18 @@ std::string reference_escape(std::string_view value)
       escaped += (value[i + 2] == '\xA8') ? "\\u2028" : "\\u2029";
       i += 2;
     }
-    else
+    else if (c < 0x80)
     {
       escaped += static_cast<char>(c);
+    }
+    else if (utf8_size != 0)
+    {
+      escaped.append(value.data() + i, utf8_size);
+      i += utf8_size - 1;
+    }
+    else
+    {
+      escaped += "\\uFFFD";
     }
   }
 
@@ -176,12 +219,40 @@ TEST_CASE("json_escape_escapes_each_byte_value")
 }
 
 /***/
+TEST_CASE("json_escape_keeps_valid_utf8_and_replaces_other_bytes")
+{
+  // Text that is not UTF-8, e.g. Latin-1, does not make the record invalid JSON
+  REQUIRE_EQ(JsonSinkHelpers::escape("caf\xE9"), std::string{"caf\\uFFFD"});
+  REQUIRE_EQ(JsonSinkHelpers::escape("caf\xC3\xA9 \xF0\x9F\x98\x80"), std::string{"caf\xC3\xA9 \xF0\x9F\x98\x80"});
+
+  // Overlong forms, surrogates, code points above U+10FFFF and cut sequences, byte by byte
+  REQUIRE_EQ(JsonSinkHelpers::escape("\xC0\xAF"), std::string{"\\uFFFD\\uFFFD"});
+  REQUIRE_EQ(JsonSinkHelpers::escape("\xED\xA0\x80"), std::string{"\\uFFFD\\uFFFD\\uFFFD"});
+  REQUIRE_EQ(JsonSinkHelpers::escape("\xF4\x90\x80\x80"), std::string{"\\uFFFD\\uFFFD\\uFFFD\\uFFFD"});
+  REQUIRE_EQ(JsonSinkHelpers::escape("a\xE2\x80"), std::string{"a\\uFFFD\\uFFFD"});
+}
+
+/***/
 TEST_CASE("json_escape_finds_escapes_at_each_position")
 {
   // At each position of strings shorter and longer than the 8 bytes that are checked together
-  std::vector<std::string> const specials{"\"",       "\\",           "\n",           "\x01",
-                                          "\x1f",     "\xE2\x80\xA8", "\xE2\x80\xA9", "\xE2",
-                                          "\xE2\x80", "\xE2\x80\x41", "\xC3\xBC"};
+  std::vector<std::string> const specials{"\"",
+                                          "\\",
+                                          "\n",
+                                          "\x01",
+                                          "\x1f",
+                                          "\xE2\x80\xA8",
+                                          "\xE2\x80\xA9",
+                                          "\xE2",
+                                          "\xE2\x80",
+                                          "\xE2\x80\x41",
+                                          "\xC3\xBC",
+                                          "\xE9",
+                                          "\xC0\xAF",
+                                          "\xED\xA0\x80",
+                                          "\xF0\x9F\x98\x80",
+                                          "\xF4\x90\x80\x80",
+                                          "\xBC"};
 
   for (size_t size = 0; size <= 40; ++size)
   {
@@ -202,7 +273,8 @@ TEST_CASE("json_escape_finds_escapes_at_each_position")
 TEST_CASE("json_escape_matches_the_reference_on_random_strings")
 {
   std::mt19937 rng{42};
-  std::string const alphabet{"ab {}:\"\\\n\t\x01\x1f\x7f\x80\xA8\xA9\xE2\xC3\xBC\xFF"};
+  std::string const alphabet{
+    "ab {}:\"\\\n\t\x01\x1f\x7f\x80\x9F\xA8\xA9\xBC\xC3\xE2\xED\xF0\xF4\xFF"};
 
   for (size_t round = 0; round < 20000; ++round)
   {

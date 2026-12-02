@@ -74,8 +74,8 @@ TEST_CASE("json_line_separator_escape")
   // through unchanged.
   REQUIRE(quill::testing::file_contains(file_contents, std::string{"\"sep\":\"\xE2\x82\xAC\""}));
 
-  // A trailing lone E2 must pass through unchanged (no crash, no escape).
-  REQUIRE(quill::testing::file_contains(file_contents, std::string{"\"sep\":\"tail\xE2\""}));
+  // A trailing lone E2 is not valid UTF-8, so it is replaced and the record stays valid JSON
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"\"sep\":\"tail\\uFFFD\""}));
 
   // And critically: the raw U+2028/U+2029 byte sequences must NOT appear in the output.
   for (auto const& line : file_contents)
