@@ -10,9 +10,16 @@
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 using namespace quill;
+
+// A temporary std::string would be destroyed before the backend reads it
+static_assert(!std::is_constructible_v<quill::utility::StringRef, std::string>);
+static_assert(!std::is_constructible_v<quill::utility::StringRef, std::string const>);
+static_assert(std::is_constructible_v<quill::utility::StringRef, std::string&>);
+static_assert(std::is_constructible_v<quill::utility::StringRef, std::string const&>);
 
 /***/
 TEST_CASE("string_no_copy_logging")

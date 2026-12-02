@@ -136,5 +136,5 @@ void log_step(quill::Logger* logger)
 }
 ```
 
-Use `StringRef` only for literals and strings that are never changed or destroyed while the
-program logs: the backend reads the characters later.
+Use `StringRef` only for strings that remain valid and unchanged until the backend reads them.
+Pass temporary `std::string` values directly so Quill copies them.

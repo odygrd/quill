@@ -262,6 +262,23 @@ struct hash<CustomEnum>
 
 QUILL_LOGGABLE_DIRECT_FORMAT(CustomEnum)
 
+/** A template type with two parameters, whose name has a comma */
+template <typename T1, typename T2>
+struct LoggablePair
+{
+  T1 first;
+  T2 second;
+};
+
+template <typename T1, typename T2>
+std::ostream& operator<<(std::ostream& os, LoggablePair<T1, T2> const& pair)
+{
+  return os << "LoggablePair(" << pair.first << ", " << pair.second << ")";
+}
+
+QUILL_LOGGABLE_DIRECT_FORMAT(LoggablePair<int, int>)
+QUILL_LOGGABLE_DEFERRED_FORMAT(LoggablePair<int, double>)
+
 /***/
 TEST_CASE("custom_type_defined_type_direct_format_logging")
 {
@@ -507,6 +524,12 @@ TEST_CASE("custom_type_defined_type_direct_format_logging")
     LOG_INFO(logger, "JoinView {}", fmtquill::join(words, " | "));
   }
 
+  {
+    LoggablePair<int, int> direct_pair{1, 2};
+    LoggablePair<int, double> deferred_pair{3, 4.5};
+    LOG_INFO(logger, "LoggablePair {} {}", direct_pair, deferred_pair);
+  }
+
   logger->flush_log();
   Frontend::remove_logger(logger);
 
@@ -515,7 +538,7 @@ TEST_CASE("custom_type_defined_type_direct_format_logging")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 30);
+  REQUIRE_EQ(file_contents.size(), 31);
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       ChangingFormat calls=7 end"}));
@@ -603,6 +626,9 @@ TEST_CASE("custom_type_defined_type_direct_format_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       JoinView direct | format | join"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       LoggablePair LoggablePair(1, 2) LoggablePair(3, 4.5)"}));
 
   REQUIRE(quill::testing::file_contains(file_contents, std::string{"1: \"A\""}));
   REQUIRE(quill::testing::file_contains(file_contents, std::string{"2: \"BB\""}));
