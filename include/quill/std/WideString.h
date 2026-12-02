@@ -99,6 +99,7 @@ struct Codec<T, std::enable_if_t<detail::is_wide_string_v<T>>>
     uint32_t len;
     std::memcpy(&len, buffer, sizeof(len));
     buffer += sizeof(len);
+    // This view may be unaligned. utf8_encode copies the bytes to aligned storage before reading.
     auto arg = std::wstring_view{reinterpret_cast<wchar_t const*>(buffer), len};
     buffer += len * sizeof(wchar_t);
     return arg;

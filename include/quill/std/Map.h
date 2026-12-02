@@ -129,6 +129,8 @@ struct Codec<MapType<Key, T, Compare, Allocator>,
 
       using ReboundAllocator =
         typename std::allocator_traits<Allocator>::template rebind_alloc<std::pair<ReturnKeyType const, ReturnValueType>>;
+      // Rebuild for container formatting with a default comparator and allocator.
+      // The decoded keys must preserve the frontend's ordering and equivalence.
       MapType<ReturnKeyType, ReturnValueType, ReboundCompare, ReboundAllocator> arg;
 
       size_t const number_of_elements = Codec<size_t>::decode_arg(buffer);

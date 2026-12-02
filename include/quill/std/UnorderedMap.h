@@ -135,6 +135,8 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
         typename std::conditional<std::is_same<KeyEqual, std::equal_to<Key>>::value, std::equal_to<ReturnKeyType>, KeyEqual>::type;
       using ReboundAllocator =
         typename std::allocator_traits<Allocator>::template rebind_alloc<std::pair<ReturnKeyType const, ReturnValueType>>;
+      // Rebuild for container formatting with default hash, equality and allocator objects.
+      // The decoded keys must preserve the frontend's key equivalence.
       UnorderedMapType<ReturnKeyType, ReturnValueType, ReboundHash, ReboundKeyEqual, ReboundAllocator> arg;
 
       // Read the size of the set

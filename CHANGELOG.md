@@ -149,6 +149,20 @@
 - Increased backend throughput for `CsvWriter` and for sinks using `%(message)` alone with the default
   new line suffix.
 
+### Bug Fixes
+
+- Maps with const arithmetic or enum values, such as `std::map<int, int const>` or the equivalent
+  unordered map, now compile when passed to a log statement.
+- An argument of a `DeferredFormatCodec` type derived from `std::string` that is formatted through
+  its string base retains its text in the queue. The backend can still write the full text when it
+  retries decoding the record after an allocation failure.
+- A `MemberwiseCodec` type with a valueless `std::variant` member that cannot be copied no longer
+  stops the backend from writing that thread's records. The formatter sees the member with the value
+  the type's default constructor gives it.
+- When Quill rebuilds a `std::array` or C array with its declared `std::variant` element type, a
+  valueless element that cannot be copied now takes its default value if the variant type is
+  default-constructible. The backend can then continue writing that thread's records.
+
 ## v14.0.0
 
 ### Breaking Changes

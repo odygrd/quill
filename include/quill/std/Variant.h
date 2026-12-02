@@ -56,19 +56,43 @@ struct DecodedVariant
 {
   using variant_type = std::variant<Types...>;
 
-  /** Single rvalue conversion so `member = decoded` is unambiguous, e.g. in decode_members(). */
+  /** Single rvalue conversion so `element = decoded` is unambiguous, e.g. in the std::array codec. */
   operator variant_type() &&
   {
     if (QUILL_UNLIKELY(!value.has_value()))
     {
-      QUILL_THROW(QuillError{"Decoded std::variant is valueless_by_exception"});
+      // A valueless variant that cannot be copied is decoded without a value. When possible,
+      // use its default state so decoding the rest of the record can continue.
+      if constexpr (std::is_default_constructible_v<variant_type>)
+      {
+        return variant_type{};
+      }
+      else
+      {
+        QUILL_THROW(QuillError{"Decoded std::variant is valueless_by_exception"});
+      }
     }
 
     return std::move(*value);
   }
 
+  /**
+   * Used by decode_members(). A variant decoded without a value leaves the member with the value
+   * it was initialized with, which does not need a default constructible variant
+   */
+  void assign_to_member(variant_type& member) &&
+  {
+    if (QUILL_LIKELY(value.has_value()))
+    {
+      member = std::move(*value);
+    }
+  }
+
   std::optional<variant_type> value;
 };
+
+template <typename... Types>
+inline constexpr bool assigns_decoded_member_v<DecodedVariant<Types...>, std::variant<Types...>>{true};
 
 } // namespace detail
 

@@ -15,6 +15,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 using namespace quill;
@@ -39,6 +40,125 @@ struct CaseInsensitiveLess<std::string>
     return std::lexicographical_compare(lhs.begin(), lhs.end(), rhs.begin(), rhs.end(),
                                         [](unsigned char a, unsigned char b)
                                         { return std::tolower(a) < std::tolower(b); });
+  }
+};
+
+/** Can be copied but not moved. Its codec decodes it as itself */
+struct MapCopyOnlyKey
+{
+  explicit MapCopyOnlyKey(int in_value) : value(in_value) {}
+
+  MapCopyOnlyKey(MapCopyOnlyKey const&) = default;
+  MapCopyOnlyKey(MapCopyOnlyKey&&) = delete;
+
+  friend bool operator<(MapCopyOnlyKey const& lhs, MapCopyOnlyKey const& rhs)
+  {
+    return lhs.value < rhs.value;
+  }
+
+  int value;
+};
+
+/** Can be moved but not copied. Its codec decodes it as itself */
+struct MapMoveOnlyValue
+{
+  explicit MapMoveOnlyValue(int in_value) : value(in_value) {}
+
+  MapMoveOnlyValue(MapMoveOnlyValue const&) = delete;
+  MapMoveOnlyValue(MapMoveOnlyValue&&) = default;
+
+  int value;
+};
+
+template <>
+struct fmtquill::formatter<MapCopyOnlyKey> : fmtquill::formatter<int>
+{
+  auto format(MapCopyOnlyKey const& key, fmtquill::format_context& ctx) const
+  {
+    return fmtquill::formatter<int>::format(key.value, ctx);
+  }
+};
+
+template <>
+struct fmtquill::formatter<MapMoveOnlyValue> : fmtquill::formatter<int>
+{
+  auto format(MapMoveOnlyValue const& value, fmtquill::format_context& ctx) const
+  {
+    return fmtquill::formatter<int>::format(value.value, ctx);
+  }
+};
+
+template <>
+struct quill::Codec<MapCopyOnlyKey>
+{
+  static size_t compute_encoded_size(quill::SizeCacheVector& conditional_arg_size_cache,
+                                     MapCopyOnlyKey const& key) noexcept
+  {
+    return quill::Codec<int>::compute_encoded_size(conditional_arg_size_cache, key.value);
+  }
+
+  static void encode(std::byte*& buffer, quill::SizeCacheVector const& conditional_arg_size_cache,
+                     uint32_t& conditional_arg_size_cache_index, MapCopyOnlyKey const& key) noexcept
+  {
+    quill::Codec<int>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index,
+                              key.value);
+  }
+
+  static MapCopyOnlyKey decode_arg(std::byte*& buffer)
+  {
+    return MapCopyOnlyKey{quill::Codec<int>::decode_arg(buffer)};
+  }
+};
+
+template <>
+struct quill::Codec<MapMoveOnlyValue>
+{
+  static size_t compute_encoded_size(quill::SizeCacheVector& conditional_arg_size_cache,
+                                     MapMoveOnlyValue const& value) noexcept
+  {
+    return quill::Codec<int>::compute_encoded_size(conditional_arg_size_cache, value.value);
+  }
+
+  static void encode(std::byte*& buffer, quill::SizeCacheVector const& conditional_arg_size_cache,
+                     uint32_t& conditional_arg_size_cache_index, MapMoveOnlyValue const& value) noexcept
+  {
+    quill::Codec<int>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index,
+                              value.value);
+  }
+
+  static MapMoveOnlyValue decode_arg(std::byte*& buffer)
+  {
+    return MapMoveOnlyValue{quill::Codec<int>::decode_arg(buffer)};
+  }
+};
+
+/** Orders the header names of RequestHeaders, which keeps its comparator when decoded */
+struct HeaderNameLess
+{
+  bool operator()(std::string_view lhs, std::string_view rhs) const { return lhs < rhs; }
+};
+
+using RequestHeaders = std::map<std::string_view, std::string_view, HeaderNameLess>;
+
+struct ImmutableHeaderValue
+{
+  operator std::string_view() const noexcept { return text; }
+
+  std::string_view text;
+};
+
+template <>
+struct quill::Codec<ImmutableHeaderValue const> : quill::Codec<std::string_view>
+{
+};
+
+/** An application formatter of a map type, which hides the header values */
+template <>
+struct fmtquill::formatter<RequestHeaders> : fmtquill::formatter<std::string_view>
+{
+  auto format(RequestHeaders const&, fmtquill::format_context& ctx) const
+  {
+    return fmtquill::formatter<std::string_view>::format("[redacted headers]", ctx);
   }
 };
 
@@ -69,6 +189,13 @@ TEST_CASE("std_map_logging")
   {
     std::map<int, double> idm = {{111, 3213.21}, {222, 321.19}, {333, 5555.99}};
     LOG_INFO(logger, "idm {}", idm);
+
+    std::map<MapCopyOnlyKey, MapMoveOnlyValue> copy_key_move_value_map;
+    copy_key_move_value_map.emplace(std::piecewise_construct, std::forward_as_tuple(2),
+                                    std::forward_as_tuple(20));
+    copy_key_move_value_map.emplace(std::piecewise_construct, std::forward_as_tuple(1),
+                                    std::forward_as_tuple(10));
+    LOG_INFO(logger, "copy_key_move_value_map {}", copy_key_move_value_map);
 
     std::map<int, int, std::greater<int>> greater_map = {{1, 1}, {2, 2}, {3, 3}};
     LOG_INFO(logger, "greater_map {}", greater_map);
@@ -112,6 +239,16 @@ TEST_CASE("std_map_logging")
     // Test with temporary map
     LOG_INFO(logger, "temp_map {}",
              std::map<int, std::string>{{10, "ten"}, {20, "twenty"}, {30, "thirty"}});
+
+    std::map<int, int const> const_value_map = {{1, 2}, {3, 4}};
+    LOG_INFO(logger, "const_value_map {}", const_value_map);
+
+    RequestHeaders const request_headers{{"Authorization", "secret-token"}};
+    LOG_INFO(logger, "request_headers {}", request_headers);
+
+    std::map<std::string_view, ImmutableHeaderValue const, HeaderNameLess> const immutable_headers{
+      {"Authorization", ImmutableHeaderValue{"const-secret-token"}}};
+    LOG_INFO(logger, "immutable_headers {}", immutable_headers);
   }
 
   logger->flush_log();
@@ -125,6 +262,9 @@ TEST_CASE("std_map_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       idm {111: 3213.21, 222: 321.19, 333: 5555.99}"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       copy_key_move_value_map {1: 10, 2: 20}"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       greater_map {3: 3, 2: 2, 1: 1}"}));
@@ -159,6 +299,19 @@ TEST_CASE("std_map_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       temp_map {10: \"ten\", 20: \"twenty\", 30: \"thirty\"}"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       const_value_map {1: 2, 3: 4}"}));
+
+  // The backend formats the map with the application's formatter, which writes no header value
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       request_headers [redacted headers]"}));
+  REQUIRE(quill::testing::file_contains(file_contents, "immutable_headers [redacted headers]"));
+
+  for (std::string const& line : file_contents)
+  {
+    REQUIRE_EQ(line.find("secret-token"), std::string::npos);
+  }
 
   testing::remove_file(filename);
 }
