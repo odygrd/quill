@@ -1269,7 +1269,11 @@ protected:
 private:
   friend class detail::SinkManager;
 
-  static std::string _file_sink_id(fs::path const& normalized_path, bool& resolved)
+  /**
+   * @param error nullptr to throw when the id cannot be made. Otherwise it is set to the reason and
+   * an empty id is returned, so that a lookup can look for the sink by its name instead
+   */
+  static std::string _file_sink_id(fs::path const& normalized_path, bool& resolved, std::string* error)
   {
     // The id does not depend on whether the file exists
     resolved = false;
@@ -1282,8 +1286,8 @@ private:
         nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr)};
       if (directory.handle == INVALID_HANDLE_VALUE)
       {
-        QUILL_THROW(QuillError{"Cannot inspect file sink directory. GetLastError: " +
-                               std::to_string(::GetLastError())});
+        return _file_sink_id_error(
+          "Cannot inspect file sink directory. GetLastError: " + std::to_string(::GetLastError()), error);
       }
 
       // FileCaseSensitiveInfo (23) has a single ULONG flag; older SDKs omit the declarations.
@@ -1291,11 +1295,12 @@ private:
       bool const queried =
         ::GetFileInformationByHandleEx(directory.handle, static_cast<FILE_INFO_BY_HANDLE_CLASS>(23),
                                        &flags, sizeof(flags)) != 0;
-      DWORD const error = queried ? ERROR_SUCCESS : ::GetLastError();
-      if (!queried && error != ERROR_INVALID_PARAMETER && error != ERROR_NOT_SUPPORTED && error != ERROR_INVALID_FUNCTION)
+      DWORD const query_error = queried ? ERROR_SUCCESS : ::GetLastError();
+      if (!queried && query_error != ERROR_INVALID_PARAMETER &&
+          query_error != ERROR_NOT_SUPPORTED && query_error != ERROR_INVALID_FUNCTION)
       {
-        QUILL_THROW(QuillError{"Cannot query file sink directory case sensitivity. GetLastError: " +
-                               std::to_string(error)});
+        return _file_sink_id_error(
+          "Cannot query file sink directory case sensitivity. GetLastError: " + std::to_string(query_error), error);
       }
 
       // Spell the directory as the filesystem stores it, so that its case aliases share the key:
@@ -1315,8 +1320,8 @@ private:
                                           static_cast<int>(name.size()), nullptr, 0, nullptr, nullptr, 0);
         if (count == 0)
         {
-          QUILL_THROW(QuillError{"Cannot normalize file sink name. GetLastError: " +
-                                 std::to_string(::GetLastError())});
+          return _file_sink_id_error(
+            "Cannot normalize file sink name. GetLastError: " + std::to_string(::GetLastError()), error);
         }
 
         std::wstring folded(static_cast<size_t>(count), L'\0');
@@ -1325,8 +1330,8 @@ private:
                           static_cast<int>(name.size()), folded.data(), count, nullptr, nullptr, 0);
         if (mapped_count == 0)
         {
-          QUILL_THROW(QuillError{"Cannot normalize file sink name. GetLastError: " +
-                                 std::to_string(::GetLastError())});
+          return _file_sink_id_error(
+            "Cannot normalize file sink name. GetLastError: " + std::to_string(::GetLastError()), error);
         }
 
         path = path.parent_path() / folded;
@@ -1342,6 +1347,18 @@ private:
     }
 
     return detail::file_sink_path_string(path);
+  }
+
+  /** Throws `message`, or sets `error` to it when not nullptr, see _file_sink_id() */
+  static std::string _file_sink_id_error(std::string message, std::string* error)
+  {
+    if (!error)
+    {
+      QUILL_THROW(QuillError{message});
+    }
+
+    *error = std::move(message);
+    return std::string{};
   }
 
 protected:
