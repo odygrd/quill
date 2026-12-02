@@ -7,7 +7,8 @@ JSON Logging
 ============
 
 Send structured JSON to a file or the console. Attach both a JSON sink and a text sink to the same logger
-to see each event in both formats.
+to see each event in both formats. The :ref:`logfmt sinks <sink_types:logfmtfilesink/logfmtconsolesink>` write the
+same named arguments as ``key=value`` lines.
 
 Name fields with ``{name}`` in ``LOG_*``, or let ``LOGJ_*`` name up to 26 l-values automatically. See
 :ref:`logging_macros:named placeholders` for positional matching and the difference from ``fmt::arg()``.

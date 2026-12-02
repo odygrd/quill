@@ -1,7 +1,7 @@
 .. title:: Sink Types
 
 .. meta::
-   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, syslog, systemd, Android and null sinks, and their configuration options.
+   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, logfmt, syslog, systemd, Android and null sinks, and their configuration options.
 
 Sink Types
 ==========
@@ -93,6 +93,35 @@ RotatingJsonFileSink
 :cpp:type:`RotatingJsonFileSink` adds size, interval or daily rotation to ``JsonFileSink``.
 
 .. literalinclude:: ../examples/rotating_json_file_logging.cpp
+   :language: cpp
+   :linenos:
+
+LogfmtFileSink/LogfmtConsoleSink
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:cpp:class:`LogfmtFileSink` and :cpp:class:`LogfmtConsoleSink` write each record as one logfmt line, space-separated
+``key=value`` pairs:
+
+.. code-block:: text
+
+   time=2026-12-02T09:30:15.123456789Z level=INFO logger=app caller=main.cpp:24 thread=4127 msg="Request 7 from alice done" request_id=7 user=alice
+
+- ``time`` is the time of the record in UTC, in RFC 3339 with nanoseconds, ``level`` its name in
+  ``BackendOptions::log_level_descriptions``, ``caller`` the file and line of the log statement and ``thread`` the
+  id of the thread that logged it. ``time`` reads the timestamp as nanoseconds since the Unix epoch, so a
+  :ref:`custom clock <timestamp_types:providing a custom timestamp>` with another epoch shows another date.
+- ``msg`` is the formatted message, for the people who read the line, where a JSON sink writes the format string.
+  Each :ref:`named argument <logging_macros:named placeholders>` follows as a key of its own. A name that is empty,
+  is a key above or has a space, ``=``, ``"`` or control character is renamed: each such byte becomes ``_``, an empty
+  name ``_``, and ``_1``, ``_2`` and so on are added until no other key of the line is the same. Other names stay as
+  they are.
+- A value is written in double quotes when it is empty or has a space, ``=``, ``"`` or a control character.
+  Within the quotes, ``"``, ``\``, new lines, tabs and carriage returns are escaped with a backslash and other
+  control characters as ``\u00XX``. Other bytes of keys and values, e.g. UTF-8, are written as they are.
+- The pattern formatter does not apply and binary records are ignored. ``quill::RotatingSink<quill::LogfmtFileSink>``,
+  from ``quill/sinks/RotatingSink.h``, with a ``RotatingFileSinkConfig`` rotates the file.
+
+.. literalinclude:: snippets/quill_docs_logfmt_logging.cpp
    :language: cpp
    :linenos:
 

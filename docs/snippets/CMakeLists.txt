@@ -11,6 +11,7 @@ set(EXAMPLE_TARGETS
         quill_docs_example_file
         quill_docs_example_filter
         quill_docs_example_json_logging
+        quill_docs_logfmt_logging
         quill_docs_example_loggers_remove
         quill_docs_example_mdc
         quill_docs_example_metric_publishing

@@ -217,6 +217,18 @@ JsonConsoleSink Class
 .. doxygenclass:: JsonConsoleSink
    :members:
 
+LogfmtFileSink Class
+--------------------
+
+.. doxygenclass:: LogfmtFileSink
+   :members:
+
+LogfmtConsoleSink Class
+-----------------------
+
+.. doxygenclass:: LogfmtConsoleSink
+   :members:
+
 StreamSink Class
 ----------------
 
