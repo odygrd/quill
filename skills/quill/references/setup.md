@@ -11,8 +11,11 @@ thread library; it does not set the C++ standard of your target.
 | FetchContent | `include(FetchContent)`, `FetchContent_Declare(quill GIT_REPOSITORY https://github.com/odygrd/quill.git GIT_TAG v14.0.0)`, `FetchContent_MakeAvailable(quill)` |
 | an installed package: vcpkg, Conan, Homebrew, conda-forge, `make install` | `find_package(quill 14 REQUIRED)`; without the version an older package can be found |
 
-Then `target_link_libraries(app PRIVATE quill::quill)`. Meson, Bazel and the other package
-managers: [Installing](https://quillcpp.readthedocs.io/en/latest/installing.html). On Windows:
+Then `target_link_libraries(app PRIVATE quill::quill)`. For Bazel targets that need `libatomic`
+for 64-bit atomics, such as ARMv5, pass `--@quill//:link_libatomic`. CMake and Meson detect it
+automatically. [Installation guide](https://quillcpp.readthedocs.io/en/latest/installing.html).
+
+On Windows:
 
 - The setup headers include `<windows.h>` with `WIN32_LEAN_AND_MEAN` and `NOMINMAX`, the logging
   headers do not: a setup source that needs more of the Windows API includes `<windows.h>` first.
