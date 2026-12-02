@@ -142,7 +142,7 @@
 #endif
 
 #ifndef QUILL_LIKELY
-  #if defined(__GNUC__)
+  #if defined(__GNUC__) || defined(__clang__)
     #define QUILL_LIKELY(x) (__builtin_expect((x), 1))
   #else
     #define QUILL_LIKELY(x) (x)
@@ -150,7 +150,7 @@
 #endif
 
 #ifndef QUILL_UNLIKELY
-  #if defined(__GNUC__)
+  #if defined(__GNUC__) || defined(__clang__)
     #define QUILL_UNLIKELY(x) (__builtin_expect((x), 0))
   #else
     #define QUILL_UNLIKELY(x) (x)
@@ -174,6 +174,18 @@
       __attribute__((visibility("default"))) // Using GCC/Clang visibility attribute
   #else
     #define QUILL_EXPORT // Default for other compilers
+  #endif
+#endif
+
+/**
+ * Default visibility with GCC and clang, also under -fvisibility=hidden. Unlike QUILL_EXPORT, it is
+ * never dllimport, so it can be put on a definition
+ */
+#ifndef QUILL_VISIBILITY_DEFAULT
+  #if defined(__GNUC__) || defined(__clang__)
+    #define QUILL_VISIBILITY_DEFAULT __attribute__((visibility("default")))
+  #else
+    #define QUILL_VISIBILITY_DEFAULT
   #endif
 #endif
 

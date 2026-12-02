@@ -274,6 +274,21 @@ if (WIN32)
     quill_add_test(TEST_WindowsConsoleSignalHandlerUnhandled WindowsConsoleSignalHandlerUnhandledTest.cpp)
 endif ()
 
+if (UNIX AND NOT APPLE)
+    # An executable that defines the sequential thread id and a shared library that uses it, both
+    # with hidden visibility. macOS does not link a library to symbols of the executable by default
+    add_library(quill_test_sequential_thread_id_library SHARED ../misc/SequentialThreadIdLibrary.cpp)
+    target_link_libraries(quill_test_sequential_thread_id_library PRIVATE quill)
+    target_compile_definitions(quill_test_sequential_thread_id_library PRIVATE QUILL_USE_SEQUENTIAL_THREAD_ID)
+    set_target_properties(quill_test_sequential_thread_id_library PROPERTIES CXX_VISIBILITY_PRESET hidden)
+    set_common_compile_options(quill_test_sequential_thread_id_library)
+
+    quill_add_test(TEST_SequentialThreadIdSharedLibrary SequentialThreadIdSharedLibraryTest.cpp)
+    target_compile_definitions(TEST_SequentialThreadIdSharedLibrary PRIVATE QUILL_USE_SEQUENTIAL_THREAD_ID)
+    set_target_properties(TEST_SequentialThreadIdSharedLibrary PROPERTIES CXX_VISIBILITY_PRESET hidden)
+    target_link_libraries(TEST_SequentialThreadIdSharedLibrary quill_test_sequential_thread_id_library)
+endif ()
+
 if (WIN32 AND MSVC)
     add_library(quill_test_backend_dll SHARED ../misc/BackendDll.cpp)
     target_link_libraries(quill_test_backend_dll PRIVATE quill)

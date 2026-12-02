@@ -140,6 +140,7 @@ QUILL_ATTRIBUTE_COLD inline void set_cpu_affinity(QUILL_MAYBE_UNUSED std::vector
   // setting cpu affinity on cygwin is not supported
 #elif defined(_WIN32)
   // core number starts from 0
+  // The mask addresses CPUs within the thread's processor group.
   DWORD_PTR mask = 0;
   constexpr uint32_t max_bits = sizeof(DWORD_PTR) * 8;
 
@@ -242,6 +243,7 @@ QUILL_ATTRIBUTE_COLD inline void set_cpu_affinity(QUILL_MAYBE_UNUSED std::vector
   #else
   if (QUILL_UNLIKELY(err == -1))
   {
+    // glibc and musl use static messages for these errors.
     QUILL_THROW(QuillError{std::string{"Failed to set cpu affinity - errno: " + std::to_string(errno) +
                                        " error: " + std::strerror(errno)}});
   }
@@ -256,12 +258,30 @@ QUILL_ATTRIBUTE_COLD inline void set_thread_name(char const* name)
   // Disabled on MINGW / Cygwin.
   (void)name;
 #elif defined(_WIN32)
-  std::wstring name_ws = s2ws(name);
-  // Set the thread name
-
+  // Windows Server 2016 and Windows 10 1607 have SetThreadDescription only in KernelBase.dll, and
+  // earlier versions do not have it, so the thread keeps no name there
   typedef HRESULT(WINAPI * SetThreadDescriptionSignature)(HANDLE, PCWSTR);
-  HRESULT hr = callRunTimeDynamicLinkedFunction<HRESULT, SetThreadDescriptionSignature>(
-    "KernelBase.dll", "SetThreadDescription", GetCurrentThread(), name_ws.data());
+
+  // KernelBase.dll is always loaded in every Windows process
+  HMODULE const hinstLibrary = ::GetModuleHandleW(L"KernelBase.dll");
+
+  if (!hinstLibrary)
+  {
+    return;
+  }
+
+  FARPROC const proc_address = GetProcAddress(hinstLibrary, "SetThreadDescription");
+
+  if (!proc_address)
+  {
+    return;
+  }
+
+  SetThreadDescriptionSignature callable;
+  std::memcpy(&callable, &proc_address, sizeof(proc_address));
+
+  std::wstring const name_ws = s2ws(name);
+  HRESULT const hr = callable(GetCurrentThread(), name_ws.data());
 
   if (FAILED(hr))
   {
@@ -302,6 +322,7 @@ QUILL_ATTRIBUTE_COLD inline void set_thread_name(char const* name)
 
   if (res != 0)
   {
+    // glibc and musl use static messages for these errors.
     QUILL_THROW(QuillError{std::string{"Failed to set thread name - error: " + std::to_string(res) +
                                        " error: " + std::strerror(res)}});
   }

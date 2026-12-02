@@ -228,4 +228,18 @@ TEST_CASE("windows_unsupported_log_timestamp_directive_throws")
 #endif
 }
 
+TEST_CASE("msvcrt_unsupported_c99_timestamp_directive_throws")
+{
+#if defined(__MINGW32__) && !defined(_UCRT) && !defined(QUILL_NO_EXCEPTIONS)
+  // msvcrt.dll, the C runtime of MinGW before the Universal one, has neither the C99 directives
+  // nor the E and O modifiers
+  for (char const* pattern : {"%e", "%F", "%Ey"})
+  {
+    REQUIRE_THROWS_AS((void)TimestampFormatter(pattern, quill::Timezone::GmtTime)
+                        .format_timestamp(std::chrono::nanoseconds{1'750'000'000'000'000'000ll}),
+                      quill::QuillError);
+  }
+#endif
+}
+
 TEST_SUITE_END();

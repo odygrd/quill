@@ -29,6 +29,7 @@
 
 #if defined(_WIN32)
   #if defined(_MSVC_STL_VERSION)
+    // src/quill.cc includes this header in the global module fragment.
     #include <xtimec.h>
   #else
     #ifndef QUILL_MODULE
@@ -36,6 +37,7 @@
     #endif
   #endif
 #else
+  // src/quill.cc includes this header in the global module fragment.
   #include <time.h>
 #endif
 

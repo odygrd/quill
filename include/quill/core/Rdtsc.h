@@ -85,6 +85,7 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t rdtsc() noexcept
   return detail::get_steady_time_ns();
 }
 #else
+// This branch requires x86. Other supported architectures have an explicit branch above.
 /**
  * Get the TSC counter
  * @return rdtsc timestamp

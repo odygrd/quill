@@ -44,6 +44,7 @@ namespace detail
 QUILL_NODISCARD constexpr unsigned long sleep_timeout_ms(uint64_t ns) noexcept
 {
   uint64_t const milliseconds = (ns / 1'000'000ull) + static_cast<uint64_t>((ns % 1'000'000ull) != 0);
+  // Sleep interprets this limit as INFINITE, reached only for waits of about 49.7 days or more.
   return static_cast<unsigned long>((milliseconds > 0xFFFFFFFFull) ? 0xFFFFFFFFull : milliseconds);
 }
 #endif
