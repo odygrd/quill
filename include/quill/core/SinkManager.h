@@ -272,20 +272,27 @@ private:
 
     LockGuard const lock{_spinlock};
 
-    if constexpr (std::is_same_v<TName, fs::path>)
+    std::shared_ptr<Sink> sink = _find_sink_by_id(id, true);
+    if (sink)
     {
-      // A path names a file, and a sink of another kind can have that path as its name. A path
-      // that leads to a file only finds the sink of that file. A file sink whose path leads to
-      // none any more, e.g. a symlink whose target was removed, is still found by its name
-      std::shared_ptr<Sink> sink = _find_sink_by_id(id, true);
+      return sink;
+    }
 
-      return (sink || resolved) ? sink : _find_sink_by_name(id.value, id.is_windows_file, true);
-    }
-    else
+    // A path that leads to an existing file only finds its sink. A Windows file and an opaque
+    // sink with the same name use separate ids.
+    bool const id_only = std::is_same_v<TName, fs::path> ? resolved : id.is_windows_file;
+    if (id_only)
     {
-      std::shared_ptr<Sink> sink = _find_sink_by_id(id, true);
-      return (sink || id.is_windows_file) ? sink : _find_sink_by_name(id.value, false, true);
+      return nullptr;
     }
+
+    // A dangling link can now point to a different missing target. Fall back to the normalized
+    // path the sink was created with even though the target supplied its lookup id.
+    if (!resolved && !path.empty())
+    {
+      id.value = detail::file_sink_path_string(path);
+    }
+    return _find_sink_by_name(id.value, id.is_windows_file, true);
   }
 
   static constexpr bool _use_separate_file_ids() noexcept
@@ -338,7 +345,33 @@ private:
     fs::path const canonical_path = fs::canonical(path, ec);
     resolved = !ec;
 
-    return resolved ? canonical_path.string() : path.string();
+    return resolved ? canonical_path.string() : _symlink_target(path).string();
+  }
+
+  /**
+   * The file a dangling symlink leads to, or `path` itself when it is not a symlink. A sink created
+   * through the symlink then reserves the id of the file it opens, like a sink created through that
+   * file, and neither of them opens the file while the other writes to it.
+   */
+  static fs::path _symlink_target(fs::path path)
+  {
+    // The number of links Linux follows in one path
+    for (int link_count = 0; link_count < 40; ++link_count)
+    {
+      std::error_code ec;
+      fs::path const link = fs::read_symlink(path, ec);
+      if (ec)
+      {
+        break;
+      }
+
+      // Normalized as an absolute path with a canonical directory, like the path of a file sink
+      fs::path const target = link.is_absolute() ? link : (path.parent_path() / link);
+      fs::path const directory = fs::canonical(target.parent_path(), ec);
+      path = ec ? target.lexically_normal() : (directory / target.filename());
+    }
+
+    return path;
   }
 
   /**
@@ -418,10 +451,10 @@ private:
   }
 
   /**
-   * A file sink id depends on whether its file exists: a symlink resolves to its target only once
-   * the target is created. Reserve both the id and the configured name, so the same path cannot
-   * get a second sink while the first is constructed, and publish under the id recomputed after
-   * the file is opened.
+   * A file sink id depends on whether its file exists: a missing file is keyed by its normalized
+   * path, or by the one its dangling symlink leads to. Reserve both the id and the configured name,
+   * so the same path cannot get a second sink while the first is constructed, and publish under the
+   * id recomputed after the file is opened.
    */
   QUILL_NODISCARD QUILL_ATTRIBUTE_COLD QUILL_NOINLINE std::shared_ptr<Sink> _reserve_sink_id_for_creation(
     std::string const& sink_name, SinkId const& sink_id, SinkId const& name_id, bool id_only, bool return_existing)
