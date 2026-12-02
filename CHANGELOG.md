@@ -288,7 +288,8 @@
 - Configuring Quill with CMake no longer needs a C compiler. Before, its first `project()` call enabled C
   as well as C++, which failed on a system or toolchain without one.
 - The `quill.pc` file that the CMake build installs gives the include directory that `QUILL_INC_DIR`
-  sets, and stays correct when Quill is installed to another prefix with `cmake --install --prefix`.
+  sets, and stays correct with `cmake --install --prefix` even when `QUILL_PKGCONFIG_DIR` names
+  an absolute Windows path with backslashes.
   Before, it gave the default include directory of the prefix set when configuring.
 - The `quill_dep` dependency and the `quill.pc` file of the Meson build link `libatomic` on targets whose
   programs need it for `std::atomic<uint64_t>`, e.g. ARMv5, as the CMake build does. Bazel builds for such a

@@ -79,6 +79,21 @@ jobs:
           $threads = (Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors
           ctest --build-config ${{matrix.build_type}} --parallel $threads --output-on-failure
 
+      - name: Test installation to a native Windows pkg-config directory
+        if: matrix.platform == 'x64' && matrix.build_type == 'Debug' && matrix.std == 17
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'quill-install-build'
+          $pcdir = Join-Path $env:RUNNER_TEMP 'quill pkgconfig'
+          $prefix = "$env:RUNNER_TEMP/quill-install".Replace('\', '/')
+          cmake -S . -B $build "-DQUILL_PKGCONFIG_DIR=$pcdir" -DQUILL_INC_DIR=custom-headers
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --install $build --prefix $prefix
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $includedir = Get-Content "$pcdir/quill.pc" -TotalCount 1
+          if ($includedir -ne "includedir=$prefix/custom-headers") {
+            throw "quill.pc contains '$includedir', expected 'includedir=$prefix/custom-headers'"
+          }
+
   msvc-module:
     runs-on: windows-2025-vs2026
     timeout-minutes: 20
