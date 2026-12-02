@@ -138,22 +138,7 @@ struct Codec<MapType<Key, T, Compare, Allocator>,
         auto key = Codec<Key>::decode_arg(buffer);
         auto value = Codec<T>::decode_arg(buffer);
 
-        if constexpr (std::is_move_constructible_v<ReturnKeyType> && std::is_move_constructible_v<ReturnValueType>)
-        {
-          arg.insert({std::move(key), std::move(value)});
-        }
-        else if constexpr (std::is_move_constructible_v<ReturnKeyType>)
-        {
-          arg.insert({std::move(key), value});
-        }
-        else if constexpr (std::is_move_constructible_v<ReturnValueType>)
-        {
-          arg.insert({key, std::move(value)});
-        }
-        else
-        {
-          arg.insert({key, value});
-        }
+        arg.insert({detail::move_if_movable(key), detail::move_if_movable(value)});
       }
 
       return arg;

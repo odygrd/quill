@@ -549,6 +549,16 @@ QUILL_NODISCARD decltype(auto) decode_element(std::byte*& buffer)
 }
 
 /**
+ * @return std::move(value) when T can be moved, otherwise value, so that a decoded value whose
+ * move constructor is deleted is copied, e.g. into its container
+ */
+template <typename T>
+QUILL_NODISCARD constexpr std::conditional_t<std::is_move_constructible_v<T>, T&&, T&> move_if_movable(T& value) noexcept
+{
+  return static_cast<std::conditional_t<std::is_move_constructible_v<T>, T&&, T&>>(value);
+}
+
+/**
  * False for the types whose Codec does not use the SizeCacheVector: arithmetic types, void
  * pointers, std::string and std::string_view
  */

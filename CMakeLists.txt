@@ -310,6 +310,7 @@ set(HEADER_FILES
         include/quill/std/Variant.h
         include/quill/std/Vector.h
         include/quill/std/WideString.h
+        include/quill/std/detail/SequenceCodec.h
 
         include/quill/Backend.h
         include/quill/BackendTscClock.h

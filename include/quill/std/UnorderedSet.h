@@ -122,14 +122,7 @@ struct Codec<UnorderedSetType<Key, Hash, KeyEqual, Allocator>,
       for (size_t i = 0; i < number_of_elements; ++i)
       {
         auto elem = Codec<Key>::decode_arg(buffer);
-        if constexpr (std::is_move_constructible_v<ReturnType>)
-        {
-          arg.emplace(std::move(elem));
-        }
-        else
-        {
-          arg.emplace(elem);
-        }
+        arg.emplace(detail::move_if_movable(elem));
       }
 
       return arg;
