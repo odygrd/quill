@@ -1036,10 +1036,6 @@ public:
                std::chrono::system_clock::time_point start_time = std::chrono::system_clock::now())
     : JsonFileSink(filename, config, std::move(file_event_notifier), false, start_time)
   {
-    // StreamSink gives the names stdout and stderr the stream of the process, which the destructor
-    // would close if the sink throws below. It holds no stream until it opens its file
-    _file = nullptr;
-
     // Before the file is opened, so that a config that throws does not truncate it in open mode 'w'
     _set_json_sink_config(json_config);
 
