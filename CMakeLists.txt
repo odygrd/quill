@@ -1,6 +1,4 @@
 cmake_minimum_required(VERSION 3.12...4.0)
-# Set PROJECT_SOURCE_DIR before loading QuillUtils and extracting the version.
-project(quill)
 
 #-------------------------------------------------------------------------------------------------------
 # Options
@@ -66,7 +64,9 @@ endif ()
 #-------------------------------------------------------------------------------------------------------
 # Custom cmake functions
 #-------------------------------------------------------------------------------------------------------
-set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake" ${CMAKE_MODULE_PATH})
+# Before project(), which needs the version: relative to this file, as PROJECT_SOURCE_DIR is still
+# the directory of a parent project or unset
+set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake" ${CMAKE_MODULE_PATH})
 include(QuillUtils)
 
 #-------------------------------------------------------------------------------------------------------
