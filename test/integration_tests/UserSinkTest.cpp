@@ -3,12 +3,13 @@
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
-#include "quill/sinks/FileSink.h"
+#include "quill/sinks/Sink.h"
 
-#include <cmath>
-#include <cstdio>
+#include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <string>
-#include <vector>
+#include <thread>
 
 using namespace quill;
 
@@ -38,10 +39,6 @@ TEST_CASE("user_sink")
   static std::string const logger_name_b = "logger_b";
   static std::string const logger_name_c = "logger_c";
 
-  // Start the logging backend thread
-  Backend::start();
-
-  // Set writing logging to a file
   auto user_sink_a = Frontend::create_or_get_sink<UserSink>("sink_a");
   Logger* logger_a = Frontend::create_or_get_logger(logger_name_a, user_sink_a);
 
@@ -52,9 +49,11 @@ TEST_CASE("user_sink")
   auto user_sink_b_ref = Frontend::get_sink("sink_b");
   Logger* logger_c = Frontend::create_or_get_logger(logger_name_c, user_sink_b_ref);
 
+  // Register both sinks before the first backend poll so they start receiving callbacks together.
+  Backend::start();
+
   for (size_t i = 0; i < number_of_messages; ++i)
   {
-    // log an array so the log message is pushed to the queue
     LOG_INFO(logger_a, "Lorem ipsum dolor sit amet, consectetur adipiscing elit {}", i);
   }
 
@@ -68,15 +67,12 @@ TEST_CASE("user_sink")
     LOG_ERROR(logger_c, "Nulla tempus, libero at dignissim viverra, lectus libero finibus ante {}", i);
   }
 
-  // Let the backend worker run a few times so that flush_sink_cnt and periodic_tasks_cnt are called
-  constexpr uint32_t min_flushes = 20;
+  UserSink const& sink_a = static_cast<UserSink const&>(*user_sink_a);
+  UserSink const& sink_b = static_cast<UserSink const&>(*user_sink_b);
 
-  // user_sink_b is created second after user_sink_a
-  // if user_sink_b has at least min_flushes, then user_sink_a should have them too
-  while (reinterpret_cast<UserSink*>(user_sink_b.get())->flush_sink_cnt.load() < min_flushes)
+  constexpr uint64_t min_flushes{20};
+  while (sink_b.flush_sink_cnt.load() < min_flushes)
   {
-    // Wait indefinitely with a fixed interval, as using a retry count could make it difficult to
-    // predict the completion time, especially under high system load conditions.
     std::this_thread::sleep_for(std::chrono::milliseconds{100});
   }
 
@@ -84,26 +80,10 @@ TEST_CASE("user_sink")
   Backend::stop();
 
   // user_sink_b will have twice the messages since logger_c is also logging there
-  REQUIRE_EQ(reinterpret_cast<UserSink*>(user_sink_a.get())->log_statement_cnt.load(), number_of_messages);
-  REQUIRE_EQ(reinterpret_cast<UserSink*>(user_sink_b.get())->log_statement_cnt.load(), number_of_messages * 2);
+  REQUIRE_EQ(sink_a.log_statement_cnt.load(), number_of_messages);
+  REQUIRE_EQ(sink_b.log_statement_cnt.load(), number_of_messages * 2);
 
-  uint64_t const count_a_flush = reinterpret_cast<UserSink*>(user_sink_a.get())->flush_sink_cnt.load();
-  uint64_t const count_b_flush = reinterpret_cast<UserSink*>(user_sink_b.get())->flush_sink_cnt.load();
-  uint64_t const count_a_periodic =
-    reinterpret_cast<UserSink*>(user_sink_a.get())->periodic_tasks_cnt.load();
-  uint64_t const count_b_periodic =
-    reinterpret_cast<UserSink*>(user_sink_b.get())->periodic_tasks_cnt.load();
-
-  REQUIRE_GE(count_a_flush, 10);
-  REQUIRE_GE(count_b_flush, 10);
-  REQUIRE_GE(count_a_periodic, 10);
-  REQUIRE_GE(count_b_flush, 10);
-
-  // since logger_a is created first and then logger_b it is expected that the counts will
-  // be different in each sink, but they should be close to each other
-  int64_t const threshold = 20;
-
-  // Check if counts are close to each other
-  REQUIRE_LE(std::abs(static_cast<int64_t>(count_a_flush - count_b_flush)), threshold);
-  REQUIRE_LE(std::abs(static_cast<int64_t>(count_a_periodic - count_b_periodic)), threshold);
+  REQUIRE_GE(sink_b.periodic_tasks_cnt.load(), min_flushes);
+  REQUIRE_EQ(sink_a.flush_sink_cnt.load(), sink_b.flush_sink_cnt.load());
+  REQUIRE_EQ(sink_a.periodic_tasks_cnt.load(), sink_b.periodic_tasks_cnt.load());
 }
