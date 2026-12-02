@@ -222,6 +222,20 @@
 - `PrometheusSink::register_counter_family()` and the other `register_*_family()` functions take the
   samples of labels whose metric was removed with `unregister_metric()`. Before, those samples were
   dropped until a metric with the same labels was registered again.
+- The `quill.pc` file that the Meson build installs adds the include directory that
+  `#include "quill/Logger.h"` needs and links with `-pthread`. Before, it added `include/quill`
+  instead, and `-pthread` only with `pkg-config --static`.
+- The C++20 module of `QUILL_BUILD_MODULE` includes the system headers that Quill uses, such as
+  `<unistd.h>` and the thread headers of macOS and the BSDs, before `export module quill;`, so that
+  their declarations are not attached to the module.
+- On 32-bit targets without 64-bit atomic instructions, such as ARMv5, the `quill::quill` CMake
+  target and the installed `quill.pc` link `libatomic`, which every program that logs needs there.
+  Bazel builds for Android no longer link `-lpthread`, which Android does not have.
+- A project that adds Quill with `add_subdirectory()` or `FetchContent` keeps an empty
+  `CMAKE_BUILD_TYPE`, and gets no CPack configuration from Quill in its build directory. Before,
+  Quill set the build type of every target of the project to `Release`.
+- The CMake package that Quill installs finds its headers in the directory that `QUILL_INC_DIR` sets.
+  A target that links `quill::quill` is compiled with C++17 or later.
 
 ## v14.0.0
 

@@ -25,8 +25,7 @@ pkg_mod.generate(
     name : 'quill',
     filebase : 'quill',
     description : 'Asynchronous Low Latency C++ Logging Library',
-    subdirs : 'quill',
-    libraries_private : [threads_dep]
+    libraries : [threads_dep]
 )
 
 pkg_mod.generate(

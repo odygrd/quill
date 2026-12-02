@@ -101,6 +101,7 @@ module;
   #endif
   // import std does not provide these Windows runtime declarations.
   #include <io.h>
+  #include <malloc.h>
   #include <share.h>
   #include <windows.h>
   #if defined(_MSVC_STL_VERSION)
@@ -125,17 +126,31 @@ module;
 #endif
 #if defined(__unix__) || defined(__APPLE__) || defined(__linux__)
   #include <fcntl.h>
-  #ifdef QUILL_IMPORT_STD
-    #include <pthread.h>
-    #include <sched.h>
-    #include <unistd.h>
-  #endif
+  #include <pthread.h>
+  #include <sched.h>
   #include <sys/file.h>
   #include <sys/mman.h>
   #include <sys/stat.h>
+  #include <unistd.h>
   #if QUILL_HAS_INCLUDE(<sys/syscall.h>)
     #include <sys/syscall.h>
   #endif
+#endif
+// The headers of BackendUtilities.h and ThreadUtilities.h for each platform
+#if defined(__APPLE__)
+  #include <mach/mach_error.h>
+  #include <mach/thread_act.h>
+  #include <mach/thread_policy.h>
+#elif defined(__NetBSD__)
+  #include <lwp.h>
+#elif defined(__FreeBSD__)
+  #include <pthread_np.h>
+  #include <sys/thr.h>
+#elif defined(__DragonFly__)
+  #include <pthread_np.h>
+  #include <sys/lwp.h>
+#elif defined(__OpenBSD__)
+  #include <pthread_np.h>
 #endif
 
 export module quill;

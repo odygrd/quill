@@ -34,6 +34,7 @@ function(set_common_compile_options target_name)
         set(COMPILE_OPTIONS_VISIBILITY PRIVATE)
     endif ()
 
+    # These options apply to Quill's own build targets, including tests and examples.
     target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY}
             # General warnings for Clang, AppleClang, and GNU, but NOT on Windows
             $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>>,$<NOT:$<PLATFORM_ID:Windows>>>:
@@ -96,18 +97,18 @@ function(set_common_compile_options target_name)
     endif ()
 endfunction()
 
+# Checks that a program using std::atomic<uint64_t> links, with the libraries given after variable
 function(check_cxx_atomics_available variable)
-  set(SAVED_CMAKE_REQUIRED_LIBRARIES "${CMAKE_REQUIRED_LIBRARIES}")
-  set(CMAKE_REQUIRED_LIBRARIES "")
+  # Link a program: a static library try-compile only archives the object, whatever it references.
+  # A toolchain that cannot link at configure time can set the cache variable instead.
+  set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
+  set(CMAKE_REQUIRED_LIBRARIES ${ARGN})
 
   check_cxx_source_compiles("
     #include <atomic>
     #include <cstdint>
     std::atomic<uint64_t> counter;
     int main() {
-      uint64_t res = std::atomic_fetch_add(&counter, 1);
-      return (int)res;
+      return counter.fetch_add(1) != 0;
     }" ${variable})
-
-  set(CMAKE_REQUIRED_LIBRARIES "${SAVED_CMAKE_REQUIRED_LIBRARIES}")
 endfunction()
