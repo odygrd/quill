@@ -262,8 +262,8 @@ public:
    * at that interval.
    *
    * An `fsync` skipped because of the interval is performed by a later flush once the interval
-   * has elapsed, even if no further messages are written, and by the final flush when the
-   * backend stops.
+   * has elapsed, even if no further messages are written. The sink also syncs before closing a
+   * renamed file during rotation and on the final flush when the backend stops.
    *
    * This feature is intended to mitigate concerns about frequent `fsync` calls potentially causing
    * disk wear.
@@ -506,6 +506,74 @@ QUILL_NODISCARD inline fs::path get_final_path(HANDLE handle)
   final_path.resize(length);
   return fs::path{final_path};
 }
+
+/** A missing leaf can be created. An existing plain file can be reopened for writing. */
+QUILL_NODISCARD inline bool windows_plain_file_or_missing(fs::path const& path)
+{
+  DWORD const attributes = ::GetFileAttributesW(path.c_str());
+  if (attributes == INVALID_FILE_ATTRIBUTES)
+  {
+    return ::GetLastError() == ERROR_FILE_NOT_FOUND;
+  }
+  return (attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DEVICE)) == 0;
+}
+
+/** Some Windows filesystems cannot report canonical paths. Use the spelling only when the
+ * native attributes show that each directory exists and no component redirects the open. */
+QUILL_NODISCARD QUILL_ATTRIBUTE_COLD inline fs::path plain_windows_file_sink_target(fs::path const& filename)
+{
+  bool const extended = is_extended_windows_path(filename);
+  fs::path path = to_ordinary_windows_path(filename);
+  for (fs::path const& component : path)
+  {
+    if ((component == L".") || (component == L".."))
+    {
+      return {};
+    }
+  }
+  if (!path.is_absolute())
+  {
+    std::error_code ec;
+    path = fs::absolute(path, ec);
+    if (ec || !path.is_absolute())
+    {
+      return {};
+    }
+  }
+
+  // Extended drive and UNC paths use ordinary components for traversal and retain their
+  // extended spelling for every native query, including literal trailing dots and spaces.
+  if (is_extended_windows_path(path) || path.native().compare(0, 4, L"\\\\.\\") == 0 ||
+      path.filename().empty())
+  {
+    return {};
+  }
+  auto const native_path = [extended](fs::path const& component)
+  { return extended ? to_extended_windows_path(component) : component; };
+
+  fs::path const root = path.root_path();
+  for (fs::path parent = path.parent_path(); !parent.empty(); parent = parent.parent_path())
+  {
+    // A UNC server name alone does not name a directory. Its share was checked above it.
+    if ((parent == root) && (path.root_name().native().compare(0, 2, L"\\\\") == 0))
+    {
+      break;
+    }
+    DWORD const attributes = ::GetFileAttributesW(native_path(parent).c_str());
+    if ((attributes == INVALID_FILE_ATTRIBUTES) ||
+        ((attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != FILE_ATTRIBUTE_DIRECTORY))
+    {
+      return {};
+    }
+    if (parent == root)
+    {
+      break;
+    }
+  }
+
+  fs::path native = native_path(path);
+  return windows_plain_file_or_missing(native) ? native : fs::path{};
+}
 #endif
 
 #if defined(QUILL_NO_EXCEPTIONS)
@@ -551,6 +619,11 @@ struct DiscardedErrorsScope
  * materially better backend file-write throughput there than the CRT FILE* path. On POSIX the
  * buffer is written to the file descriptor with write(). The stream of the file is kept for the
  * FileEventNotifier callbacks, and for the records when the write buffer is disabled.
+ *
+ * On a flush following a write, the sink checks that its file is still at its path. When the file
+ * was removed, or renamed and another regular file was created at its path, e.g. by logrotate
+ * without copytruncate, the sink closes it and reopens the path with the configured open mode and
+ * callbacks. Retargeting a symbolic link keeps the sink attached to its original file.
  *
  * The two platforms differ in the functions of the last section of the class only. They share
  * this class and not a base class: a previous attempt to share a base class across all platforms
@@ -661,13 +734,20 @@ public:
       return;
     }
 
-    if (_config.fsync_enabled() && !fsync_file(force_fsync))
+    bool const reopen_file = _is_file_removed();
+    if (_config.fsync_enabled())
     {
-      _flush_failed = true;
-      return;
+      // A renamed file can only be synced until its handle is closed. A failed sync leaves the
+      // handle open so that the next flush can retry before reopening the configured path.
+      bool const sync_now = force_fsync || (reopen_file && !_is_open_file_unlinked());
+      if (!fsync_file(sync_now))
+      {
+        _flush_failed = true;
+        return;
+      }
     }
 
-    if (_is_file_removed())
+    if (reopen_file)
     {
       _replace_removed_file();
     }
@@ -817,7 +897,9 @@ protected:
    */
   void _replace_file_removed_before_failed_flush()
   {
-    if (_is_file_removed())
+    // A renamed file still has its contents, including a partial write. Retry the rest even if
+    // the rotation tool has not created the replacement at the configured path yet.
+    if (_is_open_file_unlinked())
     {
       _native_write_pos = 0;
       _replace_removed_file();
@@ -833,33 +915,88 @@ protected:
     _reopen_file();
   }
 
+  /** Only reopen the file at its original target, including while that file is missing. */
+  QUILL_NODISCARD bool _can_reopen_replacement() const
+  {
+    if (_opened_target.empty() || (_file_target(_filename) != _opened_target))
+    {
+      return false;
+    }
+
+    // Keep writing to the original handle if the replacement is a directory or a special file.
+    // Opening a FIFO for writing can block the backend until a reader opens the other end.
+#if defined(_WIN32)
+    return detail::windows_plain_file_or_missing(_opened_target);
+#else
+    std::error_code ec;
+    fs::file_status const status = fs::status(_opened_target, ec);
+    return fs::is_regular_file(status) || (status.type() == fs::file_type::not_found);
+#endif
+  }
+
   void _reopen_file()
   {
-    if (!open_file(_filename, _config.open_mode()))
+    if (!_open_file(_filename, _config.open_mode(), &_opened_target))
     {
-      // Without exceptions an open that fails returns. The next flush tries again
+      // The next flush retries when the path again names this sink's file or an open failed.
       return;
     }
 
-    std::error_code ec;
-    uint64_t const reopened_file_size = fs::file_size(_filename, ec);
-    _file_size = ec ? 0 : reopened_file_size;
+    _file_size = _opened_file_size(_opened_file());
     _write_occurred = false;
   }
 
   /** @return false if the file was not opened, which is only returned without exceptions */
   bool open_file(fs::path const& filename, std::string const& mode)
   {
+    return _open_file(filename, mode, nullptr);
+  }
+
+private:
+  QUILL_NODISCARD static fs::path _file_target(fs::path const& filename)
+  {
+#if defined(_WIN32)
+    fs::path target = detail::file_sink_target(filename);
+    if (target.empty())
+    {
+      return detail::plain_windows_file_sink_target(filename);
+    }
+    return target;
+#else
+    return detail::file_sink_target(filename);
+#endif
+  }
+
+  /** Preserve the configured filename in callbacks and diagnostics. Automatic recovery opens its
+   * original target, after checking the path again if a callback could have redirected it. */
+  bool _open_file(fs::path const& filename, std::string const& mode, fs::path const* pinned_target)
+  {
     if (_file_event_notifier.before_open)
     {
+      if (pinned_target && !_can_reopen_replacement())
+      {
+        return false;
+      }
       _file_event_notifier.before_open(filename);
     }
 
-    OpenedFileGuard opened_file_guard;
-
-    if (!_open_native_file(opened_file_guard, filename, mode))
+    if (pinned_target && !_can_reopen_replacement())
     {
       return false;
+    }
+
+    OpenedFileGuard opened_file_guard;
+    fs::path const& io_path = pinned_target ? *pinned_target : filename;
+    if (!_open_native_file_at(opened_file_guard, filename, mode, io_path))
+    {
+      return false;
+    }
+
+    fs::path opened_target;
+    if (!pinned_target)
+    {
+      // Capture the attachment before after_open can redirect the configured path.
+      opened_target = _file_target(filename);
     }
 
     // A size of 0 disables the buffer: every record is then written to the file as it arrives
@@ -896,11 +1033,16 @@ protected:
       _filename = detail::normalize_file_sink_path(filename, false);
     }
 
+    if (!pinned_target)
+    {
+      _opened_target = std::move(opened_target);
+    }
     _opened_file() = opened_file_guard.release();
     _set_initial_file_size(initial_file_size);
     return true;
   }
 
+protected:
   /**
    * Writes buffered records and syncs the open file, for a sink destroyed without a final flush,
    * e.g. when its last logger is removed. Only the existing handle is used: unlike flush_sink(),
@@ -1232,8 +1374,8 @@ protected:
   QUILL_NODISCARD HANDLE& _opened_file() noexcept { return _native_file_handle; }
 
   /** @return false if the file was not opened, which is only returned without exceptions */
-  QUILL_NODISCARD bool _open_native_file(OpenedFileGuard& opened_file_guard,
-                                         fs::path const& filename, std::string const& mode)
+  QUILL_NODISCARD bool _open_native_file_at(OpenedFileGuard& opened_file_guard, fs::path const& filename,
+                                            std::string const& mode, fs::path const& io_path)
   {
     // Retry only while another process holds the file, e.g. an antivirus scan. Other errors such
     // as a missing directory are not transient and must not stall the backend thread.
@@ -1244,7 +1386,7 @@ protected:
     for (int attempt{1};; ++attempt)
     {
       opened_file_guard.handle = ::CreateFileW(
-        filename.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        io_path.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
         nullptr, creation_disposition, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
 
       if (opened_file_guard.handle != INVALID_HANDLE_VALUE)
@@ -1407,22 +1549,57 @@ protected:
     return ::GetFileSizeEx(file_handle, &size) ? static_cast<uint64_t>(size.QuadPart) : 0;
   }
 
-  /** @return true if the open file is no longer at its path */
+  /**
+   * @return true if the configured path should be reopened after removal or external rotation
+   */
   QUILL_NODISCARD bool _is_file_removed() const
   {
-    std::error_code ec;
-    bool const file_exists = fs::exists(_filename, ec);
+    detail::OpenedHandleGuard const path_file{::CreateFileW(
+      _filename.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+      nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
 
-    if (ec)
+    if (path_file.handle == INVALID_HANDLE_VALUE)
     {
-      // libc++ can report access denied for a file pending deletion. Query the open
-      // handle so an unrelated status error does not cause a valid file to be reopened.
-      FILE_STANDARD_INFO file_info{};
-      return ::GetFileInformationByHandleEx(_native_file_handle, FileStandardInfo, &file_info, sizeof(file_info)) &&
-        file_info.DeletePending;
+      DWORD const error = ::GetLastError();
+      if ((error == ERROR_FILE_NOT_FOUND) || (error == ERROR_PATH_NOT_FOUND))
+      {
+        return _can_reopen_replacement();
+      }
+
+      // A pending deletion prevents opening the file by name.
+      return _is_open_file_unlinked();
     }
 
-    return !file_exists;
+  #if defined(NTDDI_WIN8) && defined(_WIN32_WINNT) && (_WIN32_WINNT >= 0x0602)
+    // ReFS uses 128-bit file identifiers, available from Windows 8.
+    FILE_ID_INFO path_id{};
+    FILE_ID_INFO open_id{};
+    if (::GetFileInformationByHandleEx(path_file.handle, FileIdInfo, &path_id, sizeof(path_id)) &&
+        ::GetFileInformationByHandleEx(_native_file_handle, FileIdInfo, &open_id, sizeof(open_id)))
+    {
+      return ((path_id.VolumeSerialNumber != open_id.VolumeSerialNumber) ||
+              (std::memcmp(path_id.FileId.Identifier, open_id.FileId.Identifier,
+                           sizeof(path_id.FileId.Identifier)) != 0)) &&
+        _can_reopen_replacement();
+    }
+  #endif
+
+    // A filesystem or Windows version without FileIdInfo can still return the 64-bit index.
+    BY_HANDLE_FILE_INFORMATION path_info{};
+    BY_HANDLE_FILE_INFORMATION file_info{};
+    return ::GetFileInformationByHandle(path_file.handle, &path_info) &&
+      ::GetFileInformationByHandle(_native_file_handle, &file_info) &&
+      ((path_info.dwVolumeSerialNumber != file_info.dwVolumeSerialNumber) ||
+       (path_info.nFileIndexHigh != file_info.nFileIndexHigh) ||
+       (path_info.nFileIndexLow != file_info.nFileIndexLow)) &&
+      _can_reopen_replacement();
+  }
+
+  QUILL_NODISCARD bool _is_open_file_unlinked() const noexcept
+  {
+    FILE_STANDARD_INFO info{};
+    return ::GetFileInformationByHandleEx(_native_file_handle, FileStandardInfo, &info, sizeof(info)) &&
+      (info.DeletePending || (info.NumberOfLinks == 0));
   }
 
   /**
@@ -1540,8 +1717,8 @@ protected:
   QUILL_NODISCARD FILE*& _opened_file() noexcept { return _file; }
 
   /** @return false if the file was not opened, which is only returned without exceptions */
-  QUILL_NODISCARD bool _open_native_file(OpenedFileGuard& opened_file_guard,
-                                         fs::path const& filename, std::string const& mode)
+  QUILL_NODISCARD bool _open_native_file_at(OpenedFileGuard& opened_file_guard, fs::path const& filename,
+                                            std::string const& mode, fs::path const& io_path)
   {
     int flags = O_CREAT | O_WRONLY | O_CLOEXEC;
     flags |= (!mode.empty() && mode[0] == 'w') ? O_TRUNC : O_APPEND;
@@ -1552,7 +1729,7 @@ protected:
     do
     {
       // Let the process umask decide the permissions, as fopen() does.
-      fd = ::open(filename.string().data(), flags, 0666);
+      fd = ::open(io_path.c_str(), flags, 0666);
     } while (fd == -1 && errno == EINTR);
 
     if (fd != -1)
@@ -1734,12 +1911,34 @@ protected:
     return true;
   }
 
-  /** @return true if the open file is no longer at its path */
+  /**
+   * @return true if the configured path should be reopened after removal or external rotation
+   */
   QUILL_NODISCARD bool _is_file_removed() const
   {
-    std::error_code ec;
-    bool const file_exists = fs::exists(_filename, ec);
-    return !ec && !file_exists;
+    struct stat path_status
+    {
+    };
+    if (::stat(_filename.c_str(), &path_status) != 0)
+    {
+      // Another error, e.g. a directory that cannot be searched, does not cause a reopen
+      return ((errno == ENOENT) || (errno == ENOTDIR)) && _can_reopen_replacement();
+    }
+
+    struct stat file_status
+    {
+    };
+    return (::fstat(fileno(_file), &file_status) == 0) &&
+      ((file_status.st_dev != path_status.st_dev) || (file_status.st_ino != path_status.st_ino)) &&
+      _can_reopen_replacement();
+  }
+
+  QUILL_NODISCARD bool _is_open_file_unlinked() const noexcept
+  {
+    struct stat file_status
+    {
+    };
+    return (::fstat(fileno(_file), &file_status) == 0) && (file_status.st_nlink == 0);
   }
 
   /**
@@ -1849,6 +2048,15 @@ protected:
     return total_bytes_written;
   }
 #endif
+
+  QUILL_NODISCARD bool _open_native_file(OpenedFileGuard& opened_file_guard,
+                                         fs::path const& filename, std::string const& mode)
+  {
+    return _open_native_file_at(opened_file_guard, filename, mode, filename);
+  }
+
+private:
+  fs::path _opened_target;
 
 protected:
   FileSinkConfig _config;

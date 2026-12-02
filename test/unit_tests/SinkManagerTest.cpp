@@ -6,6 +6,7 @@
   #pragma GCC diagnostic ignored "-Woverloaded-virtual"
 #endif
 
+#include "misc/TestUtilities.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/QuillError.h"
 #include "quill/core/SinkManager.h"
@@ -380,8 +381,11 @@ TEST_CASE("file_sink_retargeted_symlink_returns_sink_of_new_target")
   }
 
   {
+    FileSinkConfig config;
+    config.set_open_mode('w');
+
     std::shared_ptr<Sink> first_sink =
-      SinkManager::instance().create_or_get_sink<FileSink>(symlink_path.string(), FileSinkConfig{});
+      SinkManager::instance().create_or_get_sink<FileSink>(symlink_path.string(), config);
     REQUIRE(fs::exists(first_target));
 
     // The link now points to another file, so the same name must not return the old file's sink
@@ -395,15 +399,31 @@ TEST_CASE("file_sink_retargeted_symlink_returns_sink_of_new_target")
   #endif
 
     std::shared_ptr<Sink> second_sink =
-      SinkManager::instance().create_or_get_sink<FileSink>(symlink_path.string(), FileSinkConfig{});
+      SinkManager::instance().create_or_get_sink<FileSink>(symlink_path.string(), config);
     REQUIRE_NE(second_sink, first_sink);
+
+    LogRecord record;
+    record.log_statement = "second sink\n";
+    second_sink->write_log(record);
+    second_sink->flush_sink(SinkFlushReason::Explicit);
+    record.log_statement = "first sink\n";
+    first_sink->write_log(record);
+    first_sink->flush_sink(SinkFlushReason::Explicit);
+
+    std::string second_message;
+    std::getline(std::ifstream{second_target}, second_message);
+    CHECK(second_message == "second sink");
+
+    std::string first_message;
+    std::getline(std::ifstream{first_target}, first_message);
+    CHECK(first_message == "first sink");
 
     // Replacing the link with a regular file at the same path is another file again
     fs::remove(symlink_path, ec);
     std::ofstream{symlink_path}.close();
 
     std::shared_ptr<Sink> third_sink =
-      SinkManager::instance().create_or_get_sink<FileSink>(symlink_path.string(), FileSinkConfig{});
+      SinkManager::instance().create_or_get_sink<FileSink>(symlink_path.string(), config);
     REQUIRE_NE(third_sink, first_sink);
     REQUIRE_NE(third_sink, second_sink);
   }
@@ -415,6 +435,75 @@ TEST_CASE("file_sink_retargeted_symlink_returns_sink_of_new_target")
   fs::remove(second_target, ec);
   fs::remove(base_dir, ec);
   REQUIRE_FALSE(ec);
+#endif
+}
+
+/***/
+TEST_CASE("file_sink_keeps_its_handle_when_a_symlink_points_to_a_missing_target")
+{
+#if !defined(_WIN32)
+  fs::path const directory{"sink_manager_dangling_retarget_dir"};
+  fs::path const original = directory / "first.log";
+  fs::path const other = directory / "second.log";
+  fs::path const backup = directory / "second.log.1";
+  fs::path const link = directory / "current.log";
+  fs::remove_all(directory);
+  fs::create_directory(directory);
+
+  std::error_code error;
+  fs::create_symlink(original.filename(), link, error);
+  if (error)
+  {
+    fs::remove(directory);
+    return;
+  }
+
+  auto const write_record = [](Sink& sink, std::string_view text)
+  {
+    LogRecord record;
+    record.log_statement = text;
+    sink.write_log(record);
+    sink.flush_sink(SinkFlushReason::Explicit);
+  };
+
+  {
+    FileSinkConfig config;
+    config.set_open_mode('w');
+    auto first_sink = SinkManager::instance().create_or_get_file_sink<FileSink>(link, config);
+    auto second_sink = SinkManager::instance().create_or_get_file_sink<FileSink>(other, config);
+    write_record(*second_sink, "before rotation\n");
+
+    fs::rename(other, backup);
+    REQUIRE(fs::remove(link));
+    fs::create_symlink(other.filename(), link);
+    write_record(*first_sink, "first\n");
+    write_record(*first_sink, "second\n");
+    REQUIRE_FALSE(fs::exists(other));
+
+    write_record(*second_sink, "in backup\n");
+    write_record(*second_sink, "in replacement\n");
+    CHECK_EQ(testing::file_contents(original), (std::vector<std::string>{"first", "second"}));
+    CHECK_EQ(testing::file_contents(backup),
+             (std::vector<std::string>{"before rotation", "in backup"}));
+    CHECK_EQ(testing::file_contents(other), (std::vector<std::string>{"in replacement"}));
+
+    // Removing just the link leaves the original sink attached to its file.
+    REQUIRE(fs::remove(link));
+    write_record(*first_sink, "link removed\n");
+    REQUIRE_FALSE(fs::exists(link));
+    CHECK_EQ(testing::file_contents(original),
+             (std::vector<std::string>{"first", "second", "link removed"}));
+
+    // Removing the original target of the configured link still recreates that file.
+    fs::create_symlink(original.filename(), link);
+    REQUIRE(fs::remove(original));
+    write_record(*first_sink, "unlinked\n");
+    write_record(*first_sink, "recreated\n");
+    CHECK_EQ(testing::file_contents(original), (std::vector<std::string>{"recreated"}));
+  }
+
+  CHECK_EQ(SinkManager::instance().cleanup_unused_sinks(), 2u);
+  fs::remove_all(directory);
 #endif
 }
 

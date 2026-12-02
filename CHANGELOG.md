@@ -244,6 +244,9 @@
 - On POSIX, creating a `FileSink` through a symlink whose target does not exist yet, while another thread
   creates the sink of that target, returns the same sink. Before, the second sink to open the file
   with open mode `'w'` truncated the records the first one had written.
+- A `FileSink` whose file is renamed and replaced by a new file at its path, e.g. by logrotate
+  without `copytruncate`, writes the next records to the new file. Before, it kept writing to the
+  renamed file, and only a removed file was replaced.
 
 ## v14.0.0
 

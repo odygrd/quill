@@ -341,37 +341,8 @@ private:
       return path.string();
     }
 
-    std::error_code ec;
-    fs::path const canonical_path = fs::canonical(path, ec);
-    resolved = !ec;
-
-    return resolved ? canonical_path.string() : _symlink_target(path).string();
-  }
-
-  /**
-   * The file a dangling symlink leads to, or `path` itself when it is not a symlink. A sink created
-   * through the symlink then reserves the id of the file it opens, like a sink created through that
-   * file, and neither of them opens the file while the other writes to it.
-   */
-  static fs::path _symlink_target(fs::path path)
-  {
-    // The number of links Linux follows in one path
-    for (int link_count = 0; link_count < 40; ++link_count)
-    {
-      std::error_code ec;
-      fs::path const link = fs::read_symlink(path, ec);
-      if (ec)
-      {
-        break;
-      }
-
-      // Normalized as an absolute path with a canonical directory, like the path of a file sink
-      fs::path const target = link.is_absolute() ? link : (path.parent_path() / link);
-      fs::path const directory = fs::canonical(target.parent_path(), ec);
-      path = ec ? target.lexically_normal() : (directory / target.filename());
-    }
-
-    return path;
+    fs::path const target = detail::file_sink_target(path, &resolved);
+    return (target.empty() ? path : target).string();
   }
 
   /**

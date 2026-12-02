@@ -17,6 +17,7 @@
 #include <string_view>
 
 #if !defined(_WIN32)
+  #include <fcntl.h>
   #include <sys/stat.h>
   #include <unistd.h>
 #endif
@@ -723,6 +724,60 @@ TEST_CASE("reopen_deleted_file_uses_configured_open_mode")
 }
 
 /***/
+TEST_CASE("renamed_file_replaced_at_its_path_is_reopened")
+{
+  fs::path const filename = "renamed_file_replaced_at_its_path_is_reopened.log";
+  fs::path const renamed_filename = "renamed_file_replaced_at_its_path_is_reopened.log.1";
+
+  auto write_record = [](FileSink& file_sink, std::string_view message)
+  {
+    file_sink.write_log(LogRecord{nullptr,
+                                  0,
+                                  std::string_view{},
+                                  std::string_view{},
+                                  std::string{},
+                                  std::string_view{},
+                                  LogLevel::Info,
+                                  "INFO",
+                                  "I",
+                                  nullptr,
+                                  "",
+                                  message,
+                                  {}});
+  };
+
+  {
+    FileSink file_sink{filename, FileSinkConfig{}, FileEventNotifier{}};
+
+    write_record(file_sink, "first\n");
+    file_sink.flush_sink(SinkFlushReason::Explicit);
+
+    // A log rotation tool renames the file and creates an empty one at its path
+    fs::rename(filename, renamed_filename);
+    testing::create_file(filename);
+
+    // This record is written to the renamed file, then the sink opens the file at its path
+    write_record(file_sink, "second\n");
+    file_sink.flush_sink(SinkFlushReason::Explicit);
+
+    write_record(file_sink, "third\n");
+    file_sink.flush_sink(SinkFlushReason::Explicit);
+  }
+
+  std::vector<std::string> const renamed_file_contents = quill::testing::file_contents(renamed_filename);
+  REQUIRE_EQ(renamed_file_contents.size(), 2);
+  REQUIRE_EQ(renamed_file_contents[0], "first");
+  REQUIRE_EQ(renamed_file_contents[1], "second");
+
+  std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
+  REQUIRE_EQ(file_contents.size(), 1);
+  REQUIRE_EQ(file_contents[0], "third");
+
+  testing::remove_file(filename);
+  testing::remove_file(renamed_filename);
+}
+
+/***/
 TEST_CASE("deleted_file_retries_failed_reopen")
 {
 #if defined(QUILL_NO_EXCEPTIONS)
@@ -765,6 +820,268 @@ TEST_CASE("deleted_file_retries_failed_reopen")
   REQUIRE_EQ(contents.size(), 1);
   CHECK_EQ(contents[0], "recovered");
   testing::remove_file(filename);
+#endif
+}
+
+TEST_CASE("failed_reopen_waits_for_the_original_symlink_target")
+{
+#if !defined(_WIN32)
+  fs::path const directory{"file_sink_retry_original_symlink"};
+  fs::path const target_directory = directory / "target";
+  fs::path const moved = directory / "moved.log";
+  fs::path const link = directory / "current.log";
+  fs::path const other = directory / "other.log";
+  fs::remove_all(directory);
+  fs::create_directories(target_directory);
+  fs::create_symlink("target/app.log", link);
+  testing::create_file(other, "keep\n");
+
+  {
+    FileSinkConfig config;
+    config.set_open_mode('w');
+    // The parent is available when rotation is detected but disappears before the reopen.
+    FileEventNotifier notifier;
+    bool remove_parent{true};
+    notifier.after_close = [&](fs::path const&)
+    {
+      if (remove_parent)
+      {
+        remove_parent = false;
+        fs::remove(target_directory);
+      }
+    };
+    FileSinkTestHarness sink{link, config, notifier};
+    fs::rename(target_directory / "app.log", moved);
+    write_log_statement(sink, "in moved file\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    REQUIRE_EQ(sink.file_handle(), FileSinkTestHarness::closed_file_handle());
+
+    fs::remove(link);
+    fs::create_symlink(other.filename(), link);
+    sink.flush_sink(SinkFlushReason::Periodic);
+    CHECK_EQ(sink.file_handle(), FileSinkTestHarness::closed_file_handle());
+    CHECK_EQ(testing::file_contents(other), (std::vector<std::string>{"keep"}));
+
+    fs::remove(link);
+    fs::create_directory(target_directory);
+    fs::create_symlink("target/app.log", link);
+    sink.flush_sink(SinkFlushReason::Periodic);
+    REQUIRE_NE(sink.file_handle(), FileSinkTestHarness::closed_file_handle());
+    write_log_statement(sink, "recovered\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    CHECK_EQ(testing::file_contents(target_directory / "app.log"), (std::vector<std::string>{"recovered"}));
+    CHECK_EQ(testing::file_contents(moved), (std::vector<std::string>{"in moved file"}));
+  }
+  fs::remove_all(directory);
+#endif
+}
+
+TEST_CASE("automatic_reopen_rechecks_the_file_after_its_callbacks")
+{
+#if !defined(_WIN32)
+  fs::path const directory{"file_sink_reopen_callback_symlink"};
+  fs::path const link = directory / "current.log";
+  fs::path const target = directory / "original.log";
+  fs::path const other = directory / "other.log";
+  fs::remove_all(directory);
+  fs::create_directory(directory);
+  fs::create_symlink(target.filename(), link);
+  testing::create_file(other, "keep\n");
+  fs::path const configured = fs::canonical(directory) / link.filename();
+
+  auto const retarget = [&link](fs::path const& filename)
+  {
+    fs::remove(link);
+    fs::create_symlink(filename.filename(), link);
+  };
+
+  {
+    FileSinkConfig config;
+    config.set_open_mode('w');
+    FileEventNotifier notifier;
+    unsigned opens{0};
+    notifier.before_open = [&](fs::path const& filename)
+    {
+      CHECK_EQ(filename, configured);
+      ++opens;
+      if (opens == 2)
+      {
+        retarget(other);
+      }
+    };
+    bool redirect_on_close{true};
+    notifier.after_close = [&](fs::path const& filename)
+    {
+      CHECK_EQ(filename, configured);
+      if (redirect_on_close)
+      {
+        redirect_on_close = false;
+        retarget(other);
+      }
+    };
+    FileSinkTestHarness sink{link, config, notifier};
+    REQUIRE(fs::remove(target));
+    write_log_statement(sink, "in unlinked file\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    REQUIRE_EQ(sink.file_handle(), FileSinkTestHarness::closed_file_handle());
+    CHECK_EQ(opens, 1u);
+
+    retarget(target);
+    sink.flush_sink(SinkFlushReason::Periodic);
+    REQUIRE_EQ(sink.file_handle(), FileSinkTestHarness::closed_file_handle());
+    CHECK_EQ(opens, 2u);
+    CHECK_EQ(testing::file_contents(other), (std::vector<std::string>{"keep"}));
+
+    retarget(target);
+    sink.flush_sink(SinkFlushReason::Periodic);
+    REQUIRE_NE(sink.file_handle(), FileSinkTestHarness::closed_file_handle());
+    write_log_statement(sink, "recovered\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    CHECK_EQ(testing::file_contents(target), (std::vector<std::string>{"recovered"}));
+  }
+  fs::remove_all(directory);
+#endif
+}
+
+TEST_CASE("file_sink_keeps_its_file_after_a_parent_directory_is_redirected")
+{
+#if !defined(_WIN32)
+  fs::path const directory{"file_sink_redirected_parent"};
+  fs::path const active = directory / "active";
+  fs::path const archived = directory / "archived";
+  fs::path const other = directory / "other";
+  fs::remove_all(directory);
+  fs::create_directories(active);
+
+  {
+    FileSinkConfig config;
+    config.set_open_mode('w');
+    FileSink sink{active / "app.log", config};
+    fs::rename(active, archived);
+    fs::create_directory_symlink(other.filename(), active);
+    write_log_statement(sink, "first\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    // The redirected parent has no target on the first flush and leads to another file on the next.
+    fs::create_directory(other);
+    testing::create_file(other / "app.log", "keep\n");
+    write_log_statement(sink, "second\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    CHECK_EQ(testing::file_contents(archived / "app.log"),
+             (std::vector<std::string>{"first", "second"}));
+    CHECK_EQ(testing::file_contents(other / "app.log"), (std::vector<std::string>{"keep"}));
+  }
+  fs::remove_all(directory);
+#endif
+}
+
+TEST_CASE("file_sink_requires_the_directory_before_dotdot_when_reopening")
+{
+#if !defined(_WIN32)
+  fs::path const directory{"file_sink_missing_dotdot_component"};
+  fs::path const hop = directory / "hop";
+  fs::path const file = directory / "original.log";
+  fs::path const link = directory / "current.log";
+  fs::remove_all(directory);
+  fs::create_directories(hop);
+  fs::create_symlink("hop/../original.log", link);
+
+  {
+    FileSinkConfig config;
+    config.set_open_mode('w');
+    FileSink sink{link, config};
+    write_log_statement(sink, "before\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    REQUIRE(fs::remove(hop));
+
+    write_log_statement(sink, "after\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    CHECK_EQ(testing::file_contents(file), (std::vector<std::string>{"before", "after"}));
+  }
+  fs::remove_all(directory);
+#endif
+}
+
+TEST_CASE("external_rotation_keeps_the_open_file_when_the_replacement_cannot_receive_records")
+{
+  fs::path const directory{"file_sink_unusable_rotation_target"};
+  fs::path const active = directory / "app.log";
+  fs::path const archived = directory / "app.log.1";
+  fs::remove_all(directory);
+  fs::create_directory(directory);
+
+  {
+    FileSinkTestHarness sink{active};
+    fs::rename(active, archived);
+    fs::create_directory(active);
+    write_log_statement(sink, "directory\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    REQUIRE_NE(sink.file_handle(), FileSinkTestHarness::closed_file_handle());
+    REQUIRE(fs::remove(active));
+
+    std::vector<std::string> expected{"directory"};
+#if !defined(_WIN32)
+    REQUIRE_EQ(::mkfifo(active.c_str(), 0600), 0);
+    // Keep a reader open so a regression can fail an assertion even if the sink opens the FIFO.
+    int const reader = ::open(active.c_str(), O_RDONLY | O_NONBLOCK);
+    REQUIRE_NE(reader, -1);
+    write_log_statement(sink, "fifo\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    struct stat open_status
+    {
+    };
+    FILE* const open_file = sink.file_handle();
+    int const stat_result = open_file ? ::fstat(fileno(open_file), &open_status) : -1;
+    CHECK_EQ(::close(reader), 0);
+    REQUIRE_EQ(stat_result, 0);
+    REQUIRE(S_ISREG(open_status.st_mode));
+    REQUIRE(fs::remove(active));
+    expected.emplace_back("fifo");
+#endif
+
+    testing::create_file(active, "");
+    write_log_statement(sink, "before reopening\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    write_log_statement(sink, "regular replacement\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    expected.emplace_back("before reopening");
+    CHECK_EQ(testing::file_contents(archived), expected);
+    CHECK_EQ(testing::file_contents(active), (std::vector<std::string>{"regular replacement"}));
+  }
+  fs::remove_all(directory);
+}
+
+TEST_CASE("windows_plain_target_fallback_requires_ordinary_directories_and_leaf")
+{
+#if defined(_WIN32)
+  fs::path const directory = fs::absolute("file_sink_plain_target_fallback");
+  fs::path const file = directory / "app.log";
+  fs::path const alias = directory / "link";
+  fs::remove_all(directory);
+  fs::create_directory(directory);
+
+  CHECK_EQ(detail::plain_windows_file_sink_target(file), file);
+  fs::path const extended = detail::to_extended_windows_path(file);
+  CHECK_EQ(detail::plain_windows_file_sink_target(extended), extended);
+  testing::create_file(file, "");
+  CHECK_EQ(detail::plain_windows_file_sink_target(file), file);
+  CHECK(detail::plain_windows_file_sink_target(directory).empty());
+  CHECK(detail::plain_windows_file_sink_target(directory / "missing" / "app.log").empty());
+  CHECK(detail::plain_windows_file_sink_target(directory / "missing" / ".." / "app.log").empty());
+
+  std::error_code ec;
+  fs::create_directory_symlink(directory, alias, ec);
+  if (!ec)
+  {
+    CHECK(detail::plain_windows_file_sink_target(alias / file.filename()).empty());
+    fs::remove(alias);
+  }
+  fs::create_symlink(file, alias, ec);
+  if (!ec)
+  {
+    CHECK(detail::plain_windows_file_sink_target(alias).empty());
+    fs::remove(alias);
+  }
+  fs::remove_all(directory);
 #endif
 }
 
