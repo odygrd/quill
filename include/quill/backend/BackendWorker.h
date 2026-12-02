@@ -2982,7 +2982,10 @@ private:
   };
 
   /**
-   * Formats each named-arg value individually using the corresponding argument tail.
+   * Formats each named-arg value individually. A value with a format spec is formatted with all the
+   * arguments of the statement, as in the message: a formatter of its own can read the other
+   * arguments through its format context, e.g. a precision. fmt gives a field without a spec no
+   * other arguments.
    * @param user_arg_count the number of arguments of the log statement. A rate-limited record has
    * its occurrence count after them, which is the value of the last named arg
    * @param value_buffer scratch buffer for the values that fmt formats before they are copied into
@@ -2999,22 +3002,32 @@ private:
       format_args_store.data()[user_arg_count].visit(NamedValueWriter{named_args.back().second, value_buffer});
     }
 
+    fmtquill::format_args const format_args{format_args_store.data(), static_cast<int>(user_arg_count)};
+
     for (size_t i = 0; i < user_arg_count; ++i)
     {
-      fmtquill::format_args const format_args{format_args_store.data() + static_cast<std::ptrdiff_t>(i),
-                                              static_cast<int>(user_arg_count - i)};
       value_buffer.clear();
 
       // orig_arg_names[i].second stores the normalized format syntax, for example ":.2f" or ":{}".
       if ((i < orig_arg_names.size()) && !orig_arg_names[i].second.empty())
       {
-        fmtquill::basic_memory_buffer<char, 64> field_format;
-        field_format.push_back('{');
-        append_to_buffer(field_format, orig_arg_names[i].second);
-        field_format.push_back('}');
+        std::string_view const spec = std::string_view{orig_arg_names[i].second}.substr(1);
+        fmtquill::basic_memory_buffer<char, 64> field_spec;
+        append_to_buffer(field_spec, spec);
+        field_spec.push_back('}');
 
-        fmtquill::detail::vformat_to(
-          value_buffer, fmtquill::string_view{field_format.data(), field_format.size()}, format_args);
+        // Start after the field's automatic index, just as in the full message. Custom
+        // formatters can inspect both the original spec and the complete argument list.
+        char const* const begin = field_spec.data();
+        char const* const end = begin + field_spec.size();
+        fmtquill::detail::format_handler<char> handler{
+          fmtquill::format_parse_context{fmtquill::string_view{begin, field_spec.size()},
+                                         static_cast<int>(i + 1)},
+          fmtquill::format_context{fmtquill::appender{value_buffer}, format_args}};
+        if (handler.on_format_specs(static_cast<int>(i), begin, end) != end - 1)
+        {
+          fmtquill::report_error("unknown format specifier");
+        }
         named_args[i].second.assign(value_buffer.data(), value_buffer.size());
       }
       else
@@ -3028,9 +3041,8 @@ private:
    * Formats the value of each named argument. The values are sanitized after the message is built
    * from them, see _sanitize_named_arg_values()
    * @return true if the message can be built from the values: each named argument has its value,
-   * and no argument is formatted by a formatter of its own. Such a formatter can read the other
-   * arguments through its format context, e.g. a precision, and a value is formatted without the
-   * arguments before it.
+   * and no argument is formatted by a formatter of its own. The message of such an argument is
+   * formatted from the arguments, as fmt formats it.
    */
   bool _populate_formatted_named_args(TransitEvent* transit_event,
                                       std::vector<std::pair<std::string, std::string>> const& arg_names)
