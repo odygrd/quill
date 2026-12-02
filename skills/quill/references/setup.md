@@ -76,7 +76,7 @@ same name, set `ON` before adding Quill. The first two may also be set for singl
 | Definition | Effect |
 |---|---|
 | `QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_<LEVEL>` | removes the `LOG_<LEVEL>` macros below `<LEVEL>` and their arguments from the binary; `LOG_DYNAMIC` and `quill::info()` calls stay |
-| `QUILL_DISABLE_NON_PREFIXED_MACROS` | only `QUILL_LOG_*` names exist; needed next to `<syslog.h>`, `<systemd/sd-journal.h>` or a library that defines `LOG_INFO` |
+| `QUILL_DISABLE_NON_PREFIXED_MACROS` | only `QUILL_LOG_*` names exist; needed next to `<syslog.h>` (included by `SyslogSink.h` and `SystemdSink.h`) or a library that defines `LOG_INFO` |
 | `QUILL_NO_EXCEPTIONS` | for `-fno-exceptions` (MSVC: `/EHs-c- /D_HAS_EXCEPTIONS=0` in place of `/EHsc`): what would throw `QuillError` prints and aborts, an invalid format string included; an I/O error of a sink on the backend thread goes to `error_notifier` and the backend continues |
 | `QUILL_DISABLE_FUNCTION_NAME`, `QUILL_DISABLE_FILE_INFO` | no function names, no file names and line numbers in the binary |
 | `QUILL_DETAILED_FUNCTION_NAME` | `%(caller_function)` of the macros gets the full signature |

@@ -131,9 +131,9 @@ SyslogSink
 :cpp:class:`SyslogSink` writes through the process-global syslog API. Use one identifier, option set and
 facility per process. Separate instances cannot configure these independently.
 
-**Macro names.** ``<syslog.h>`` and ``<systemd/sd-journal.h>`` define names such as ``LOG_INFO`` and
-``LOG_WARNING``. Keep ``SyslogSink.h`` or ``SystemdSink.h`` in the setup ``.cpp`` to confine the conflict.
-Other files can then use short ``LOG_*`` names. For logging in the same translation unit, define
+**Macro names.** ``<syslog.h>``, which ``SyslogSink.h`` and ``SystemdSink.h`` include, defines names such as
+``LOG_INFO`` and ``LOG_WARNING``. Keep ``SyslogSink.h`` or ``SystemdSink.h`` in the setup ``.cpp`` to confine the
+conflict. Other files can then use short ``LOG_*`` names. For logging in the same translation unit, define
 ``QUILL_DISABLE_NON_PREFIXED_MACROS`` and use ``QUILL_LOG_*``. The two approaches can be combined.
 
 .. literalinclude:: snippets/quill_docs_syslog_sink.cpp
@@ -182,15 +182,20 @@ its log calls in place.
 SystemdSink
 ~~~~~~~~~~~
 
-:cpp:class:`SystemdSink` writes to the systemd journal. Install ``systemd-devel`` and link with ``libsystemd``.
+:cpp:class:`SystemdSink` writes to the systemd journal on Linux. It sends each record to the socket of journald in the
+journal's native protocol, as ``sd_journal_send()`` does, so it needs no ``libsystemd``: the fields ``MESSAGE``,
+``PRIORITY``, ``TID``, ``SYSLOG_IDENTIFIER``, ``CODE_FILE``, ``CODE_LINE`` and ``CODE_FUNC``. As with
+``sd_journal_send()``, a value ends at its first NUL byte and the white space at its end is left out.
 
-.. code:: cmake
+- A record too large for a datagram goes to journald in a sealed memfd, which needs Linux 3.17.
+- Without journald, e.g. in a container, the records are discarded without an error, as ``sd_journal_send()``
+  discards them. Other failures, e.g. a journald that stopped, go to ``BackendOptions::error_notifier``.
+- A send waits while the queue of journald is full, as a file sink waits for a slow disk.
+- Each sink holds its own socket, one file descriptor, and keeps the buffer of its largest record: loggers can share
+  one sink whose identifier is empty, which sets ``SYSLOG_IDENTIFIER`` to the name of each logger.
+- A service that allows only listed system calls must allow ``sendto`` for records and ``sendmsg`` for a memfd.
 
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(SYSTEMD REQUIRED libsystemd)
-    target_link_libraries(${TARGET} ${SYSTEMD_LIBRARIES})
-
-The journal headers share the :ref:`syslog macro names <sink_types:syslogsink>`. This example uses prefixed macros.
+``SystemdSink.h`` shares the :ref:`syslog macro names <sink_types:syslogsink>`. This example uses prefixed macros.
 
 .. literalinclude:: snippets/quill_docs_systemd_sink.cpp
    :language: cpp
