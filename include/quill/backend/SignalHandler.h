@@ -362,17 +362,19 @@ void on_signal(int32_t signal_number)
   uint32_t expected_lock{0};
   while (!SignalHandlerContext::instance().lock.compare_exchange_strong(expected_lock, owner_id))
   {
-#if !defined(_WIN32)
     if (expected_lock == owner_id)
     {
       // A second signal on the thread that is already running the handler, such as a fault while
-      // logging, or the trap abort() executes when SIGABRT did not end the process. Waiting on
-      // this thread would hang the process. Restore the default action and return instead: a
-      // fault then terminates the process when it runs again, and the first signal is still handled.
+      // logging, or the trap abort() executes when SIGABRT did not end the process. On Windows
+      // the CRT also runs the handler of a signal on the thread that raised it, e.g. abort() called
+      // by the handler. Waiting on this thread would hang the process. Restore the default action
+      // and return instead: a fault then terminates the process when it runs again, and the first
+      // signal is still handled.
       std::signal(signal_number, SIG_DFL);
       return;
     }
 
+#if !defined(_WIN32)
     // nanosleep() is async-signal-safe
     timespec const wait_time{0, 1'000'000};
     nanosleep(&wait_time, nullptr);
