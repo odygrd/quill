@@ -25,6 +25,11 @@ int main()
   logger->set_log_level(quill::LogLevel::Info);
   LOG_INFO(logger, "Console logging via C++20 module import");
 
+  for (int i = 0; i < 4; ++i)
+  {
+    LOG_INFO_LIMIT_EVERY_N(2, logger, "Rate-limited logging via module import, call {}", i);
+  }
+
   quill::utility::StringRef message{"StringRef logging via module import"};
   LOG_INFO(logger, "{}", message);
 }

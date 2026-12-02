@@ -420,30 +420,32 @@
   } while (0)
 
 // Zero allows every call. A negative interval does too if the resulting deadline is non-negative.
-#define QUILL_LOGGER_CALL_LIMIT(min_interval, likelyhood, logger, tags, log_level, fmt, ...)               \
-  do                                                                                                       \
-  {                                                                                                        \
-    auto&& quill_macro_rate_limit_logger_ = (logger);                                                      \
-    if (likelyhood(quill_macro_rate_limit_logger_->template should_log_statement<log_level>()))            \
-    {                                                                                                      \
-      thread_local uint64_t quill_next_log_time_ns_{0};                                                    \
-      thread_local uint64_t quill_suppressed_log_count_{0};                                                \
-      uint64_t const quill_now_ns_ = quill::detail::get_steady_time_ns();                                  \
-                                                                                                           \
-      if (quill_now_ns_ < quill_next_log_time_ns_)                                                         \
-      {                                                                                                    \
-        ++quill_suppressed_log_count_;                                                                     \
-        break;                                                                                             \
-      }                                                                                                    \
-                                                                                                           \
-      QUILL_DEFINE_RATE_LIMIT_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);                   \
-      quill_macro_rate_limit_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__,                 \
-                                                    quill_suppressed_log_count_ + 1);                      \
-                                                                                                           \
-      quill_next_log_time_ns_ = quill_now_ns_ +                                                            \
-        static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(min_interval).count()); \
-      quill_suppressed_log_count_ = 0;                                                                     \
-    }                                                                                                      \
+#define QUILL_LOGGER_CALL_LIMIT(min_interval, likelyhood, logger, tags, log_level, fmt, ...)       \
+  do                                                                                               \
+  {                                                                                                \
+    auto&& quill_macro_rate_limit_logger_ = (logger);                                              \
+    if (likelyhood(quill_macro_rate_limit_logger_->template should_log_statement<log_level>()))    \
+    {                                                                                              \
+      thread_local unsigned long long quill_next_log_time_ns_{0};                                  \
+      thread_local unsigned long long quill_suppressed_log_count_{0};                              \
+      unsigned long long const quill_now_ns_ = quill::detail::get_steady_time_ns();                \
+                                                                                                   \
+      if (quill_now_ns_ < quill_next_log_time_ns_)                                                 \
+      {                                                                                            \
+        ++quill_suppressed_log_count_;                                                             \
+        break;                                                                                     \
+      }                                                                                            \
+                                                                                                   \
+      QUILL_DEFINE_RATE_LIMIT_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);           \
+      quill_macro_rate_limit_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__,         \
+                                                    quill_suppressed_log_count_ + 1);              \
+                                                                                                   \
+      quill_next_log_time_ns_ =                                                                    \
+        quill_now_ns_ +                                                                            \
+        static_cast<unsigned long long>(                                                           \
+          std::chrono::duration_cast<std::chrono::nanoseconds>(min_interval).count());             \
+      quill_suppressed_log_count_ = 0;                                                             \
+    }                                                                                              \
   } while (0)
 
 // With n_occurrences == 0, only the initial call is logged before the counter wraps.
@@ -454,8 +456,8 @@
     auto&& quill_macro_rate_limit_logger_ = (logger);                                                       \
     if (likelyhood(quill_macro_rate_limit_logger_->template should_log_statement<log_level>()))             \
     {                                                                                                       \
-      thread_local uint64_t quill_call_count_ = 0;                                                          \
-      thread_local uint64_t quill_next_log_at_ = 0;                                                         \
+      thread_local unsigned long long quill_call_count_ = 0;                                                \
+      thread_local unsigned long long quill_next_log_at_ = 0;                                               \
       if (quill_call_count_ == quill_next_log_at_)                                                          \
       {                                                                                                     \
         QUILL_LOGGER_CALL(likelyhood, quill_macro_rate_limit_logger_, tags, log_level, fmt, ##__VA_ARGS__); \

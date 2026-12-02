@@ -2946,23 +2946,26 @@ private:
 
   /**
    * Formats each named-arg value individually using the corresponding argument tail.
+   * @param user_arg_count the number of arguments of the log statement. A rate-limited record has
+   * its occurrence count after them, which is the value of the last named arg
    * @param value_buffer scratch buffer for the values that fmt formats before they are copied into
    * their strings; strings and integers of {} fields are written to their strings directly
    */
   static void _format_and_split_arguments(std::vector<std::pair<std::string, std::string>> const& orig_arg_names,
                                           std::vector<std::pair<std::string, std::string>>& named_args,
                                           DynamicFormatArgStore const& format_args_store,
-                                          fmtquill::memory_buffer& value_buffer)
+                                          size_t user_arg_count, fmtquill::memory_buffer& value_buffer)
   {
-    for (size_t i = 0; i < named_args.size(); ++i)
+    // Written first, so that the count is kept when formatting a value of the statement throws
+    if (user_arg_count < static_cast<size_t>(format_args_store.size()))
     {
-      if (i >= static_cast<size_t>(format_args_store.size()))
-      {
-        break;
-      }
+      format_args_store.data()[user_arg_count].visit(NamedValueWriter{named_args.back().second, value_buffer});
+    }
 
+    for (size_t i = 0; i < user_arg_count; ++i)
+    {
       fmtquill::format_args const format_args{format_args_store.data() + static_cast<std::ptrdiff_t>(i),
-                                              format_args_store.size() - static_cast<int>(i)};
+                                              static_cast<int>(user_arg_count - i)};
       value_buffer.clear();
 
       // orig_arg_names[i].second stores the normalized format syntax, for example ":.2f" or ":{}".
@@ -3039,7 +3042,7 @@ private:
 
     QUILL_TRY
     {
-      _format_and_split_arguments(arg_names, *named_args, _format_args_store, _named_arg_value_buffer);
+      _format_and_split_arguments(arg_names, *named_args, _format_args_store, user_arg_count, _named_arg_value_buffer);
       values_formatted = true;
     }
 #if !defined(QUILL_NO_EXCEPTIONS)
