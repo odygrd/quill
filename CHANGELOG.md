@@ -250,6 +250,10 @@
 - Records of a `UserClockSource` returning `TimestampType::EpochNanoseconds` that runs ahead of system
   time are written while a record of another clock waits for `log_timestamp_ordering_grace_period` and
   the backend writes a backlog. Before, they waited until that record was written.
+- The value of a named argument with a format spec, e.g. `{price:}` or `{ratio:.{digits}f}`, in
+  `%(named_args)`, `JsonFileSink` and `LogfmtFileSink` records matches the message when its
+  `fmtquill::formatter` reads an earlier argument of the statement, such as a precision. Before, the
+  formatter saw only the arguments from its own onwards.
 
 ## v14.0.0
 
