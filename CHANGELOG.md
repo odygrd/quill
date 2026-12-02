@@ -271,6 +271,9 @@
   `pthread_sigmask()` while it starts the backend thread. Before, it used `sigprocmask()`, whose effect
   in a process with several threads POSIX leaves unspecified.
 - `quill/sinks/LogfmtSink.h` compiles with GCC's `-Wcast-align=strict -Werror` on x86-64.
+- On 32-bit RISC-V, loggers using `ClockSourceType::Tsc`, the default, read the full 64-bit time counter.
+  Before, they read its low 32 bits only, which wrap within minutes and made the backend write wrong
+  timestamps.
 
 ## v14.0.0
 
