@@ -96,9 +96,12 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline size_t find_logfmt_byte(char const* d
   }
   else if (left >= 8)
   {
-    __m128i bytes = _mm_loadl_epi64(reinterpret_cast<__m128i const*>(data + pos));
-    bytes = _mm_unpacklo_epi64(bytes, _mm_loadl_epi64(reinterpret_cast<__m128i const*>(data + size - 8)));
-    if (mask(bytes) == 0)
+    // memcpy rather than _mm_loadl_epi64() of a cast pointer, which -Wcast-align=strict rejects
+    __m128i first = _mm_setzero_si128();
+    __m128i last = _mm_setzero_si128();
+    std::memcpy(&first, data + pos, 8);
+    std::memcpy(&last, data + size - 8, 8);
+    if (mask(_mm_unpacklo_epi64(first, last)) == 0)
     {
       return size;
     }

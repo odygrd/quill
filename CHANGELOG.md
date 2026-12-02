@@ -270,6 +270,7 @@
 - `Backend::start()` with `SignalHandlerOptions` blocks the signals of the calling thread with
   `pthread_sigmask()` while it starts the backend thread. Before, it used `sigprocmask()`, whose effect
   in a process with several threads POSIX leaves unspecified.
+- `quill/sinks/LogfmtSink.h` compiles with GCC's `-Wcast-align=strict -Werror` on x86-64.
 
 ## v14.0.0
 
