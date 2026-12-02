@@ -175,6 +175,8 @@ cc_library(
     includes = ["include"],
     linkopts = select({
         "@platforms//os:windows": [],
+        # Bionic has the threads in libc and no libpthread
+        "@platforms//os:android": [],
         "@platforms//os:linux": [
             "-lpthread",
             "-lrt",
@@ -195,11 +197,13 @@ cc_library(
 
 quill_module(
     name = "quill_module",
+    # GCC accepts the negative warning flag even if it does not recognize the warning.
     copts = select({
         "@rules_cc//cc/compiler:gcc": ["-Wno-gnu-zero-variadic-macro-arguments"],
         "@rules_cc//cc/compiler:clang": ["-Wno-gnu-zero-variadic-macro-arguments"],
         "//conditions:default": [],
     }),
+    # QUILL_IMPORT_STD only changes compilation of src/quill.cc.
     defines = ["QUILL_USE_MODULE="] + select({
         ":config_std_module_empty": [],
         "//conditions:default": ["QUILL_IMPORT_STD"],

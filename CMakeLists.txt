@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.12...4.0)
+# Set PROJECT_SOURCE_DIR before loading QuillUtils and extracting the version.
 project(quill)
 
 #-------------------------------------------------------------------------------------------------------
@@ -75,9 +76,9 @@ quill_extract_version()
 project(quill VERSION ${QUILL_VERSION} LANGUAGES CXX)
 
 #-------------------------------------------------------------------------------------------------------
-# Set default build to release
+# Set default build to release, unless the build type is the one of a parent project
 #-------------------------------------------------------------------------------------------------------
-if (NOT CMAKE_BUILD_TYPE)
+if (QUILL_MASTER_PROJECT AND NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Choose the type of build" FORCE)
 endif ()
 
@@ -336,6 +337,7 @@ set(HEADER_FILES
 # Add as a library
 add_library(${TARGET_NAME} INTERFACE)
 add_library(${TARGET_NAME}::${TARGET_NAME} ALIAS ${TARGET_NAME})
+target_compile_features(${TARGET_NAME} INTERFACE cxx_std_17)
 
 if (QUILL_NO_EXCEPTIONS)
     target_compile_definitions(${TARGET_NAME} INTERFACE -DQUILL_NO_EXCEPTIONS)
@@ -378,6 +380,19 @@ endif ()
 # Let the toolchain select the C runtime; mixing MinGW's MSVCRT and UCRT is unsafe.
 target_link_libraries(${TARGET_NAME} INTERFACE Threads::Threads)
 
+# std::atomic<uint64_t> needs libatomic on some 32-bit targets, e.g. ARMv5 (Debian armel)
+check_cxx_atomics_available(QUILL_HAVE_CXX_ATOMIC)
+if (NOT QUILL_HAVE_CXX_ATOMIC)
+    # Link libatomic only when it is what the program was missing
+    check_cxx_atomics_available(QUILL_HAVE_CXX_ATOMIC_WITH_LIBATOMIC atomic)
+    if (QUILL_HAVE_CXX_ATOMIC_WITH_LIBATOMIC)
+        target_link_libraries(${TARGET_NAME} INTERFACE atomic)
+        set(QUILL_ATOMIC_LIBS "-latomic")
+    endif ()
+endif ()
+
+# The exported link dependency follows the installing compiler.
+# GCC 8 needs an install built with it.
 if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9.0)
     target_link_libraries(${TARGET_NAME} INTERFACE stdc++fs)
 endif ()
@@ -385,15 +400,13 @@ endif ()
 # Add include directories for this library
 target_include_directories(${TARGET_NAME}
         INTERFACE
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 
 # Expose the bundled formatter independently of Quill's logging dependencies and options.
 add_library(fmtquill INTERFACE)
 add_library(quill::fmtquill ALIAS fmtquill)
 target_include_directories(fmtquill INTERFACE
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 
 # Compiler options
 target_compile_options(${TARGET_NAME} INTERFACE
@@ -484,6 +497,7 @@ if (QUILL_MASTER_PROJECT OR QUILL_ENABLE_INSTALL)
     install(FILES "${pkgconfig}" DESTINATION "${QUILL_PKGCONFIG_DIR}")
 
     # Generate the version, config and target files into the build directory.
+    # Installed packages also satisfy requests for older versions.
     write_basic_package_version_file(
             ${version_config}
             VERSION ${QUILL_VERSION}
@@ -505,13 +519,17 @@ if (QUILL_MASTER_PROJECT OR QUILL_ENABLE_INSTALL)
     install(TARGETS ${TARGET_NAME} fmtquill EXPORT ${targets_export_name}
             LIBRARY DESTINATION ${QUILL_LIB_DIR}
             ARCHIVE DESTINATION ${QUILL_LIB_DIR}
-            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+            INCLUDES DESTINATION ${QUILL_INC_DIR})
 
     # Export the library
     install(EXPORT ${targets_export_name} DESTINATION ${QUILL_CMAKE_DIR}
             NAMESPACE quill::)
+endif ()
 
-    # ---- Packaging ---- #
+# ---- Packaging ---- #
+# CPack writes its configuration to the top-level build directory, which is a parent project's
+if (QUILL_MASTER_PROJECT)
     set(CPACK_GENERATOR ZIP)
     set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY 0)
     set(CPACK_INSTALL_CMAKE_PROJECTS "${CMAKE_BINARY_DIR}" "${PROJECT_NAME}" ALL .)

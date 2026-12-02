@@ -23,12 +23,7 @@ function(quill_add_test TEST_NAME SOURCES)
             ..)
 
     # Link dependencies
-    check_cxx_atomics_available(HAVE_CXX_ATOMIC)
-    if (HAVE_CXX_ATOMIC)
-        target_link_libraries(${TEST_NAME} quill quill_test_common)
-    else ()
-        target_link_libraries(${TEST_NAME} quill quill_test_common atomic)
-    endif ()
+    target_link_libraries(${TEST_NAME} quill quill_test_common)
 
     if (QUILL_ENABLE_EXTENSIVE_TESTS)
         target_compile_definitions(${TEST_NAME} PRIVATE QUILL_ENABLE_EXTENSIVE_TESTS)
