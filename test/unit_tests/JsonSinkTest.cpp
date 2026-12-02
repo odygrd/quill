@@ -355,7 +355,7 @@ TEST_CASE("json_sink_repairs_keys_before_resolving_name_collisions")
   std::string const line =
     json_line("json_sink_repaired_keys.log", config, quill::LogLevel::Info, "INFO", &named_args);
 
-  CHECK(line.find(R"("key\uFFFD":"request handler")") != std::string::npos);
+  CHECK(line.find("\"key\\uFFFD\":\"request handler\"") != std::string::npos);
   CHECK(line.find("\"" + repaired_key + "_1\":\"reserved suffix\"") != std::string::npos);
   CHECK(line.find("\"" + repaired_key + "_2\":\"valid\"") != std::string::npos);
   CHECK(line.find("\"" + repaired_key + "_3\":\"invalid\"") != std::string::npos);
