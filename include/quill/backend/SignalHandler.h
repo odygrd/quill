@@ -335,7 +335,8 @@ bool flush_without_logging()
 
 /**
  * Called when on_signal() returns and the process can continue, e.g. after a signal whose default
- * action is to ignore it, such as SIGWINCH: cancels the alarm and lets the next signal in
+ * action is to ignore it, such as SIGWINCH: cancels the alarm, forgets the signal, so that a later
+ * SIGALRM takes its own default action, and lets the next signal in
  */
 inline void release_signal_handler() noexcept
 {
@@ -346,6 +347,7 @@ inline void release_signal_handler() noexcept
   }
 #endif
 
+  SignalHandlerContext::instance().signal_number.store(0);
   SignalHandlerContext::instance().lock.store(0);
 }
 
@@ -784,15 +786,11 @@ namespace detail
 /***/
 inline void on_alarm(int32_t signal_number)
 {
-  if (SignalHandlerContext::instance().signal_number.load() == 0)
-  {
-    // Will only happen if SIGALRM is the first signal we receive
-    SignalHandlerContext::instance().signal_number = signal_number;
-  }
-
   // The alarm can interrupt the original handler, which still blocks its own signal.
-  // Restore and unblock it so its default action (including a core dump) takes effect.
-  int const original_signal = SignalHandlerContext::instance().signal_number.load();
+  // A returning handler can clear its number concurrently. Take one snapshot and use the
+  // delivered alarm itself when no handler owns it.
+  int const recorded_signal = SignalHandlerContext::instance().signal_number.load();
+  int const original_signal = recorded_signal != 0 ? recorded_signal : signal_number;
   std::signal(original_signal, SIG_DFL);
   sigset_t unblocked_signals;
   sigemptyset(&unblocked_signals);

@@ -262,6 +262,9 @@
 - On Windows, a signal raised on a thread that is already running the handler of
   `init_signal_handler()`, e.g. by `abort()` while the handler logs, no longer hangs the process: the
   handler restores the default action of the signal and returns, as it does on Linux and macOS.
+- After the built-in signal handler returned from a signal whose default action is to ignore it, such
+  as `SIGWINCH`, a later `SIGALRM` ended the process with an exit status instead of being reported as
+  terminated by `SIGALRM`, when `SignalHandlerOptions::timeout_seconds` is not 0.
 
 ## v14.0.0
 
