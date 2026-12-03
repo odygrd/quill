@@ -93,8 +93,8 @@ QUILL_NODISCARD inline int byte_match_mask(__m128i bytes, __m128i extra) noexcep
 // Checking 16 bytes per mask and using overlapping loads for short fields reduced JSON backend
 // cycles in mixed-call-site benchmarks compared with the portable eight-byte scan.
 template <typename TMask, typename TMatches>
-QUILL_NODISCARD inline size_t find_byte_sse2(char const* data, size_t pos, size_t size, TMask mask,
-                                             TMatches matches) noexcept
+QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline size_t find_byte_sse2(char const* data, size_t pos, size_t size,
+                                                                 TMask mask, TMatches matches) noexcept
 {
   size_t const left = size - pos;
   if (left >= 16)
@@ -173,12 +173,15 @@ QUILL_NODISCARD inline size_t find_json_escape_candidate(char const* data, size_
   {
     if (has_json_escape_candidate(load_unaligned<uint64_t>(data + pos)))
     {
-      return find_byte_if(data, pos, size, matches);
+      // Share the scalar loop with the tail so the JSON writer can inline this scan.
+      break;
     }
   }
 
   // A candidate before pos in the overlapping tail only triggers the scalar check.
-  if ((pos != size) && (size >= sizeof(uint32_t)) && !has_json_escape_candidate(load_byte_scan_tail(data, size)))
+  size_t const remaining = size - pos;
+  if ((remaining != 0) && (remaining < sizeof(uint64_t)) && (size >= sizeof(uint32_t)) &&
+      !has_json_escape_candidate(load_byte_scan_tail(data, size)))
   {
     return size;
   }

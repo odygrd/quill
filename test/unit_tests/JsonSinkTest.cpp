@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <limits>
 #include <random>
 #include <string>
@@ -38,6 +39,9 @@ namespace
 class JsonSinkHelpers : public quill::detail::JsonSink<quill::StreamSink>
 {
 public:
+  using JsonSink::_find_json_escape_candidate;
+  using JsonSink::_has_json_escape_candidate;
+
   static std::string escape(std::string_view value)
   {
     fmtquill::memory_buffer buffer;
@@ -225,6 +229,28 @@ std::string reference_escape(std::string_view value)
   return escaped;
 }
 } // namespace
+
+TEST_CASE("json_sink_protected_scans_classify_each_byte_in_a_word")
+{
+  for (size_t lane = 0; lane < sizeof(uint64_t); ++lane)
+  {
+    CAPTURE(lane);
+    // The other lanes contain clean bytes at or near the escape boundaries.
+    char bytes[sizeof(uint64_t)]{' ', '!', '#', '[', ']', '~', '\x7f', ' '};
+    for (unsigned int byte = 0; byte < 256; ++byte)
+    {
+      CAPTURE(byte);
+      bytes[lane] = static_cast<char>(byte);
+      uint64_t word;
+      std::memcpy(&word, bytes, sizeof(word));
+
+      bool const candidate = (byte < 0x20) || (byte == '"') || (byte == '\\') || (byte >= 0x80);
+      REQUIRE_EQ(JsonSinkHelpers::_has_json_escape_candidate(word), candidate);
+      REQUIRE_EQ(JsonSinkHelpers::_find_json_escape_candidate(bytes, 0, sizeof(bytes)),
+                 candidate ? lane : sizeof(bytes));
+    }
+  }
+}
 
 /***/
 TEST_CASE("json_escape_escapes_each_byte_value")
