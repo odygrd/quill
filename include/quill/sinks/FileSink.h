@@ -911,8 +911,15 @@ protected:
   {
     // Keep recovery pending even when a close callback throws after closing the handle.
     _write_occurred = true;
+    bool const unlinked = _is_open_file_unlinked();
     close_file();
     _reopen_file();
+
+    if (unlinked && !is_open() && _file_target(_filename).empty())
+    {
+      QUILL_THROW_OR_RETURN(QuillError{"Cannot resolve file sink path for reopening: " +
+                                       detail::file_sink_path_string(_filename)});
+    }
   }
 
   /** Only reopen the file at its original target, including while that file is missing. */
@@ -1580,7 +1587,7 @@ protected:
       DWORD const error = ::GetLastError();
       if ((error == ERROR_FILE_NOT_FOUND) || (error == ERROR_PATH_NOT_FOUND))
       {
-        return _can_reopen_replacement();
+        return _is_open_file_unlinked() || _can_reopen_replacement();
       }
 
       // A pending deletion prevents opening the file by name.
@@ -1597,7 +1604,7 @@ protected:
       return ((path_id.VolumeSerialNumber != open_id.VolumeSerialNumber) ||
               (std::memcmp(path_id.FileId.Identifier, open_id.FileId.Identifier,
                            sizeof(path_id.FileId.Identifier)) != 0)) &&
-        _can_reopen_replacement();
+        (_is_open_file_unlinked() || _can_reopen_replacement());
     }
   #endif
 
@@ -1609,7 +1616,7 @@ protected:
       ((path_info.dwVolumeSerialNumber != file_info.dwVolumeSerialNumber) ||
        (path_info.nFileIndexHigh != file_info.nFileIndexHigh) ||
        (path_info.nFileIndexLow != file_info.nFileIndexLow)) &&
-      _can_reopen_replacement();
+      (_is_open_file_unlinked() || _can_reopen_replacement());
   }
 
   QUILL_NODISCARD bool _is_open_file_unlinked() const noexcept
@@ -1939,7 +1946,8 @@ protected:
     if (::stat(_filename.c_str(), &path_status) != 0)
     {
       // Another error, e.g. a directory that cannot be searched, does not cause a reopen
-      return ((errno == ENOENT) || (errno == ENOTDIR)) && _can_reopen_replacement();
+      return ((errno == ENOENT) || (errno == ENOTDIR)) &&
+        (_is_open_file_unlinked() || _can_reopen_replacement());
     }
 
     struct stat file_status
@@ -1947,7 +1955,7 @@ protected:
     };
     return (::fstat(fileno(_file), &file_status) == 0) &&
       ((file_status.st_dev != path_status.st_dev) || (file_status.st_ino != path_status.st_ino)) &&
-      _can_reopen_replacement();
+      ((file_status.st_nlink == 0) || _can_reopen_replacement());
   }
 
   QUILL_NODISCARD bool _is_open_file_unlinked() const noexcept
