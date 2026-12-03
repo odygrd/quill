@@ -127,7 +127,8 @@ target_link_libraries(app PRIVATE app_log) # every target that logs
 | `LOG_INFO(logger, "order {} px {:.2f}", id, px);` | {fmt} syntax, formatted on the backend thread |
 | `LOGV_INFO(logger, "fill", id, px);` | `fill [id: 7, px: 1.5]` |
 | `LOGJ_INFO(logger, "fill", id, px);` | fields `id` and `px` in JSON sinks, `fill 7, 1.5` as text |
-| `LOG_WARNING_LIMIT(std::chrono::seconds{1}, logger, "slow {}", ms);` | at most once per interval, per call site and thread |
+| `LOG_WARNING_LIMIT(std::chrono::seconds{1}, logger, "slow {}", ms);` | at most once per steady-clock interval, per call site and thread |
+| `LOG_INFO_LIMIT_AT(1000, replay_ms, logger, "tick {}", n);` | at most once per 1000 milliseconds of replay time |
 | `LOG_DEBUG_LIMIT_EVERY_N(100, logger, "tick {}", n);` | every 100th call |
 | `LOG_INFO_TAGS(logger, TAGS("net"), "connected");` | tags, printed by `%(tags)` |
 | `LOG_DYNAMIC(logger, level, "text {}", x);` | level is a run-time `quill::LogLevel` |

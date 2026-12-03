@@ -43,6 +43,11 @@ TEST_CASE("compile_active_log_level")
   LOG_TRACE_L1(logger, "This is a log trace l1 {} example", "string");
   LOG_DEBUG(logger, "This is a log debug example {}", 4);
   LOG_INFO(logger, "This is a log info example {}", 21);
+
+  unsigned clock_reads{0};
+  LOG_INFO_LIMIT_AT(1, ++clock_reads, logger, "Compiled out");
+  CHECK_EQ(clock_reads, 0);
+
   LOG_WARNING(logger, "This is a log warning example {}", 11);
   LOG_ERROR(logger, "This is a log error example {}", 3212);
   LOG_CRITICAL(logger, "This is a log critical example {}", 321);

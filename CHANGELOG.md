@@ -124,12 +124,11 @@
 
 ### New Features
 
+- `LOG_*_LIMIT_AT`, `LOGV_*_LIMIT_AT` and `LOGJ_*_LIMIT_AT` can throttle on simulated or replay time.
+  Pass the interval and the current reading as integer counts in the same units.
 - `QUILL_LOGGABLE_DEFERRED_FORMAT` and `QUILL_LOGGABLE_DIRECT_FORMAT` (`quill/HelperMacros.h`) accept a
   type whose name has commas, such as `QUILL_LOGGABLE_DIRECT_FORMAT(ns::Pair<int, int>)`, without an
   alias.
-
-### New Features
-
 - Added `LogfmtFileSink` and `LogfmtConsoleSink`, which write each record as one logfmt line of
   space-separated `key=value` pairs, with the formatted message and each named argument as a key, e.g.
   `msg="Request 7 done" request_id=7`.
