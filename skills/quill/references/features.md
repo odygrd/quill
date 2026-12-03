@@ -19,7 +19,7 @@ LOGJ_INFO(logger, "request done", method, status); // the names are the argument
 - An argument beyond the placeholders gets its zero-based index as key: `_2` for a third argument.
 - `fmtquill::arg("name", value)` is not loggable.
 - `LOGV_` and `LOGJ_` take up to 26 arguments and name each after its source text, so pass plain
-  variables. Both have `_LIMIT`, `_LIMIT_EVERY_N`, `_TAGS` and `_DYNAMIC` forms.
+  variables. Both have `_LIMIT`, `_LIMIT_AT`, `_LIMIT_EVERY_N`, `_TAGS` and `_DYNAMIC` forms.
 
 ## Levels, rate limits, tags
 
@@ -31,12 +31,16 @@ if (logger->should_log_statement(quill::LogLevel::Debug))
 }
 
 LOG_WARNING_LIMIT(std::chrono::seconds{1}, logger, "queue is full, depth {}", 12); // "... depth 12 (4x)"
+unsigned long long replay_ms{2500};
+LOG_INFO_LIMIT_AT(1000, replay_ms, logger, "processed replay event");
 LOG_INFO_LIMIT_EVERY_N(100, logger, "processed {} items", 300);                     // calls 0, 100, 200, ...
 LOG_ERROR_TAGS(logger, TAGS("net", "tls"), "handshake failed");                     // "#net #tls handshake failed"
 ```
 
-- Rate-limit state is per call site and per thread. A `_LIMIT` line ends with the number of calls
-  since the previous line it wrote, `(1x)` when none was suppressed. `_LIMIT` needs `<chrono>`.
+- Rate-limit state is per call site and per thread. Both `_LIMIT` and `_LIMIT_AT` append the occurrence count,
+  `(1x)` when no calls were suppressed. `_LIMIT` uses the steady clock and needs `<chrono>`.
+- `_LIMIT_AT` takes the interval and clock reading as non-negative integer counts in the same units.
+  Each call site should use one timeline per thread.
 - `TAGS(...)` takes up to 6 string literals, shown by `%(tags)` in the pattern. Tags chosen at run
   time: `quill::Tags` of the function API, or their text (`"#net "`) as the `tags` argument of
   `QUILL_LOG_RUNTIME_METADATA_DEEP` or `_HYBRID`.

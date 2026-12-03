@@ -76,7 +76,7 @@ the logger. For ``quill::log``, pass the tags after the runtime log level:
 
 Functions support the same :ref:`named placeholders <logging_macros:named placeholders>` as macros.
 
-.. note:: Rate-limited logging (``LOG_<LEVEL>_LIMIT`` and ``LOG_<LEVEL>_LIMIT_EVERY_N``) has no function
+.. note:: Rate-limited logging (``_LIMIT``, ``_LIMIT_AT`` and ``_LIMIT_EVERY_N``) has no function
    equivalent: the limit macros keep throttling state per call site in ``static thread_local`` variables declared in
    the macro expansion, and a function has no call-site identity, so every call would share one state. Use the
    macros for throttled logging.

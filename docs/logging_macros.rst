@@ -74,17 +74,31 @@ or
 Standard Logging Macros
 -----------------------
 
-Every level has four macros:
+The fixed severity levels support these forms:
 
 - ``LOG_<LEVEL>(logger, fmt, ...)``
-- ``LOG_<LEVEL>_LIMIT(min_interval, logger, fmt, ...)`` logs at most once every ``min_interval`` from
-  its call site on each thread.
+- ``LOG_<LEVEL>_LIMIT(min_interval, logger, fmt, ...)`` uses the steady clock to log at most once per
+  interval at each call site on each thread.
+- ``LOG_<LEVEL>_LIMIT_AT(min_interval, now, logger, fmt, ...)`` applies the same limit using the
+  caller's clock reading.
 - ``LOG_<LEVEL>_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)`` logs once every ``n_occurrences`` calls
   of its call site on each thread.
 - ``LOG_<LEVEL>_TAGS(logger, tags, fmt, ...)``
 
-.. note::
-    When using `_LIMIT` macros, you might need to manually `#include <chrono>` in your code. This header is not automatically included to avoid imposing unnecessary dependencies on all logging macros when only specific ones require it.
+Include ``<chrono>`` for the duration passed to ``_LIMIT``. For ``_LIMIT_AT``, pass non-negative integer
+counts for ``min_interval`` and ``now`` in the **same units**, such as milliseconds, nanoseconds or raw
+clock ticks. Only the rate limit uses ``now``. The logger's clock still timestamps the record.
+
+For example, to log once per second of replay time when event timestamps are in milliseconds:
+
+.. code-block:: cpp
+
+   LOG_INFO_LIMIT_AT(1000, event.timestamp_ms, logger, "Processed event {}", event.id);
+
+The first enabled call logs immediately, even at time zero. Later calls can log when ``now`` reaches
+the previous logged call's ``now + min_interval``. Use one timeline per call site and thread, and keep
+that deadline within the unsigned 64-bit range. If replay time moves backwards, logging resumes
+when it reaches the saved deadline.
 
 .. list-table::
    :header-rows: 1
@@ -92,55 +106,66 @@ Every level has four macros:
    * - Level
      - Macro
      - ``_LIMIT``
+     - ``_LIMIT_AT``
      - ``_LIMIT_EVERY_N``
      - ``_TAGS``
    * - Trace Level 3 (L3)
      - ``LOG_TRACE_L3``
      - ``LOG_TRACE_L3_LIMIT``
+     - ``LOG_TRACE_L3_LIMIT_AT``
      - ``LOG_TRACE_L3_LIMIT_EVERY_N``
      - ``LOG_TRACE_L3_TAGS``
    * - Trace Level 2 (L2)
      - ``LOG_TRACE_L2``
      - ``LOG_TRACE_L2_LIMIT``
+     - ``LOG_TRACE_L2_LIMIT_AT``
      - ``LOG_TRACE_L2_LIMIT_EVERY_N``
      - ``LOG_TRACE_L2_TAGS``
    * - Trace Level 1 (L1)
      - ``LOG_TRACE_L1``
      - ``LOG_TRACE_L1_LIMIT``
+     - ``LOG_TRACE_L1_LIMIT_AT``
      - ``LOG_TRACE_L1_LIMIT_EVERY_N``
      - ``LOG_TRACE_L1_TAGS``
    * - Debug
      - ``LOG_DEBUG``
      - ``LOG_DEBUG_LIMIT``
+     - ``LOG_DEBUG_LIMIT_AT``
      - ``LOG_DEBUG_LIMIT_EVERY_N``
      - ``LOG_DEBUG_TAGS``
    * - Info
      - ``LOG_INFO``
      - ``LOG_INFO_LIMIT``
+     - ``LOG_INFO_LIMIT_AT``
      - ``LOG_INFO_LIMIT_EVERY_N``
      - ``LOG_INFO_TAGS``
    * - Notice
      - ``LOG_NOTICE``
      - ``LOG_NOTICE_LIMIT``
+     - ``LOG_NOTICE_LIMIT_AT``
      - ``LOG_NOTICE_LIMIT_EVERY_N``
      - ``LOG_NOTICE_TAGS``
    * - Warning
      - ``LOG_WARNING``
      - ``LOG_WARNING_LIMIT``
+     - ``LOG_WARNING_LIMIT_AT``
      - ``LOG_WARNING_LIMIT_EVERY_N``
      - ``LOG_WARNING_TAGS``
    * - Error
      - ``LOG_ERROR``
      - ``LOG_ERROR_LIMIT``
+     - ``LOG_ERROR_LIMIT_AT``
      - ``LOG_ERROR_LIMIT_EVERY_N``
      - ``LOG_ERROR_TAGS``
    * - Critical
      - ``LOG_CRITICAL``
      - ``LOG_CRITICAL_LIMIT``
+     - ``LOG_CRITICAL_LIMIT_AT``
      - ``LOG_CRITICAL_LIMIT_EVERY_N``
      - ``LOG_CRITICAL_TAGS``
    * - Backtrace
      - ``LOG_BACKTRACE``
+     -
      -
      -
      - ``LOG_BACKTRACE_TAGS``
@@ -155,6 +180,7 @@ concatenated at compile time, so these macros have no runtime overhead.
 - ``LOGV_<LEVEL>(logger, message, ...)``
 - ``LOGV_<LEVEL>_LIMIT(min_interval, logger, message, ...)`` logs at most once every ``min_interval`` from
   its call site on each thread.
+- ``LOGV_<LEVEL>_LIMIT_AT(min_interval, now, logger, message, ...)`` uses the caller's clock reading.
 - ``LOGV_<LEVEL>_LIMIT_EVERY_N(n_occurrences, logger, message, ...)`` logs once every ``n_occurrences`` calls
   of its call site on each thread.
 - ``LOGV_<LEVEL>_TAGS(logger, tags, message, ...)``
@@ -165,55 +191,66 @@ concatenated at compile time, so these macros have no runtime overhead.
    * - Level
      - Macro
      - ``_LIMIT``
+     - ``_LIMIT_AT``
      - ``_LIMIT_EVERY_N``
      - ``_TAGS``
    * - Trace Level 3 (L3)
      - ``LOGV_TRACE_L3``
      - ``LOGV_TRACE_L3_LIMIT``
+     - ``LOGV_TRACE_L3_LIMIT_AT``
      - ``LOGV_TRACE_L3_LIMIT_EVERY_N``
      - ``LOGV_TRACE_L3_TAGS``
    * - Trace Level 2 (L2)
      - ``LOGV_TRACE_L2``
      - ``LOGV_TRACE_L2_LIMIT``
+     - ``LOGV_TRACE_L2_LIMIT_AT``
      - ``LOGV_TRACE_L2_LIMIT_EVERY_N``
      - ``LOGV_TRACE_L2_TAGS``
    * - Trace Level 1 (L1)
      - ``LOGV_TRACE_L1``
      - ``LOGV_TRACE_L1_LIMIT``
+     - ``LOGV_TRACE_L1_LIMIT_AT``
      - ``LOGV_TRACE_L1_LIMIT_EVERY_N``
      - ``LOGV_TRACE_L1_TAGS``
    * - Debug
      - ``LOGV_DEBUG``
      - ``LOGV_DEBUG_LIMIT``
+     - ``LOGV_DEBUG_LIMIT_AT``
      - ``LOGV_DEBUG_LIMIT_EVERY_N``
      - ``LOGV_DEBUG_TAGS``
    * - Info
      - ``LOGV_INFO``
      - ``LOGV_INFO_LIMIT``
+     - ``LOGV_INFO_LIMIT_AT``
      - ``LOGV_INFO_LIMIT_EVERY_N``
      - ``LOGV_INFO_TAGS``
    * - Notice
      - ``LOGV_NOTICE``
      - ``LOGV_NOTICE_LIMIT``
+     - ``LOGV_NOTICE_LIMIT_AT``
      - ``LOGV_NOTICE_LIMIT_EVERY_N``
      - ``LOGV_NOTICE_TAGS``
    * - Warning
      - ``LOGV_WARNING``
      - ``LOGV_WARNING_LIMIT``
+     - ``LOGV_WARNING_LIMIT_AT``
      - ``LOGV_WARNING_LIMIT_EVERY_N``
      - ``LOGV_WARNING_TAGS``
    * - Error
      - ``LOGV_ERROR``
      - ``LOGV_ERROR_LIMIT``
+     - ``LOGV_ERROR_LIMIT_AT``
      - ``LOGV_ERROR_LIMIT_EVERY_N``
      - ``LOGV_ERROR_TAGS``
    * - Critical
      - ``LOGV_CRITICAL``
      - ``LOGV_CRITICAL_LIMIT``
+     - ``LOGV_CRITICAL_LIMIT_AT``
      - ``LOGV_CRITICAL_LIMIT_EVERY_N``
      - ``LOGV_CRITICAL_TAGS``
    * - Backtrace
      - ``LOGV_BACKTRACE``
+     -
      -
      -
      -
@@ -228,6 +265,7 @@ these macros have no runtime overhead.
 - ``LOGJ_<LEVEL>(logger, message, ...)``
 - ``LOGJ_<LEVEL>_LIMIT(min_interval, logger, message, ...)`` logs at most once every ``min_interval`` from
   its call site on each thread.
+- ``LOGJ_<LEVEL>_LIMIT_AT(min_interval, now, logger, message, ...)`` uses the caller's clock reading.
 - ``LOGJ_<LEVEL>_LIMIT_EVERY_N(n_occurrences, logger, message, ...)`` logs once every ``n_occurrences`` calls
   of its call site on each thread.
 - ``LOGJ_<LEVEL>_TAGS(logger, tags, message, ...)``
@@ -238,55 +276,66 @@ these macros have no runtime overhead.
    * - Level
      - Macro
      - ``_LIMIT``
+     - ``_LIMIT_AT``
      - ``_LIMIT_EVERY_N``
      - ``_TAGS``
    * - Trace Level 3 (L3)
      - ``LOGJ_TRACE_L3``
      - ``LOGJ_TRACE_L3_LIMIT``
+     - ``LOGJ_TRACE_L3_LIMIT_AT``
      - ``LOGJ_TRACE_L3_LIMIT_EVERY_N``
      - ``LOGJ_TRACE_L3_TAGS``
    * - Trace Level 2 (L2)
      - ``LOGJ_TRACE_L2``
      - ``LOGJ_TRACE_L2_LIMIT``
+     - ``LOGJ_TRACE_L2_LIMIT_AT``
      - ``LOGJ_TRACE_L2_LIMIT_EVERY_N``
      - ``LOGJ_TRACE_L2_TAGS``
    * - Trace Level 1 (L1)
      - ``LOGJ_TRACE_L1``
      - ``LOGJ_TRACE_L1_LIMIT``
+     - ``LOGJ_TRACE_L1_LIMIT_AT``
      - ``LOGJ_TRACE_L1_LIMIT_EVERY_N``
      - ``LOGJ_TRACE_L1_TAGS``
    * - Debug
      - ``LOGJ_DEBUG``
      - ``LOGJ_DEBUG_LIMIT``
+     - ``LOGJ_DEBUG_LIMIT_AT``
      - ``LOGJ_DEBUG_LIMIT_EVERY_N``
      - ``LOGJ_DEBUG_TAGS``
    * - Info
      - ``LOGJ_INFO``
      - ``LOGJ_INFO_LIMIT``
+     - ``LOGJ_INFO_LIMIT_AT``
      - ``LOGJ_INFO_LIMIT_EVERY_N``
      - ``LOGJ_INFO_TAGS``
    * - Notice
      - ``LOGJ_NOTICE``
      - ``LOGJ_NOTICE_LIMIT``
+     - ``LOGJ_NOTICE_LIMIT_AT``
      - ``LOGJ_NOTICE_LIMIT_EVERY_N``
      - ``LOGJ_NOTICE_TAGS``
    * - Warning
      - ``LOGJ_WARNING``
      - ``LOGJ_WARNING_LIMIT``
+     - ``LOGJ_WARNING_LIMIT_AT``
      - ``LOGJ_WARNING_LIMIT_EVERY_N``
      - ``LOGJ_WARNING_TAGS``
    * - Error
      - ``LOGJ_ERROR``
      - ``LOGJ_ERROR_LIMIT``
+     - ``LOGJ_ERROR_LIMIT_AT``
      - ``LOGJ_ERROR_LIMIT_EVERY_N``
      - ``LOGJ_ERROR_TAGS``
    * - Critical
      - ``LOGJ_CRITICAL``
      - ``LOGJ_CRITICAL_LIMIT``
+     - ``LOGJ_CRITICAL_LIMIT_AT``
      - ``LOGJ_CRITICAL_LIMIT_EVERY_N``
      - ``LOGJ_CRITICAL_TAGS``
    * - Backtrace
      - ``LOGJ_BACKTRACE``
+     -
      -
      -
      -

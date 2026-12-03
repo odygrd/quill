@@ -421,31 +421,34 @@
 
 // Zero allows every call. A negative interval does too if the resulting deadline is non-negative.
 #define QUILL_LOGGER_CALL_LIMIT(min_interval, likelyhood, logger, tags, log_level, fmt, ...)       \
-  do                                                                                               \
-  {                                                                                                \
-    auto&& quill_macro_rate_limit_logger_ = (logger);                                              \
-    if (likelyhood(quill_macro_rate_limit_logger_->template should_log_statement<log_level>()))    \
-    {                                                                                              \
-      thread_local unsigned long long quill_next_log_time_ns_{0};                                  \
-      thread_local unsigned long long quill_suppressed_log_count_{0};                              \
-      unsigned long long const quill_now_ns_ = quill::detail::get_steady_time_ns();                \
-                                                                                                   \
-      if (quill_now_ns_ < quill_next_log_time_ns_)                                                 \
-      {                                                                                            \
-        ++quill_suppressed_log_count_;                                                             \
-        break;                                                                                     \
-      }                                                                                            \
-                                                                                                   \
-      QUILL_DEFINE_RATE_LIMIT_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);           \
-      quill_macro_rate_limit_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__,         \
-                                                    quill_suppressed_log_count_ + 1);              \
-                                                                                                   \
-      quill_next_log_time_ns_ =                                                                    \
-        quill_now_ns_ +                                                                            \
-        static_cast<unsigned long long>(                                                           \
-          std::chrono::duration_cast<std::chrono::nanoseconds>(min_interval).count());             \
-      quill_suppressed_log_count_ = 0;                                                             \
-    }                                                                                              \
+  QUILL_LOGGER_CALL_LIMIT_AT(                                                                      \
+    std::chrono::duration_cast<std::chrono::nanoseconds>(min_interval).count(),                    \
+    quill::detail::get_steady_time_ns(), likelyhood, logger, tags, log_level, fmt, ##__VA_ARGS__)
+
+// min_interval and now are integer counts in the same units. Only the caller chooses the clock.
+#define QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, likelyhood, logger, tags, log_level, fmt, ...) \
+  do                                                                                                 \
+  {                                                                                                  \
+    auto&& quill_macro_rate_limit_logger_ = (logger);                                                \
+    if (likelyhood(quill_macro_rate_limit_logger_->template should_log_statement<log_level>()))      \
+    {                                                                                                \
+      thread_local unsigned long long quill_next_log_time_{0};                                       \
+      thread_local unsigned long long quill_suppressed_log_count_{0};                                \
+      unsigned long long const quill_now_ = static_cast<unsigned long long>(now);                    \
+                                                                                                     \
+      if (quill_now_ < quill_next_log_time_)                                                         \
+      {                                                                                              \
+        ++quill_suppressed_log_count_;                                                               \
+        break;                                                                                       \
+      }                                                                                              \
+                                                                                                     \
+      QUILL_DEFINE_RATE_LIMIT_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);             \
+      quill_macro_rate_limit_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__,           \
+                                                    quill_suppressed_log_count_ + 1);                \
+                                                                                                     \
+      quill_next_log_time_ = quill_now_ + static_cast<unsigned long long>(min_interval);             \
+      quill_suppressed_log_count_ = 0;                                                               \
+    }                                                                                                \
   } while (0)
 
 // With n_occurrences == 0, only the initial call is logged before the counter wraps.
@@ -478,6 +481,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr,                         \
                             quill::LogLevel::TraceL3, fmt, ##__VA_ARGS__)
 
+  #define QUILL_LOG_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ...)                         \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr,                 \
+                               quill::LogLevel::TraceL3, fmt, ##__VA_ARGS__)
+
   #define QUILL_LOG_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                        \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr,                \
                                     quill::LogLevel::TraceL3, fmt, ##__VA_ARGS__)
@@ -492,6 +499,10 @@
   #define QUILL_LOGV_TRACE_L3_LIMIT(min_interval, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL3, \
                             QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
+  #define QUILL_LOGV_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL3, \
+                               QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
   #define QUILL_LOGV_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL3, \
@@ -509,6 +520,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL3, \
                             QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
+  #define QUILL_LOGJ_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL3, \
+                               QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
   #define QUILL_LOGJ_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL3, \
                                     QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
@@ -519,14 +534,17 @@
 #else
   #define QUILL_LOG_TRACE_L3(logger, fmt, ...) (void)0
   #define QUILL_LOG_TRACE_L3_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOG_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOG_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOG_TRACE_L3_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L3(logger, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L3_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGV_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L3_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L3(logger, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L3_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGJ_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L3_TAGS(logger, tags, fmt, ...) (void)0
 #endif
@@ -538,6 +556,10 @@
   #define QUILL_LOG_TRACE_L2_LIMIT(min_interval, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr,                         \
                             quill::LogLevel::TraceL2, fmt, ##__VA_ARGS__)
+
+  #define QUILL_LOG_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ...)                         \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr,                 \
+                               quill::LogLevel::TraceL2, fmt, ##__VA_ARGS__)
 
   #define QUILL_LOG_TRACE_L2_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                        \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr,                \
@@ -553,6 +575,10 @@
   #define QUILL_LOGV_TRACE_L2_LIMIT(min_interval, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL2, \
                             QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
+  #define QUILL_LOGV_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL2, \
+                               QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
   #define QUILL_LOGV_TRACE_L2_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL2, \
@@ -570,6 +596,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL2, \
                             QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
+  #define QUILL_LOGJ_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL2, \
+                               QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
   #define QUILL_LOGJ_TRACE_L2_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL2, \
                                     QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
@@ -580,14 +610,17 @@
 #else
   #define QUILL_LOG_TRACE_L2(logger, fmt, ...) (void)0
   #define QUILL_LOG_TRACE_L2_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOG_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOG_TRACE_L2_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOG_TRACE_L2_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L2(logger, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L2_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGV_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L2_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L2_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L2(logger, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L2_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGJ_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L2_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L2_TAGS(logger, tags, fmt, ...) (void)0
 #endif
@@ -599,6 +632,10 @@
   #define QUILL_LOG_TRACE_L1_LIMIT(min_interval, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr,                         \
                             quill::LogLevel::TraceL1, fmt, ##__VA_ARGS__)
+
+  #define QUILL_LOG_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ...)                         \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr,                 \
+                               quill::LogLevel::TraceL1, fmt, ##__VA_ARGS__)
 
   #define QUILL_LOG_TRACE_L1_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                        \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr,                \
@@ -614,6 +651,10 @@
   #define QUILL_LOGV_TRACE_L1_LIMIT(min_interval, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL1, \
                             QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
+  #define QUILL_LOGV_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL1, \
+                               QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
   #define QUILL_LOGV_TRACE_L1_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL1, \
@@ -631,6 +672,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL1, \
                             QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
+  #define QUILL_LOGJ_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL1, \
+                               QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
   #define QUILL_LOGJ_TRACE_L1_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::TraceL1, \
                                     QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
@@ -641,14 +686,17 @@
 #else
   #define QUILL_LOG_TRACE_L1(logger, fmt, ...) (void)0
   #define QUILL_LOG_TRACE_L1_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOG_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOG_TRACE_L1_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOG_TRACE_L1_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L1(logger, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L1_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGV_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L1_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGV_TRACE_L1_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L1(logger, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L1_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGJ_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L1_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_TRACE_L1_TAGS(logger, tags, fmt, ...) (void)0
 #endif
@@ -659,6 +707,10 @@
 
   #define QUILL_LOG_DEBUG_LIMIT(min_interval, logger, fmt, ...)                                    \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::Debug, fmt, ##__VA_ARGS__)
+
+  #define QUILL_LOG_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ...)                            \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr,                 \
+                               quill::LogLevel::Debug, fmt, ##__VA_ARGS__)
 
   #define QUILL_LOG_DEBUG_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                           \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr,                \
@@ -674,6 +726,10 @@
   #define QUILL_LOGV_DEBUG_LIMIT(min_interval, logger, fmt, ...)                                   \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::Debug, \
                             QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
+  #define QUILL_LOGV_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ...)                                   \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::Debug, \
+                               QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
   #define QUILL_LOGV_DEBUG_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                   \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::Debug, \
@@ -691,6 +747,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::Debug, \
                             QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
+  #define QUILL_LOGJ_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ...)                                   \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::Debug, \
+                               QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
   #define QUILL_LOGJ_DEBUG_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                   \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_UNLIKELY, logger, nullptr, quill::LogLevel::Debug, \
                                     QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
@@ -701,14 +761,17 @@
 #else
   #define QUILL_LOG_DEBUG(logger, fmt, ...) (void)0
   #define QUILL_LOG_DEBUG_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOG_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOG_DEBUG_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOG_DEBUG_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGV_DEBUG(logger, fmt, ...) (void)0
   #define QUILL_LOGV_DEBUG_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGV_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGV_DEBUG_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGV_DEBUG_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGJ_DEBUG(logger, fmt, ...) (void)0
   #define QUILL_LOGJ_DEBUG_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGJ_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_DEBUG_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_DEBUG_TAGS(logger, tags, fmt, ...) (void)0
 #endif
@@ -719,6 +782,10 @@
 
   #define QUILL_LOG_INFO_LIMIT(min_interval, logger, fmt, ...)                                     \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Info, fmt, ##__VA_ARGS__)
+
+  #define QUILL_LOG_INFO_LIMIT_AT(min_interval, now, logger, fmt, ...)                             \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr,                   \
+                               quill::LogLevel::Info, fmt, ##__VA_ARGS__)
 
   #define QUILL_LOG_INFO_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                            \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr,                  \
@@ -734,6 +801,10 @@
   #define QUILL_LOGV_INFO_LIMIT(min_interval, logger, fmt, ...)                                    \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Info,    \
                             QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
+  #define QUILL_LOGV_INFO_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Info, \
+                               QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
   #define QUILL_LOGV_INFO_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Info, \
@@ -751,6 +822,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Info,    \
                             QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
+  #define QUILL_LOGJ_INFO_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Info, \
+                               QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
   #define QUILL_LOGJ_INFO_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Info, \
                                     QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
@@ -761,14 +836,17 @@
 #else
   #define QUILL_LOG_INFO(logger, fmt, ...) (void)0
   #define QUILL_LOG_INFO_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOG_INFO_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOG_INFO_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOG_INFO_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGV_INFO(logger, fmt, ...) (void)0
   #define QUILL_LOGV_INFO_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGV_INFO_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGV_INFO_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGV_INFO_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGJ_INFO(logger, fmt, ...) (void)0
   #define QUILL_LOGJ_INFO_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGJ_INFO_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_INFO_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_INFO_TAGS(logger, tags, fmt, ...) (void)0
 #endif
@@ -779,6 +857,10 @@
 
   #define QUILL_LOG_NOTICE_LIMIT(min_interval, logger, fmt, ...)                                   \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Notice, fmt, ##__VA_ARGS__)
+
+  #define QUILL_LOG_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ...)                           \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr,                   \
+                               quill::LogLevel::Notice, fmt, ##__VA_ARGS__)
 
   #define QUILL_LOG_NOTICE_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                          \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr,                  \
@@ -794,6 +876,10 @@
   #define QUILL_LOGV_NOTICE_LIMIT(min_interval, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Notice,  \
                             QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
+  #define QUILL_LOGV_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Notice, \
+                               QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
   #define QUILL_LOGV_NOTICE_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Notice, \
@@ -811,6 +897,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Notice,  \
                             QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
+  #define QUILL_LOGJ_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Notice, \
+                               QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
   #define QUILL_LOGJ_NOTICE_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Notice, \
                                     QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
@@ -821,14 +911,17 @@
 #else
   #define QUILL_LOG_NOTICE(logger, fmt, ...) (void)0
   #define QUILL_LOG_NOTICE_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOG_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOG_NOTICE_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOG_NOTICE_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGV_NOTICE(logger, fmt, ...) (void)0
   #define QUILL_LOGV_NOTICE_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGV_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGV_NOTICE_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGV_NOTICE_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGJ_NOTICE(logger, fmt, ...) (void)0
   #define QUILL_LOGJ_NOTICE_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGJ_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_NOTICE_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_NOTICE_TAGS(logger, tags, fmt, ...) (void)0
 #endif
@@ -839,6 +932,10 @@
 
   #define QUILL_LOG_WARNING_LIMIT(min_interval, logger, fmt, ...)                                  \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Warning, fmt, ##__VA_ARGS__)
+
+  #define QUILL_LOG_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ...)                          \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr,                   \
+                               quill::LogLevel::Warning, fmt, ##__VA_ARGS__)
 
   #define QUILL_LOG_WARNING_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                         \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr,                  \
@@ -854,6 +951,10 @@
   #define QUILL_LOGV_WARNING_LIMIT(min_interval, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Warning, \
                             QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
+  #define QUILL_LOGV_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Warning, \
+                               QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
   #define QUILL_LOGV_WARNING_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Warning, \
@@ -871,6 +972,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Warning, \
                             QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
+  #define QUILL_LOGJ_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Warning, \
+                               QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
   #define QUILL_LOGJ_WARNING_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Warning, \
                                     QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
@@ -881,14 +986,17 @@
 #else
   #define QUILL_LOG_WARNING(logger, fmt, ...) (void)0
   #define QUILL_LOG_WARNING_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOG_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOG_WARNING_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOG_WARNING_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGV_WARNING(logger, fmt, ...) (void)0
   #define QUILL_LOGV_WARNING_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGV_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGV_WARNING_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGV_WARNING_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGJ_WARNING(logger, fmt, ...) (void)0
   #define QUILL_LOGJ_WARNING_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGJ_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_WARNING_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_WARNING_TAGS(logger, tags, fmt, ...) (void)0
 #endif
@@ -899,6 +1007,10 @@
 
   #define QUILL_LOG_ERROR_LIMIT(min_interval, logger, fmt, ...)                                    \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Error, fmt, ##__VA_ARGS__)
+
+  #define QUILL_LOG_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ...)                            \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr,                   \
+                               quill::LogLevel::Error, fmt, ##__VA_ARGS__)
 
   #define QUILL_LOG_ERROR_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                           \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr,                  \
@@ -914,6 +1026,10 @@
   #define QUILL_LOGV_ERROR_LIMIT(min_interval, logger, fmt, ...)                                   \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Error,   \
                             QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
+  #define QUILL_LOGV_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Error, \
+                               QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
   #define QUILL_LOGV_ERROR_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Error, \
@@ -931,6 +1047,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Error,   \
                             QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
+  #define QUILL_LOGJ_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Error, \
+                               QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
   #define QUILL_LOGJ_ERROR_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Error, \
                                     QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
@@ -941,14 +1061,17 @@
 #else
   #define QUILL_LOG_ERROR(logger, fmt, ...) (void)0
   #define QUILL_LOG_ERROR_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOG_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOG_ERROR_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOG_ERROR_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGV_ERROR(logger, fmt, ...) (void)0
   #define QUILL_LOGV_ERROR_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGV_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGV_ERROR_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGV_ERROR_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGJ_ERROR(logger, fmt, ...) (void)0
   #define QUILL_LOGJ_ERROR_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGJ_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_ERROR_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_ERROR_TAGS(logger, tags, fmt, ...) (void)0
 #endif
@@ -960,6 +1083,10 @@
   #define QUILL_LOG_CRITICAL_LIMIT(min_interval, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr,                           \
                             quill::LogLevel::Critical, fmt, ##__VA_ARGS__)
+
+  #define QUILL_LOG_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ...)                         \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr,                   \
+                               quill::LogLevel::Critical, fmt, ##__VA_ARGS__)
 
   #define QUILL_LOG_CRITICAL_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                        \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr,                  \
@@ -975,6 +1102,10 @@
   #define QUILL_LOGV_CRITICAL_LIMIT(min_interval, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Critical, \
                             QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
+  #define QUILL_LOGV_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Critical, \
+                               QUILL_GENERATE_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
   #define QUILL_LOGV_CRITICAL_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Critical, \
@@ -992,6 +1123,10 @@
     QUILL_LOGGER_CALL_LIMIT(min_interval, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Critical, \
                             QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
 
+  #define QUILL_LOGJ_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGGER_CALL_LIMIT_AT(min_interval, now, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Critical, \
+                               QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
+
   #define QUILL_LOGJ_CRITICAL_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                                 \
     QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, QUILL_LIKELY, logger, nullptr, quill::LogLevel::Critical, \
                                     QUILL_GENERATE_NAMED_FORMAT_STRING(fmt, ##__VA_ARGS__), ##__VA_ARGS__)
@@ -1002,14 +1137,17 @@
 #else
   #define QUILL_LOG_CRITICAL(logger, fmt, ...) (void)0
   #define QUILL_LOG_CRITICAL_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOG_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOG_CRITICAL_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOG_CRITICAL_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGV_CRITICAL(logger, fmt, ...) (void)0
   #define QUILL_LOGV_CRITICAL_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGV_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGV_CRITICAL_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGV_CRITICAL_TAGS(logger, tags, fmt, ...) (void)0
   #define QUILL_LOGJ_CRITICAL(logger, fmt, ...) (void)0
   #define QUILL_LOGJ_CRITICAL_LIMIT(min_interval, logger, fmt, ...) (void)0
+  #define QUILL_LOGJ_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_CRITICAL_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...) (void)0
   #define QUILL_LOGJ_CRITICAL_TAGS(logger, tags, fmt, ...) (void)0
 #endif
@@ -1136,6 +1274,25 @@
   #define LOG_CRITICAL_LIMIT(min_interval, logger, fmt, ...)                                       \
     QUILL_LOG_CRITICAL_LIMIT(min_interval, logger, fmt, ##__VA_ARGS__)
 
+  #define LOG_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ...)                               \
+    QUILL_LOG_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOG_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ...)                               \
+    QUILL_LOG_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOG_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ...)                               \
+    QUILL_LOG_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOG_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOG_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOG_INFO_LIMIT_AT(min_interval, now, logger, fmt, ...)                                   \
+    QUILL_LOG_INFO_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOG_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOG_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOG_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ...)                                \
+    QUILL_LOG_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOG_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOG_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOG_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ...)                               \
+    QUILL_LOG_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+
   #define LOG_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                              \
     QUILL_LOG_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ##__VA_ARGS__)
   #define LOG_TRACE_L2_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                              \
@@ -1210,6 +1367,25 @@
   #define LOGV_CRITICAL_LIMIT(min_interval, logger, fmt, ...)                                      \
     QUILL_LOGV_CRITICAL_LIMIT(min_interval, logger, fmt, ##__VA_ARGS__)
 
+  #define LOGV_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ...)                              \
+    QUILL_LOGV_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGV_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ...)                              \
+    QUILL_LOGV_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGV_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ...)                              \
+    QUILL_LOGV_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGV_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGV_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGV_INFO_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOGV_INFO_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGV_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ...)                                \
+    QUILL_LOGV_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGV_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ...)                               \
+    QUILL_LOGV_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGV_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGV_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGV_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ...)                              \
+    QUILL_LOGV_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+
   #define LOGV_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                             \
     QUILL_LOGV_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ##__VA_ARGS__)
   #define LOGV_TRACE_L2_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                             \
@@ -1279,6 +1455,25 @@
     QUILL_LOGJ_ERROR_LIMIT(min_interval, logger, fmt, ##__VA_ARGS__)
   #define LOGJ_CRITICAL_LIMIT(min_interval, logger, fmt, ...)                                      \
     QUILL_LOGJ_CRITICAL_LIMIT(min_interval, logger, fmt, ##__VA_ARGS__)
+
+  #define LOGJ_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ...)                              \
+    QUILL_LOGJ_TRACE_L3_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGJ_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ...)                              \
+    QUILL_LOGJ_TRACE_L2_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGJ_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ...)                              \
+    QUILL_LOGJ_TRACE_L1_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGJ_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGJ_DEBUG_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGJ_INFO_LIMIT_AT(min_interval, now, logger, fmt, ...)                                  \
+    QUILL_LOGJ_INFO_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGJ_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ...)                                \
+    QUILL_LOGJ_NOTICE_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGJ_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ...)                               \
+    QUILL_LOGJ_WARNING_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGJ_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ...)                                 \
+    QUILL_LOGJ_ERROR_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
+  #define LOGJ_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ...)                              \
+    QUILL_LOGJ_CRITICAL_LIMIT_AT(min_interval, now, logger, fmt, ##__VA_ARGS__)
 
   #define LOGJ_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)                             \
     QUILL_LOGJ_TRACE_L3_LIMIT_EVERY_N(n_occurrences, logger, fmt, ##__VA_ARGS__)
