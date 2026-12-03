@@ -101,6 +101,8 @@ TEST_CASE("sink_io_failure_notifier")
 
   std::vector<std::string> errors;
 
+  std::string const reopen_error = "Cannot resolve file sink path for reopening";
+
   auto const count_errors_with = [&errors](std::string const& text)
   {
     size_t count{0};
@@ -174,7 +176,7 @@ TEST_CASE("sink_io_failure_notifier")
     fs::remove_all(removed_directory);
     LOG_INFO(logger, "record of the removed file");
     manual_backend_worker->poll();
-    REQUIRE_EQ(count_errors_with("fopen failed"), 1u);
+    REQUIRE_EQ(count_errors_with(reopen_error), 1u);
 
     fs::create_directories(removed_directory);
     manual_backend_worker->poll();
@@ -204,11 +206,11 @@ TEST_CASE("sink_io_failure_notifier")
     manual_backend_worker->poll_one();
 
     // Another record of this size does not fit in the file, so it is rotated
-    size_t const open_errors = count_errors_with("fopen failed");
+    size_t const open_errors = count_errors_with(reopen_error);
     fs::remove_all(removed_directory);
     LOG_INFO(logger, "{}", std::string(600, 'b'));
     manual_backend_worker->poll();
-    REQUIRE_EQ(count_errors_with("fopen failed"), open_errors + 1);
+    REQUIRE_EQ(count_errors_with(reopen_error), open_errors + 1);
 
     fs::create_directories(removed_directory);
     LOG_INFO(logger, "record after");
