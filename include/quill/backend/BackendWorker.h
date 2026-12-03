@@ -27,6 +27,7 @@
 #include "quill/core/Attributes.h"
 #include "quill/core/BoundedSPSCQueue.h"
 #include "quill/core/BufferUtilities.h"
+#include "quill/core/ByteScan.h"
 #include "quill/core/ChronoTimeUtils.h"
 #include "quill/core/Codec.h"
 #include "quill/core/Common.h"
@@ -50,7 +51,6 @@
 
 #ifndef QUILL_MODULE
   #include <algorithm>
-  #include <array>
   #include <atomic>
   #include <chrono>
   #include <condition_variable>
@@ -476,13 +476,6 @@ private:
     _options.backend_worker_on_poll_end = nullptr;
     _options.check_printable_char = nullptr;
   }
-
-  /** check_printable_char() evaluated once for each byte value */
-  struct PrintableChars
-  {
-    std::array<bool, 256> printable{};
-    bool printable_ascii{false}; /**< every byte from ' ' to '~' is printable */
-  };
 
   /** A sink of the loggers */
   struct ActiveSink
@@ -3231,7 +3224,7 @@ private:
       append_to_buffer(out, std::string_view{value.data(), value.size()});
 
       if (printable_chars &&
-          _contains_non_printable_char(std::string_view{value.data(), value.size()}, *printable_chars))
+          printable_chars->contains_non_printable(std::string_view{value.data(), value.size()}))
       {
         has_non_printable = true;
       }
@@ -3397,91 +3390,10 @@ private:
     transit_event->macro_metadata = &runtime_metadata.macro_metadata;
   }
 
-  /**
-   * @return true if a byte of `word` is below ' ' or above '~', e.g. a new line. The high bit of a
-   * byte of `outside` is set for such a byte. A borrow or a carry only comes from such a byte, so
-   * it cannot hide one
-   */
-  QUILL_NODISCARD static bool _has_byte_outside_printable_ascii(uint64_t word) noexcept
-  {
-    constexpr uint64_t ones{0x0101010101010101ull};
-    constexpr uint64_t high_bits{0x8080808080808080ull};
-
-    uint64_t const outside = ((word - (ones * ' ')) & ~word) | (word + ones) | word;
-    return (outside & high_bits) != 0;
-  }
-
-  /** @return true if `text` has a byte that is not printable */
-  QUILL_NODISCARD static bool _contains_non_printable_char(std::string_view text,
-                                                           PrintableChars const& printable_chars) noexcept
-  {
-    char const* const data = text.data();
-    size_t const size = text.size();
-    size_t pos = 0;
-
-    if (printable_chars.printable_ascii)
-    {
-      // Check 8 bytes at a time, and look up byte by byte only the words that have a byte outside
-      // ' ' to '~'
-      for (; (pos + sizeof(uint64_t)) <= size; pos += sizeof(uint64_t))
-      {
-        uint64_t word;
-        std::memcpy(&word, data + pos, sizeof(word));
-
-        if (QUILL_UNLIKELY(_has_byte_outside_printable_ascii(word)))
-        {
-          for (size_t i = pos; i < (pos + sizeof(uint64_t)); ++i)
-          {
-            if (!printable_chars.printable[static_cast<unsigned char>(data[i])])
-            {
-              return true;
-            }
-          }
-        }
-      }
-
-      if ((pos != size) && (size >= sizeof(uint32_t)))
-      {
-        // The bytes left are checked in one word, as the length of a message varies and a loop
-        // over them often mispredicts its end: the last 8 bytes, or the first and the last 4 of a
-        // shorter text. It can include bytes that were checked already
-        uint64_t word;
-
-        if (size >= sizeof(uint64_t))
-        {
-          std::memcpy(&word, data + size - sizeof(uint64_t), sizeof(word));
-        }
-        else
-        {
-          uint32_t first;
-          uint32_t last;
-          std::memcpy(&first, data, sizeof(first));
-          std::memcpy(&last, data + size - sizeof(last), sizeof(last));
-          word = (static_cast<uint64_t>(last) << 32u) | first;
-        }
-
-        if (!_has_byte_outside_printable_ascii(word))
-        {
-          return false;
-        }
-      }
-    }
-
-    for (; pos < size; ++pos)
-    {
-      if (!printable_chars.printable[static_cast<unsigned char>(data[pos])])
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   template <typename TFormattedMsg>
   static bool sanitize_non_printable_chars(TFormattedMsg& formatted_msg, PrintableChars const& printable_chars)
   {
-    if (!_contains_non_printable_char(std::string_view{formatted_msg.data(), formatted_msg.size()}, printable_chars))
+    if (!printable_chars.contains_non_printable(std::string_view{formatted_msg.data(), formatted_msg.size()}))
     {
       return false;
     }
