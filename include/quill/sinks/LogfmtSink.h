@@ -10,6 +10,7 @@
 #include "quill/bundled/fmt/base.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/BufferUtilities.h"
+#include "quill/core/ByteScan.h"
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/MacroMetadata.h"
@@ -26,12 +27,6 @@
   #include <string_view>
   #include <utility>
   #include <vector>
-  #if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
-    #include <emmintrin.h>
-    #if defined(_MSC_VER) && !defined(__clang__)
-      #include <intrin.h>
-    #endif
-  #endif
 #endif
 
 QUILL_BEGIN_NAMESPACE
@@ -40,108 +35,6 @@ QUILL_BEGIN_EXPORT
 
 namespace detail
 {
-#if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
-/** @return the position of the lowest set bit of `mask`, which is not 0 */
-QUILL_NODISCARD inline size_t lowest_set_bit(int mask) noexcept
-{
-  #if defined(_MSC_VER) && !defined(__clang__)
-  unsigned long index;
-  _BitScanForward(&index, static_cast<unsigned long>(mask));
-  return index;
-  #else
-  return static_cast<size_t>(__builtin_ctz(static_cast<unsigned>(mask)));
-  #endif
-}
-#endif
-
-/**
- * @return the position of the first byte from `pos` that is at most `Last` or equal to `A`, `B` or
- * `C`, or `size` if there is none
- */
-template <unsigned char Last, unsigned char A, unsigned char B, unsigned char C>
-QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline size_t find_logfmt_byte(char const* data, size_t pos, size_t size) noexcept
-{
-#if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
-  auto const mask = [](__m128i bytes)
-  {
-    __m128i const last = _mm_cmpeq_epi8(_mm_min_epu8(bytes, _mm_set1_epi8(static_cast<char>(Last))), bytes);
-    __m128i const a = _mm_cmpeq_epi8(bytes, _mm_set1_epi8(static_cast<char>(A)));
-    __m128i const b = _mm_cmpeq_epi8(bytes, _mm_set1_epi8(static_cast<char>(B)));
-    __m128i const c = _mm_cmpeq_epi8(bytes, _mm_set1_epi8(static_cast<char>(C)));
-    return _mm_movemask_epi8(_mm_or_si128(_mm_or_si128(last, a), _mm_or_si128(b, c)));
-  };
-
-  // As in JsonSink, 16 bytes at a time, the last 16 overlapping the ones before them, and a shorter
-  // value in two overlapping loads, whose bytes are checked one by one below if they have a match.
-  // A message is found to need quotes in its first 16 bytes, at its first space
-  size_t const left = size - pos;
-  if (left >= 16)
-  {
-    size_t const last = size - 16;
-    for (;;)
-    {
-      __m128i bytes;
-      std::memcpy(&bytes, data + pos, 16);
-      int const found = mask(bytes);
-      if (found != 0)
-      {
-        return pos + lowest_set_bit(found);
-      }
-      if (pos == last)
-      {
-        return size;
-      }
-      pos += (std::min)(size_t{16}, last - pos);
-    }
-  }
-  else if (left >= 8)
-  {
-    // memcpy rather than _mm_loadl_epi64() of a cast pointer, which -Wcast-align=strict rejects
-    __m128i first = _mm_setzero_si128();
-    __m128i last = _mm_setzero_si128();
-    std::memcpy(&first, data + pos, 8);
-    std::memcpy(&last, data + size - 8, 8);
-    if (mask(_mm_unpacklo_epi64(first, last)) == 0)
-    {
-      return size;
-    }
-  }
-  else if (left >= 4)
-  {
-    int first{0};
-    int last{0};
-    std::memcpy(&first, data + pos, 4);
-    std::memcpy(&last, data + size - 4, 4);
-    if ((mask(_mm_unpacklo_epi32(_mm_cvtsi32_si128(first), _mm_cvtsi32_si128(last))) & 255) == 0)
-    {
-      return size;
-    }
-  }
-#endif
-
-  for (; pos < size; ++pos)
-  {
-    auto const byte = static_cast<unsigned char>(data[pos]);
-
-    if ((byte <= Last) || (byte == A) || (byte == B) || (byte == C))
-    {
-      return pos;
-    }
-  }
-
-  return size;
-}
-
-/**
- * @return the position of the first byte from `pos` that a logfmt key cannot have and that makes a
- * value quoted: a space, a control character, '=' or '"'. `size` if there is none
- */
-QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline size_t find_logfmt_quoted_byte(char const* data, size_t pos,
-                                                                          size_t size) noexcept
-{
-  return find_logfmt_byte<0x20, '=', '"', 0x7F>(data, pos, size);
-}
-
 /** Appends `value` as the inside of a quoted value, see append_logfmt_value() */
 QUILL_ATTRIBUTE_HOT inline void append_logfmt_escaped(fmtquill::memory_buffer& out, std::string_view value)
 {
@@ -149,8 +42,8 @@ QUILL_ATTRIBUTE_HOT inline void append_logfmt_escaped(fmtquill::memory_buffer& o
   size_t const size = value.size();
   size_t run_begin{0};
 
-  for (size_t pos = find_logfmt_byte<0x1F, '"', '\\', 0x7F>(data, 0, size); pos < size;
-       pos = find_logfmt_byte<0x1F, '"', '\\', 0x7F>(data, pos, size))
+  for (size_t pos = find_logfmt_escape_byte(data, 0, size); pos < size;
+       pos = find_logfmt_escape_byte(data, pos, size))
   {
     append_to_buffer(out, std::string_view{data + run_begin, pos - run_begin});
 

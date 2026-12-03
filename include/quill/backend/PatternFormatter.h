@@ -11,6 +11,7 @@
 #include "quill/bundled/fmt/format.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/BufferUtilities.h"
+#include "quill/core/ByteScan.h"
 #include "quill/core/Common.h"
 #include "quill/core/MacroMetadata.h"
 #include "quill/core/PatternFormatterOptions.h"
@@ -530,49 +531,6 @@ private:
   }
 
   /**
-   * @return true if every byte of `text` is ASCII. The bytes after the last whole word are read in
-   * one word, as the length of a value varies and a loop over them often mispredicts its end: the
-   * last 8 bytes, or the first and the last 4 or 1 of a shorter value
-   */
-  QUILL_NODISCARD static bool _is_ascii(std::string_view text) noexcept
-  {
-    char const* const data = text.data();
-    size_t const size = text.size();
-    uint64_t bits{0};
-
-    if (size >= sizeof(uint64_t))
-    {
-      size_t pos{0};
-
-      for (; (pos + sizeof(uint64_t)) <= size; pos += sizeof(uint64_t))
-      {
-        uint64_t block;
-        std::memcpy(&block, data + pos, sizeof(block));
-        bits |= block;
-      }
-
-      uint64_t last;
-      std::memcpy(&last, data + size - sizeof(last), sizeof(last));
-      bits |= last;
-    }
-    else if (size >= sizeof(uint32_t))
-    {
-      uint32_t first;
-      uint32_t last;
-      std::memcpy(&first, data, sizeof(first));
-      std::memcpy(&last, data + size - sizeof(last), sizeof(last));
-      bits = first | last;
-    }
-    else if (size != 0)
-    {
-      bits = static_cast<unsigned char>(data[0]) | static_cast<unsigned char>(data[size / 2]) |
-        static_cast<unsigned char>(data[size - 1]);
-    }
-
-    return (bits & 0x8080808080808080ull) == 0;
-  }
-
-  /**
    * Writes `value` formatted with `specs`. fmt truncates a string to the precision by its display
    * width, which it measures by decoding every code point. ASCII text is one column per byte, so an
    * ASCII value is truncated here and fmt only pads it. Out of line, like the fmt call it replaces,
@@ -585,7 +543,7 @@ private:
     {
       std::string_view const truncated_value = value.substr(0, static_cast<size_t>(specs.precision));
 
-      if (_is_ascii(truncated_value))
+      if (detail::is_ascii(truncated_value))
       {
         (void)fmtquill::detail::write_bytes<char>(
           out, fmtquill::string_view{truncated_value.data(), truncated_value.size()}, specs);
@@ -915,7 +873,7 @@ private:
       {
         out = _timestamp_formatter.write_timestamp(out);
       }
-      else if ((part.kind == PartKind::PaddedValue) && _is_ascii(value))
+      else if ((part.kind == PartKind::PaddedValue) && detail::is_ascii(value))
       {
         out = _write_padded(out, value, part.specs);
       }

@@ -10,6 +10,7 @@
 #include "quill/bundled/fmt/base.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/BufferUtilities.h"
+#include "quill/core/ByteScan.h"
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/LogLevel.h"
@@ -33,9 +34,6 @@
   #include <type_traits>
   #include <utility>
   #include <vector>
-  #if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
-    #include <emmintrin.h>
-  #endif
 #endif
 
 QUILL_BEGIN_NAMESPACE
@@ -696,139 +694,15 @@ protected:
     append_to_buffer(out, std::string_view{begin, static_cast<size_t>(end - begin)});
   }
 
-  /**
-   * @return true if a byte of `word` may need an escape, see _find_json_escape_candidate(). The
-   * high bit of a byte of `candidates` is set for a byte below 0x20, from 0x80 and equal to one of
-   * the others, and bytes above such a byte can be set as well by a borrow
-   */
+  // Keep the protected scan helpers available to derived sinks.
   QUILL_NODISCARD static bool _has_json_escape_candidate(uint64_t word) noexcept
   {
-    constexpr uint64_t ones{0x0101010101010101ull};
-    constexpr uint64_t high_bits{0x8080808080808080ull};
-
-    // Bytes equal to '"' or '\\' are zero in these
-    uint64_t const quote = word ^ (ones * '"');
-    uint64_t const backslash = word ^ (ones * '\\');
-
-    uint64_t const candidates =
-      (word - (ones * 0x20u)) | word | ((quote - ones) & ~quote) | ((backslash - ones) & ~backslash);
-
-    return (candidates & high_bits) != 0;
+    return has_json_escape_candidate(word);
   }
 
-  /**
-   * @return the position of the first byte from `pos` that may need an escape: a control
-   * character, '"', '\\', or a byte from 0x80, which starts a UTF-8 sequence to check, U+2028 and
-   * U+2029 among them. `size` if there is none
-   */
   QUILL_NODISCARD static size_t _find_json_escape_candidate(char const* data, size_t pos, size_t size) noexcept
   {
-#if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
-    auto const mask = [](__m128i bytes)
-    {
-      __m128i const control = _mm_cmpeq_epi8(_mm_min_epu8(bytes, _mm_set1_epi8(31)), bytes);
-      __m128i const quotes = _mm_cmpeq_epi8(bytes, _mm_set1_epi8('"'));
-      __m128i const slash = _mm_cmpeq_epi8(bytes, _mm_set1_epi8('\\'));
-      // The high bit of a byte from 0x80 is taken as it is
-      return _mm_movemask_epi8(_mm_or_si128(_mm_or_si128(control, quotes), _mm_or_si128(slash, bytes)));
-    };
-
-    size_t const left = size - pos;
-    if (left >= 16)
-    {
-      size_t const last = size - 16;
-      for (;;)
-      {
-        __m128i bytes;
-        std::memcpy(&bytes, data + pos, 16);
-        if (mask(bytes) != 0)
-        {
-          break;
-        }
-        if (pos == last)
-        {
-          return size;
-        }
-        pos += (std::min)(size_t{16}, last - pos);
-      }
-    }
-    else if (left >= 8)
-    {
-      __m128i first = _mm_setzero_si128();
-      __m128i last = _mm_setzero_si128();
-      std::memcpy(&first, data + pos, 8);
-      std::memcpy(&last, data + size - 8, 8);
-      if (mask(_mm_unpacklo_epi64(first, last)) == 0)
-      {
-        return size;
-      }
-    }
-    else if (left >= 4)
-    {
-      int first{0};
-      int last{0};
-      std::memcpy(&first, data + pos, 4);
-      std::memcpy(&last, data + size - 4, 4);
-      if ((mask(_mm_unpacklo_epi32(_mm_cvtsi32_si128(first), _mm_cvtsi32_si128(last))) & 255) == 0)
-      {
-        return size;
-      }
-    }
-#else
-    // Check 8 bytes at a time. The bytes of a word with a candidate are checked one by one below
-    for (; (pos + sizeof(uint64_t)) <= size; pos += sizeof(uint64_t))
-    {
-      uint64_t word;
-      std::memcpy(&word, data + pos, sizeof(word));
-
-      if (_has_json_escape_candidate(word))
-      {
-        break;
-      }
-    }
-
-    size_t const remaining = size - pos;
-
-    if ((remaining != 0) && (remaining < sizeof(uint64_t)) && (size >= sizeof(uint32_t)))
-    {
-      // Most values, e.g. a log level, a line or a number, are shorter than a word. The bytes left
-      // are checked in one word: the last 8 bytes, or the first and the last 4 of a shorter value.
-      // It can include bytes before `pos`, and a candidate among them only means that the bytes
-      // left are checked one by one
-      uint64_t word;
-
-      if (size >= sizeof(uint64_t))
-      {
-        std::memcpy(&word, data + size - sizeof(uint64_t), sizeof(word));
-      }
-      else
-      {
-        uint32_t first;
-        uint32_t last;
-        std::memcpy(&first, data, sizeof(first));
-        std::memcpy(&last, data + size - sizeof(last), sizeof(last));
-        word = (static_cast<uint64_t>(last) << 32u) | first;
-      }
-
-      if (!_has_json_escape_candidate(word))
-      {
-        return size;
-      }
-    }
-
-#endif
-
-    for (; pos < size; ++pos)
-    {
-      unsigned char const c = static_cast<unsigned char>(data[pos]);
-
-      if ((c < 0x20) || (c == '"') || (c == '\\') || (c >= 0x80))
-      {
-        return pos;
-      }
-    }
-
-    return size;
+    return find_json_escape_candidate(data, pos, size);
   }
 
   fmtquill::memory_buffer _json_message;
