@@ -132,4 +132,42 @@ TEST_CASE("decode_members_assigns_a_variant_to_a_wrapper")
   REQUIRE_EQ(read_pos, write_pos);
 }
 
+TEST_CASE("char_arrays_up_to_32_bytes_are_encoded_whole_and_longer_ones_by_their_string")
+{
+  // A short string in a 32-byte array, an array without a terminator, a string literal, and an
+  // array one byte too long to be encoded whole. The ints after them show where each one ends
+  char short_text[32] = "ab";
+  char const non_terminated[3] = {'x', 'y', 'z'};
+  char long_text[33] = "longer";
+  int const first{1};
+  int const second{2};
+  int const third{3};
+
+  quill::SizeCacheVector conditional_arg_size_cache;
+  size_t const encoded_size = compute_encoded_size_and_cache_string_lengths(
+    conditional_arg_size_cache, short_text, first, non_terminated, "literal", second, long_text, third);
+
+  // Whole arrays take their size and a terminator; the 33-byte array takes its string
+  REQUIRE_EQ(encoded_size,
+             (32u + 1u) + sizeof(int) + (3u + 1u) + (sizeof("literal") + 1u) + sizeof(int) +
+               sizeof("longer") + sizeof(int));
+  REQUIRE_EQ(conditional_arg_size_cache.size(), 1u);
+
+  std::array<std::byte, 256> buffer{};
+  std::byte* write_pos = buffer.data();
+  encode(write_pos, conditional_arg_size_cache, short_text, first, non_terminated, "literal",
+         second, long_text, third);
+  REQUIRE_EQ(static_cast<size_t>(write_pos - buffer.data()), encoded_size);
+
+  std::byte* read_pos = buffer.data();
+  REQUIRE_EQ(std::strcmp(quill::Codec<char[32]>::decode_arg(read_pos), "ab"), 0);
+  REQUIRE_EQ(quill::Codec<int>::decode_arg(read_pos), first);
+  REQUIRE_EQ(std::strcmp(quill::Codec<char[3]>::decode_arg(read_pos), "xyz"), 0);
+  REQUIRE_EQ(std::strcmp(quill::Codec<char[8]>::decode_arg(read_pos), "literal"), 0);
+  REQUIRE_EQ(quill::Codec<int>::decode_arg(read_pos), second);
+  REQUIRE_EQ(std::strcmp(quill::Codec<char[33]>::decode_arg(read_pos), "longer"), 0);
+  REQUIRE_EQ(quill::Codec<int>::decode_arg(read_pos), third);
+  REQUIRE_EQ(read_pos, write_pos);
+}
+
 TEST_SUITE_END();

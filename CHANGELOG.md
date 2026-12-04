@@ -159,6 +159,10 @@
   clang and GCC on other platforms.
 - Reduced the latency of log statements with the unbounded queue types of `FrontendOptions::queue_type`,
   which include the default, most of all on a thread that has not logged for a while.
+- Reduced the latency of log statements with a string literal or `char` array argument of up to 32
+  bytes, such as `LOG_INFO(logger, "{}", "connection accepted")`, which is now copied whole without
+  measuring its string. Such a `char[N]` argument now takes `N + 1` bytes in the queue, also when its
+  string is shorter.
 
 ### Bug Fixes
 

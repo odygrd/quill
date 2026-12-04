@@ -569,7 +569,8 @@ The hand-written equivalent below is a starting point for a custom layout. Inclu
 ``quill/std/`` header before calling ``compute_total_encoded_size``, ``encode_members`` or ``decode_members``.
 
 ``decode_members`` assigns decoded values to members. When the decoded type cannot be assigned, decode
-it explicitly in encoding order. For example, ``std::vector<std::string>`` decodes to
+it explicitly in encoding order, with the codec of the type it was encoded as (``quill::Codec<char[N]>`` for a
+``char[N]`` member, not ``quill::Codec<char const*>``). For example, ``std::vector<std::string>`` decodes to
 ``std::vector<std::string_view>``, and ``std::variant<int, std::string>`` to ``std::variant<int, std::string_view>``.
 
 .. code:: cpp
