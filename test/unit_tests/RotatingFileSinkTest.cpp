@@ -75,6 +75,68 @@ private:
   uint32_t _fail_on_call{0};
 };
 
+class BackupTrackingRotatingFileSink : public RotatingFileSink
+{
+public:
+  using RotatingFileSink::RotatingFileSink;
+
+  auto const& created_files() const { return _created_files; }
+};
+
+/** A file name, and the backup that a sink recovers from it in append mode */
+struct BackupNameCase
+{
+  char const* name;
+  bool is_backup;
+  uint32_t index;
+  char const* date_time;
+};
+
+/**
+ * Starts a sink in append mode next to each file of `cases` on its own, and checks which of them
+ * it recovers as its backups. Recovery and the removal of old files recognise the same names
+ */
+void check_recovered_backup_names(fs::path const& dir, fs::path const& base_filename,
+                                  RotatingFileSinkConfig::RotationNamingScheme naming_scheme,
+                                  std::vector<BackupNameCase> const& cases)
+{
+  RotatingFileSinkConfig cfg;
+  cfg.set_rotation_naming_scheme(naming_scheme);
+  cfg.set_open_mode('a');
+
+  std::error_code ec;
+
+  for (BackupNameCase const& backup_name_case : cases)
+  {
+    std::string const name{backup_name_case.name};
+    CAPTURE(name);
+
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir, ec);
+    REQUIRE_FALSE(ec);
+
+    testing::create_file(dir / name, "backup\n");
+    REQUIRE(fs::is_regular_file(dir / name));
+
+    {
+      BackupTrackingRotatingFileSink sink{dir / base_filename, cfg};
+
+      // The active file comes first
+      auto const& created_files = sink.created_files();
+      size_t const expected_size = backup_name_case.is_backup ? size_t{2} : size_t{1};
+      CHECK_EQ(created_files.size(), expected_size);
+
+      if (backup_name_case.is_backup && (created_files.size() == 2))
+      {
+        CHECK_EQ(created_files[1].index, backup_name_case.index);
+        CHECK_EQ(created_files[1].date_time, std::string{backup_name_case.date_time});
+      }
+    }
+  }
+
+  fs::remove_all(dir, ec);
+}
+
 /** The bytes of a file, without the newline translation of a text stream */
 std::string read_file_bytes(fs::path const& filename)
 {
@@ -5475,6 +5537,112 @@ TEST_CASE("rotating_file_sink_dateandtime_append_without_extension_recovers_only
 
   fs::remove_all(dir, ec);
   REQUIRE_FALSE(ec);
+}
+
+/***/
+TEST_CASE("rotating_file_sink_index_recognises_the_backup_names_it_writes")
+{
+  check_recovered_backup_names("rotating_file_sink_index_backup_names", "app.log",
+                               RotatingFileSinkConfig::RotationNamingScheme::Index,
+                               {{"app.1.log", true, 1, ""},
+                                {"app.10.log", true, 10, ""},
+                                {"app.2147483647.log", true, 2147483647u, ""},
+                                {"app.20240102.log", true, 20240102, ""},
+                                {"app.0.log", false, 0, ""},
+                                {"app.01.log", false, 0, ""},
+                                {"app.2147483648.log", false, 0, ""},
+                                {"app.4294967296.log", false, 0, ""},
+                                {"app..log", false, 0, ""},
+                                {"app.1.2.log", false, 0, ""},
+                                {"app.a.log", false, 0, ""},
+                                {"app.1.txt", false, 0, ""},
+                                {"app.log.1", false, 0, ""},
+                                {"xapp.1.log", false, 0, ""},
+                                {"app1.log", false, 0, ""}});
+
+  check_recovered_backup_names("rotating_file_sink_index_backup_names_without_extension", "app",
+                               RotatingFileSinkConfig::RotationNamingScheme::Index,
+                               {{"app.1", true, 1, ""},
+                                {"app.10", true, 10, ""},
+                                {"app.0", false, 0, ""},
+                                {"app.01", false, 0, ""},
+                                {"app.1.log", false, 0, ""},
+                                {"app.1.2", false, 0, ""},
+                                {"app1", false, 0, ""}});
+}
+
+/***/
+TEST_CASE("rotating_file_sink_date_recognises_the_backup_names_it_writes")
+{
+  check_recovered_backup_names("rotating_file_sink_date_backup_names", "app.log",
+                               RotatingFileSinkConfig::RotationNamingScheme::Date,
+                               {{"app.20240102.log", true, 0, "20240102"},
+                                {"app.00000000.log", true, 0, "00000000"},
+                                {"app.20240102.1.log", true, 1, "20240102"},
+                                {"app.20240102.2147483647.log", true, 2147483647u, "20240102"},
+                                {"app.20240101.20240102.log", true, 20240102, "20240101"},
+                                {"app.20240102.0.log", false, 0, ""},
+                                {"app.20240102.01.log", false, 0, ""},
+                                {"app.20240102.2147483648.log", false, 0, ""},
+                                {"app.20240102..log", false, 0, ""},
+                                {"app.20240102.1.2.log", false, 0, ""},
+                                {"app.1.20240102.log", false, 0, ""},
+                                {"app.2024010.log", false, 0, ""},
+                                {"app.202401021.log", false, 0, ""},
+                                {"app.2024010a.log", false, 0, ""},
+                                {"app.20240102_030405.log", false, 0, ""},
+                                {"app.1.log", false, 0, ""},
+                                {"app.20240102", false, 0, ""}});
+
+  // Without an extension the index comes first, as the date is the extension the index is added to
+  check_recovered_backup_names("rotating_file_sink_date_backup_names_without_extension", "app",
+                               RotatingFileSinkConfig::RotationNamingScheme::Date,
+                               {{"app.20240102", true, 0, "20240102"},
+                                {"app.1.20240102", true, 1, "20240102"},
+                                {"app.123456789.20240102", true, 123456789, "20240102"},
+                                {"app.0.20240102", false, 0, ""},
+                                {"app.01.20240102", false, 0, ""},
+                                {"app.20240102.1", false, 0, ""},
+                                {"app.20240101.20240102", false, 0, ""},
+                                {"app.1.2.20240102", false, 0, ""},
+                                {"app.1.20240102.1", false, 0, ""},
+                                {"app.1.2024010", false, 0, ""},
+                                {"app.1.202401021", false, 0, ""},
+                                {"app.1.20240102_030405", false, 0, ""},
+                                {"app.2024010", false, 0, ""},
+                                {"app.1", false, 0, ""}});
+}
+
+/***/
+TEST_CASE("rotating_file_sink_dateandtime_recognises_the_backup_names_it_writes")
+{
+  check_recovered_backup_names("rotating_file_sink_dateandtime_backup_names", "app.log",
+                               RotatingFileSinkConfig::RotationNamingScheme::DateAndTime,
+                               {{"app.20240102_030405.log", true, 0, "20240102_030405"},
+                                {"app.20240102_030405.1.log", true, 1, "20240102_030405"},
+                                {"app.20240102_030405.0.log", false, 0, ""},
+                                {"app.20240102_030405.01.log", false, 0, ""},
+                                {"app.20240102_030405.1.2.log", false, 0, ""},
+                                {"app.1.20240102_030405.log", false, 0, ""},
+                                {"app.20240102030405.log", false, 0, ""},
+                                {"app.20240102-030405.log", false, 0, ""},
+                                {"app.2024010_0304050.log", false, 0, ""},
+                                {"app.20240102_03040.log", false, 0, ""},
+                                {"app.20240102_0304050.log", false, 0, ""},
+                                {"app.20240102_03040a.log", false, 0, ""},
+                                {"app.20240102.log", false, 0, ""}});
+
+  check_recovered_backup_names("rotating_file_sink_dateandtime_backup_names_without_extension",
+                               "app", RotatingFileSinkConfig::RotationNamingScheme::DateAndTime,
+                               {{"app.20240102_030405", true, 0, "20240102_030405"},
+                                {"app.1.20240102_030405", true, 1, "20240102_030405"},
+                                {"app.0.20240102_030405", false, 0, ""},
+                                {"app.01.20240102_030405", false, 0, ""},
+                                {"app.20240102_030405.1", false, 0, ""},
+                                {"app.20240101_000000.20240102_030405", false, 0, ""},
+                                {"app.1.2.20240102_030405", false, 0, ""},
+                                {"app.1.20240102030405", false, 0, ""},
+                                {"app.1.20240102", false, 0, ""}});
 }
 
 /***/

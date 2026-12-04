@@ -613,7 +613,7 @@ private:
         // A sync that fails, e.g. on a failing disk, fails again for the next record, so the
         // rotation is retried after the interval. From the failure: a slow sync, e.g. on a
         // network file system, would take up the interval otherwise
-        _next_rotation_attempt = std::chrono::steady_clock::now() + rotation_retry_interval;
+        _delay_rotation_retry();
       }
 
       // The next record rotates the file
@@ -625,7 +625,7 @@ private:
     if (QUILL_UNLIKELY(this->_sync_failed))
     {
       // Without exceptions a sync that fails returns. The rotation is retried after the interval
-      _next_rotation_attempt = std::chrono::steady_clock::now() + rotation_retry_interval;
+      _delay_rotation_retry();
       return false;
     }
 
@@ -655,14 +655,14 @@ private:
 #if !defined(QUILL_NO_EXCEPTIONS)
       QUILL_CATCH_ALL()
       {
-        _next_rotation_attempt = std::chrono::steady_clock::now() + rotation_retry_interval;
+        _delay_rotation_retry();
         throw;
       }
 #endif
 
       if (!synced)
       {
-        _next_rotation_attempt = std::chrono::steady_clock::now() + rotation_retry_interval;
+        _delay_rotation_retry();
         return false;
       }
     }
@@ -715,6 +715,12 @@ private:
     return true;
   }
 
+  /** A failed rotation is attempted again once rotation_retry_interval has passed */
+  void _delay_rotation_retry()
+  {
+    _next_rotation_attempt = std::chrono::steady_clock::now() + rotation_retry_interval;
+  }
+
   /**
    * Opens the file of the sink after a rotation has closed it. Without exceptions an open that
    * fails returns: the sink is left without a file, which _rotate_files() opens after the
@@ -728,7 +734,7 @@ private:
       return true;
     }
 
-    _next_rotation_attempt = std::chrono::steady_clock::now() + rotation_retry_interval;
+    _delay_rotation_retry();
     this->_file_size = 0;
     return false;
   }
@@ -811,49 +817,30 @@ private:
 
     for (auto it = _created_files.rbegin(); it != _created_files.rend(); ++it)
     {
-      // Create each existing filename on disk with the existing index.
-      // when the index is 0 we want to rename the latest file
-      fs::path existing_file;
-      fs::path renamed_file;
+      // Index rotation increments the index of every file, date rotation only of the files with
+      // the same date_time suffix. The latest file, which has no date_time suffix yet, keeps its
+      // index and takes the suffix. Files of earlier dates keep their names.
+      bool const increments_index =
+        (_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::Index) ||
+        (it->date_time == datetime_suffix);
 
-      existing_file = _get_filename(it->base_filename, it->index, it->date_time);
-
-      // increment the index if needed and rename the file
-      uint32_t index_to_use = it->index;
-
-      if (_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::Index ||
-          it->date_time == datetime_suffix)
+      if (!increments_index && !it->date_time.empty())
       {
-        // we are rotating and incrementing the index, or we have another file with the same date_time suffix
-        uint32_t const new_index = index_to_use + 1;
-
-        renamed_file = _get_filename(it->base_filename, new_index, datetime_suffix);
-
-        if (!_rename_for_rotation(existing_file, renamed_file))
-        {
-          rotation_succeeded = false;
-          break;
-        }
-
-        size_t const idx = static_cast<size_t>(std::distance(_created_files.begin(), it.base()) - 1);
-        completed_renames.push_back({existing_file, renamed_file, idx, new_index, datetime_suffix});
+        continue;
       }
-      else if (it->date_time.empty())
+
+      uint32_t const new_index = it->index + (increments_index ? 1u : 0u);
+      fs::path const existing_file = _get_filename(it->base_filename, it->index, it->date_time);
+      fs::path const renamed_file = _get_filename(it->base_filename, new_index, datetime_suffix);
+
+      if (!_rename_for_rotation(existing_file, renamed_file))
       {
-        // we are renaming the latest file
-        uint32_t const new_index = index_to_use;
-
-        renamed_file = _get_filename(it->base_filename, new_index, datetime_suffix);
-
-        if (!_rename_for_rotation(existing_file, renamed_file))
-        {
-          rotation_succeeded = false;
-          break;
-        }
-
-        size_t const idx = static_cast<size_t>(std::distance(_created_files.begin(), it.base()) - 1);
-        completed_renames.push_back({existing_file, renamed_file, idx, new_index, datetime_suffix});
+        rotation_succeeded = false;
+        break;
       }
+
+      size_t const idx = static_cast<size_t>(std::distance(_created_files.begin(), it.base()) - 1);
+      completed_renames.push_back({existing_file, renamed_file, idx, new_index});
     }
 
     if (!rotation_succeeded)
@@ -864,7 +851,7 @@ private:
         rename_file(rit->renamed, rit->original);
       }
 
-      _next_rotation_attempt = std::chrono::steady_clock::now() + rotation_retry_interval;
+      _delay_rotation_retry();
       this->open_file(this->_filename, _reopen_mode_after_failed_rotation(_config.open_mode()));
       this->_file_size = _get_file_size(this->_filename);
       return false;
@@ -874,7 +861,7 @@ private:
     for (auto const& rec : completed_renames)
     {
       _created_files[rec.created_files_idx].index = rec.new_index;
-      _created_files[rec.created_files_idx].date_time = rec.new_date_time;
+      _created_files[rec.created_files_idx].date_time = datetime_suffix;
     }
 
     // Remove the oldest files while there are too many. It is more than one when the backups of
@@ -953,7 +940,7 @@ private:
         return;
       }
 
-      // RotationNamingScheme::Date removes the backups that are named with the date of today
+      // Index removes every backup, Date only the backups that are named with the date of today
       std::string const today_date =
         (_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::Date)
         ? detail::format_datetime_string(today_timestamp_ns, _config.timezone(), "%Y%m%d")
@@ -963,38 +950,16 @@ private:
       // traversal is implementation-defined and can skip entries on some platforms.
       std::vector<fs::path> files_to_remove;
 
-      // Iterate with the non-throwing overloads: under QUILL_NO_EXCEPTIONS a filesystem_error
-      // thrown from construction or increment would be uncatchable and terminate at startup
-      std::error_code dir_ec;
-      for (fs::directory_iterator dir_it{parent_dir, dir_ec}, dir_end;
-           !dir_ec && (dir_it != dir_end); dir_it.increment(dir_ec))
-      {
-        auto const& entry = *dir_it;
-
-        ParsedRotatedFileInfo parsed_file_info;
-        if (!_try_parse_rotated_file(filename, entry.path(), parsed_file_info))
+      _for_each_backup_name(
+        parent_dir, filename,
+        [this, &today_date, &files_to_remove](fs::directory_entry const& entry, ParsedRotatedFileInfo const& parsed_file_info)
         {
-          continue;
-        }
-
-        if (_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::Index)
-        {
-          files_to_remove.push_back(entry.path());
-        }
-        else if (_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::Date)
-        {
-          if (parsed_file_info.date_time == today_date)
+          if ((_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::Index) ||
+              (parsed_file_info.date_time == today_date))
           {
             files_to_remove.push_back(entry.path());
           }
-        }
-      }
-
-      if (dir_ec)
-      {
-        // Never remove a partially enumerated set
-        _throw_directory_not_listed(parent_dir, dir_ec);
-      }
+        });
 
       for (auto const& file_path : files_to_remove)
       {
@@ -1006,36 +971,23 @@ private:
       // we need to recover the rotated files of the previous runs, so that rotation continues
       // with the correct index and max_backup_files also counts files already on disk
       std::vector<FileInfo> recovered_files;
-      std::error_code dir_ec;
-      for (fs::directory_iterator dir_it{parent_dir, dir_ec}, dir_end;
-           !dir_ec && (dir_it != dir_end); dir_it.increment(dir_ec))
-      {
-        auto const& entry = *dir_it;
 
-        ParsedRotatedFileInfo parsed_file_info;
-        if (!_try_parse_rotated_file(filename, entry.path(), parsed_file_info))
+      _for_each_backup_name(
+        parent_dir, filename,
+        [&filename, &recovered_files](fs::directory_entry const& entry, ParsedRotatedFileInfo const& parsed_file_info)
         {
-          continue;
-        }
+          // Only a file is a backup: a directory with the name of one must not be renamed. Checked
+          // after the name, so that the unrelated entries of the directory are not looked up
+          std::error_code status_ec;
+          fs::file_status const entry_status = entry.status(status_ec);
 
-        // Only a file is a backup: a directory with the name of one must not be renamed. Checked
-        // after the name, so that the unrelated entries of the directory are not looked up
-        std::error_code status_ec;
-        fs::file_status const entry_status = entry.status(status_ec);
+          if (status_ec || !fs::is_regular_file(entry_status))
+          {
+            return;
+          }
 
-        if (status_ec || !fs::is_regular_file(entry_status))
-        {
-          continue;
-        }
-
-        recovered_files.emplace_back(filename, parsed_file_info.index, parsed_file_info.date_time);
-      }
-
-      if (dir_ec)
-      {
-        // A partial view cannot safely drive index rotation or retention pruning.
-        _throw_directory_not_listed(parent_dir, dir_ec);
-      }
+          recovered_files.emplace_back(filename, parsed_file_info.index, parsed_file_info.date_time);
+        });
 
       // sort the recovered files with the newest first; within the same date_time suffix a
       // greater index means an older file
@@ -1062,6 +1014,34 @@ private:
       }
 
       _created_files = std::move(recovered_files);
+    }
+  }
+
+  /**
+   * Calls fn for each entry of the directory that is named as a backup of filename
+   * @throws QuillError if the directory cannot be listed in full. A partial listing cannot safely
+   * drive the removal of old files, index rotation or backup retention
+   */
+  template <typename TFunction>
+  QUILL_ATTRIBUTE_COLD void _for_each_backup_name(fs::path const& parent_dir,
+                                                  fs::path const& filename, TFunction fn) const
+  {
+    // Iterate with the non-throwing overloads: under QUILL_NO_EXCEPTIONS a filesystem_error
+    // thrown from construction or increment would be uncatchable and terminate at startup
+    std::error_code dir_ec;
+    for (fs::directory_iterator dir_it{parent_dir, dir_ec}, dir_end; !dir_ec && (dir_it != dir_end);
+         dir_it.increment(dir_ec))
+    {
+      ParsedRotatedFileInfo parsed_file_info;
+      if (_try_parse_rotated_file(filename, dir_it->path(), parsed_file_info))
+      {
+        fn(*dir_it, parsed_file_info);
+      }
+    }
+
+    if (dir_ec)
+    {
+      _throw_directory_not_listed(parent_dir, dir_ec);
     }
   }
 
@@ -1176,6 +1156,32 @@ private:
     return _parse_uint32(value, parsed_value) && (parsed_value <= max_backup_index);
   }
 
+  /**
+   * @return true if value is a date suffix of the naming scheme, as the sink writes it: %Y%m%d
+   * for Date and %Y%m%d_%H%M%S for DateAndTime
+   */
+  QUILL_NODISCARD bool _is_date_suffix(NativeFilenameView value) const noexcept
+  {
+    auto const is_digits = [](NativeFilenameView digits)
+    {
+      return std::all_of(digits.begin(), digits.end(),
+                         [](auto c) { return (c >= '0') && (c <= '9'); });
+    };
+
+    if (_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::Date)
+    {
+      return (value.size() == 8u) && is_digits(value);
+    }
+
+    if (_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::DateAndTime)
+    {
+      return (value.size() == 15u) && (value[8] == '_') && is_digits(value.substr(0, 8)) &&
+        is_digits(value.substr(9));
+    }
+
+    return false;
+  }
+
   QUILL_NODISCARD QUILL_ATTRIBUTE_COLD bool _try_parse_rotated_file(fs::path const& base_filename,
                                                                     fs::path const& candidate_filename,
                                                                     ParsedRotatedFileInfo& parsed_file_info) const
@@ -1217,106 +1223,47 @@ private:
       return _parse_index(suffix, parsed_file_info.index);
     }
 
-    if (_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::Date)
+    // Date and DateAndTime: "<date>", or with an index "<date>.<index>". An extensionless base
+    // filename puts the index first, "<index>.<date>", as the date is the extension that the
+    // index is added to
+    size_t const separator_pos = suffix.find('.');
+
+    if (separator_pos == NativeFilenameView::npos)
     {
-      size_t const separator_pos = suffix.find('.');
-      NativeFilenameView date_part =
-        (separator_pos == NativeFilenameView::npos) ? suffix : suffix.substr(0, separator_pos);
-
-      if ((date_part.size() != 8u) || !_parse_uint32(date_part, parsed_file_info.index))
+      if (!_is_date_suffix(suffix))
       {
-        // With an extensionless base filename, indexed Date files are generated as
-        // "name.<index>.<date>" because the date suffix is treated as the extension when the
-        // index is appended.
-        if (base_extension.empty() && (separator_pos != NativeFilenameView::npos) &&
-            (suffix.find('.', separator_pos + 1) == NativeFilenameView::npos))
-        {
-          NativeFilenameView const index_part = suffix.substr(0, separator_pos);
-          date_part = suffix.substr(separator_pos + 1);
-
-          uint32_t date_part_value{0};
-          if (_parse_index(index_part, parsed_file_info.index) && (date_part.size() == 8u) &&
-              _parse_uint32(date_part, date_part_value))
-          {
-            _assign_date_suffix(parsed_file_info.date_time, date_part);
-            return true;
-          }
-        }
-
         return false;
       }
 
-      _assign_date_suffix(parsed_file_info.date_time, date_part);
+      _assign_date_suffix(parsed_file_info.date_time, suffix);
       parsed_file_info.index = 0;
-
-      if (separator_pos == NativeFilenameView::npos)
-      {
-        return true;
-      }
-
-      // An extensionless base filename puts the index first, parsed above
-      if (base_extension.empty() || (suffix.find('.', separator_pos + 1) != NativeFilenameView::npos))
-      {
-        return false;
-      }
-
-      NativeFilenameView const index_part = suffix.substr(separator_pos + 1);
-      return _parse_index(index_part, parsed_file_info.index);
+      return true;
     }
 
-    if (_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::DateAndTime)
+    if (suffix.find('.', separator_pos + 1) != NativeFilenameView::npos)
     {
-      size_t const separator_pos = suffix.find('.');
-      NativeFilenameView date_time_part =
-        (separator_pos == NativeFilenameView::npos) ? suffix : suffix.substr(0, separator_pos);
-
-      // expect the %Y%m%d_%H%M%S format
-      uint32_t date_part_value{0};
-      uint32_t time_part_value{0};
-      if ((date_time_part.size() != 15u) || (date_time_part[8] != '_') ||
-          !_parse_uint32(date_time_part.substr(0, 8), date_part_value) ||
-          !_parse_uint32(date_time_part.substr(9), time_part_value))
-      {
-        // With an extensionless base filename, indexed DateAndTime files are generated as
-        // "name.<index>.<date_time>" because the date_time suffix is treated as the extension
-        // when the index is appended.
-        if (base_extension.empty() && (separator_pos != NativeFilenameView::npos) &&
-            (suffix.find('.', separator_pos + 1) == NativeFilenameView::npos))
-        {
-          NativeFilenameView const index_part = suffix.substr(0, separator_pos);
-          date_time_part = suffix.substr(separator_pos + 1);
-
-          if (_parse_index(index_part, parsed_file_info.index) && (date_time_part.size() == 15u) &&
-              (date_time_part[8] == '_') && _parse_uint32(date_time_part.substr(0, 8), date_part_value) &&
-              _parse_uint32(date_time_part.substr(9), time_part_value))
-          {
-            _assign_date_suffix(parsed_file_info.date_time, date_time_part);
-            return true;
-          }
-        }
-
-        return false;
-      }
-
-      _assign_date_suffix(parsed_file_info.date_time, date_time_part);
-      parsed_file_info.index = 0;
-
-      if (separator_pos == NativeFilenameView::npos)
-      {
-        return true;
-      }
-
-      // An extensionless base filename puts the index first, parsed above
-      if (base_extension.empty() || (suffix.find('.', separator_pos + 1) != NativeFilenameView::npos))
-      {
-        return false;
-      }
-
-      NativeFilenameView const index_part = suffix.substr(separator_pos + 1);
-      return _parse_index(index_part, parsed_file_info.index);
+      return false;
     }
 
-    return false;
+    NativeFilenameView const first_part = suffix.substr(0, separator_pos);
+    NativeFilenameView const second_part = suffix.substr(separator_pos + 1);
+
+    if (base_extension.empty() && _is_date_suffix(first_part))
+    {
+      // "<date>.<index>" is the spelling of a base filename with an extension
+      return false;
+    }
+
+    NativeFilenameView const date_part = base_extension.empty() ? second_part : first_part;
+    NativeFilenameView const index_part = base_extension.empty() ? first_part : second_part;
+
+    if (!_is_date_suffix(date_part) || !_parse_index(index_part, parsed_file_info.index))
+    {
+      return false;
+    }
+
+    _assign_date_suffix(parsed_file_info.date_time, date_part);
+    return true;
   }
 
   /***/
@@ -1644,7 +1591,6 @@ protected:
     fs::path renamed;
     size_t created_files_idx;
     uint32_t new_index;
-    std::string new_date_time;
   };
 
   static constexpr std::chrono::seconds rotation_retry_interval{1};

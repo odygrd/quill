@@ -1010,18 +1010,19 @@ private:
    * original target, after checking the path again if a callback could have redirected it. */
   bool _open_file(fs::path const& filename, std::string const& mode, fs::path const* pinned_target)
   {
+    if (pinned_target && !_can_reopen_replacement())
+    {
+      return false;
+    }
+
     if (_file_event_notifier.before_open)
     {
+      _file_event_notifier.before_open(filename);
+
       if (pinned_target && !_can_reopen_replacement())
       {
         return false;
       }
-      _file_event_notifier.before_open(filename);
-    }
-
-    if (pinned_target && !_can_reopen_replacement())
-    {
-      return false;
     }
 
     OpenedFileGuard opened_file_guard;
