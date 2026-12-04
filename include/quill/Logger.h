@@ -1307,13 +1307,15 @@ private:
       // not counted: their callers retry in a loop until the event is enqueued, so a failed
       // attempt would report a phantom drop for an event that is eventually delivered
       MacroMetadata::Event const event = macro_metadata->event();
+      bool const counts_as_drop = (event == MacroMetadata::Event::Log) ||
+        (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy) ||
+        (event == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy) ||
+        (event == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy) ||
+        (event == MacroMetadata::Event::LogWithStaticRuntimeMetadata) ||
+        (event == MacroMetadata::Event::Metric) || (event == MacroMetadata::Event::DynamicMetric) ||
+        (event == MacroMetadata::Event::Binary);
 
-      if ((event == MacroMetadata::Event::Log) || (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy) ||
-          (event == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy) ||
-          (event == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy) ||
-          (event == MacroMetadata::Event::LogWithStaticRuntimeMetadata) ||
-          (event == MacroMetadata::Event::Metric) ||
-          (event == MacroMetadata::Event::DynamicMetric) || (event == MacroMetadata::Event::Binary))
+      if (counts_as_drop)
       {
         thread_context->increment_failure_counter();
       }
@@ -1327,46 +1329,24 @@ private:
         }
       }
     }
-    else if constexpr (frontend_options_t::queue_type == QueueType::BoundedBlocking)
+    else if constexpr ((frontend_options_t::queue_type == QueueType::BoundedBlocking) ||
+                       (frontend_options_t::queue_type == QueueType::UnboundedBlocking))
     {
-      if (QUILL_UNLIKELY(total_size > queue.capacity()))
+      if constexpr (frontend_options_t::queue_type == QueueType::BoundedBlocking)
       {
-        QUILL_THROW(
-          QuillError{"Logging a single message larger than the configured bounded "
-                     "queue capacity is not possible.\n"
-                     "Message size: " +
-                     std::to_string(total_size) +
-                     " bytes\n"
-                     "Configured bounded queue capacity: " +
-                     std::to_string(queue.capacity()) + " bytes"});
-      }
-
-      if (QUILL_UNLIKELY(detail::LoggerBase::is_current_thread_backend_thread()))
-      {
-        // The backend is the only consumer of this queue, so waiting here would self-deadlock.
-        // Do not increment the failure counter: reporting this drop through error_notifier could
-        // recursively fill the same queue.
-        return nullptr;
-      }
-
-      // Both log and metric events bump the counter; blocked events are reported as blocking
-      // occurrences, so unlike the dropping-queue branch no control-event exclusion is needed.
-      (void)macro_metadata;
-      thread_context->increment_failure_counter();
-
-      do
-      {
-        if constexpr (frontend_options_t::blocking_queue_retry_interval_ns > 0)
+        if (QUILL_UNLIKELY(total_size > queue.capacity()))
         {
-          detail::sleep_for_ns(frontend_options_t::blocking_queue_retry_interval_ns);
+          QUILL_THROW(
+            QuillError{"Logging a single message larger than the configured bounded "
+                       "queue capacity is not possible.\n"
+                       "Message size: " +
+                       std::to_string(total_size) +
+                       " bytes\n"
+                       "Configured bounded queue capacity: " +
+                       std::to_string(queue.capacity()) + " bytes"});
         }
+      }
 
-        // not enough space to push to queue, keep trying
-        write_buffer = queue.prepare_write(total_size);
-      } while (write_buffer == nullptr);
-    }
-    else if constexpr (frontend_options_t::queue_type == QueueType::UnboundedBlocking)
-    {
       if (QUILL_UNLIKELY(detail::LoggerBase::is_current_thread_backend_thread()))
       {
         // The backend is the only consumer of this queue, so waiting here would self-deadlock.
@@ -1375,11 +1355,14 @@ private:
         return nullptr;
       }
 
-      if (QUILL_UNLIKELY(thread_context->drop_event_if_larger_than_queue(total_size, queue.producer_capacity())))
+      if constexpr (frontend_options_t::queue_type == QueueType::UnboundedBlocking)
       {
-        // The queue could not grow and the event does not fit in it even when empty, so waiting
-        // for the backend to drain it would never end.
-        return nullptr;
+        if (QUILL_UNLIKELY(thread_context->drop_event_if_larger_than_queue(total_size, queue.producer_capacity())))
+        {
+          // The queue could not grow and the event does not fit in it even when empty, so waiting
+          // for the backend to drain it would never end.
+          return nullptr;
+        }
       }
 
       // Both log and metric events bump the counter; blocked events are reported as blocking

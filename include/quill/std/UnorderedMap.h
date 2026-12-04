@@ -47,7 +47,7 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
   static size_t compute_encoded_size(SizeCacheVector& conditional_arg_size_cache,
                                      UnorderedMapType<Key, T, Hash, KeyEqual, Allocator> const& arg)
   {
-    // We need to store the size of the set in the buffer, so we reserve space for it.
+    // We need to store the size of the map in the buffer, so we reserve space for it.
     // We add sizeof(size_t) bytes to accommodate the size information.
     size_t total_size{sizeof(size_t)};
 
@@ -130,16 +130,16 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
       using ReturnKeyType = decltype(Codec<Key>::decode_arg(buffer));
       using ReturnValueType = decltype(Codec<T>::decode_arg(buffer));
       using ReboundHash =
-        typename std::conditional<std::is_same<Hash, std::hash<Key>>::value, std::hash<ReturnKeyType>, Hash>::type;
+        std::conditional_t<std::is_same_v<Hash, std::hash<Key>>, std::hash<ReturnKeyType>, Hash>;
       using ReboundKeyEqual =
-        typename std::conditional<std::is_same<KeyEqual, std::equal_to<Key>>::value, std::equal_to<ReturnKeyType>, KeyEqual>::type;
+        std::conditional_t<std::is_same_v<KeyEqual, std::equal_to<Key>>, std::equal_to<ReturnKeyType>, KeyEqual>;
       using ReboundAllocator =
         typename std::allocator_traits<Allocator>::template rebind_alloc<std::pair<ReturnKeyType const, ReturnValueType>>;
       // Rebuild for container formatting with default hash, equality and allocator objects.
       // The decoded keys must preserve the frontend's key equivalence.
       UnorderedMapType<ReturnKeyType, ReturnValueType, ReboundHash, ReboundKeyEqual, ReboundAllocator> arg;
 
-      // Read the size of the set
+      // Read the size of the map
       size_t const number_of_elements = Codec<size_t>::decode_arg(buffer);
       arg.reserve(number_of_elements);
 

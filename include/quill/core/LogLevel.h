@@ -75,9 +75,9 @@ QUILL_BEGIN_EXPORT
 
 /**
  * Converts a string to a LogLevel enum value
- * @param log_level the log level string to convert
- * "tracel3", "tracel2", "tracel1", "debug", "info", "notice", "warning" (or "warn"),
- * "error" (or "err"), "critical", "backtrace", "none"
+ * @param log_level the log level string to convert, in any letter case: "tracel3" (or
+ * "trace_l3"), "tracel2" (or "trace_l2"), "tracel1" (or "trace_l1"), "debug", "info", "notice",
+ * "warning" (or "warn"), "error" (or "err"), "critical", "backtrace", "none"
  * TraceL3 is the most detailed trace level, while TraceL1 is the least detailed trace level.
  * @return the corresponding LogLevel enum value
  */

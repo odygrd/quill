@@ -213,10 +213,17 @@ private:
       !_has_user_formatter<bare_type> && std::is_convertible_v<bare_type, std::string>;
     using stored_type = std::conditional_t<store_as_std_string, std::string, bare_type>;
 
-    if constexpr (!(std::is_same_v<bare_type, std::string_view> || std::is_same_v<bare_type, fmtquill::string_view> ||
-                    (mapped_type != fmtquill::detail::type::cstring_type &&
-                     mapped_type != fmtquill::detail::type::string_type &&
-                     mapped_type != fmtquill::detail::type::custom_type)))
+    constexpr bool is_string_view = std::is_same_v<bare_type, std::string_view> ||
+      std::is_same_v<bare_type, fmtquill::string_view>;
+    constexpr bool is_string_or_custom = (mapped_type == fmtquill::detail::type::cstring_type) ||
+      (mapped_type == fmtquill::detail::type::string_type) ||
+      (mapped_type == fmtquill::detail::type::custom_type);
+
+    // A format argument refers to a string or a custom type, so the store keeps it alive. A string
+    // view is stored as it is: the caller keeps the memory it refers to alive
+    constexpr bool needs_storage = !is_string_view && is_string_or_custom;
+
+    if constexpr (needs_storage)
     {
       if constexpr (TIsQueued && !store_as_std_string)
       {
@@ -233,11 +240,7 @@ private:
       emplace_arg(static_cast<T&&>(arg));
     }
 
-    if constexpr (std::is_same_v<bare_type, std::string_view> || std::is_same_v<bare_type, fmtquill::string_view> ||
-                  (mapped_type == fmtquill::detail::type::cstring_type) ||
-                  (mapped_type == fmtquill::detail::type::string_type) ||
-                  (mapped_type == fmtquill::detail::type::custom_type) ||
-                  (mapped_type == fmtquill::detail::type::char_type))
+    if constexpr (is_string_view || is_string_or_custom || (mapped_type == fmtquill::detail::type::char_type))
     {
       _has_string_related_type = true;
     }
