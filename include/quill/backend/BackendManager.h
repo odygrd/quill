@@ -70,19 +70,28 @@ private:
     _backend_worker.run(options);
   }
 
+  /** How the backend was started. A manual worker stays claimed: stop() does not release it */
+  enum class Mode : uint8_t
+  {
+    Stopped,
+    Automatic,
+    Manual
+  };
+
   /**
-   * Calls `start` unless the backend was started and has not been stopped since. The backend is
-   * not started when `start` throws, and callers that arrive meanwhile wait for it to return.
+   * Calls `start` unless the backend was started: automatically and not stopped since, or with
+   * the manual worker. The backend is not started when `start` throws, and callers that arrive
+   * meanwhile wait for it to return.
    */
   template <typename TStart>
-  QUILL_ATTRIBUTE_COLD void start_once(TStart&& start)
+  QUILL_ATTRIBUTE_COLD void start_once(TStart&& start, Mode mode = Mode::Automatic)
   {
     std::lock_guard<std::mutex> const start_lock{_start_mutex};
 
-    if (!_is_started)
+    if (_mode == Mode::Stopped)
     {
       start();
-      _is_started = true;
+      _mode = mode;
     }
   }
 
@@ -92,8 +101,10 @@ private:
     _backend_worker.stop();
 
     std::lock_guard<std::mutex> const start_lock{_start_mutex};
-    // A ManualBackendWorker and Backend::start() cannot be used together in one process.
-    _is_started = false;
+    if (_mode == Mode::Automatic)
+    {
+      _mode = Mode::Stopped;
+    }
   }
 
   /***/
@@ -139,7 +150,7 @@ private:
   BackendWorker _backend_worker;
   ManualBackendWorker _manual_backend_worker{&_backend_worker};
   std::atomic<bool> _atexit_registered{false};
-  bool _is_started{false}; /**< Protected by _start_mutex */
+  Mode _mode{Mode::Stopped}; /**< Protected by _start_mutex */
 };
 
 #if defined(_WIN32) && defined(_MSC_VER) && !defined(__GNUC__)

@@ -77,6 +77,12 @@ TEST_CASE("manual_backend_worker")
   backend_thread.join();
   Frontend::remove_logger(logger);
 
+  // Backend::stop() does not release the manual worker either
+  Backend::stop();
+#if !defined(QUILL_NO_EXCEPTIONS)
+  REQUIRE_THROWS_AS(Backend::acquire_manual_backend_worker(), QuillError);
+#endif
+
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
   REQUIRE_EQ(file_contents.size(), number_of_messages);
 
