@@ -233,6 +233,14 @@ inline void encode_cached_string(std::byte*& buffer, SizeCacheVector const& cond
   conditional_arg_size_cache_index += static_cast<uint32_t>((len + sizeof(uint32_t) - 1u) / sizeof(uint32_t));
 }
 
+/**
+ * A char array of at most this many bytes is encoded whole, with a terminator after it, instead of
+ * measuring its string. A string literal argument then gives a record of a fixed size, and the copy
+ * of a short array costs less than measuring it. Keep the frontend's encoding of such an array free
+ * of strnlen and of the size cache: its copy is then a few fixed-size stores
+ */
+inline constexpr size_t max_whole_char_array_size{32};
+
 /** std string detection, ignoring the Allocator type **/
 template <typename T>
 struct is_std_string : std::false_type
@@ -297,9 +305,19 @@ struct Codec
     else if constexpr (std::conjunction_v<std::is_array<Arg>, std::is_same<detail::remove_cvref_t<std::remove_extent_t<Arg>>, char>>)
     {
       size_t constexpr N = std::extent_v<Arg>;
-      // The encoder needs a known array bound, and encoded lengths are limited to 32 bits.
-      uint32_t const len = detail::clamp_encoded_string_length(detail::safe_strnlen(arg, N) + 1u);
-      return conditional_arg_size_cache.push_back(len);
+
+      if constexpr (N <= detail::max_whole_char_array_size)
+      {
+        // A short array, e.g. a string literal, is copied whole with a terminator: its size is
+        // known without measuring the string
+        return N + 1u;
+      }
+      else
+      {
+        // The encoder needs a known array bound, and encoded lengths are limited to 32 bits.
+        uint32_t const len = detail::clamp_encoded_string_length(detail::safe_strnlen(arg, N) + 1u);
+        return conditional_arg_size_cache.push_back(len);
+      }
     }
     else if constexpr (std::disjunction_v<std::is_same<Arg, char*>, std::is_same<Arg, char const*>>)
     {
@@ -338,24 +356,36 @@ struct Codec
     else if constexpr (std::conjunction_v<std::is_array<Arg>, std::is_same<detail::remove_cvref_t<std::remove_extent_t<Arg>>, char>>)
     {
       size_t constexpr N = std::extent_v<Arg>;
-      uint32_t const len = conditional_arg_size_cache[conditional_arg_size_cache_index++];
 
       // Local copy improves generated code (avoids aliasing penalties)
       std::byte* buf_ptr = buffer;
 
-      if (QUILL_UNLIKELY(len > N))
+      if constexpr (N <= detail::max_whole_char_array_size)
       {
-        // no '\0' in c array
-        QUILL_ASSERT(len == N + 1, "Invalid length for c array in Codec::encode(), expected N + 1");
+        // The whole array and a terminator, which the backend needs when the array has none
         std::memcpy(buf_ptr, arg, N);
         buf_ptr[N] = std::byte{'\0'};
+        buffer = buf_ptr + N + 1u;
       }
       else
       {
-        std::memcpy(buf_ptr, arg, len);
-      }
+        uint32_t const len = conditional_arg_size_cache[conditional_arg_size_cache_index++];
 
-      buffer = buf_ptr + len;
+        if (QUILL_UNLIKELY(len > N))
+        {
+          // no '\0' in c array
+          QUILL_ASSERT(len == N + 1,
+                       "Invalid length for c array in Codec::encode(), expected N + 1");
+          std::memcpy(buf_ptr, arg, N);
+          buf_ptr[N] = std::byte{'\0'};
+        }
+        else
+        {
+          std::memcpy(buf_ptr, arg, len);
+        }
+
+        buffer = buf_ptr + len;
+      }
     }
     else if constexpr (std::disjunction_v<std::is_same<Arg, char*>, std::is_same<Arg, char const*>>)
     {
@@ -415,8 +445,18 @@ struct Codec
     {
       // c strings or char array
       auto arg = reinterpret_cast<char const*>(buffer);
-      // for c_strings we add +1 to the length as we also want to copy the null terminated char
-      buffer += detail::safe_strnlen(arg) + 1u;
+
+      if constexpr (std::is_array_v<Arg> && (std::extent_v<Arg> <= detail::max_whole_char_array_size))
+      {
+        // A char array encoded whole, with a terminator after the array
+        buffer += std::extent_v<Arg> + 1u;
+      }
+      else
+      {
+        // for c_strings we add +1 to the length as we also want to copy the null terminated char
+        buffer += detail::safe_strnlen(arg) + 1u;
+      }
+
       return arg;
     }
     else if constexpr (std::disjunction_v<detail::is_std_string<Arg>, std::is_same<Arg, std::string_view>>)
@@ -459,9 +499,12 @@ struct Codec
       // c strings or char array
       char const* arg = decode_arg(buffer);
 
-      // decode_arg() measured the string to step over it, and the buffer is now past its
-      // terminator, so the string is not measured a second time
-      size_t const length = static_cast<size_t>(reinterpret_cast<char const*>(buffer) - arg) - 1u;
+      // A char array encoded whole may hold a shorter string. Otherwise decode_arg() measured the
+      // string to step over it, and the buffer is now past its terminator, so the string is not
+      // measured a second time
+      size_t const length = (std::is_array_v<Arg> && (std::extent_v<Arg> <= detail::max_whole_char_array_size))
+        ? detail::safe_strnlen(arg, std::extent_v<Arg>)
+        : static_cast<size_t>(reinterpret_cast<char const*>(buffer) - arg) - 1u;
 
       // Store a view of the decoded bytes instead of copying them into an owned string
       if (QUILL_LIKELY(args_store != nullptr))
@@ -616,6 +659,10 @@ template <typename T>
 inline constexpr bool may_use_size_cache_v =
   !(std::is_arithmetic_v<T> || std::is_same_v<T, void const*> || std::is_same_v<T, void*> ||
     is_std_string<T>::value || std::is_same_v<T, std::string_view>);
+
+/** A char array that is encoded whole needs no cached length, see max_whole_char_array_size */
+template <size_t N>
+inline constexpr bool may_use_size_cache_v<char[N]> = (N > max_whole_char_array_size);
 
 template <typename T, typename = void>
 inline constexpr bool builtin_codec_v = false;

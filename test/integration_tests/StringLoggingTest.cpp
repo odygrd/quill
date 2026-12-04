@@ -243,6 +243,11 @@ TEST_CASE("string_logging")
   LOG_INFO(logger, "{} {} {} {} {} {} {} {} {} {} {} {} {} {}", "abc", "def", "ghi", "abc", "def",
            "ghi", "abc", "def", "ghi", "abc", "def", "ghi", "abc", "def");
 
+  // A 32-byte array is encoded whole and a 33-byte array by its string length
+  char buffer_32[32] = "short";
+  char buffer_33[33] = "text";
+  LOG_INFO(logger, "char buffers [{}] [{}] [{}]", buffer_32, buffer_33, std::string_view{"after"});
+
   logger->flush_log();
   Frontend::remove_logger(logger);
 
@@ -251,7 +256,7 @@ TEST_CASE("string_logging")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), number_of_messages + 33);
+  REQUIRE_EQ(file_contents.size(), number_of_messages + 34);
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       csn []"}));
@@ -345,6 +350,9 @@ TEST_CASE("string_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       c_style_string_array_non_terminated [ABC]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       char buffers [short] [text] [after]"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       Lorem ipsum dolor sit amet, consectetur [adipiscing] [elit] [1] [3.14] [] [begin_s] [end_s] [] [] [Lorem ipsum] [] [dolor] [ABC] [adipiscing] [elit] [1] [3.14] [] [begin_s] [end_s] [] [] [Lorem ipsum] [] [dolor] [ABC] []"}));
