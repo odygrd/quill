@@ -690,7 +690,7 @@ public:
     _flush_failed = false;
     _sync_failed = false;
 
-    if (_write_occurred && !is_open())
+    if (_recovering_replacement && !is_open())
     {
       _reopen_file();
     }
@@ -755,7 +755,7 @@ public:
 
   QUILL_ATTRIBUTE_HOT void write_log(LogRecord const& record) override
   {
-    if (QUILL_UNLIKELY(!is_open()))
+    if (QUILL_UNLIKELY(!is_open()) && !_try_reopen_before_write())
     {
       return;
     }
@@ -781,7 +781,7 @@ public:
    */
   QUILL_ATTRIBUTE_HOT void write_binary(BinaryRecord const& record) override
   {
-    if (QUILL_UNLIKELY(!is_open()))
+    if (QUILL_UNLIKELY(!is_open()) && !_try_reopen_before_write())
     {
       return;
     }
@@ -910,7 +910,7 @@ protected:
   void _replace_removed_file()
   {
     // Keep recovery pending even when a close callback throws after closing the handle.
-    _write_occurred = true;
+    _recovering_replacement = true;
     bool const unlinked = _is_open_file_unlinked();
     close_file();
     _reopen_file();
@@ -941,11 +941,14 @@ protected:
 #endif
   }
 
+  /** @return true if the file was removed or renamed and opening it again at its path failed */
+  QUILL_NODISCARD bool _has_pending_replacement() const noexcept { return _recovering_replacement; }
+
   void _reopen_file()
   {
     if (!_open_file(_filename, _config.open_mode(), &_opened_target))
     {
-      // The next flush retries when the path again names this sink's file or an open failed.
+      // The replacement stays pending: the next flush or _try_reopen_before_write() retries it
       return;
     }
 
@@ -957,6 +960,35 @@ protected:
   bool open_file(fs::path const& filename, std::string const& mode)
   {
     return _open_file(filename, mode, nullptr);
+  }
+
+  /**
+   * Opens the file of a pending replacement again, at most once every replacement_retry_interval,
+   * so that a write to a closed file does not wait for the backend to become idle
+   * @return true if the file is open
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE bool _try_reopen_before_write()
+  {
+    if (!_recovering_replacement)
+    {
+      return false;
+    }
+
+    if (std::chrono::steady_clock::now() >= _next_replacement_attempt)
+    {
+      // Start the interval when the attempt ends, so that an open slower than the interval, such
+      // as on a stalled network filesystem, is not attempted again for every record
+      QUILL_TRY { _reopen_file(); }
+#if !defined(QUILL_NO_EXCEPTIONS)
+      QUILL_CATCH_ALL()
+      {
+        _next_replacement_attempt = std::chrono::steady_clock::now() + replacement_retry_interval;
+        throw;
+      }
+#endif
+      _next_replacement_attempt = std::chrono::steady_clock::now() + replacement_retry_interval;
+    }
+    return is_open();
   }
 
 private:
@@ -1045,6 +1077,8 @@ private:
       _opened_target = std::move(opened_target);
     }
     _opened_file() = opened_file_guard.release();
+    _recovering_replacement = false;
+    _next_replacement_attempt = {};
     _set_initial_file_size(initial_file_size);
     return true;
   }
@@ -1116,7 +1150,9 @@ protected:
     // Before the first fsync there is no interval to wait for. Measuring from the clock's epoch
     // would defer the first fsync whenever the system has been up for less than the interval
     bool const fsynced_before = (_last_fsync_timestamp != std::chrono::steady_clock::time_point{});
-    return fsynced_before && ((now - _last_fsync_timestamp) < _config.minimum_fsync_interval());
+    return fsynced_before &&
+      (std::chrono::duration_cast<std::chrono::milliseconds>(now - _last_fsync_timestamp) <
+       _config.minimum_fsync_interval());
   }
 
   /** @return the number of bytes that write_binary() writes for the record, with its frame */
@@ -2081,7 +2117,11 @@ protected:
   }
 
 private:
+  static constexpr std::chrono::seconds replacement_retry_interval{1};
+
   fs::path _opened_target;
+  std::chrono::steady_clock::time_point _next_replacement_attempt{};
+  bool _recovering_replacement{false};
 
 protected:
   FileSinkConfig _config;

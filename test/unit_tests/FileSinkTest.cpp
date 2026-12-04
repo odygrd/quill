@@ -1395,7 +1395,7 @@ TEST_CASE("fsync_skipped_by_interval_runs_on_final_flush")
 
   FileSinkConfig config;
   config.set_fsync_enabled(true);
-  config.set_minimum_fsync_interval(std::chrono::hours{1});
+  config.set_minimum_fsync_interval(std::chrono::milliseconds::max());
 
   {
     FileSinkTestHarness sink{filename, config};
@@ -2018,6 +2018,35 @@ TEST_CASE("failed_flush_is_reported_and_retried")
   REQUIRE_THROWS_AS(file_sink.flush_sink(SinkFlushReason::Explicit), QuillError);
 
   // The destructor closes the file although the buffer cannot be written
+#endif
+}
+
+TEST_CASE("file_sink_reopens_during_later_writes")
+{
+#if defined(_WIN32) || defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  fs::path const directory{"file_sink_reopens_during_later_writes"};
+  fs::path const filename = directory / "active.log";
+  REQUIRE(fs::create_directories(directory));
+
+  {
+    FileSink sink{filename, FileSinkConfig{}};
+    write_log_statement(sink, "before removal\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+
+    REQUIRE(fs::remove(filename));
+    REQUIRE(fs::remove(directory));
+    write_log_statement(sink, "unlinked\n");
+    CHECK_THROWS_AS(sink.flush_sink(SinkFlushReason::Explicit), QuillError);
+    REQUIRE(fs::create_directory(directory));
+
+    write_log_statement(sink, "after replacement\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+  }
+
+  CHECK_EQ(read_file_bytes(filename), "after replacement\n");
+  fs::remove_all(directory);
 #endif
 }
 

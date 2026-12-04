@@ -165,6 +165,12 @@
 - If decoding a record throws, for example in a custom `Codec` or when an allocation fails, the
   backend reports it through `BackendOptions::error_notifier` and skips that record, instead of
   decoding it again on every poll, which stopped that thread's logging when the failure repeated.
+- A `FileSink` whose file was removed or renamed by another process and could not be opened again
+  retries during writes, so a busy backend resumes logging once the file can be opened.
+- A `RotatingFileSink` recovering from an unlinked file remains attached to the original target
+  when its configured symlink is retargeted.
+- `FileSinkConfig::set_minimum_fsync_interval()` with a very large interval, such as
+  `std::chrono::milliseconds::max()`, no longer syncs on every periodic flush.
 - A `MemberwiseCodec` type with a valueless `std::variant` member that cannot be copied no longer
   stops the backend from writing that thread's records. The formatter sees the member with the value
   the type's default constructor gives it.
