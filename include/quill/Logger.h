@@ -681,12 +681,6 @@ public:
                                                           char const* tags, uint32_t line_number,
                                                           LogLevel log_level, Args&&... fmt_args)
   {
-    QUILL_ASSERT(macro_metadata->event() == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy ||
-                   macro_metadata->event() == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy ||
-                   macro_metadata->event() == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy,
-                 "log_statement_runtime_metadata() should only be called with "
-                 "MacroMetadata::Event::LogWithRuntimeMetadata");
-
     QUILL_ASSERT(_valid.load(std::memory_order_acquire),
                  "Attempting to log with an invalidated logger");
 
@@ -730,6 +724,9 @@ public:
     }
     else
     {
+      QUILL_ASSERT(false,
+                   "log_statement_runtime_metadata() should only be called with "
+                   "MacroMetadata::Event::LogWithRuntimeMetadata");
       return false;
     }
 
