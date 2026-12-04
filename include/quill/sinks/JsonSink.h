@@ -174,7 +174,7 @@ public:
    * Appends the fields of `record` to `json_message`, as generate_json_message() does in its layout
    */
   virtual void append_fields(fmtquill::memory_buffer& json_message, LogRecord const& record,
-                             char const* message_format) = 0;
+                             std::string_view message_format) = 0;
 };
 
 template <typename TBase>
@@ -287,14 +287,14 @@ protected:
     std::vector<std::pair<std::string, std::string>> const* const named_args = record.named_args;
     std::string_view const log_message = record.log_message;
 
-    char const* const message_format = log_metadata->message_format();
+    std::string_view const message_format{log_metadata->message_format(), log_metadata->message_format_size()};
     if (!log_metadata->is_rate_limited() &&
-        (log_metadata->has_json_safe_format() || (strchr(message_format, '\n') == nullptr)))
+        (log_metadata->has_json_safe_format() || (message_format.find('\n') == std::string_view::npos)))
     {
-      return message_format;
+      return message_format.data();
     }
 
-    _format = message_format;
+    _format.assign(message_format.data(), message_format.size());
 
     if (log_metadata->is_rate_limited())
     {
@@ -335,17 +335,39 @@ protected:
    * Appends the format string of the message, escaped unless it was found to need no escape when
    * the metadata was constructed, at compile time for the logging macros
    */
-  static void _append_json_message_format(fmtquill::memory_buffer& out,
-                                          MacroMetadata const& log_metadata, char const* message_format)
+  static void _append_json_message_format(fmtquill::memory_buffer& out, MacroMetadata const& log_metadata,
+                                          std::string_view message_format)
   {
-    if ((message_format == log_metadata.message_format()) && log_metadata.has_json_safe_format())
+    if ((message_format.data() == log_metadata.message_format()) && log_metadata.has_json_safe_format())
     {
-      append_to_buffer(out, std::string_view{message_format, log_metadata.message_format_size()});
+      append_to_buffer(out, message_format);
     }
     else
     {
       append_json_escaped(out, message_format);
     }
+  }
+
+  /** As above, for the message format that generate_json_message() receives */
+  void _append_json_message_format(fmtquill::memory_buffer& out, MacroMetadata const& log_metadata,
+                                   char const* message_format) const
+  {
+    _append_json_message_format(out, log_metadata, _message_format_view(log_metadata, message_format));
+  }
+
+  /**
+   * The format string of the message with its full length, which can contain NUL bytes: the
+   * sink's own rewritten format, the metadata's format, or a C string from elsewhere
+   */
+  QUILL_NODISCARD std::string_view _message_format_view(MacroMetadata const& metadata, char const* message_format) const
+  {
+    if (message_format == _format.data())
+    {
+      return _format;
+    }
+    return (message_format == metadata.message_format())
+      ? std::string_view{message_format, metadata.message_format_size()}
+      : std::string_view{message_format};
   }
 
   /**
@@ -767,7 +789,8 @@ private:
       }
     }
 
-    void append_fields(fmtquill::memory_buffer& json_message, LogRecord const& record, char const* message_format) override
+    void append_fields(fmtquill::memory_buffer& json_message, LogRecord const& record,
+                       std::string_view message_format) override
     {
       MacroMetadata const* const log_metadata = record.log_metadata;
 
@@ -867,7 +890,8 @@ private:
   {
     if (QUILL_UNLIKELY(_json_layout != nullptr))
     {
-      _json_layout->append_fields(_json_message, record, message_format);
+      _json_layout->append_fields(_json_message, record,
+                                  _message_format_view(*record.log_metadata, message_format));
     }
     else
     {

@@ -629,4 +629,57 @@ TEST_CASE("json_sinks_construct_as_before_json_sink_config")
   quill::testing::remove_file("json_sinks_construct_as_before_json_sink_config_rotating.log");
 }
 
+TEST_CASE("json_message_format_keeps_embedded_nul")
+{
+  quill::fs::path const filename = "json_message_format_keeps_embedded_nul.log";
+  quill::MacroMetadata const metadata{
+    "file.cpp:1", "function", "payload={}", nullptr, quill::LogLevel::Info, quill::MacroMetadata::Event::Log, true};
+
+  // A format with a newline is rewritten on one line, and keeps what follows its NUL byte
+  std::string_view const multiline_format{"A\nB\0C", 5};
+  quill::MacroMetadata const multiline_metadata{
+    "file.cpp:2",          "function",
+    multiline_format,      nullptr,
+    quill::LogLevel::Info, quill::MacroMetadata::Event::Log};
+
+  std::string const rate_limited_message{R"json("message":"payload=A\u0000B (2x)")json"};
+  std::string const multiline_message{R"json("message":"A B\u0000C")json"};
+
+  quill::FileSinkConfig config;
+  config.set_open_mode('w');
+
+  auto const write_lines = [&](quill::JsonFileSink& sink)
+  {
+    quill::LogRecord record{};
+    record.log_metadata = &metadata;
+    record.log_level = quill::LogLevel::Info;
+    record.log_message = std::string_view{"payload=A\0B (2x)", 16};
+    sink.write_log(record);
+
+    record.log_metadata = &multiline_metadata;
+    record.log_message = multiline_format;
+    sink.write_log(record);
+
+    sink.flush_sink(quill::SinkFlushReason::Explicit);
+  };
+
+  {
+    quill::JsonFileSink sink{filename, config};
+    write_lines(sink);
+  }
+  std::vector<std::string> lines = quill::testing::file_contents(filename);
+  CHECK(quill::testing::file_contains(lines, rate_limited_message));
+  CHECK(quill::testing::file_contains(lines, multiline_message));
+
+  {
+    quill::JsonFileSink sink{filename, config, quill::JsonSinkConfig{}};
+    write_lines(sink);
+  }
+  lines = quill::testing::file_contents(filename);
+  CHECK(quill::testing::file_contains(lines, rate_limited_message));
+  CHECK(quill::testing::file_contains(lines, multiline_message));
+
+  quill::testing::remove_file(filename);
+}
+
 TEST_SUITE_END();
