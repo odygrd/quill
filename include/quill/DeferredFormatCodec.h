@@ -48,8 +48,12 @@ QUILL_BEGIN_NAMESPACE
  * The backend formats a non-trivially-copyable object that is an argument of the log statement
  * where it is in the queue, and destroys it there once the record is formatted. An object inside
  * another argument, e.g. an element of a std::vector or the value of a std::optional, is moved
- * out of the queue and destroyed while the record is decoded. When the decoder of a later
- * argument then throws, e.g. for lack of memory, the record is decoded again from that object.
+ * out of the queue and destroyed while the record is decoded.
+ *
+ * @warning If a decoder of the record throws, the backend reports the error and skips the record.
+ *          The objects that it did not decode yet are not destroyed and whatever they own leaks.
+ *          This is by design: decoders are not expected to throw, and Quill does not track queued
+ *          objects to release them.
  *
  * Thread-Safety for non trivially copyable types:
  * It is the user's responsibility to ensure that an non trivially copyable type remains
@@ -223,9 +227,7 @@ public:
     else
     {
       // The object is formatted from where it is, in the queue, and is destroyed when the backend
-      // has consumed the record. It is not moved out and destroyed here: the backend decodes a
-      // record again when the decoder of a later argument throws, and must find the object as
-      // it was logged
+      // has consumed the record
       auto* queued_object = std::launder(reinterpret_cast<T*>(align_pointer(buffer, alignof(T))));
       buffer += sizeof(T) + alignof(T) - 1;
 

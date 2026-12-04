@@ -45,7 +45,9 @@ int main()
 
 - `initial_queue_capacity` is 128 KiB by default, is rounded up to a power of two and is the fixed
   size of a bounded queue, which allocates twice that. A record takes 32 bytes plus its arguments,
-  rounded up to 8.
+  plus any runtime metadata, rounded up to 8. A record with an argument of a non-built-in codec,
+  such as a `quill/std/` container, a `DeferredFormatCodec` or a custom codec, also stores the
+  encoded size of its arguments, `sizeof(size_t)` bytes, before the rounding.
 - A record larger than a bounded queue is dropped by `BoundedDropping`, and `BoundedBlocking`
   throws `QuillError: Logging a single message larger than the configured bounded queue capacity`.
   One larger than `unbounded_queue_max_capacity` throws `QuillError` from an unbounded queue, and

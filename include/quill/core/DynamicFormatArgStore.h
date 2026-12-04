@@ -135,8 +135,7 @@ public:
 
   /**
    * Leaves the destruction of an object to clear(). The decoder of an argument that lives in the
-   * frontend queue calls this instead of destroying the object, because the backend decodes a
-   * record again when the decoder of a later argument throws.
+   * frontend queue calls this instead of destroying the object, which is formatted where it is.
    */
   template <typename T>
   void defer_destruction(T* object)
@@ -154,7 +153,7 @@ public:
   {
     if constexpr (std::is_convertible_v<T*, std::string const*>)
     {
-      // Copy the string base so it remains available if decoding the record has to be retried.
+      // Copy the string base, as moving it out would change what the object's destructor sees
       _push_back<true>(object);
     }
     else
@@ -165,18 +164,17 @@ public:
   }
 
   /**
-   * Erase all elements from the store
-   * @param destroy_queued_objects true to destroy the objects of defer_destruction(), when the
-   * record they belong to is consumed
+   * Erase all elements from the store and destroy the objects of defer_destruction(), as the
+   * backend does after each record
    */
-  void clear(bool destroy_queued_objects = false)
+  void clear()
   {
     _data.clear();
     _dynamic_arg_list = detail::DynamicArgList{};
 
     if (QUILL_UNLIKELY(!_queued_objects.empty()))
     {
-      _clear_queued_objects(destroy_queued_objects);
+      _destroy_queued_objects();
     }
 
     _has_string_related_type = false;
@@ -251,14 +249,11 @@ private:
   }
 
   /** Kept out of clear(), which runs for every record */
-  QUILL_ATTRIBUTE_COLD void _clear_queued_objects(bool destroy_queued_objects) noexcept
+  QUILL_ATTRIBUTE_COLD void _destroy_queued_objects() noexcept
   {
-    if (destroy_queued_objects)
+    for (QueuedObject const& queued_object : _queued_objects)
     {
-      for (QueuedObject const& queued_object : _queued_objects)
-      {
-        queued_object.destroy(queued_object.object);
-      }
+      queued_object.destroy(queued_object.object);
     }
 
     _queued_objects.clear();

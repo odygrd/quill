@@ -490,10 +490,27 @@ private:
   {
     QUILL_TRY { fn(); }
 #if !defined(QUILL_NO_EXCEPTIONS)
-    QUILL_CATCH(std::exception const& e) { _notify_error(e.what()); }
-    QUILL_CATCH_ALL() { _notify_error(std::string{"Caught unhandled exception."}); }
+    QUILL_CATCH_ALL() { _notify_current_exception(); }
 #endif
   }
+
+#if !defined(QUILL_NO_EXCEPTIONS)
+  /**
+   * Reports the exception that is being handled. Best effort: a failure to report it, e.g. to
+   * allocate the message, is ignored, so that the caller's handling completes
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _notify_current_exception(
+    char const* prefix = "") noexcept
+  {
+    QUILL_TRY
+    {
+      QUILL_TRY { throw; }
+      QUILL_CATCH(std::exception const& e) { _notify_error(std::string{prefix} + e.what()); }
+      QUILL_CATCH_ALL() { _notify_error(std::string{prefix} + "Caught unhandled exception."); }
+    }
+    QUILL_CATCH_ALL() {}
+  }
+#endif
 
 #if defined(QUILL_NO_EXCEPTIONS)
   /**
@@ -748,7 +765,7 @@ private:
       }
     }
 
-    // A decode allocation failure can exit this poll before the end hook runs.
+    // An allocation failure before a record is decoded can exit this poll before the end hook runs.
     // poll hook
     if (QUILL_UNLIKELY(static_cast<bool>(_options.backend_worker_on_poll_end)))
     {
@@ -892,7 +909,8 @@ private:
         continue;
       }
 
-      // A decode allocation failure can end the drain early. FileSink still flushes on destruction.
+      // An allocation failure before a record is decoded can end the drain early. FileSink still
+      // flushes on destruction.
       // The frontend threads are expected to have stopped logging, so there is nothing to wait for
       size_t const cached_transit_events_count = _populate_transit_events_from_frontend_queues(false);
       if (cached_transit_events_count > 0)
@@ -1029,7 +1047,7 @@ private:
 
       if (!_populate_transit_event_from_frontend_queue(read_pos, thread_context, ts_now, steady_ts_now, head_deferred))
       {
-        // If _get_transit_event_from_queue returns false, stop reading
+        // If _populate_transit_event_from_frontend_queue returns false, stop reading
         break;
       }
 
@@ -1114,6 +1132,28 @@ private:
     return word;
   }
 
+  /**
+   * Decodes the arguments of the record at read_pos into _format_args_store. When decoding throws,
+   * reports the error and moves read_pos past the arguments: the record is dropped, as decoding it
+   * again could read objects that were already moved out of the queue
+   * @return false if the record is dropped
+   */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT bool _decode_args(FormatArgsDecoder format_args_decoder, std::byte*& read_pos)
+  {
+    QUILL_MAYBE_UNUSED std::byte* const args_begin = read_pos;
+    QUILL_TRY { format_args_decoder(read_pos, &_format_args_store); }
+#if !defined(QUILL_NO_EXCEPTIONS)
+    QUILL_CATCH_ALL()
+    {
+      read_pos = args_begin;
+      format_args_decoder(read_pos, nullptr);
+      _notify_current_exception("Quill ERROR: Dropped a record that failed to decode: ");
+      return false;
+    }
+#endif
+    return true;
+  }
+
   /***/
   QUILL_ATTRIBUTE_HOT bool _populate_transit_event_from_frontend_queue(std::byte*& read_pos,
                                                                        ThreadContext* thread_context,
@@ -1124,15 +1164,15 @@ private:
                  "transit_event_buffer is nullptr in "
                  "BackendWorker::_populate_transit_event_from_frontend_queue()");
 
-    // Clear the decoded arguments on every exit. If decoding throws, the record stays in the
-    // queue and is decoded again on the next poll, which must not append to stale arguments,
-    // and must find the objects that a DeferredFormatCodec formats in the queue alive.
+    // Clear the decoded arguments on every exit, also destroying the objects that a
+    // DeferredFormatCodec formats in the queue. A record whose decoding fails is dropped, see
+    // _decode_args(). Only a failure before its arguments are decoded, e.g. to allocate a transit
+    // event or to copy runtime metadata, leaves the record to be read again on the next poll.
     struct FormatArgsStoreClearer
     {
-      ~FormatArgsStoreClearer() { store.clear(destroy_queued_objects); }
+      ~FormatArgsStoreClearer() { store.clear(); }
       DynamicFormatArgStore& store;
-      bool destroy_queued_objects;
-    } format_args_store_clearer{_format_args_store, false};
+    } format_args_store_clearer{_format_args_store};
 
     // Allocate a new TransitEvent or use an existing one to store the message from the queue
     TransitEvent* transit_event{nullptr};
@@ -1296,7 +1336,10 @@ private:
             (transit_event->macro_metadata->event() != MacroMetadata::Event::LoggerRemovalRequest) &&
             (transit_event->macro_metadata->event() != MacroMetadata::Event::Binary))
         {
-          format_args_decoder(read_pos, _format_args_store);
+          if (!_decode_args(format_args_decoder, read_pos))
+          {
+            return true;
+          }
 
           MacroMetadata const& macro_metadata = *transit_event->macro_metadata;
 
@@ -1441,9 +1484,6 @@ private:
       // commit this transit event
       thread_context->_transit_event_buffer->push_back();
     }
-
-    // The record is consumed and is not decoded again
-    format_args_store_clearer.destroy_queued_objects = true;
 
     return true;
   }
@@ -2830,98 +2870,86 @@ private:
   void _apply_mdc_event(ThreadContext& thread_context, MacroMetadata::Event event,
                         FormatArgsDecoder format_args_decoder, std::byte*& read_pos)
   {
+    // Once the arguments are decoded, a failure is reported and the record is not read again:
+    // decoding it again would read objects that were moved out of the queue
     if (event == MacroMetadata::Event::MdcSet)
     {
-      format_args_decoder(read_pos, _format_args_store);
+      if (!_decode_args(format_args_decoder, read_pos))
+      {
+        return;
+      }
 
       QUILL_ASSERT((_format_args_store.size() % 2) == 0,
                    "MdcSet decoded argument count mismatch in BackendWorker::_apply_mdc_event()");
 
-      if (!thread_context._backend_mdc_state)
-      {
-        thread_context._backend_mdc_state = std::make_shared<BackendMdcState>(_options.mdc_format_pattern);
-      }
-
-      BackendMdcState& mdc_state = *thread_context._backend_mdc_state;
-      auto const field_count = static_cast<uint32_t>(_format_args_store.size() / 2);
-
-      _mdc_fields.clear();
-      _mdc_fields.reserve(field_count);
-
-      QUILL_TRY
-      {
-        for (uint32_t i = 0; i < field_count; ++i)
+      _run_guarded(
+        [&]()
         {
-          int const key_index = static_cast<int>(i * 2u);
-          _mdc_fields.emplace_back(_format_arg_as_string(key_index), _format_arg_as_string(key_index + 1));
-        }
-      }
-#if !defined(QUILL_NO_EXCEPTIONS)
-      QUILL_CATCH(std::exception const& e)
-      {
-        _notify_error(e.what());
-        return;
-      }
-      QUILL_CATCH_ALL()
-      {
-        _notify_error(std::string{"Caught unhandled exception."});
-        return;
-      }
-#endif
+          if (!thread_context._backend_mdc_state)
+          {
+            thread_context._backend_mdc_state = std::make_shared<BackendMdcState>(_options.mdc_format_pattern);
+          }
 
-      for (auto const& [key, value] : _mdc_fields)
-      {
-        mdc_state.set(key, value);
-      }
+          BackendMdcState& mdc_state = *thread_context._backend_mdc_state;
+          auto const field_count = static_cast<uint32_t>(_format_args_store.size() / 2);
 
-      _run_guarded([&]() { mdc_state.rebuild_formatted_mdc(); });
+          _mdc_fields.clear();
+          _mdc_fields.reserve(field_count);
+
+          for (uint32_t i = 0; i < field_count; ++i)
+          {
+            int const key_index = static_cast<int>(i * 2u);
+            _mdc_fields.emplace_back(_format_arg_as_string(key_index), _format_arg_as_string(key_index + 1));
+          }
+
+          for (auto const& [key, value] : _mdc_fields)
+          {
+            mdc_state.set(key, value);
+          }
+
+          mdc_state.rebuild_formatted_mdc();
+        });
     }
     else if (event == MacroMetadata::Event::MdcErase)
     {
-      format_args_decoder(read_pos, _format_args_store);
+      if (!_decode_args(format_args_decoder, read_pos))
+      {
+        return;
+      }
 
       QUILL_ASSERT(_format_args_store.size() >= 1,
                    "MdcErase decoded argument count mismatch in BackendWorker::_apply_mdc_event()");
 
-      if (thread_context._backend_mdc_state)
+      if (!thread_context._backend_mdc_state)
       {
-        _mdc_keys.clear();
-        _mdc_keys.reserve(static_cast<size_t>(_format_args_store.size()));
+        return;
+      }
 
-        QUILL_TRY
+      _run_guarded(
+        [&]()
         {
+          _mdc_keys.clear();
+          _mdc_keys.reserve(static_cast<size_t>(_format_args_store.size()));
+
           for (int i = 0; i < _format_args_store.size(); ++i)
           {
             _mdc_keys.emplace_back(_format_arg_as_string(i));
           }
-        }
-#if !defined(QUILL_NO_EXCEPTIONS)
-        QUILL_CATCH(std::exception const& e)
-        {
-          _notify_error(e.what());
-          return;
-        }
-        QUILL_CATCH_ALL()
-        {
-          _notify_error(std::string{"Caught unhandled exception."});
-          return;
-        }
-#endif
 
-        for (std::string const& key : _mdc_keys)
-        {
-          thread_context._backend_mdc_state->erase(key);
-        }
+          for (std::string const& key : _mdc_keys)
+          {
+            thread_context._backend_mdc_state->erase(key);
+          }
 
-        if (thread_context._backend_mdc_state->empty())
-        {
-          thread_context._backend_mdc_state.reset();
-        }
-        else
-        {
-          _run_guarded([&]() { thread_context._backend_mdc_state->rebuild_formatted_mdc(); });
-        }
-      }
+          if (thread_context._backend_mdc_state->empty())
+          {
+            thread_context._backend_mdc_state.reset();
+          }
+          else
+          {
+            thread_context._backend_mdc_state->rebuild_formatted_mdc();
+          }
+        });
     }
     else if (event == MacroMetadata::Event::MdcClear)
     {

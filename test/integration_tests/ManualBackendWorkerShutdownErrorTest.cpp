@@ -18,7 +18,7 @@ using namespace quill;
 #if !defined(QUILL_NO_EXCEPTIONS)
 namespace
 {
-/** Its decoder throws, so the final drain throws when it reads the record */
+/** Its decoder throws, so the final drain reports the error and skips the record */
 struct ThrowsOnDecode
 {
 };
@@ -41,8 +41,8 @@ struct quill::Codec<ThrowsOnDecode>
 #endif
 
 /**
- * shutdown() reports an error of the final drain and still stops the worker, so flush_log() and
- * remove_logger_blocking() return at once instead of waiting for it
+ * shutdown() reports the error of a record that its final drain cannot decode, skips the record and
+ * stops the worker, so flush_log() and remove_logger_blocking() return at once
  */
 TEST_CASE("manual_backend_worker_shutdown_error")
 {
@@ -59,12 +59,11 @@ TEST_CASE("manual_backend_worker_shutdown_error")
   LOG_INFO(logger, "{}", ThrowsOnDecode{});
 
   manual_backend_worker->shutdown();
-  CHECK_EQ(error, "decode failed");
+  CHECK_EQ(error, "Quill ERROR: Dropped a record that failed to decode: decode failed");
   REQUIRE_FALSE(detail::LoggerBase::is_backend_running());
   REQUIRE_FALSE(detail::LoggerBase::is_current_thread_backend_thread());
   REQUIRE_EQ(Backend::get_thread_id(), 0);
 
-  // The record that cannot be decoded stays queued
   logger->flush_log();
   Frontend::remove_logger_blocking(logger);
 #endif
