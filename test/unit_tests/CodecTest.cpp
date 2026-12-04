@@ -111,6 +111,11 @@ TEST_CASE("decode_members_assigns_an_ordinary_copy_only_member_by_value")
 TEST_CASE("decode_members_assigns_a_variant_to_a_wrapper")
 {
   using Variant = std::variant<int, double>;
+
+  // A record of a non-built-in argument stores its size in every build, with or without exceptions,
+  // so that files and libraries built both ways write the same layout
+  static_assert(quill::detail::args_size_prefix_v<Variant> == sizeof(size_t));
+
   Variant const value{42};
   quill::SizeCacheVector conditional_arg_size_cache;
   // Allow room for the full variant representation that the valueless branch can decode.

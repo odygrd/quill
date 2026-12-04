@@ -70,6 +70,11 @@ When reviewing or changing code, always ask:
   can wait through a stop until a backend starts again.
 - Once a logger is removed, that `Logger*` must not be used again.
 - Removing the same logger from multiple threads is unsupported.
+- A decoder that throws makes the backend report the error and drop that record, never decode it again. Objects
+  of the record not decoded yet leak, by design. Do not propose retrying, cleanup tracking or other handling for it.
+- Replacing a built-in codec is unsupported: specializing `Codec` for a type Quill already encodes (standard
+  integers, strings, `std::string`) or specializing only a member function of a built-in codec. Do not flag
+  behaviour that only breaks under such a specialization.
 - The project supports both exception and no-exception builds.
 - Ideally used as a static library, but some users integrate it through shared-library / `.so` boundaries. Keep
   shared-library pitfalls in mind as well, especially singleton lifetime, duplicated state across DSOs, symbol
@@ -383,6 +388,11 @@ activity distorts latency and throughput results.
 ## Code Style
 
 - The repo is C++17 only.
+- Quill is cross-platform: Linux, macOS, Windows, Android and the BSDs, on 64-bit and 32-bit x86 and ARM, with GCC,
+  Clang, MSVC and Intel LLVM. Prefer standard, portable C++ over tricks that depend on the platform, the ABI or the
+  address layout, such as pointer tagging or borrowing unused bits of an address or a function pointer. When a
+  design seems to need one, carry the information explicitly instead, e.g. in a template parameter, a type, or a
+  field of the data that already holds it.
 - Format Quill's C++ sources under `include/quill/`, `test/`, `examples/`, `docs/snippets/`, `benchmarks/` and `fuzz/`
   with clang-format and the repository's `.clang-format`. Exclude vendored sources, including
   `include/quill/bundled/` and `test/bundled/`, and the generated codecs in `examples/sbe_binary_data/sample/`.

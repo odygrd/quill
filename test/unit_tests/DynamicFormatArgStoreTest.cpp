@@ -220,19 +220,13 @@ TEST_CASE("dynamic_format_arg_store_formats_a_queued_object_where_it_is")
   REQUIRE_EQ(result, std::string{"queued 8"});
   REQUIRE_EQ(QueuedValue::copies, 0);
 
-  // The record of the object was not consumed: the object stays alive
+  // clear() releases the arguments and destroys the queued object
   store.clear();
   REQUIRE_FALSE(store.has_custom_type());
-  REQUIRE_EQ(QueuedValue::destructions, 0);
-
-  // The record is consumed
-  store.defer_destruction(object);
-  store.push_back_queued(*object);
-  store.clear(true);
   REQUIRE_EQ(QueuedValue::destructions, 1);
 
   // Nothing is left to destroy
-  store.clear(true);
+  store.clear();
   REQUIRE_EQ(QueuedValue::destructions, 1);
 }
 
@@ -252,12 +246,19 @@ TEST_CASE("dynamic_format_arg_store_converts_a_queued_object_without_a_formatter
 
   REQUIRE_EQ(result, std::string{"converted"});
 
-  // The conversion copies the object, which stays in the queue unchanged for a decode retry
+  // An object derived from std::string is stored as a copy of its string base, so the object,
+  // which its destructor still sees, keeps its text
+  store.clear();
   DerivedFromString derived{"a queued string too long for the small string buffer"};
   store.push_back_queued(derived);
 
   REQUIRE_EQ(static_cast<std::string const&>(derived),
              std::string{"a queued string too long for the small string buffer"});
+
+  std::string const derived_result = fmtquill::vformat(
+    "{}", fmtquill::basic_format_args<fmtquill::format_context>{store.data(), store.size()});
+
+  REQUIRE_EQ(derived_result, std::string{"a queued string too long for the small string buffer"});
 }
 
 TEST_CASE("dynamic_format_arg_store_converts_a_queued_rvalue_with_move_only_elements")

@@ -106,7 +106,7 @@ TEST_CASE("runtime_metadata_is_set_again_after_an_allocation_failure")
   fail_next_allocation = false;
   REQUIRE(failed);
 
-  // The backend decodes the record again with the same arguments. The members that the failed
+  // The backend reads the record again with the same arguments. The members that the failed
   // call replaced equal them, and the metadata must still be built for them
   runtime_metadata.set(file, second_line, "main", nullptr, "second {name}", LogLevel::Info);
   REQUIRE_EQ(std::string{runtime_metadata.macro_metadata.message_format()}, "second {name}");

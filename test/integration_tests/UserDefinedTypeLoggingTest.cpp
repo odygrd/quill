@@ -17,6 +17,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -111,6 +112,37 @@ struct Venue
 template <>
 struct quill::Codec<Venue> : quill::MemberwiseCodec<Venue, &Venue::id>
 {
+};
+
+/***/
+// Its codec has no decode_arg(), which only a type nested in another codec needs
+struct RequestId
+{
+  uint32_t value{0};
+};
+
+/***/
+template <>
+struct quill::Codec<RequestId>
+{
+  static size_t compute_encoded_size(SizeCacheVector&, RequestId) noexcept
+  {
+    return sizeof(uint32_t);
+  }
+
+  static void encode(std::byte*& buffer, SizeCacheVector const&, uint32_t&, RequestId request_id) noexcept
+  {
+    std::memcpy(buffer, &request_id.value, sizeof(request_id.value));
+    buffer += sizeof(request_id.value);
+  }
+
+  static void decode_and_store_arg(std::byte*& buffer, DynamicFormatArgStore* args_store)
+  {
+    uint32_t value;
+    std::memcpy(&value, buffer, sizeof(value));
+    buffer += sizeof(value);
+    args_store->push_back(value);
+  }
 };
 
 /***/
@@ -249,6 +281,8 @@ TEST_CASE("custom_type_defined_type_logging")
   MemberwiseType const memberwise{"AAPL", 1.5, {7, 9}};
   LOG_INFO(logger, "Memberwise {}", memberwise);
 
+  LOG_INFO(logger, "Request {}", RequestId{42});
+
   logger->flush_log();
   Frontend::remove_logger(logger);
 
@@ -257,7 +291,10 @@ TEST_CASE("custom_type_defined_type_logging")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 4);
+  REQUIRE_EQ(file_contents.size(), 5);
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       Request 42"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       Memberwise AAPL @ 1.5 on [7, 9]"}));

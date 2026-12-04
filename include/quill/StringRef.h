@@ -59,6 +59,9 @@ private:
 template <>
 struct Codec<utility::StringRef>
 {
+  /** Marks the built-in codec, see detail::framed_record_v */
+  using quill_builtin_codec = Codec;
+
   static size_t compute_encoded_size(SizeCacheVector&, utility::StringRef const&) noexcept
   {
     return sizeof(size_t) + sizeof(uintptr_t);
@@ -90,7 +93,12 @@ struct Codec<utility::StringRef>
 
   static void decode_and_store_arg(std::byte*& buffer, DynamicFormatArgStore* args_store)
   {
-    args_store->push_back(decode_arg(buffer));
+    std::string_view const arg = decode_arg(buffer);
+
+    if (QUILL_LIKELY(args_store != nullptr))
+    {
+      args_store->push_back(arg);
+    }
   }
 };
 

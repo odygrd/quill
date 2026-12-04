@@ -198,8 +198,7 @@ public:
 
   /**
    * Push a log message to the spsc queue to be logged by the backend thread.
-   * One spsc queue per caller thread. This function is enabled only when all arguments are
-   * fundamental types.
+   * One spsc queue per caller thread.
    * This is the fastest way possible to log
    * @note This function is thread-safe.
    * @param macro_metadata metadata of the log message
@@ -240,7 +239,7 @@ public:
 
     queue_t& queue = thread_context->get_spsc_queue<frontend_options_t::queue_type>();
 
-    size_t const total_size = s_header_size +
+    size_t const total_size = s_header_size + detail::args_size_prefix_v<Args...> +
       detail::compute_encoded_size_and_cache_string_lengths(
                                 thread_context->get_conditional_arg_size_cache(), fmt_args...);
 
@@ -261,6 +260,7 @@ public:
 
     std::byte* write_buffer = reservation.write_buffer + s_header_size;
 
+    detail::encode_args_size<detail::framed_record_v<Args...>>(write_buffer, reservation.write_buffer + total_size);
     detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                    static_cast<decltype(fmt_args)&&>(fmt_args)...);
 
@@ -561,6 +561,7 @@ public:
         queue_t& queue = thread_context->get_spsc_queue<frontend_options_t::queue_type>();
 
         size_t const total_size = s_header_size + sizeof(detail::StaticRuntimeMetadata) +
+          detail::args_size_prefix_v<Args...> +
           detail::compute_encoded_size_and_cache_string_lengths(
                                     thread_context->get_conditional_arg_size_cache(), fmt_args...);
 
@@ -582,6 +583,8 @@ public:
 
         detail::encode_static_runtime_metadata(write_buffer, metadata);
 
+        detail::encode_args_size<detail::framed_record_v<Args...>>(
+          write_buffer, reservation.write_buffer + total_size);
         detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                        static_cast<decltype(fmt_args)&&>(fmt_args)...);
 
@@ -614,7 +617,7 @@ public:
     uint32_t const tags_size = detail::clamp_encoded_string_length(detail::safe_strnlen(tags) + 1u);
 
     size_t const total_size = s_header_size + fmt_size + (sizeof(void const*) * 2u) + tags_size +
-      sizeof(line) + sizeof(log_level) +
+      sizeof(line) + sizeof(log_level) + detail::args_size_prefix_v<Args...> +
       detail::compute_encoded_size_and_cache_string_lengths(
                                 thread_context->get_conditional_arg_size_cache(), fmt_args...);
 
@@ -636,6 +639,7 @@ public:
     detail::encode_hybrid_copy_metadata(write_buffer, metadata.fmt, fmt_size, metadata.file,
                                         metadata.function, tags, tags_size, line, log_level);
 
+    detail::encode_args_size<detail::framed_record_v<Args...>>(write_buffer, write_begin + total_size);
     detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                    static_cast<decltype(fmt_args)&&>(fmt_args)...);
 
@@ -694,7 +698,7 @@ public:
     detail::ThreadContext* const thread_context = _thread_context;
     queue_t& queue = thread_context->get_spsc_queue<frontend_options_t::queue_type>();
 
-    size_t total_size{s_header_size};
+    size_t total_size{s_header_size + detail::args_size_prefix_v<Args...>};
     uint32_t hybrid_fmt_len{0};
     uint32_t hybrid_tags_len{0};
     MacroMetadata::Event const event = macro_metadata->event();
@@ -747,8 +751,34 @@ public:
     {
       detail::encode_hybrid_copy_metadata(write_buffer, fmt, hybrid_fmt_len, file_path, function_name,
                                           tags, hybrid_tags_len, line_number, log_level);
+      detail::encode_args_size<detail::framed_record_v<Args...>>(write_buffer, write_begin + total_size);
       detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                      static_cast<decltype(fmt_args)&&>(fmt_args)...);
+    }
+    else if constexpr (detail::framed_record_v<Args...>)
+    {
+      // The size of the arguments goes between the metadata and the arguments. Built-in arguments
+      // are encoded with the metadata in one call, as splitting it makes compilers inline this
+      // function into every call site. The two parts share the size cache, so continue its index.
+      // A deep copy stores the strings in the queue, a shallow copy only their pointers
+      uint32_t cache_index{0};
+
+      if (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy)
+      {
+        detail::encode_from_cache_index(write_buffer, thread_context->get_conditional_arg_size_cache(), cache_index,
+                                        fmt, file_path, function_name, tags, line_number, log_level);
+      }
+      else
+      {
+        detail::encode_from_cache_index(
+          write_buffer, thread_context->get_conditional_arg_size_cache(), cache_index,
+          static_cast<void const*>(fmt), static_cast<void const*>(file_path),
+          static_cast<void const*>(function_name), static_cast<void const*>(tags), line_number, log_level);
+      }
+
+      detail::encode_args_size<true>(write_buffer, write_begin + total_size);
+      detail::encode_from_cache_index(write_buffer, thread_context->get_conditional_arg_size_cache(),
+                                      cache_index, static_cast<decltype(fmt_args)&&>(fmt_args)...);
     }
     else if (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy)
     {
@@ -1086,7 +1116,7 @@ private:
     if (total_size == 0)
     {
       size_t const metadata_size = static_runtime_metadata ? sizeof(detail::StaticRuntimeMetadata) : 0u;
-      total_size = s_header_size + metadata_size +
+      total_size = s_header_size + metadata_size + detail::args_size_prefix_v<OriginalArgs...> +
         detail::compute_encoded_size_and_cache_string_lengths(
                      thread_context->get_conditional_arg_size_cache(), fmt_args...);
     }
@@ -1111,6 +1141,7 @@ private:
       detail::encode_static_runtime_metadata(write_buffer, *static_runtime_metadata);
     }
 
+    detail::encode_args_size<detail::framed_record_v<OriginalArgs...>>(write_buffer, write_begin + total_size);
     detail::encode(write_buffer, thread_context->get_conditional_arg_size_cache(),
                    static_cast<OriginalArgs&&>(fmt_args)...);
 
