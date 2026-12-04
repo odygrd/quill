@@ -178,7 +178,7 @@ TEST_CASE("binary_data_logging")
       std::memcpy(buffer.data(), &state, sizeof(StateInfo));
       encoded_size = sizeof(StateInfo);
     }
-    else if ((i % 3) == 2)
+    else
     {
       // encode entity data
       Entity entity;
@@ -220,7 +220,7 @@ TEST_CASE("binary_data_logging")
       expected_string = "StateInfo {" + std::to_string(i * 1000) + ", " +
         std::to_string(i * 10000) + ", " + (is_active ? "1" : "0") + "}";
     }
-    else if ((i % 3) == 2)
+    else
     {
       expected_string = "Entity {" + std::to_string(i) + "}";
     }
