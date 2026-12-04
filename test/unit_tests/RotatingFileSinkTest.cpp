@@ -6864,6 +6864,149 @@ TEST_CASE("rotating_json_file_sink_ignores_binary_records")
 }
 
 /***/
+TEST_CASE("rotating_sink_retries_only_the_original_external_target")
+{
+#if defined(_WIN32) || defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  fs::path const directory{"rotating_sink_retries_only_the_original_external_target"};
+  fs::path const original = directory / "original.log";
+  fs::path const other = directory / "other.log";
+  fs::path const alias = directory / "current.log";
+  REQUIRE(fs::create_directory(directory));
+  testing::create_file(other, "other target\n");
+  fs::create_symlink(original.filename(), alias);
+
+  {
+    RotatingFileSinkConfig config;
+    config.set_open_mode('a');
+    RotatingFileSink sink{alias, config};
+
+    write_log_statement(sink, 1, "before replacement\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+
+    REQUIRE(fs::remove(alias));
+    fs::create_symlink(other.filename(), alias);
+    REQUIRE(fs::remove(original));
+
+    write_log_statement(sink, 2, "unlinked\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    write_log_statement(sink, 3, "wrong target\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    CHECK_EQ(read_file_bytes(other), "other target\n");
+
+    REQUIRE(fs::remove(alias));
+    fs::create_symlink(original.filename(), alias);
+    sink.flush_sink(SinkFlushReason::Explicit);
+    write_log_statement(sink, 4, "recovered\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    CHECK_EQ(read_file_bytes(original), "recovered\n");
+  }
+
+  fs::remove_all(directory);
+#endif
+}
+
+/***/
+TEST_CASE("rotating_sink_reopened_by_a_write_checks_rotation_against_the_new_file")
+{
+#if defined(_WIN32) || defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  // An hourly rotation falls due while the replaced file cannot be opened. The write that opens it
+  // again must not rotate the new, empty file, which would leave its first record alone in a backup
+  fs::path const directory{"rotating_sink_reopened_by_a_write_checks_rotation"};
+  fs::path const filename = directory / "app.log";
+  REQUIRE(fs::create_directory(directory));
+
+  uint64_t const day_ns{86'400ull * 1'000'000'000ull};
+  uint64_t const day_one{1'767'225'600ull * 1'000'000'000ull}; // 2026-01-01 00:00:00 UTC
+  uint64_t const day_five{day_one + 4u * day_ns};
+
+  {
+    RotatingFileSinkConfig config;
+    config.set_open_mode('a');
+    config.set_timezone(Timezone::GmtTime);
+    config.set_rotation_naming_scheme(RotatingFileSinkConfig::RotationNamingScheme::Date);
+    config.set_rotation_frequency_and_interval('H', 1);
+    std::chrono::system_clock::time_point const start_time{
+      std::chrono::duration_cast<std::chrono::system_clock::duration>(std::chrono::nanoseconds{day_one})};
+    RotatingFileSink sink{filename, config, FileEventNotifier{}, start_time};
+
+    write_log_statement(sink, day_one, "day one\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+
+    REQUIRE(fs::remove(filename));
+    REQUIRE(fs::remove(directory));
+    write_log_statement(sink, day_one + 1u, "unlinked\n");
+    CHECK_THROWS_AS(sink.flush_sink(SinkFlushReason::Explicit), QuillError);
+    REQUIRE(fs::create_directory(directory));
+
+    write_log_statement(sink, day_five, "day five 0\n");
+    write_log_statement(sink, day_five + 1u, "day five 1\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+  }
+
+  size_t file_count{0};
+  for (auto const& entry : fs::directory_iterator(directory))
+  {
+    (void)entry;
+    ++file_count;
+  }
+
+  CHECK_EQ(file_count, 1u);
+  CHECK_EQ(read_file_bytes(filename), "day five 0\nday five 1\n");
+  fs::remove_all(directory);
+#endif
+}
+
+/***/
+TEST_CASE("rotating_sink_reopened_by_a_write_names_the_backup_of_the_new_file")
+{
+#if defined(_WIN32) || defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  // The replaced file already holds records when a write opens it again. The size rotation of that
+  // write names the backup after the reopen, not after the removed file
+  fs::path const directory{"rotating_sink_reopened_by_a_write_names_the_backup"};
+  fs::path const filename = directory / "app.log";
+  REQUIRE(fs::create_directory(directory));
+
+  uint64_t const day_ns{86'400ull * 1'000'000'000ull};
+  uint64_t const day_one{1'767'225'600ull * 1'000'000'000ull}; // 2026-01-01 00:00:00 UTC
+  uint64_t const day_two{day_one + day_ns};
+
+  {
+    RotatingFileSinkConfig config;
+    config.set_open_mode('a');
+    config.set_timezone(Timezone::GmtTime);
+    config.set_rotation_naming_scheme(RotatingFileSinkConfig::RotationNamingScheme::Date);
+    config.set_rotation_max_file_size(512);
+    std::chrono::system_clock::time_point const start_time{
+      std::chrono::duration_cast<std::chrono::system_clock::duration>(std::chrono::nanoseconds{day_one})};
+    RotatingFileSink sink{filename, config, FileEventNotifier{}, start_time};
+
+    write_log_statement(sink, day_one, "day one\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+
+    REQUIRE(fs::remove(filename));
+    REQUIRE(fs::remove(directory));
+    write_log_statement(sink, day_one + 1u, "unlinked\n");
+    CHECK_THROWS_AS(sink.flush_sink(SinkFlushReason::Explicit), QuillError);
+    REQUIRE(fs::create_directory(directory));
+    testing::create_file(filename, std::string(500, 'x'));
+
+    write_log_statement(sink, day_two, std::string(29, 'y') + "\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+  }
+
+  CHECK_EQ(read_file_bytes(directory / "app.20260102.log"), std::string(500, 'x'));
+  CHECK_EQ(read_file_bytes(filename), std::string(29, 'y') + "\n");
+  fs::remove_all(directory);
+#endif
+}
+
+/***/
 TEST_CASE("write_binary_passes_a_record_without_bytes_to_before_write")
 {
   fs::path const filename = "write_binary_passes_a_record_without_bytes_to_before_write.bin";
