@@ -18,9 +18,9 @@
 #ifndef QUILL_MODULE
   #include <cstdint>
   #include <cstdio>
-  #include <cstring>
   #include <memory>
   #include <string>
+  #include <string_view>
   #include <type_traits>
   #include <utility>
 #endif
@@ -233,11 +233,12 @@ public:
    */
   void write_header(FileEventNotifierHandle file)
   {
+    std::string_view const header{TCsvSchema::header};
+
 #if defined(_WIN32)
     DWORD bytes_written = 0;
-    if (!::WriteFile(file, TCsvSchema::header, static_cast<DWORD>(std::strlen(TCsvSchema::header)),
-                     &bytes_written, nullptr) ||
-        (bytes_written != std::strlen(TCsvSchema::header)))
+    if (!::WriteFile(file, header.data(), static_cast<DWORD>(header.size()), &bytes_written, nullptr) ||
+        (bytes_written != header.size()))
     {
       QUILL_THROW_OR_RETURN(QuillError{"CsvWriter failed to write header"});
     }
@@ -247,7 +248,7 @@ public:
       QUILL_THROW_OR_RETURN(QuillError{"CsvWriter failed to write newline"});
     }
 #else
-    StreamSink::safe_fwrite(TCsvSchema::header, sizeof(char), std::strlen(TCsvSchema::header), file);
+    StreamSink::safe_fwrite(header.data(), sizeof(char), header.size(), file);
     // Without exceptions the header write can return after an error. The newline is still tried.
     StreamSink::safe_fwrite("\n", sizeof(char), 1, file);
 #endif

@@ -182,7 +182,7 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED inline std::string get_thread_
     return std::string{"ThreadNameDisabled"};
   }
   #endif
-  return std::string{&thread_name[0], strlen(&thread_name[0])};
+  return std::string{thread_name};
 #endif
 }
 

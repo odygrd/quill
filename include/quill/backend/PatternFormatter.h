@@ -435,9 +435,25 @@ private:
       pos = closed_paren_pos + 1u;
     }
 
-    // A pattern usually starts with %(time) and often ends with %(message). Without format specs,
-    // and with no literal before the timestamp, they are written before and after the parts, which
-    // then leave fewer parts to go through for each statement
+    _take_out_leading_and_trailing_parts();
+
+    _trailing_literal_pos = literal_begin;
+    _trailing_literal_size = _literal_buffer.size() - literal_begin;
+
+    // The room that a statement takes beyond its values, see _format()
+    _fixed_room += _literal_buffer.size() + literal_copy_size;
+
+    // A copy of literal_copy_size from the start of any literal stays in the string
+    _literal_buffer.append(literal_copy_size, '\0');
+  }
+
+  /**
+   * A pattern usually starts with %(time) and often ends with %(message). Without format specs,
+   * and with no literal before the timestamp, they are written before and after the parts, which
+   * then leave fewer parts to go through for each statement
+   */
+  QUILL_ATTRIBUTE_COLD void _take_out_leading_and_trailing_parts()
+  {
     if (!_format_parts.empty() && _format_parts.front().kind == PartKind::Timestamp &&
         _format_parts.front().literal_size == 0)
     {
@@ -464,15 +480,6 @@ private:
       _ends_with_message = true;
       _format_parts.pop_back();
     }
-
-    _trailing_literal_pos = literal_begin;
-    _trailing_literal_size = _literal_buffer.size() - literal_begin;
-
-    // The room that a statement takes beyond its values, see _format()
-    _fixed_room += _literal_buffer.size() + literal_copy_size;
-
-    // A copy of literal_copy_size from the start of any literal stays in the string
-    _literal_buffer.append(literal_copy_size, '\0');
   }
 
   /***/
@@ -815,22 +822,22 @@ private:
 
     if (_is_set_in_pattern[Attribute::Tags])
     {
+      std::string_view tags{};
+
       if (log_statement_metadata.tags())
       {
         if (_options.process_tags)
         {
           _processed_tags = _options.process_tags(log_statement_metadata.tags());
-          values_size += _set_arg_val<Attribute::Tags>(_processed_tags);
+          tags = _processed_tags;
         }
         else
         {
-          values_size += _set_arg_val<Attribute::Tags>(std::string_view{log_statement_metadata.tags()});
+          tags = log_statement_metadata.tags();
         }
       }
-      else
-      {
-        values_size += _set_arg_val<Attribute::Tags>(std::string_view{});
-      }
+
+      values_size += _set_arg_val<Attribute::Tags>(tags);
     }
 
     if (_ends_with_message)
