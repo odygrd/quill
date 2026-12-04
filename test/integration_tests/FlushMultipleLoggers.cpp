@@ -31,7 +31,6 @@ quill::Logger* create_logger()
   if (std::filesystem::exists(log_path))
   {
     int highest_index = 0;
-    int file_int;
 
     // iterate through files in folder, find the highest log index number in filenames.
     for (auto const& file : std::filesystem::directory_iterator(log_path))
@@ -47,7 +46,7 @@ quill::Logger* create_logger()
           std::string number_str =
             file_str.substr(underscore_1_index + 1, underscore_2_index - underscore_1_index - 1);
 
-          file_int = std::stoi(number_str);
+          int const file_int{std::stoi(number_str)};
 
           if (file_int > highest_index)
           {

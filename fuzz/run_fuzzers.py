@@ -466,7 +466,7 @@ def main():
     print(f"Using fuzzer directory: {args.fuzzer_dir}")
     if dictionary_path:
         print(f"Using dictionary: {dictionary_path}")
-    print(f"Configuration:")
+    print("Configuration:")
     if args.duration:
         print(f"  Duration: {args.duration} seconds per fuzzer")
     if args.runs:
