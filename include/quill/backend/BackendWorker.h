@@ -1073,6 +1073,30 @@ private:
   }
 
   /**
+   * Lazy initialization of the rdtsc clock on the backend thread, only if a logger uses it.
+   * Calibrating the tick rate the first time takes about 10 ms.
+   * @return the clock, now published in _rdtsc_clock
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE RdtscClock const* _init_rdtsc_clock()
+  {
+    if (!_rdtsc_clock_owner)
+    {
+      _rdtsc_clock_owner = std::make_unique<RdtscClock>(_options.rdtsc_resync_interval);
+    }
+    else
+    {
+      _rdtsc_clock_owner->reconfigure(_options.rdtsc_resync_interval);
+    }
+
+    // Publish only after construction or reconfiguration has completed. The allocation remains
+    // stable across every backend stop/start cycle.
+    _rdtsc_clock.store(_rdtsc_clock_owner.get(), std::memory_order_release);
+    _last_rdtsc_resync_time = std::chrono::steady_clock::now();
+
+    return _rdtsc_clock_owner.get();
+  }
+
+  /**
    * Decodes the name and labels of a dynamic metric record. Not inlined into the decode loop, which
    * runs for every record: there it made the other records execute more instructions
    * @return false if the record is dropped because a label could not be copied
@@ -1240,33 +1264,23 @@ private:
       // If using the rdtsc clock, convert the value to nanoseconds since epoch.
       // This conversion ensures that every transit inserted in the buffer below has a timestamp in
       // nanoseconds since epoch, allowing compatibility with Logger objects using different clocks.
-      if (QUILL_UNLIKELY(!_rdtsc_clock.load(std::memory_order_relaxed)))
-      {
-        // Lazy initialization of rdtsc clock on the backend thread only if the user decides to use
-        // it. Calibrating the tick rate the first time takes about 10 ms.
-        if (!_rdtsc_clock_owner)
-        {
-          _rdtsc_clock_owner = std::make_unique<RdtscClock>(_options.rdtsc_resync_interval);
-        }
-        else
-        {
-          _rdtsc_clock_owner->reconfigure(_options.rdtsc_resync_interval);
-        }
+      RdtscClock const* rdtsc_clock = _rdtsc_clock.load(std::memory_order_relaxed);
 
-        // Publish only after construction or reconfiguration has completed. The allocation remains
-        // stable across every backend stop/start cycle.
-        _rdtsc_clock.store(_rdtsc_clock_owner.get(), std::memory_order_release);
-        _last_rdtsc_resync_time = std::chrono::steady_clock::now();
+      if (QUILL_UNLIKELY(!rdtsc_clock))
+      {
+        rdtsc_clock = _init_rdtsc_clock();
       }
 
       // Convert the rdtsc value to nanoseconds since epoch.
-      transit_event->timestamp =
-        _rdtsc_clock.load(std::memory_order_relaxed)->time_since_epoch(transit_event->timestamp);
+      transit_event->timestamp = rdtsc_clock->time_since_epoch(transit_event->timestamp);
     }
 
-    bool const is_mdc_event = (transit_event->macro_metadata->event() == MacroMetadata::Event::MdcSet) ||
-      (transit_event->macro_metadata->event() == MacroMetadata::Event::MdcErase) ||
-      (transit_event->macro_metadata->event() == MacroMetadata::Event::MdcClear);
+    // The event of the record as the frontend wrote it. Decoding a dynamic metric and applying
+    // runtime metadata replace macro_metadata, which then holds a Metric and a Log event
+    MacroMetadata::Event const event = transit_event->macro_metadata->event();
+
+    bool const is_mdc_event = (event == MacroMetadata::Event::MdcSet) ||
+      (event == MacroMetadata::Event::MdcErase) || (event == MacroMetadata::Event::MdcClear);
 
     // Custom epoch time is authoritative; built-in clocks and custom clocks of raw ticks or of wall
     // time use normal ordering. An MDC event changes the state of its thread and is not written,
@@ -1297,7 +1311,7 @@ private:
       }
     }
 
-    if (transit_event->macro_metadata->event() == MacroMetadata::Event::DynamicMetric)
+    if (event == MacroMetadata::Event::DynamicMetric)
     {
       if (!_decode_dynamic_metric(read_pos, transit_event))
       {
@@ -1305,7 +1319,7 @@ private:
       }
     }
 
-    if (transit_event->macro_metadata->event() != MacroMetadata::Event::Metric)
+    if ((event != MacroMetadata::Event::Metric) && (event != MacroMetadata::Event::DynamicMetric))
     {
       uintptr_t const decoder_bits = static_cast<uintptr_t>(_load_header_word(header, 3));
       FormatArgsDecoder format_args_decoder;
@@ -1313,29 +1327,28 @@ private:
 
       if (is_mdc_event)
       {
-        _apply_mdc_event(*thread_context, transit_event->macro_metadata->event(), format_args_decoder, read_pos);
+        _apply_mdc_event(*thread_context, event, format_args_decoder, read_pos);
       }
       else
       {
-        MacroMetadata::Event const record_event = transit_event->macro_metadata->event();
-        bool const is_static_runtime_metadata =
-          (record_event == MacroMetadata::Event::LogWithStaticRuntimeMetadata);
+        bool const is_static_runtime_metadata = (event == MacroMetadata::Event::LogWithStaticRuntimeMetadata);
         bool const is_dynamic_runtime_metadata =
-          (record_event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy) ||
-          (record_event == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy) ||
-          (record_event == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy);
+          (event == MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy) ||
+          (event == MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy) ||
+          (event == MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy);
 
         if (is_static_runtime_metadata || is_dynamic_runtime_metadata)
         {
           _apply_runtime_metadata(read_pos, transit_event);
         }
 
-        // we need to check and do not try to format the flush events as that wouldn't be valid,
-        // nor the binary records, which are written as they are
-        if ((transit_event->macro_metadata->event() != MacroMetadata::Event::Flush) &&
-            (transit_event->macro_metadata->event() != MacroMetadata::Event::LoggerRemovalRequest) &&
-            (transit_event->macro_metadata->event() != MacroMetadata::Event::Binary))
+        switch (event)
         {
+        default:
+        {
+          // A log record, with or without runtime metadata, or a backtrace event, which is
+          // formatted. Flush and logger removal events are not, and binary records are written
+          // as they are
           if (!_decode_args(format_args_decoder, read_pos))
           {
             return true;
@@ -1412,8 +1425,9 @@ private:
             _clear_named_args(transit_event);
           }
 #endif
+          break;
         }
-        else if (transit_event->macro_metadata->event() == MacroMetadata::Event::Binary)
+        case MacroMetadata::Event::Binary:
         {
           // The bytes are kept where a formatted message is, until the event is processed
           std::string_view const bytes = Codec<std::string_view>::decode_arg(read_pos);
@@ -1442,8 +1456,9 @@ private:
             return true;
           }
 #endif
+          break;
         }
-        else if (transit_event->macro_metadata->event() == MacroMetadata::Event::Flush)
+        case MacroMetadata::Event::Flush:
         {
           // if this is a flush event then we do not need to format anything for the
           // transit_event, but we need to set the transit event's flush_flag pointer instead
@@ -1451,8 +1466,9 @@ private:
           std::memcpy(&flush_flag_tmp, read_pos, sizeof(uintptr_t));
           transit_event->set_flush_flag(reinterpret_cast<std::atomic<bool>*>(flush_flag_tmp));
           read_pos += sizeof(uintptr_t);
+          break;
         }
-        else if (transit_event->macro_metadata->event() == MacroMetadata::Event::LoggerRemovalRequest)
+        case MacroMetadata::Event::LoggerRemovalRequest:
         {
           // Store the logger name and the sync flag
           uintptr_t logger_removal_flag_tmp;
@@ -1462,12 +1478,8 @@ private:
 
           _logger_removal_flags.emplace(
             std::string{logger_name}, reinterpret_cast<std::atomic<bool>*>(logger_removal_flag_tmp));
+          break;
         }
-        else
-        {
-          QUILL_ASSERT(
-            false,
-            "Unhandled event type in BackendWorker::_populate_transit_event_from_frontend_queue()");
         }
       }
     }

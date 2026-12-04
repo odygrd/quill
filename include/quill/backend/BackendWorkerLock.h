@@ -79,12 +79,7 @@ public:
       CloseHandle(_handle);
       _handle = nullptr;
 
-      QUILL_THROW(QuillError{
-        "Duplicate backend worker thread detected. This indicates that the logging library has "
-        "been compiled into multiple binary modules (for instance, one module using a static build "
-        "and another using a shared build), resulting in separate instances of the backend worker. "
-        "Please build and link the logging library uniformly as a shared library with exported "
-        "symbols to ensure a single backend instance."});
+      QUILL_THROW(QuillError{duplicate_backend_message});
     }
 #elif defined(__ANDROID__)
     // disabled
@@ -157,14 +152,7 @@ public:
 
       if (flock_err == EWOULDBLOCK)
       {
-        QUILL_THROW(QuillError{
-          "Duplicate backend worker thread detected. This indicates that the logging library has "
-          "been compiled into multiple binary modules (for instance, one module using a static "
-          "build "
-          "and another using a shared build), resulting in separate instances of the backend "
-          "worker. "
-          "Please build and link the logging library uniformly as a shared library with exported "
-          "symbols to ensure a single backend instance."});
+        QUILL_THROW(QuillError{duplicate_backend_message});
       }
 
       // For any other flock() error (e.g. EIO, ENOMEM, ENOLCK) that persists after
@@ -206,6 +194,13 @@ public:
   BackendWorkerLock& operator=(BackendWorkerLock const&) = delete;
 
 private:
+  static constexpr char const* duplicate_backend_message{
+    "Duplicate backend worker thread detected. This indicates that the logging library has "
+    "been compiled into multiple binary modules (for instance, one module using a static build "
+    "and another using a shared build), resulting in separate instances of the backend worker. "
+    "Please build and link the logging library uniformly as a shared library with exported "
+    "symbols to ensure a single backend instance."};
+
 #if defined(_WIN32)
   HANDLE _handle{nullptr};
 #elif defined(__ANDROID__)

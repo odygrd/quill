@@ -421,24 +421,16 @@ void on_signal(int32_t signal_number)
       QUILL_SIGNAL_HANDLER_LOG(logger, LogLevel::Info, "Received signal: {} (signum: {})",
                                signal_desc, signal_number);
 
-      if (signal_number == SIGINT || signal_number == SIGTERM)
-      {
-        // A requested shutdown, not a crash. Pass `0` to avoid sleeping while flushing
-        logger->flush_log(0);
-      }
-      else if (should_reraise_signal)
+      // SIGINT and SIGTERM request a shutdown, they are not a crash
+      if (!(signal_number == SIGINT || signal_number == SIGTERM) && should_reraise_signal)
       {
         QUILL_SIGNAL_HANDLER_LOG(logger, LogLevel::Critical,
                                  "Program terminated unexpectedly due to signal: {} (signum: {})",
                                  signal_desc, signal_number);
+      }
 
-        // This is here in order to flush the above log statement
-        logger->flush_log(0);
-      }
-      else
-      {
-        logger->flush_log(0);
-      }
+      // Flush the log statements above. Pass `0` to avoid sleeping while flushing
+      logger->flush_log(0);
     }
     else
     {
