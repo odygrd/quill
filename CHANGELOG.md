@@ -174,6 +174,9 @@
 - `JsonFileSink` and `JsonConsoleSink` no longer cut the `message` field at an embedded NUL byte
   when `BackendOptions::check_printable_char` lets it through, which also lost the occurrence count
   of a rate-limited statement without named arguments.
+- `Backend::stop()` preserves the manual worker's exclusive claim, so another component cannot
+  acquire it again while the original caller still owns it, and a later `Backend::start()` still has
+  no effect.
 - A `MemberwiseCodec` type with a valueless `std::variant` member that cannot be copied no longer
   stops the backend from writing that thread's records. The formatter sees the member with the value
   the type's default constructor gives it.

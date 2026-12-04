@@ -350,7 +350,8 @@ public:
 
     detail::BackendManager::instance().start_once(
       [&manual_backend_worker]() mutable
-      { manual_backend_worker = detail::BackendManager::instance().get_manual_backend_worker(); });
+      { manual_backend_worker = detail::BackendManager::instance().get_manual_backend_worker(); },
+      detail::BackendManager::Mode::Manual);
 
     if (!manual_backend_worker)
     {
