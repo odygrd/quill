@@ -1339,7 +1339,7 @@ private:
 
         if (is_static_runtime_metadata || is_dynamic_runtime_metadata)
         {
-          _apply_runtime_metadata(read_pos, transit_event);
+          _apply_runtime_metadata(read_pos, transit_event, *thread_context->_transit_event_buffer);
         }
 
         switch (event)
@@ -1949,9 +1949,10 @@ private:
         {
           // this is a backtrace log and we will store the transit event
           // the storage keeps a copy of transit_event and not the existing
-          // the transit events are reused
+          // the transit events are reused. transit_event is the front() of the thread's buffer
           transit_event.logger_base->_backtrace_storage->store(
-            transit_event, thread_context.thread_id(), thread_context.thread_name());
+            transit_event, thread_context._transit_event_buffer->stores_front_metadata(),
+            thread_context.thread_id(), thread_context.thread_name());
         }
         else
         {
@@ -3373,7 +3374,7 @@ private:
 #endif
   }
 
-  void _apply_runtime_metadata(std::byte*& read_pos, TransitEvent* transit_event)
+  void _apply_runtime_metadata(std::byte*& read_pos, TransitEvent* transit_event, TransitEventBuffer& transit_event_buffer)
   {
     if (transit_event->macro_metadata->event() == MacroMetadata::Event::LogWithStaticRuntimeMetadata)
     {
@@ -3382,9 +3383,7 @@ private:
       read_pos += sizeof(meta);
 
       LogLevel const log_level = transit_event->macro_metadata->log_level();
-      TransitEvent::RuntimeMetadata& runtime_metadata = transit_event->ensure_runtime_metadata();
-      runtime_metadata.set_static(meta, log_level);
-      transit_event->macro_metadata = &runtime_metadata.macro_metadata;
+      transit_event_buffer.set_back_static_runtime_metadata(meta, log_level);
       return;
     }
 

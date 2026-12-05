@@ -2,6 +2,7 @@
 #include "doctest/doctest.h"
 
 #include "quill/backend/TransitEvent.h"
+#include "quill/backend/TransitEventBuffer.h"
 #include "quill/core/LogLevel.h"
 #include "quill/core/MacroMetadata.h"
 
@@ -52,7 +53,7 @@ TEST_CASE("transit_event_copy_points_to_its_own_runtime_metadata")
   runtime_event.macro_metadata = &runtime_event.extra_data->runtime_metadata->macro_metadata;
 
   TransitEvent runtime_copy;
-  runtime_event.copy_to(runtime_copy);
+  runtime_event.copy_to(runtime_copy, false);
   REQUIRE_EQ(runtime_copy.macro_metadata, &runtime_copy.extra_data->runtime_metadata->macro_metadata);
   REQUIRE_STREQ(runtime_copy.macro_metadata->message_format(), "runtime {}");
 
@@ -63,7 +64,7 @@ TEST_CASE("transit_event_copy_points_to_its_own_runtime_metadata")
   runtime_event.macro_metadata = &statement_metadata;
 
   TransitEvent statement_copy;
-  runtime_event.copy_to(statement_copy);
+  runtime_event.copy_to(statement_copy, false);
   REQUIRE_EQ(statement_copy.macro_metadata, &statement_metadata);
 
   // The runtime metadata that the event does not use is not copied: it may refer to the strings
@@ -127,12 +128,19 @@ TEST_CASE("runtime_metadata_of_a_literal_format_string_refers_to_its_strings")
   StaticRuntimeMetadata const static_metadata{
     fmt, file, function, StaticRuntimeMetadata::pack(42, 26, 18, 9, facts.format_flags())};
 
-  // The slot of the event had the metadata of a call with tags before
-  TransitEvent::RuntimeMetadata runtime_metadata;
-  runtime_metadata.set("old.cpp", 7, "old", "#old ", "old {}", LogLevel::Debug);
-  runtime_metadata.set_static(static_metadata, LogLevel::Warning);
+  // The buffer stores the metadata of the call, also when it is expanded with the event in it
+  TransitEventBuffer buffer{2};
 
-  MacroMetadata const& macro_metadata = runtime_metadata.macro_metadata;
+  for (size_t i = 0; i < 3; ++i)
+  {
+    (void)buffer.back();
+    buffer.set_back_static_runtime_metadata(static_metadata, LogLevel::Warning);
+    buffer.push_back();
+  }
+
+  REQUIRE_EQ(buffer.capacity(), 4u);
+
+  MacroMetadata const& macro_metadata = *buffer.front()->macro_metadata;
   REQUIRE(macro_metadata.message_format() == fmt);
   REQUIRE(macro_metadata.caller_function() == function);
   REQUIRE(macro_metadata.tags() == nullptr);
@@ -153,27 +161,59 @@ TEST_CASE("runtime_metadata_of_a_literal_format_string_refers_to_its_strings")
   REQUIRE_EQ(macro_metadata.has_named_args(), copied.macro_metadata.has_named_args());
   REQUIRE(macro_metadata.has_named_args());
   REQUIRE_EQ(macro_metadata.has_only_empty_fields(), copied.macro_metadata.has_only_empty_fields());
+  REQUIRE_EQ(macro_metadata.format_flags(), copied.macro_metadata.format_flags());
 
-  // A copy, e.g. of a backtrace record, owns its strings: it can outlive the literals of the call
-  TransitEvent::RuntimeMetadata const copy{runtime_metadata};
-  REQUIRE(copy.macro_metadata.message_format() == copy.fmt.data());
-  REQUIRE_EQ(copy.fmt, std::string{fmt});
-  REQUIRE_EQ(copy.macro_metadata.message_format_size(), 26u);
-  REQUIRE(copy.macro_metadata.caller_function() == copy.function_name.data());
-  REQUIRE_EQ(copy.function_name, std::string{function});
-  REQUIRE(copy.macro_metadata.tags() == nullptr);
-  REQUIRE_EQ(copy.macro_metadata.log_level(), LogLevel::Warning);
-  REQUIRE(copy.macro_metadata.has_named_args());
-  REQUIRE(copy.macro_metadata.source_location() != macro_metadata.source_location());
-  REQUIRE_EQ(std::string{copy.macro_metadata.source_location()}, "/src/app/parse.cpp:42");
-  REQUIRE_EQ(copy.macro_metadata.file_name(), std::string_view{"parse.cpp"});
+  // A copy, e.g. of a backtrace record, owns its strings: it can outlive the event and the
+  // literals of the call
+  REQUIRE(buffer.stores_front_metadata());
+  TransitEvent copy;
+  buffer.front()->copy_to(copy, buffer.stores_front_metadata());
+  buffer.pop_front();
 
-  // The metadata of a copied format string is set again over it
+  TransitEvent::RuntimeMetadata const& copy_metadata = *copy.extra_data->runtime_metadata;
+  REQUIRE(copy.macro_metadata == &copy_metadata.macro_metadata);
+  REQUIRE(copy.macro_metadata->message_format() == copy_metadata.fmt.data());
+  REQUIRE_EQ(copy_metadata.fmt, std::string{fmt});
+  REQUIRE_EQ(copy.macro_metadata->message_format_size(), 26u);
+  REQUIRE(copy.macro_metadata->caller_function() == copy_metadata.function_name.data());
+  REQUIRE_EQ(copy_metadata.function_name, std::string{function});
+  REQUIRE(copy.macro_metadata->tags() == nullptr);
+  REQUIRE_EQ(copy.macro_metadata->log_level(), LogLevel::Warning);
+  REQUIRE(copy.macro_metadata->has_named_args());
+  REQUIRE_EQ(std::string{copy.macro_metadata->source_location()}, "/src/app/parse.cpp:42");
+  REQUIRE_EQ(copy.macro_metadata->file_name(), std::string_view{"parse.cpp"});
+
+  // The events after it keep their metadata
+  for (size_t i = 0; i < 2; ++i)
+  {
+    REQUIRE_EQ(std::string{buffer.front()->macro_metadata->source_location()},
+               "/src/app/parse.cpp:42");
+    buffer.pop_front();
+  }
+
+  REQUIRE(buffer.empty());
+
+  // The buffer does not store the metadata of a log statement, also in the slot of an event whose
+  // metadata it stored: the second event takes the slot of the first one above
+  static constexpr MacroMetadata statement_metadata{
+    "app.cpp:20", "main", "statement {}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+
+  for (size_t i = 0; i < 2; ++i)
+  {
+    buffer.back()->macro_metadata = &statement_metadata;
+    buffer.push_back();
+    REQUIRE_FALSE(buffer.stores_front_metadata());
+    buffer.pop_front();
+  }
+
+  // The metadata of a copied format string is copied with its strings too
+  TransitEvent::RuntimeMetadata runtime_metadata;
   runtime_metadata.set(file, 43, function, "#tag ", "copied {}", LogLevel::Info);
-  TransitEvent::RuntimeMetadata const owned_copy{runtime_metadata};
+  TransitEvent::RuntimeMetadata const owned_copy{runtime_metadata.macro_metadata};
   REQUIRE_EQ(std::string{owned_copy.macro_metadata.message_format()}, "copied {}");
   REQUIRE(owned_copy.macro_metadata.message_format() == owned_copy.fmt.data());
   REQUIRE_EQ(std::string{owned_copy.macro_metadata.tags()}, "#tag ");
+  REQUIRE_EQ(std::string{owned_copy.macro_metadata.source_location()}, "/src/app/parse.cpp:43");
 }
 
 /***/
@@ -182,16 +222,19 @@ TEST_CASE("runtime_metadata_of_a_literal_format_string_without_file_info")
   StaticRuntimeMetadata const static_metadata{"no file info", "", "",
                                               StaticRuntimeMetadata::pack(0, 12, 0, 0, 2u)};
 
-  TransitEvent::RuntimeMetadata runtime_metadata;
-  runtime_metadata.set_static(static_metadata, LogLevel::Info);
+  TransitEventBuffer buffer{2};
+  (void)buffer.back();
+  buffer.set_back_static_runtime_metadata(static_metadata, LogLevel::Info);
+  buffer.push_back();
 
   // As for a copied format string, the source location is empty
+  MacroMetadata const& macro_metadata = *buffer.front()->macro_metadata;
   TransitEvent::RuntimeMetadata const copied{"", 0, "", nullptr, "no file info", LogLevel::Info};
-  REQUIRE_EQ(std::string{runtime_metadata.macro_metadata.source_location()}, "");
+  REQUIRE_EQ(std::string{macro_metadata.source_location()}, "");
   REQUIRE_EQ(std::string{copied.macro_metadata.source_location()}, "");
-  REQUIRE_EQ(runtime_metadata.macro_metadata.full_path(), copied.macro_metadata.full_path());
-  REQUIRE_EQ(std::string{runtime_metadata.macro_metadata.line()}, std::string{copied.macro_metadata.line()});
-  REQUIRE_EQ(runtime_metadata.macro_metadata.message_format_size(), 12u);
+  REQUIRE_EQ(macro_metadata.full_path(), copied.macro_metadata.full_path());
+  REQUIRE_EQ(std::string{macro_metadata.line()}, std::string{copied.macro_metadata.line()});
+  REQUIRE_EQ(macro_metadata.message_format_size(), 12u);
 }
 
 TEST_SUITE_END();
