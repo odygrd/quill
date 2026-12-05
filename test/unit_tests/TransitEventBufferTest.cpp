@@ -501,7 +501,7 @@ TEST_CASE("transit_event_copy_to_backtrace_scenario")
   REQUIRE(original);
 
   TransitEvent copy_event;
-  original->copy_to(copy_event);
+  original->copy_to(copy_event, bte.stores_front_metadata());
 
   // Verify the copy is correct. It refers to the message of the original, which the buffer
   // stores: BacktraceStorage::store() is what gives a copy a message of its own

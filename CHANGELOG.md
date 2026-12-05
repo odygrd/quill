@@ -148,6 +148,8 @@
   strings of printable ASCII that have only `{}` fields and a `BackendOptions::check_printable_char`
   that accepts printable ASCII, such as the default one.
 - Increased backend throughput when records of several logging threads are waiting to be written.
+- Increased backend throughput for the macro-free functions such as `quill::info()` with a literal
+  format string in C++20, especially when several threads log.
 - Increased backend throughput when logging named arguments, with `{name}` fields in format strings,
   the `LOGJ_*` macros or the macro-free functions, and with the `%(named_args)` pattern attribute.
 - Increased the throughput of `JsonFileSink` and `JsonConsoleSink` on x86-64. The format string of a

@@ -39,8 +39,10 @@ public:
   /**
    * Stores a copy of the event and of its formatted message, as the transit event and the memory
    * of its message are reused. When the storage is full the copy replaces the oldest stored event.
+   * @param buffer_stores_metadata see TransitEvent::copy_to()
    */
-  void store(TransitEvent const& transit_event, std::string_view const& thread_id, std::string_view const& thread_name)
+  void store(TransitEvent const& transit_event, bool buffer_stores_metadata,
+             std::string_view const& thread_id, std::string_view const& thread_name)
   {
     if (_capacity == 0)
     {
@@ -48,7 +50,7 @@ public:
     }
 
     StoredTransitEvent stored{std::string{thread_id}, std::string{thread_name}, TransitEvent{}};
-    transit_event.copy_to(stored.transit_event);
+    transit_event.copy_to(stored.transit_event, buffer_stores_metadata);
 
     fmtquill::detail::buffer<char>& formatted_msg = _message_arena.begin_message();
     formatted_msg.append(transit_event.formatted_msg.data(),

@@ -48,7 +48,7 @@ TEST_CASE("store_noops_when_capacity_is_zero")
 {
   BacktraceStorage backtrace_storage;
 
-  backtrace_storage.store(TransitEvent{}, "thread_1", "worker");
+  backtrace_storage.store(TransitEvent{}, false, "thread_1", "worker");
 
   size_t callback_invocations = 0;
   backtrace_storage.process([&callback_invocations](TransitEvent const&, std::string_view, std::string_view)
@@ -62,11 +62,11 @@ TEST_CASE("set_capacity_zero_clears_existing_storage")
   BacktraceStorage backtrace_storage;
   backtrace_storage.set_capacity(2);
 
-  backtrace_storage.store(TransitEvent{}, "thread_1", "worker");
-  backtrace_storage.store(TransitEvent{}, "thread_2", "worker");
+  backtrace_storage.store(TransitEvent{}, false, "thread_1", "worker");
+  backtrace_storage.store(TransitEvent{}, false, "thread_2", "worker");
 
   backtrace_storage.set_capacity(0);
-  backtrace_storage.store(TransitEvent{}, "thread_3", "worker");
+  backtrace_storage.store(TransitEvent{}, false, "thread_3", "worker");
 
   size_t callback_invocations = 0;
   backtrace_storage.process([&callback_invocations](TransitEvent const&, std::string_view, std::string_view)
@@ -85,12 +85,12 @@ TEST_CASE("store_keeps_a_copy_of_the_message")
   TransitEvent transit_event;
   transit_event.timestamp = 1;
   transit_event.formatted_msg = message;
-  backtrace_storage.store(transit_event, "thread_1", "worker_1");
+  backtrace_storage.store(transit_event, false, "thread_1", "worker_1");
 
   message = "second backtrace message";
   transit_event.timestamp = 2;
   transit_event.formatted_msg = message;
-  backtrace_storage.store(transit_event, "thread_2", "worker_2");
+  backtrace_storage.store(transit_event, false, "thread_2", "worker_2");
 
   message = "overwritten after it was stored";
   transit_event.formatted_msg = std::string_view{};
@@ -154,7 +154,7 @@ TEST_CASE("set_capacity_is_set_again_after_an_allocation_failure")
   TransitEvent transit_event;
   transit_event.timestamp = 1;
   transit_event.formatted_msg = first_message;
-  backtrace_storage.store(transit_event, "thread_1", "worker");
+  backtrace_storage.store(transit_event, false, "thread_1", "worker");
 
   // store() adds an event after its message, so adding the event must not need an allocation
   // that can fail. The storage has the memory of this message since the first one
@@ -162,7 +162,7 @@ TEST_CASE("set_capacity_is_set_again_after_an_allocation_failure")
   transit_event.timestamp = 2;
   transit_event.formatted_msg = second_message;
   fail_next_allocation = true;
-  backtrace_storage.store(transit_event, "thread_2", "worker");
+  backtrace_storage.store(transit_event, false, "thread_2", "worker");
 
   bool const allocated = !fail_next_allocation;
   fail_next_allocation = false;
@@ -198,7 +198,7 @@ TEST_CASE("store_replaces_the_oldest_event_and_its_message")
     TransitEvent transit_event;
     transit_event.timestamp = i;
     transit_event.formatted_msg = message;
-    backtrace_storage.store(transit_event, std::to_string(i), "worker");
+    backtrace_storage.store(transit_event, false, std::to_string(i), "worker");
   }
 
   // The last events are kept, from the oldest to the newest
@@ -218,7 +218,7 @@ TEST_CASE("store_replaces_the_oldest_event_and_its_message")
   std::string const message{"stored after the flush"};
   TransitEvent transit_event;
   transit_event.formatted_msg = message;
-  backtrace_storage.store(transit_event, "thread_1", "worker");
+  backtrace_storage.store(transit_event, false, "thread_1", "worker");
 
   size_t callback_invocations = 0;
   backtrace_storage.process(

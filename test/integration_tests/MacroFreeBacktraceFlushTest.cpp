@@ -5,6 +5,7 @@
 #include "quill/Frontend.h"
 #include "quill/LogFunctions.h"
 #include "quill/sinks/FileSink.h"
+#include "quill/sinks/NullSink.h"
 
 #include <chrono>
 #include <cstdio>
@@ -37,6 +38,9 @@ TEST_CASE("macro_free_backtrace_flush_on_error")
 
   Logger* logger = Frontend::create_or_get_logger(logger_name, std::move(file_sink));
 
+  Logger* filler_logger = Frontend::create_or_get_logger(
+    "filler", Frontend::create_or_get_sink<NullSink>("macro_free_backtrace_flush_null_sink"));
+
   // Enable backtrace for 2 messages for error
   logger->init_backtrace(2, LogLevel::Error);
 
@@ -51,6 +55,20 @@ TEST_CASE("macro_free_backtrace_flush_on_error")
 #endif
     backtrace(logger, "Backtrace log {}", i);
   }
+
+  // The events of another logger of this thread take the slots of the stored backtrace events in
+  // the backend before the error flushes them, so the stored events must not refer to anything in
+  // those slots. Flushed in batches, so that the backend's buffer does not grow
+  for (size_t batch = 0; batch < 4; ++batch)
+  {
+    for (size_t i = 0; i < 100; ++i)
+    {
+      info(filler_logger, "Filler log {}", i);
+    }
+
+    filler_logger->flush_log();
+  }
+
   error(logger, "After error");
 
   // flush here and resume test
@@ -67,6 +85,7 @@ TEST_CASE("macro_free_backtrace_flush_on_error")
   error(logger, "After another error");
 
   logger->flush_log();
+  Frontend::remove_logger(filler_logger);
   Frontend::remove_logger(logger);
 
   // Wait until the backend thread stops for test stability
