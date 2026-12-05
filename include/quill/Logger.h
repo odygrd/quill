@@ -272,9 +272,7 @@ public:
     _encode_header<true>(reservation.write_buffer, macro_metadata,
                          reinterpret_cast<uintptr_t>(detail::decoder_ptr<Args...>));
 
-    // Commit through the cached queue pointer: encoding may alias UnboundedSPSCQueue::_producer,
-    // so looking it up again here would otherwise require a pointer reload.
-    reservation.bounded_queue->finish_and_commit_write(total_size);
+    queue.finish_and_commit_write(total_size);
 
     _flush_after_log_statement_if_needed(macro_metadata);
     return true;
@@ -410,8 +408,8 @@ public:
 
     _encode_header<true>(reservation.write_buffer, metric_metadata, value_bits);
 
-    // Commit through the cached queue pointer to avoid reloading the producer node
-    reservation.bounded_queue->finish_and_commit_write_reservation(reservation.writer_pos + total_size);
+    // Commit from the reserved position, so that the write position is not loaded again
+    queue.finish_and_commit_write_reservation(reservation.writer_pos + total_size);
     return true;
   }
 
@@ -597,8 +595,8 @@ public:
         _encode_header<true>(reservation.write_buffer, macro_metadata,
                              reinterpret_cast<uintptr_t>(detail::decoder_ptr<Args...>));
 
-        // Commit through the cached queue pointer, which also rounds the record up to its alignment
-        reservation.bounded_queue->finish_and_commit_write(total_size);
+        // Also rounds the record up to its alignment
+        queue.finish_and_commit_write(total_size);
 
         _flush_after_log_statement_if_needed(macro_metadata);
         return true;

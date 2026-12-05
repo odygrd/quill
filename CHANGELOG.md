@@ -157,6 +157,8 @@
   new line suffix.
 - With clang-cl, the log macros and the backend now give the compiler their branch hints, as with
   clang and GCC on other platforms.
+- Reduced the latency of log statements with the unbounded queue types of `FrontendOptions::queue_type`,
+  which include the default, most of all on a thread that has not logged for a while.
 
 ### Bug Fixes
 

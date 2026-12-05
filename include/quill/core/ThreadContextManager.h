@@ -272,7 +272,8 @@ private:
   friend class detail::BackendWorker;
 
   // Separating the cached thread strings from the size cache would require padding.
-  // Reordering these members gave no measurable gain.
+  // Reordering these members gave no measurable gain. The queue stays first, so that a log
+  // statement reaches the producer's fields at the start of the queue with one-byte offsets.
   SpscQueueUnion _spsc_queue_union;            /**< queue for this thread */
   SizeCacheVector _conditional_arg_size_cache; /**< cache for storing sizes needed for specific operations, such as when calling `strn` functions or when a loop is required e.g. caching the size of a type */
   std::string _thread_id = std::to_string(get_thread_id());  /**< cached thread id */
