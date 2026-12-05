@@ -1475,6 +1475,22 @@ TEST_CASE("pattern_truncated_message_takes_no_room")
   auto const statement_begin = reinterpret_cast<uintptr_t>(formatted_buffer.data());
   REQUIRE_GE(statement_begin, formatter_begin);
   REQUIRE_LT(statement_begin, formatter_begin + sizeof(formatter));
+
+  // A message that the pattern truncates and pads takes only the room of what is left of it, also
+  // in the room that is reserved again after fmt wrote a value
+  PatternFormatter padded_formatter{PatternFormatterOptions{
+    "%(logger:.4)|%(message:<12.10)|%(thread_id)", "%H:%M:%S.%Qns", Timezone::GmtTime, false}};
+
+  auto const& padded_buffer =
+    padded_formatter.format(ts, thread_id, thread_name, process_id, logger_name, "INFO", "I",
+                            macro_metadata, &named_args, message, std::string_view{});
+
+  REQUIRE_EQ(fmtquill::to_string(padded_buffer), "test|" + std::string(10, 'x') + "  |31341\n");
+
+  auto const padded_formatter_begin = reinterpret_cast<uintptr_t>(&padded_formatter);
+  auto const padded_statement_begin = reinterpret_cast<uintptr_t>(padded_buffer.data());
+  REQUIRE_GE(padded_statement_begin, padded_formatter_begin);
+  REQUIRE_LT(padded_statement_begin, padded_formatter_begin + sizeof(padded_formatter));
 }
 
 TEST_CASE("pattern_literals_longer_than_a_fixed_size_copy")

@@ -305,6 +305,7 @@ private:
     Value,          /**< Copied */
     Timestamp,      /**< Written by TimestampFormatter::write_timestamp() */
     PaddedValue,    /**< The specs only pad it to a width, which _format() does for ASCII values */
+    TruncatedValue, /**< The specs only truncate it to a precision and pad it, done as above */
     FormattedValue, /**< Written by fmt with its specs */
   };
 
@@ -419,9 +420,11 @@ private:
       if (colon_pos != std::string_view::npos)
       {
         part.specs = _parse_format_specs(attr.substr(colon_pos + 1u));
-        part.kind = _is_padding_only(part.specs) ? PartKind::PaddedValue : PartKind::FormattedValue;
+        part.kind = !_is_padding_only(part.specs) ? PartKind::FormattedValue
+          : (part.specs.precision >= 0)           ? PartKind::TruncatedValue
+                                                  : PartKind::PaddedValue;
         _fixed_room += _padding_room(part);
-        _has_values_written_by_fmt = _has_values_written_by_fmt || (part.kind == PartKind::FormattedValue);
+        _has_values_not_copied = _has_values_not_copied || (part.kind != PartKind::PaddedValue);
       }
       else if (part.attribute == Attribute::Time)
       {
@@ -522,14 +525,14 @@ private:
   }
 
   /**
-   * @return true if `specs` only set a width, with an optional single-byte fill and an alignment.
-   * fmt pads a string by its display width, which it measures by decoding every code point. The
-   * display width of ASCII text is its length, so _format() pads ASCII values itself.
+   * @return true if `specs` only set a width and an optional precision, with an optional
+   * single-byte fill and an alignment. fmt truncates and pads a string by its display width, which
+   * it measures by decoding every code point. The display width of ASCII text is its length, so
+   * _format() truncates and pads ASCII values itself.
    */
   QUILL_NODISCARD static bool _is_padding_only(fmtquill::format_specs const& specs) noexcept
   {
-    return (specs.width > 0) && (specs.precision < 0) &&
-      (specs.dynamic_width() == fmtquill::arg_id_kind::none) &&
+    return (specs.width > 0) && (specs.dynamic_width() == fmtquill::arg_id_kind::none) &&
       (specs.dynamic_precision() == fmtquill::arg_id_kind::none) &&
       ((specs.type() == fmtquill::presentation_type::none) ||
        (specs.type() == fmtquill::presentation_type::string)) &&
@@ -548,7 +551,7 @@ private:
   {
     if ((specs.precision >= 0) && (specs.type() != fmtquill::presentation_type::debug))
     {
-      std::string_view const truncated_value = value.substr(0, static_cast<size_t>(specs.precision));
+      std::string_view const truncated_value = _truncated(value, specs);
 
       if (detail::is_ascii(truncated_value))
       {
@@ -559,6 +562,13 @@ private:
     }
 
     (void)fmtquill::detail::write<char>(out, fmtquill::string_view{value.data(), value.size()}, specs);
+  }
+
+  /** @return `value` truncated to the precision that `specs` set, its display width when it is ASCII */
+  QUILL_NODISCARD static std::string_view _truncated(std::string_view value,
+                                                     fmtquill::format_specs const& specs) noexcept
+  {
+    return value.substr(0, static_cast<size_t>(specs.precision));
   }
 
   /**
@@ -595,10 +605,21 @@ private:
     return dest + width;
   }
 
+  /**
+   * Writes an ASCII `value` truncated to the precision and padded. Out of line, so that _format()
+   * does not hold a second copy of _write_padded()
+   * @return the end of the field
+   */
+  QUILL_NOINLINE static char* _write_truncated(char* dest, std::string_view value,
+                                               fmtquill::format_specs const& specs) noexcept
+  {
+    return _write_padded(dest, _truncated(value, specs), specs);
+  }
+
   /** @return the most bytes that _write_padded() writes in addition to the value of `part` */
   QUILL_NODISCARD static size_t _padding_room(FormatPart const& part) noexcept
   {
-    if (part.kind != PartKind::PaddedValue)
+    if ((part.kind != PartKind::PaddedValue) && (part.kind != PartKind::TruncatedValue))
     {
       return 0;
     }
@@ -629,16 +650,22 @@ private:
     return _formatted_log_message_buffer.data() + used;
   }
 
-  /** @return the sum of the sizes of the values that fmt writes */
-  QUILL_NODISCARD uint64_t _size_of_values_written_by_fmt() const noexcept
+  /** @return the sum of the sizes of the values that fmt writes and of the bytes a precision cuts off */
+  QUILL_NODISCARD uint64_t _size_of_values_not_copied() const noexcept
   {
     uint64_t size{0};
 
     for (FormatPart const& part : _format_parts)
     {
+      std::string_view const value = _attribute_values[part.attribute];
+
       if (part.kind == PartKind::FormattedValue)
       {
-        size += _attribute_values[part.attribute].size();
+        size += value.size();
+      }
+      else if (part.kind == PartKind::TruncatedValue)
+      {
+        size += value.size() - _truncated(value, part.specs).size();
       }
     }
 
@@ -659,6 +686,10 @@ private:
       if (part->kind == PartKind::Timestamp)
       {
         room += _timestamp_formatter.prepared_size();
+      }
+      else if (part->kind == PartKind::TruncatedValue)
+      {
+        room += _truncated(_attribute_values[part->attribute], part->specs).size();
       }
       else if (part->kind != PartKind::FormattedValue)
       {
@@ -849,11 +880,11 @@ private:
       values_size += _set_arg_val<Attribute::Message>(log_msg);
     }
 
-    // A value that fmt writes because of its format specs, e.g. truncated to a precision, takes no
-    // room here
-    if (QUILL_UNLIKELY(_has_values_written_by_fmt))
+    // A value that fmt writes because of its format specs takes no room here, and a value truncated
+    // to a precision only the room of what is left of it
+    if (QUILL_UNLIKELY(_has_values_not_copied))
     {
-      values_size -= _size_of_values_written_by_fmt();
+      values_size -= _size_of_values_not_copied();
     }
 
     // The room for the whole statement is reserved once, and the pieces are written at a local
@@ -883,6 +914,11 @@ private:
       else if ((part.kind == PartKind::PaddedValue) && detail::is_ascii(value))
       {
         out = _write_padded(out, value, part.specs);
+      }
+      else if ((part.kind == PartKind::TruncatedValue) && detail::is_ascii(_truncated(value, part.specs)))
+      {
+        // Written in place like a padded value, as fmt would decode every code point to measure it
+        out = _write_truncated(out, value, part.specs);
       }
       else
       {
@@ -948,7 +984,7 @@ private:
 
   std::array<std::string_view, Attribute::ATTR_NR_ITEMS> _attribute_values{};
   std::bitset<Attribute::ATTR_NR_ITEMS> _is_set_in_pattern;
-  bool _has_values_written_by_fmt{false}; /** A part has format specs that fmt formats, see _format() */
+  bool _has_values_not_copied{false}; /** A part is written by fmt or truncated, see _format() */
   bool _is_timestamp_written_in_place{false}; /** %(time) without format specs, see _format() */
   bool _starts_with_timestamp{false}; /** %(time) is written before the parts, see _set_pattern() */
   bool _message_with_newline{false}; /** The pattern is only %(message) with a new line, see format() */
