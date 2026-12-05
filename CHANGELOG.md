@@ -163,6 +163,7 @@
   bytes, such as `LOG_INFO(logger, "{}", "connection accepted")`, which is now copied whole without
   measuring its string. Such a `char[N]` argument now takes `N + 1` bytes in the queue, also when its
   string is shorter.
+- The macro-free logging functions, such as `quill::info()`, generate less code at each call site.
 
 ### Bug Fixes
 

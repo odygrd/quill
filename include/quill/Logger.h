@@ -119,8 +119,19 @@ QUILL_ATTRIBUTE_HOT inline void encode_static_runtime_metadata(std::byte*& buffe
               sizeof(metadata.file));
   std::memcpy(buffer + offsetof(detail::StaticRuntimeMetadata, function), &metadata.function,
               sizeof(metadata.function));
-  std::memcpy(buffer + offsetof(detail::StaticRuntimeMetadata, packed), &metadata.packed,
-              sizeof(metadata.packed));
+#if defined(_MSC_VER) && !defined(__clang__)
+  // MSVC writes the two 32-bit fields of a call site's FormatString with two 4-byte stores. One
+  // 8-byte load of both cannot be forwarded from them and waits until both reach the cache, so
+  // they are copied one at a time. GCC and clang write them with one 8-byte store
+  constexpr size_t fields_offset = offsetof(detail::StaticRuntimeMetadata, fields);
+  std::memcpy(buffer + fields_offset + offsetof(detail::StaticRuntimeMetadata::PackedFields, source),
+              &metadata.fields.source, sizeof(metadata.fields.source));
+  std::memcpy(buffer + fields_offset + offsetof(detail::StaticRuntimeMetadata::PackedFields, format),
+              &metadata.fields.format, sizeof(metadata.fields.format));
+#else
+  std::memcpy(buffer + offsetof(detail::StaticRuntimeMetadata, fields), &metadata.fields,
+              sizeof(metadata.fields));
+#endif
   buffer += sizeof(detail::StaticRuntimeMetadata);
 }
 
@@ -505,7 +516,7 @@ public:
    * @note This function is thread-safe.
    * @param log_level Severity level of the log message
    * @param format The format string, source location and line of the call. When its
-   * `metadata.packed` is not 0 the strings are literals that the record refers to, as the record of
+   * `metadata.has_literal_metadata()` is true the strings are literals that the record refers to, as the record of
    * a macro refers to its metadata. Otherwise the format string is copied with the tags, as by
    * log_statement_runtime_metadata() with MacroMetadata::Event::LogWithRuntimeMetadataHybridCopy
    * @param tags Tags of the call, or nullptr. A call with tags copies its format string
@@ -518,8 +529,7 @@ public:
                                                     char const* tags, Args&&... fmt_args)
   {
     auto const& metadata = format.metadata;
-    uint32_t const line = format.line;
-    QUILL_ASSERT((metadata.packed == 0) || (tags == nullptr),
+    QUILL_ASSERT(!metadata.has_literal_metadata() || (tags == nullptr),
                  "log_statement_macro_free() copies the format string of a call with tags");
 
     QUILL_ASSERT(_valid.load(std::memory_order_acquire),
@@ -527,7 +537,7 @@ public:
 
     if constexpr (Format::supports_literal_records)
     {
-      if (metadata.packed != 0)
+      if (metadata.has_literal_metadata())
       {
         // The record of a literal format string is the one of log_statement() with the metadata after
         // the header, and it takes the same slow path. Its metadata holds the level, None for an invalid one
@@ -611,6 +621,7 @@ public:
     detail::ThreadContext* const thread_context = _thread_context;
     queue_t& queue = thread_context->get_spsc_queue<frontend_options_t::queue_type>();
 
+    uint32_t const line = metadata.copied_line();
     uint32_t const fmt_size = detail::clamp_encoded_string_length(detail::safe_strnlen(metadata.fmt) + 1u);
     uint32_t const tags_size = detail::clamp_encoded_string_length(detail::safe_strnlen(tags) + 1u);
 

@@ -68,8 +68,10 @@ struct FormatString
    * const char array, e.g. a local one, does not compile: pass a pointer to it, e.g. +fmt, to copy it
    */
   consteval FormatString(char const volatile* fmt, SourceLocation location = SourceLocation::current()) noexcept
-    : metadata{const_cast<char const*>(fmt), location.file_name(), location.function_name(), 0},
-      line{static_cast<uint32_t>(location.line())}
+    : metadata{const_cast<char const*>(fmt),
+               location.file_name(),
+               location.function_name(),
+               {static_cast<uint32_t>(location.line()), 0u}}
   {
     // A longer one is copied, also so that the scan does not exceed the constexpr limits of the compiler
     auto const text = detail::c_string_view(metadata.fmt);
@@ -87,9 +89,9 @@ struct FormatString
       // full_path() ends at a ':' in the file name, then the call copies its source location
       if (location.file_name()[file_path.size()] == '\0')
       {
-        metadata.packed =
-          StaticRuntimeMetadata::pack(line, facts.message_format_size(), file_path.size(),
-                                      file_path.size() - facts.file_name().size(), facts.format_flags());
+        metadata.fields = StaticRuntimeMetadata::pack(
+          static_cast<uint32_t>(location.line()), facts.message_format_size(), file_path.size(),
+          file_path.size() - facts.file_name().size(), facts.format_flags());
       }
     }
   }
@@ -98,8 +100,7 @@ struct FormatString
 
   /** Any format string, copied by each call */
   FormatString(char const* fmt, SourceLocation location = SourceLocation::current()) noexcept
-    : metadata{fmt, location.file_name(), location.function_name(), 0},
-      line{static_cast<uint32_t>(location.line())}
+    : metadata{fmt, location.file_name(), location.function_name(), {static_cast<uint32_t>(location.line()), 0u}}
   {
   }
 #endif
@@ -121,19 +122,23 @@ struct FormatString
                sizeof(value);
                static_cast<char const(*)[]>(__builtin_addressof(value));
              }) || requires(T& value) { static_cast<char(*)[]>(__builtin_addressof(value)); }) &&
-              std::is_convertible_v<T, char const*>
+    std::is_convertible_v<T, char const*>
 #else
   template <typename T, typename = decltype(std::declval<char const*&>() = std::declval<T>())>
 #endif
   FormatString(T&& fmt, SourceLocation location = SourceLocation::current())
-    : metadata{static_cast<T&&>(fmt), location.file_name(), location.function_name(), 0},
-      line{static_cast<uint32_t>(location.line())}
+    : metadata{static_cast<T&&>(fmt),
+               location.file_name(),
+               location.function_name(),
+               {static_cast<uint32_t>(location.line()), 0u}}
   {
   }
 
-  /** packed is 0 when the call copies its format string */
+  /**
+   * Keep this the only member, with the line in its fields: a call site writes the FormatString
+   * that it passes, one store per word
+   */
   StaticRuntimeMetadata metadata;
-  uint32_t line;
 };
 }
 
