@@ -117,6 +117,34 @@ TEST_CASE("unbounded_queue_allocation_exceeds_limit")
   REQUIRE_EQ(buffer.producer_capacity(), 1024);
 }
 
+TEST_CASE("unbounded_queue_record_beyond_doubling_range_exceeds_limit")
+{
+#if defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  // Doubling the capacity up to this size overflows, as for a record over 2 GiB on a 32-bit
+  // system. It is larger than the maximum capacity, so it is rejected without growing the queue
+  UnboundedSPSCQueue buffer{1024, 2u * 1024u * 1024u};
+  size_t const message_size = (SIZE_MAX / 2u) + 2u;
+
+  REQUIRE_THROWS_AS((void)buffer.prepare_write(message_size), quill::QuillError);
+  REQUIRE_EQ(buffer.producer_capacity(), 1024);
+
+  // The queue is still usable
+  std::byte* const write_buffer = buffer.prepare_write(64);
+  REQUIRE_NE(write_buffer, nullptr);
+  write_buffer[0] = std::byte{42};
+  buffer.finish_and_commit_write(64);
+
+  UnboundedSPSCQueue::ReadResult const res = buffer.prepare_read();
+  REQUIRE_EQ(res.read_pos, write_buffer);
+  REQUIRE_EQ(std::to_integer<int>(res.read_pos[0]), 42);
+  buffer.finish_read(64);
+  buffer.commit_read();
+  REQUIRE(buffer.empty());
+#endif
+}
+
 TEST_CASE("unbounded_queue_failed_growth_returns_nullptr")
 {
   if constexpr (sizeof(size_t) >= 8)
@@ -135,6 +163,75 @@ TEST_CASE("unbounded_queue_failed_growth_returns_nullptr")
     buffer.finish_and_commit_write(64);
     REQUIRE_FALSE(buffer.empty());
   }
+}
+
+TEST_CASE("unbounded_queue_cached_reservation_across_nodes")
+{
+  // What a log statement does: a cached reservation and, when that fails, prepare_write(), which
+  // reloads the read position and moves the producer to a larger node if the queue is still full.
+  // Every record holds its sequence number.
+  static constexpr size_t record_size{64};
+  constexpr size_t initial_capacity{1024};
+  constexpr uint32_t record_count{200};
+
+  UnboundedSPSCQueue buffer{initial_capacity, quill::FrontendOptions::unbounded_queue_max_capacity};
+
+  auto write_record = [&buffer](uint32_t sequence)
+  {
+    std::byte* write_buffer = buffer.prepare_write_reserve_cached(record_size).write_buffer;
+
+    if (write_buffer == nullptr)
+    {
+      write_buffer = buffer.prepare_write(record_size);
+    }
+
+    REQUIRE_NE(write_buffer, nullptr);
+    std::memcpy(write_buffer, &sequence, sizeof(sequence));
+    buffer.finish_and_commit_write(record_size);
+  };
+
+  auto read_record = [&buffer]()
+  {
+    UnboundedSPSCQueue::ReadResult const res = buffer.prepare_read();
+    REQUIRE_NE(res.read_pos, nullptr);
+
+    uint32_t sequence;
+    std::memcpy(&sequence, res.read_pos, sizeof(sequence));
+
+    buffer.finish_read(record_size);
+    buffer.commit_read();
+    return sequence;
+  };
+
+  // Nothing is read, so the producer moves to nodes of 2048, 4096 and 8192 bytes
+  for (uint32_t i = 0; i < record_count; ++i)
+  {
+    write_record(i);
+  }
+
+  REQUIRE_EQ(buffer.producer_capacity(), 8 * initial_capacity);
+  REQUIRE_EQ(buffer.bytes_written(), record_count * record_size);
+
+  for (uint32_t i = 0; i < record_count; ++i)
+  {
+    REQUIRE_EQ(read_record(), i);
+  }
+
+  REQUIRE(buffer.empty());
+  REQUIRE_EQ(buffer.bytes_read(), record_count * record_size);
+
+  // The reader keeps up now: the producer goes around its node several times without growing.
+  // Each time the cached read limit is reached, prepare_write() finds the space the reader freed.
+  for (uint32_t i = 0; i < 4 * record_count; ++i)
+  {
+    write_record(i);
+    REQUIRE_EQ(read_record(), i);
+  }
+
+  REQUIRE(buffer.empty());
+  REQUIRE_EQ(buffer.producer_capacity(), 8 * initial_capacity);
+  REQUIRE_EQ(buffer.bytes_written(), 5 * record_count * record_size);
+  REQUIRE_EQ(buffer.bytes_read(), 5 * record_count * record_size);
 }
 
 TEST_CASE("unbounded_queue_read_write_multithreaded_plain_ints")

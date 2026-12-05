@@ -109,7 +109,92 @@ public:
   {
     std::byte* write_buffer{nullptr};
     integer_type writer_pos{0};
-    BoundedSPSCQueueImpl* bounded_queue{nullptr};
+  };
+
+  /**
+   * The producer's write position and cached read limit, and the producer's operations on them.
+   * The storage and the mask of the queue are passed to each call, so that a producer can keep
+   * copies of them next to a copy of the Writer, as UnboundedSPSCQueue does for the queue of its
+   * current node. Such a producer writes with its copy and not with the methods of the queue.
+   * They are passed by reference so that they are read after the capacity check: GCC reads
+   * arguments passed by value before it, which lengthens every call site.
+   */
+  struct Writer
+  {
+    /**
+     * The free space is a multiple of the record alignment, as the positions and the capacity are,
+     * so a record that fits also fits once it is rounded up. The request is compared as given:
+     * rounding it up first would wrap a size close to SIZE_MAX to 0
+     */
+    QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::byte* prepare_write(BoundedSPSCQueueImpl const& queue,
+                                                                 std::byte* const& storage,
+                                                                 integer_type const& mask, integer_type n) noexcept
+    {
+      if (static_cast<integer_type>(reader_pos_cache_plus_capacity - writer_pos) < n)
+      {
+        // not enough space, we need to load reader and re-check
+        reader_pos_cache_plus_capacity =
+          queue._atomic_reader_pos.load(std::memory_order_acquire) + queue._capacity;
+
+        if (static_cast<integer_type>(reader_pos_cache_plus_capacity - writer_pos) < n)
+        {
+          return nullptr;
+        }
+      }
+
+      // Successful writes always have backing storage, as in prepare_write_reserve_cached().
+      QUILL_ASSUME(storage != nullptr);
+      return storage + (writer_pos & mask);
+    }
+
+    QUILL_NODISCARD QUILL_ATTRIBUTE_HOT WriteReservation prepare_write_reserve_cached(
+      std::byte* const& storage, integer_type const& mask, integer_type n) const noexcept
+    {
+      if (QUILL_UNLIKELY(static_cast<integer_type>(reader_pos_cache_plus_capacity - writer_pos) < n))
+      {
+        return WriteReservation{nullptr, writer_pos};
+      }
+
+      // A queue that is written to has storage, see has_storage(); the hint lets the compiler
+      // eliminate a redundant null-check on the computed write pointer.
+      QUILL_ASSUME(storage != nullptr);
+
+      return WriteReservation{storage + (writer_pos & mask), writer_pos};
+    }
+
+    QUILL_ATTRIBUTE_HOT void finish_write(integer_type n) noexcept
+    {
+      writer_pos += static_cast<integer_type>(align_queue_record_size(n));
+    }
+
+    QUILL_ATTRIBUTE_HOT void commit_write(BoundedSPSCQueueImpl& queue) const noexcept
+    {
+      // set the atomic flag so the reader can see write
+      queue._atomic_writer_pos.store(writer_pos, std::memory_order_release);
+    }
+
+    QUILL_ATTRIBUTE_HOT void finish_and_commit_write(BoundedSPSCQueueImpl& queue, integer_type n) noexcept
+    {
+      finish_and_commit_write_reservation(
+        queue, writer_pos + static_cast<integer_type>(align_queue_record_size(n)));
+    }
+
+    QUILL_ATTRIBUTE_HOT void finish_and_commit_write_reservation(BoundedSPSCQueueImpl& queue,
+                                                                 integer_type new_writer_pos) noexcept
+    {
+      QUILL_ASSERT(
+        new_writer_pos == static_cast<integer_type>(align_queue_record_size(new_writer_pos)),
+        "finish_and_commit_write_reservation() requires a position rounded up to the record "
+        "alignment, see align_queue_record_size()");
+
+      writer_pos = new_writer_pos;
+
+      // set the atomic flag so the reader can see write
+      queue._atomic_writer_pos.store(new_writer_pos, std::memory_order_release);
+    }
+
+    integer_type writer_pos{0};
+    integer_type reader_pos_cache_plus_capacity{0};
   };
 
   /**
@@ -164,7 +249,7 @@ public:
     }
 
     // reader_pos starts at 0, so cached value is 0 + capacity
-    _reader_pos_cache_plus_capacity = _capacity;
+    _writer.reader_pos_cache_plus_capacity = _capacity;
   }
 
   ~BoundedSPSCQueueImpl() { _free_storage(_storage, _mapped_size); }
@@ -175,75 +260,31 @@ public:
   BoundedSPSCQueueImpl(BoundedSPSCQueueImpl const&) = delete;
   BoundedSPSCQueueImpl& operator=(BoundedSPSCQueueImpl const&) = delete;
 
-  /**
-   * The free space is a multiple of the record alignment, as the positions and the capacity are,
-   * so a record that fits also fits once it is rounded up. The request is compared as given:
-   * rounding it up first would wrap a size close to SIZE_MAX to 0
-   */
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::byte* prepare_write(integer_type n) noexcept
   {
-    if (static_cast<integer_type>(_reader_pos_cache_plus_capacity - _writer_pos) < n)
-    {
-      // not enough space, we need to load reader and re-check
-      _reader_pos_cache_plus_capacity = _atomic_reader_pos.load(std::memory_order_acquire) + _capacity;
-
-      if (static_cast<integer_type>(_reader_pos_cache_plus_capacity - _writer_pos) < n)
-      {
-        return nullptr;
-      }
-    }
-
-    // Successful writes always have backing storage, as in prepare_write_reserve_cached().
-    QUILL_ASSUME(_storage != nullptr);
-    return _storage + (_writer_pos & _mask);
+    return _writer.prepare_write(*this, _storage, _mask, n);
   }
 
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT WriteReservation prepare_write_reserve_cached(integer_type n) noexcept
   {
-    integer_type const writer_pos = _writer_pos;
-
-    if (QUILL_UNLIKELY(static_cast<integer_type>(_reader_pos_cache_plus_capacity - writer_pos) < n))
-    {
-      return WriteReservation{nullptr, writer_pos, this};
-    }
-
-    // A queue that is written to has storage, see has_storage(); the hint lets the compiler
-    // eliminate a redundant null-check on the computed write pointer.
-    QUILL_ASSUME(_storage != nullptr);
-
-    return WriteReservation{_storage + (writer_pos & _mask), writer_pos, this};
+    return _writer.prepare_write_reserve_cached(_storage, _mask, n);
   }
 
-  QUILL_ATTRIBUTE_HOT void finish_write(integer_type n) noexcept
-  {
-    _writer_pos += static_cast<integer_type>(align_queue_record_size(n));
-  }
+  QUILL_ATTRIBUTE_HOT void finish_write(integer_type n) noexcept { _writer.finish_write(n); }
 
-  QUILL_ATTRIBUTE_HOT void commit_write() noexcept
-  {
-    // set the atomic flag so the reader can see write
-    _atomic_writer_pos.store(_writer_pos, std::memory_order_release);
-  }
+  QUILL_ATTRIBUTE_HOT void commit_write() noexcept { _writer.commit_write(*this); }
 
   /**
    * Finish and commit write as a single function
    */
   QUILL_ATTRIBUTE_HOT void finish_and_commit_write(integer_type n) noexcept
   {
-    finish_and_commit_write_reservation(_writer_pos + static_cast<integer_type>(align_queue_record_size(n)));
+    _writer.finish_and_commit_write(*this, n);
   }
 
   QUILL_ATTRIBUTE_HOT void finish_and_commit_write_reservation(integer_type new_writer_pos) noexcept
   {
-    QUILL_ASSERT(
-      new_writer_pos == static_cast<integer_type>(align_queue_record_size(new_writer_pos)),
-      "finish_and_commit_write_reservation() requires a position rounded up to the record "
-      "alignment, see align_queue_record_size()");
-
-    _writer_pos = new_writer_pos;
-
-    // set the atomic flag so the reader can see write
-    _atomic_writer_pos.store(new_writer_pos, std::memory_order_release);
+    _writer.finish_and_commit_write_reservation(*this, new_writer_pos);
   }
 
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::byte* prepare_read() noexcept
@@ -319,6 +360,11 @@ public:
 
   /** @return false if a std::nothrow constructed queue could not allocate its storage */
   QUILL_NODISCARD bool has_storage() const noexcept { return _storage != nullptr; }
+
+  /** For a producer that keeps copies of them, see Writer */
+  QUILL_NODISCARD std::byte* storage() const noexcept { return _storage; }
+  QUILL_NODISCARD integer_type mask() const noexcept { return _mask; }
+  QUILL_NODISCARD Writer const& writer() const noexcept { return _writer; }
 
 private:
   /** Checks a power-of-two capacity fits the position type and the doubled byte allocation. */
@@ -449,8 +495,7 @@ private:
   HugePagesPolicy const _huge_pages_policy;
 
   alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<integer_type> _atomic_writer_pos{0};
-  alignas(QUILL_CACHE_LINE_ALIGNED) integer_type _writer_pos{0};
-  integer_type _reader_pos_cache_plus_capacity{0};
+  alignas(QUILL_CACHE_LINE_ALIGNED) Writer _writer;
 
   alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<integer_type> _atomic_reader_pos{0};
   alignas(QUILL_CACHE_LINE_ALIGNED) integer_type _reader_pos{0};
