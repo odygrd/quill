@@ -429,15 +429,12 @@ namespace detail
  * The record of a macro-free call whose format string is a literal, see LogFunctions.h: the
  * pointers to the strings of the call and the facts about them that the backend needs.
  *
- * packed holds, from the lowest bit:
- *   line          20 bits
- *   fmt_len       16 bits
- *   file_len      14 bits
- *   file_name_pos 12 bits
- *   format_flags   2 bits for the 3 bits of MacroMetadata::format_flags(): named args (1) and
- *                  only empty fields (2) are never both set, so 3 stands for only empty fields
- *                  in a printable ASCII format string (6), see has_printable_ascii_format().
- *                  has_json_safe_format() is not kept: the JSON sinks escape the format string
+ * A copied record holds its full line in fields.source and zero in fields.format.
+ * For a literal, fields.source holds its line (low 20 bits) and file name position (high 12).
+ * The other word holds the format length (low 16), file length (next 14) and format flags
+ * (high 2). It is nonzero: even an empty format has the only-empty-fields flag.
+ * Named args (1) and only empty fields (2) are exclusive, so 3 can represent only empty
+ * fields in a printable format (6). The JSON sinks escape the format of a literal record.
  */
 struct StaticRuntimeMetadata
 {
@@ -446,55 +443,63 @@ struct StaticRuntimeMetadata
   static constexpr size_t max_file_len{(1u << 14u) - 1u};
   static constexpr size_t max_file_name_pos{(1u << 12u) - 1u};
 
-  /**
-   * @return the facts packed, or 0 if one is above its maximum, e.g. the line of generated code.
-   * A call that does not fit copies its format string and source location instead. A packed value
-   * is never 0: a format string has a length or, when it is empty, only empty fields
-   */
-  QUILL_NODISCARD static constexpr uint64_t pack(uint32_t line, size_t fmt_len, size_t file_len,
-                                                 size_t file_name_pos, uint8_t format_flags) noexcept
+  struct PackedFields
+  {
+    uint32_t source;
+    uint32_t format;
+  };
+
+  /** A fact above its limit makes this a copied record, with its full source line. */
+  QUILL_NODISCARD static constexpr PackedFields pack(uint32_t line, size_t fmt_len, size_t file_len,
+                                                     size_t file_name_pos, uint8_t format_flags) noexcept
   {
     if ((line > max_line) || (fmt_len > max_fmt_len) || (file_len > max_file_len) ||
         (file_name_pos > max_file_name_pos))
     {
-      return 0;
+      return {line, 0};
     }
 
-    return static_cast<uint64_t>(line) | (static_cast<uint64_t>(fmt_len) << 20u) |
-      (static_cast<uint64_t>(file_len) << 36u) | (static_cast<uint64_t>(file_name_pos) << 50u) |
-      (static_cast<uint64_t>(((format_flags & 6u) == 6u) ? 3u : (format_flags & 3u)) << 62u);
+    uint32_t const flags = ((format_flags & 6u) == 6u) ? 3u : (format_flags & 3u);
+    return {line | static_cast<uint32_t>(file_name_pos << 20u),
+            static_cast<uint32_t>(fmt_len) | (static_cast<uint32_t>(file_len) << 16u) | (flags << 30u)};
   }
 
-  QUILL_NODISCARD constexpr uint32_t line() const noexcept
+  /** @return true if the record refers to the literals of the call, false if it copies them */
+  QUILL_NODISCARD constexpr bool has_literal_metadata() const noexcept
   {
-    return static_cast<uint32_t>(packed & max_line);
+    return fields.format != 0;
   }
+
+  QUILL_NODISCARD constexpr uint32_t line() const noexcept { return fields.source & max_line; }
+
+  /** @return the line of a call that copies its format string, see has_literal_metadata() */
+  QUILL_NODISCARD constexpr uint32_t copied_line() const noexcept { return fields.source; }
 
   QUILL_NODISCARD constexpr uint32_t fmt_len() const noexcept
   {
-    return static_cast<uint32_t>((packed >> 20u) & max_fmt_len);
+    return fields.format & max_fmt_len;
   }
 
   QUILL_NODISCARD constexpr uint16_t file_len() const noexcept
   {
-    return static_cast<uint16_t>((packed >> 36u) & max_file_len);
+    return static_cast<uint16_t>((fields.format >> 16u) & max_file_len);
   }
 
   QUILL_NODISCARD constexpr uint16_t file_name_pos() const noexcept
   {
-    return static_cast<uint16_t>((packed >> 50u) & max_file_name_pos);
+    return static_cast<uint16_t>(fields.source >> 20u);
   }
 
   QUILL_NODISCARD constexpr uint8_t format_flags() const noexcept
   {
-    auto const flags = static_cast<uint8_t>(packed >> 62u);
+    auto const flags = static_cast<uint8_t>(fields.format >> 30u);
     return (flags == 3u) ? static_cast<uint8_t>(6u) : flags;
   }
 
   char const* fmt;
   char const* file;
   char const* function;
-  uint64_t packed;
+  PackedFields fields;
 };
 } // namespace detail
 
