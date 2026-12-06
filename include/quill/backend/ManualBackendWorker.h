@@ -150,14 +150,7 @@ public:
       "ManualBackendWorker::poll_one() must be called from the thread that called init() unless "
       "thread migration is enabled");
 
-    QUILL_TRY { _backend_worker->_poll(); }
-#if !defined(QUILL_NO_EXCEPTIONS)
-    QUILL_CATCH(std::exception const& e) { _backend_worker->_notify_error(e.what()); }
-    QUILL_CATCH_ALL()
-    {
-      _backend_worker->_notify_error(std::string{"Caught unhandled exception."});
-    }
-#endif
+    _backend_worker->_run_guarded([this]() { _backend_worker->_poll(); });
   }
 
   /**
@@ -209,16 +202,11 @@ private:
    */
   QUILL_NODISCARD bool _queues_and_cached_events_empty()
   {
-    QUILL_TRY { return _backend_worker->_check_frontend_queues_and_cached_transit_events_empty(); }
-#if !defined(QUILL_NO_EXCEPTIONS)
-    QUILL_CATCH(std::exception const& e) { _backend_worker->_notify_error(e.what()); }
-    QUILL_CATCH_ALL()
-    {
-      _backend_worker->_notify_error(std::string{"Caught unhandled exception."});
-    }
-#endif
-
-    return true;
+    bool empty{true};
+    _backend_worker->_run_guarded(
+      [this, &empty]()
+      { empty = _backend_worker->_check_frontend_queues_and_cached_transit_events_empty(); });
+    return empty;
   }
 
   /**
