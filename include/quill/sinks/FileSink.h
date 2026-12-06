@@ -915,17 +915,21 @@ protected:
     close_file();
     _reopen_file();
 
-    if (unlinked && !is_open() && _file_target(_filename).empty())
+    // The sink stays closed until its path leads to its file again, e.g. after a symbolic link was
+    // retargeted. An open of the file that failed has reported its own error
+    if (unlinked && !is_open() && !_can_reopen_replacement())
     {
-      QUILL_THROW_OR_RETURN(QuillError{"Cannot resolve file sink path for reopening: " +
-                                       detail::file_sink_path_string(_filename)});
+      char const* const reason = _file_target(_filename).empty()
+        ? "Cannot resolve file sink path for reopening: "
+        : "File sink path no longer leads to its file: ";
+      QUILL_THROW_OR_RETURN(QuillError{reason + detail::file_sink_path_string(_filename)});
     }
   }
 
   /** Only reopen the file at its original target, including while that file is missing. */
   QUILL_NODISCARD bool _can_reopen_replacement() const
   {
-    if (_opened_target.empty() || (_file_target(_filename) != _opened_target))
+    if (_opened_target.empty() || !_is_opened_target(_file_target(_filename)))
     {
       return false;
     }
@@ -1003,6 +1007,18 @@ private:
     return target;
 #else
     return detail::file_sink_target(filename);
+#endif
+  }
+
+  /** @return true if `target` names the file that was opened, see _file_target() */
+  QUILL_NODISCARD bool _is_opened_target(fs::path const& target) const
+  {
+#if defined(_WIN32)
+    // Windows looks names up without case. The opened target has the stored case of a file that
+    // existed when it was opened, and the target of a missing file has the configured case
+    return ::CompareStringOrdinal(target.c_str(), -1, _opened_target.c_str(), -1, TRUE) == CSTR_EQUAL;
+#else
+    return target == _opened_target;
 #endif
   }
 
@@ -1615,6 +1631,12 @@ protected:
    */
   QUILL_NODISCARD bool _is_file_removed() const
   {
+    // A pipe or a device is not removed or rotated, and opening a pipe by its name connects to it
+    if (::GetFileType(_native_file_handle) != FILE_TYPE_DISK)
+    {
+      return false;
+    }
+
     detail::OpenedHandleGuard const path_file{::CreateFileW(
       _filename.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
       nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
