@@ -59,13 +59,18 @@ struct MapCopyOnlyKey
   int value;
 };
 
-/** Can be moved but not copied. Its codec decodes it as itself */
+/** Can be moved but not copied, as a value or a key. Its codec decodes it as itself */
 struct MapMoveOnlyValue
 {
   explicit MapMoveOnlyValue(int in_value) : value(in_value) {}
 
   MapMoveOnlyValue(MapMoveOnlyValue const&) = delete;
   MapMoveOnlyValue(MapMoveOnlyValue&&) = default;
+
+  friend bool operator<(MapMoveOnlyValue const& lhs, MapMoveOnlyValue const& rhs)
+  {
+    return lhs.value < rhs.value;
+  }
 
   int value;
 };
@@ -210,6 +215,13 @@ TEST_CASE("std_map_logging")
                                     std::forward_as_tuple(10));
     LOG_INFO(logger, "copy_key_move_value_map {}", copy_key_move_value_map);
 
+    std::map<MapMoveOnlyValue, MapCopyOnlyKey> move_key_copy_value_map;
+    move_key_copy_value_map.emplace(std::piecewise_construct, std::forward_as_tuple(4),
+                                    std::forward_as_tuple(40));
+    move_key_copy_value_map.emplace(std::piecewise_construct, std::forward_as_tuple(3),
+                                    std::forward_as_tuple(30));
+    LOG_INFO(logger, "move_key_copy_value_map {}", move_key_copy_value_map);
+
     std::map<int, int, std::greater<int>> greater_map = {{1, 1}, {2, 2}, {3, 3}};
     LOG_INFO(logger, "greater_map {}", greater_map);
 
@@ -284,6 +296,9 @@ TEST_CASE("std_map_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       copy_key_move_value_map {1: 10, 2: 20}"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       move_key_copy_value_map {3: 30, 4: 40}"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       greater_map {3: 3, 2: 2, 1: 1}"}));

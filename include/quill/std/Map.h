@@ -148,7 +148,7 @@ struct Codec<MapType<Key, T, Compare, Allocator>,
         auto key = Codec<Key>::decode_arg(buffer);
         auto value = Codec<MappedType<T>>::decode_arg(buffer);
 
-        arg.insert({detail::move_if_movable(key), detail::move_if_movable(value)});
+        arg.emplace(detail::move_if_movable(key), detail::move_if_movable(value));
       }
 
       return arg;
