@@ -312,10 +312,9 @@ private:
                    std::to_string(_max_capacity) + " bytes"});
     }
 
-    // Then it means the queue doesn't have enough size
-    size_t capacity = _producer->bounded_queue.capacity();
-
-    capacity = (capacity > ((SIZE_MAX / 2ull))) ? _max_capacity : capacity * 2ull;
+    // Then it means the queue doesn't have enough size. BoundedSPSCQueue keeps a capacity below
+    // SIZE_MAX / 2, so doubling it cannot overflow
+    size_t capacity = _producer->bounded_queue.capacity() * 2ull;
 
     while (capacity < nbytes)
     {

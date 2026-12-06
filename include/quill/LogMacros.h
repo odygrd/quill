@@ -452,22 +452,22 @@
   } while (0)
 
 // With n_occurrences == 0, only the initial call is logged before the counter wraps.
-// The inner level check runs only when the call count reaches the next logging iteration.
-#define QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, likelyhood, logger, tags, log_level, fmt, ...)       \
-  do                                                                                                        \
-  {                                                                                                         \
-    auto&& quill_macro_rate_limit_logger_ = (logger);                                                       \
-    if (likelyhood(quill_macro_rate_limit_logger_->template should_log_statement<log_level>()))             \
-    {                                                                                                       \
-      thread_local unsigned long long quill_call_count_ = 0;                                                \
-      thread_local unsigned long long quill_next_log_at_ = 0;                                               \
-      if (quill_call_count_ == quill_next_log_at_)                                                          \
-      {                                                                                                     \
-        QUILL_LOGGER_CALL(likelyhood, quill_macro_rate_limit_logger_, tags, log_level, fmt, ##__VA_ARGS__); \
-        quill_next_log_at_ += n_occurrences;                                                                \
-      }                                                                                                     \
-      ++quill_call_count_;                                                                                  \
-    }                                                                                                       \
+#define QUILL_LOGGER_CALL_LIMIT_EVERY_N(n_occurrences, likelyhood, logger, tags, log_level, fmt, ...) \
+  do                                                                                                  \
+  {                                                                                                   \
+    auto&& quill_macro_rate_limit_logger_ = (logger);                                                 \
+    if (likelyhood(quill_macro_rate_limit_logger_->template should_log_statement<log_level>()))       \
+    {                                                                                                 \
+      thread_local unsigned long long quill_call_count_ = 0;                                          \
+      thread_local unsigned long long quill_next_log_at_ = 0;                                         \
+      if (quill_call_count_ == quill_next_log_at_)                                                    \
+      {                                                                                               \
+        QUILL_DEFINE_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);                       \
+        quill_macro_rate_limit_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__);         \
+        quill_next_log_at_ += n_occurrences;                                                          \
+      }                                                                                               \
+      ++quill_call_count_;                                                                            \
+    }                                                                                                 \
   } while (0)
 
 #define QUILL_BACKTRACE_LOGGER_CALL(logger, tags, fmt, ...)                                        \

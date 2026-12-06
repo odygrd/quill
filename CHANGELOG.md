@@ -171,6 +171,8 @@
 
 - Maps with const values, such as `std::map<int, int const>`, `std::map<int, std::string const>` or
   the equivalent unordered maps, now compile when passed to a log statement.
+- Maps whose key `Codec` decodes to a type that can be moved but not copied now compile when passed
+  to a log statement.
 - A `Codec` built on the `Codec` of a `std::variant`, `std::tuple`, `std::array` or C array, e.g. by
   deriving from it, now compiles when the `Codec` of an element type is declared after it.
 - In C++20, sets and maps of `std::error_code` ordered with `std::greater`, such as

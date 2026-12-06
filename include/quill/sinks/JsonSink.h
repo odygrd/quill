@@ -916,8 +916,7 @@ public:
   JsonFileSink(fs::path const& filename, FileSinkConfig const& config,
                FileEventNotifier file_event_notifier = FileEventNotifier{}, bool do_fopen = true,
                std::chrono::system_clock::time_point start_time = std::chrono::system_clock::now())
-    : detail::JsonSink<FileSink>(filename, static_cast<FileSinkConfig const&>(config),
-                                 std::move(file_event_notifier), do_fopen, start_time)
+    : detail::JsonSink<FileSink>(filename, config, std::move(file_event_notifier), do_fopen, start_time)
   {
   }
 

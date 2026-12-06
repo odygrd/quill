@@ -18,6 +18,31 @@
 
 using namespace quill;
 
+struct Score
+{
+  operator int() const noexcept { return value; }
+
+  int value;
+};
+
+using ScoreVector = std::vector<Score>;
+
+/** An application collection whose codec derives from the vector codec before the element codec is declared */
+struct ScoreCollection : ScoreVector
+{
+  using ScoreVector::ScoreVector;
+};
+
+template <>
+struct quill::Codec<ScoreCollection> : quill::Codec<ScoreVector>
+{
+};
+
+template <>
+struct quill::Codec<Score> : quill::Codec<int>
+{
+};
+
 /***/
 struct CustomTypeTC
 {
@@ -276,6 +301,13 @@ TEST_CASE("std_vector_logging")
     // The elements are decoded by the codec of their type, which widens them
     std::vector<char16_t> code_units = {u'A', u'B'};
     LOG_INFO(logger, "code_units {}", code_units);
+
+    ScoreCollection const score_collection{Score{3}, Score{5}};
+    LOG_INFO(logger, "score_collection {}", score_collection);
+
+    // An application codec can take the address of the decoder, e.g. to forward to it
+    auto const decode_scores = &quill::Codec<ScoreVector>::decode_arg;
+    REQUIRE_NE(decode_scores, nullptr);
   }
 
   logger->flush_log();
@@ -405,6 +437,9 @@ TEST_CASE("std_vector_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       code_units [65, 66]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       score_collection [3, 5]"}));
 
   testing::remove_file(filename);
 }
