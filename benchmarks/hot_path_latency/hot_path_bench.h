@@ -40,6 +40,10 @@
   #include <unistd.h>
 #endif
 
+#if defined(__linux__)
+  #include <sys/mman.h>
+#endif
+
 #if defined(__APPLE__)
   #include <sys/sysctl.h>
   #include <sys/types.h>
@@ -292,19 +296,44 @@ inline size_t l2_cache_size() noexcept
  * Evicts the caller's L1 and L2 caches by reading one byte of every cache line of a private
  * buffer four times the size of L2 (at least 4 MiB). The logger's data is then served from L3
  * or memory, as on a busy thread that logs every few events.
+ *
+ * The buffer is in 2 MiB pages when the system has them: Linux once hugetlbfs pages are reserved
+ * (sysctl vm.nr_hugepages), Windows for a user who holds the "Lock pages in memory" privilege.
+ * The sweep then reads a few pages, and leaves the logger's address translations in the TLB.
+ * Otherwise the buffer is a default allocation, mostly in 4 KiB pages (Linux transparent huge
+ * pages can back part of it): in 4 KiB pages the sweep reads more than a thousand pages, and in
+ * some runs, depending on where the buffer and the logger fall, also evicts some of the logger's
+ * address translations, which makes those runs slower.
  */
 class CacheSweeper
 {
 public:
   CacheSweeper()
-    : _size((std::max)(size_t{4} * 1024 * 1024, 4 * l2_cache_size())), _buffer(new char[_size])
+    : _size((std::max)(size_t{4} * 1024 * 1024, 4 * l2_cache_size())), _buffer(allocate_large_pages(_size))
   {
+    if (!_buffer)
+    {
+      _default_allocation.reset(new char[_size]);
+      _buffer = _default_allocation.get();
+    }
+
     // Touch every page so the sweep never faults
     for (size_t i = 0; i < _size; i += 64)
     {
       _buffer[i] = static_cast<char>(i);
     }
   }
+
+  ~CacheSweeper()
+  {
+    if (!_default_allocation)
+    {
+      free_large_pages(_buffer, _size);
+    }
+  }
+
+  CacheSweeper(CacheSweeper const&) = delete;
+  CacheSweeper& operator=(CacheSweeper const&) = delete;
 
   void sweep() noexcept
   {
@@ -317,6 +346,11 @@ public:
   }
 
   size_t size() const noexcept { return _size; }
+
+  /**
+   * True when the buffer is in 2 MiB pages, false when it is a default allocation
+   */
+  bool large_pages() const noexcept { return !_default_allocation; }
 
   /**
    * The median time in ns to reload a cache line read before a sweep, measured with a chain of
@@ -362,8 +396,62 @@ public:
   }
 
 private:
+  static size_t round_up_to_large_pages(size_t size) noexcept
+  {
+    return ((size + large_page_size - 1) / large_page_size) * large_page_size;
+  }
+
+  /**
+   * A buffer of size bytes in 2 MiB pages, or nullptr when the system has none to give and on
+   * systems other than Linux and Windows
+   */
+  static char* allocate_large_pages([[maybe_unused]] size_t size) noexcept
+  {
+#if defined(_WIN32)
+    // A user who holds the privilege still has to enable it in the process
+    HANDLE token;
+    if (OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &token))
+    {
+      TOKEN_PRIVILEGES privileges{};
+      privileges.PrivilegeCount = 1;
+      privileges.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+      if (LookupPrivilegeValueA(nullptr, "SeLockMemoryPrivilege", &privileges.Privileges[0].Luid))
+      {
+        AdjustTokenPrivileges(token, FALSE, &privileges, 0, nullptr, nullptr);
+      }
+      CloseHandle(token);
+    }
+
+    if (GetLargePageMinimum() != large_page_size)
+    {
+      return nullptr;
+    }
+    return static_cast<char*>(VirtualAlloc(nullptr, round_up_to_large_pages(size),
+                                           MEM_RESERVE | MEM_COMMIT | MEM_LARGE_PAGES, PAGE_READWRITE));
+#elif defined(__linux__)
+    // MAP_HUGE_2MB, which older libc headers do not define: log2 of the page size << 26
+    void* const buffer = mmap(nullptr, round_up_to_large_pages(size), PROT_READ | PROT_WRITE,
+                              MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB | (21 << 26), -1, 0);
+    return (buffer != MAP_FAILED) ? static_cast<char*>(buffer) : nullptr;
+#else
+    return nullptr;
+#endif
+  }
+
+  static void free_large_pages([[maybe_unused]] char* buffer, [[maybe_unused]] size_t size) noexcept
+  {
+#if defined(_WIN32)
+    VirtualFree(buffer, 0, MEM_RELEASE);
+#elif defined(__linux__)
+    munmap(buffer, round_up_to_large_pages(size));
+#endif
+  }
+
+  static constexpr size_t large_page_size = size_t{2} * 1024 * 1024;
+
   size_t _size;
-  std::unique_ptr<char[]> _buffer;
+  char* _buffer;
+  std::unique_ptr<char[]> _default_allocation;
   std::atomic<char> _sink{0};
 };
 
@@ -674,6 +762,13 @@ inline void run_log_benchmark(size_t num_iterations, SampleMode mode, TOnThreadS
   if (mode.cold)
   {
     sweeper = std::make_unique<CacheSweeper>();
+
+    // Checked on the buffer and the CPU of the samples, before the logger runs. The cold scenarios
+    // run one thread.
+    std::cout << "Cold cache check: sweeping " << sweeper->size() / 1024 << " KiB in "
+              << (sweeper->large_pages() ? "2 MiB pages" : "the default allocation")
+              << ", a line read before the sweep reloads in "
+              << sweeper->reload_latency_ns(ns_per_tick) << " ns (median)\n";
   }
 
   on_thread_start();
@@ -752,14 +847,6 @@ inline void run_benchmark_mode(char const* benchmark_name, SampleMode mode, int3
 
   double const ns_per_tick = ns_per_bench_clock_tick();
   warn_if_coarse_bench_clock(ns_per_tick, CallsPerSample);
-
-  if (mode.cold)
-  {
-    CacheSweeper sweeper;
-    std::cout << "Cold cache check: sweeping " << sweeper.size() / 1024
-              << " KiB, a line read before the sweep reloads in "
-              << sweeper.reload_latency_ns(ns_per_tick) << " ns (median)\n";
-  }
 
   std::vector<std::vector<double>> latencies(thread_count_size);
   std::vector<std::thread> threads;
