@@ -94,7 +94,8 @@ bounded because the backend retains their metadata for the program's lifetime.
 
 Both APIs reach ``Sink::write_metric()``. A custom sink needs no Prometheus registration. For ``PrometheusSink``,
 register the type by pointer or use ``register_*_family()`` without an initial pointer. Matching names and
-labels share a series. Unregistering it removes all aliases and stops samples until its pointer is registered again.
+labels share a series. Unregistering it removes all aliases and stops its samples until a metric with its name and
+labels, or a family of its name, is registered.
 
 Writing a Metric Sink
 ---------------------

@@ -3,7 +3,7 @@
 ## Build
 
 Quill is header-only and needs C++17 or later. `quill::quill` adds the include directory and the
-thread library; it does not set the C++ standard of your target.
+thread library, and compiles a target below C++17 as C++17; a later standard is kept.
 
 | Quill comes from | CMake |
 |---|---|
