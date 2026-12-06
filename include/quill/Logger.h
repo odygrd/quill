@@ -73,9 +73,10 @@ private:
   static constexpr size_t max_by_value_size = sizeof(uintptr_t) * 2u;
 #endif
 
+  // An array is passed by reference. One of unknown bound, such as char[], has no size
   static constexpr bool by_value = std::is_trivially_copyable_v<arg_t> &&
     std::is_trivially_copy_constructible_v<arg_t> && !std::is_array_v<arg_t> &&
-    (sizeof(arg_t) <= max_by_value_size);
+    (sizeof(std::conditional_t<std::is_array_v<arg_t>, char, arg_t>) <= max_by_value_size);
 
 public:
   using type = std::conditional_t<by_value, arg_t, Arg&&>;

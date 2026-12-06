@@ -314,6 +314,9 @@
 - The `quill_dep` dependency and the `quill.pc` file of the Meson build link `libatomic` on targets whose
   programs need it for `std::atomic<uint64_t>`, e.g. ARMv5, as the CMake build does. Bazel builds for such a
   target set `--@quill//:link_libatomic`.
+- A `char` array of unknown bound, such as a flexible array member like `inotify_event::name` or an
+  `extern char const version[];` from a C header, is logged as a C string. Before, it was logged as an
+  empty string, e.g. by `LOG_DYNAMIC`, or the statement failed to compile, e.g. with `LOG_INFO`.
 
 ## v14.0.0
 
