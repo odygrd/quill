@@ -654,6 +654,45 @@ TEST_CASE("windows_append_mode_writes_to_a_device")
 }
 
 /***/
+TEST_CASE("windows_named_pipe_keeps_receiving_records_after_a_flush")
+{
+#if defined(_WIN32) && !defined(_LIBCPP_VERSION)
+  // libc++ does not report \\.\pipe as a directory, so the sink cannot normalize a pipe path
+  wchar_t const* const pipe_name = L"\\\\.\\pipe\\quill_windows_named_pipe_keeps_receiving_records";
+  HANDLE const pipe = ::CreateNamedPipeW(pipe_name, PIPE_ACCESS_INBOUND, PIPE_TYPE_BYTE | PIPE_WAIT,
+                                         1, 4096, 4096, 0, nullptr);
+  REQUIRE_NE(pipe, INVALID_HANDLE_VALUE);
+
+  // The records fit in the pipe's buffer, so they are read after the sink closes its end
+  {
+    FileSinkConfig fsc;
+    fsc.set_open_mode('w');
+    FileSinkTestHarness file_sink{fs::path{pipe_name}, fsc};
+
+    for (char const* record : {"first\n", "second\n", "third\n"})
+    {
+      write_log_statement(file_sink, record);
+      file_sink.flush_sink(SinkFlushReason::Explicit);
+      CHECK_NE(file_sink.file_handle(), FileSinkTestHarness::closed_file_handle());
+    }
+  }
+
+  std::string received;
+  char buffer[256];
+  DWORD bytes_read{0};
+  while (::ReadFile(pipe, buffer, sizeof(buffer), &bytes_read, nullptr) && (bytes_read != 0))
+  {
+    received.append(buffer, bytes_read);
+  }
+
+  CHECK_EQ(received, "first\nsecond\nthird\n");
+  ::CloseHandle(pipe);
+#else
+  return;
+#endif
+}
+
+/***/
 TEST_CASE("reopen_deleted_file_uses_configured_open_mode")
 {
 #if defined(__linux__)
@@ -775,6 +814,42 @@ TEST_CASE("renamed_file_replaced_at_its_path_is_reopened")
 
   testing::remove_file(filename);
   testing::remove_file(renamed_filename);
+}
+
+/***/
+TEST_CASE("windows_deleted_file_named_in_another_case_is_reopened")
+{
+#if defined(_WIN32)
+  // The file exists with another case than the configured name, e.g. from an earlier run
+  fs::path const filename = "windows_deleted_file_named_in_another_case_is_reopened.log";
+  testing::create_file("Windows_Deleted_File_Named_In_Another_Case_Is_Reopened.log", "existing\n");
+
+  FileSinkConfig fsc;
+  fsc.set_open_mode('a');
+
+  {
+    FileSinkTestHarness sink{filename, fsc, FileEventNotifier{}};
+    write_log_statement(sink, "first\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+
+    REQUIRE(fs::remove(filename));
+
+    // This record is written to the deleted file, then the sink opens the file at its path again
+    write_log_statement(sink, "deleted file\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+    CHECK_NE(sink.file_handle(), FileSinkTestHarness::closed_file_handle());
+
+    write_log_statement(sink, "recovered\n");
+    sink.flush_sink(SinkFlushReason::Explicit);
+  }
+
+  auto const contents = testing::file_contents(filename);
+  REQUIRE_EQ(contents.size(), 1);
+  CHECK_EQ(contents[0], "recovered");
+  testing::remove_file(filename);
+#else
+  return;
+#endif
 }
 
 /***/
@@ -922,7 +997,16 @@ TEST_CASE("automatic_reopen_rechecks_the_file_after_its_callbacks")
     FileSinkTestHarness sink{link, config, notifier};
     REQUIRE(fs::remove(target));
     write_log_statement(sink, "in unlinked file\n");
-    sink.flush_sink(SinkFlushReason::Explicit);
+
+    // The path leads to another file after the close, which is reported once
+  #if defined(QUILL_NO_EXCEPTIONS)
+    {
+      DiscardedErrorsScope const discarded_errors;
+      sink.flush_sink(SinkFlushReason::Explicit);
+    }
+  #else
+    CHECK_THROWS_AS(sink.flush_sink(SinkFlushReason::Explicit), QuillError);
+  #endif
     REQUIRE_EQ(sink.file_handle(), FileSinkTestHarness::closed_file_handle());
     CHECK_EQ(opens, 1u);
 

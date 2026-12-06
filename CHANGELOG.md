@@ -178,6 +178,9 @@
   retries during writes, so a busy backend resumes logging once the file can be opened.
 - A `RotatingFileSink` recovering from an unlinked file remains attached to the original target
   when its configured symlink is retargeted.
+- A `FileSink` or `RotatingFileSink` whose file is removed after its configured symlink was
+  retargeted reports through `BackendOptions::error_notifier` that it cannot open the file again.
+  Before, its records were lost without an error.
 - `FileSinkConfig::set_minimum_fsync_interval()` with a very large interval, such as
   `std::chrono::milliseconds::max()`, no longer syncs on every periodic flush.
 - `JsonFileSink` and `JsonConsoleSink` no longer cut the `message` field at an embedded NUL byte
@@ -232,6 +235,8 @@
 - On Windows, what `FileEventNotifier::before_close` writes to a `FileSink` in append mode follows
   the existing file when the sink has no `after_open` callback. Before, when no record was written
   to the file, it overwrote the start of the file.
+- On Windows, a `FileSink` writing to a named pipe, e.g. `\\.\pipe\app_logs`, keeps writing after
+  its first flush. Before, it closed the pipe there and dropped every later record.
 - `Frontend::get_sink()` and `Frontend::create_or_get_sink()` keep finding a live `FileSink` of a file
   when a second sink opens the same file through a date suffix, e.g. `app.log` with
   `FilenameAppendOption::StartDate` while a sink of `app_20261202.log` exists. Before, once either
