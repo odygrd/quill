@@ -4,6 +4,7 @@
 #include "quill/Backend.h"
 #include "quill/DeferredFormatCodec.h"
 #include "quill/Frontend.h"
+#include "quill/LogFunctions.h"
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
@@ -17,6 +18,10 @@
 #include <vector>
 
 using namespace quill;
+
+// Arrays of unknown bound, as a C header declares them, are defined at the end of this file
+extern char unknown_bound_file_name[];
+extern char const unknown_bound_version[];
 
 template <typename T>
 class CustomAllocator : public std::allocator<T>
@@ -248,6 +253,12 @@ TEST_CASE("string_logging")
   char buffer_33[33] = "text";
   LOG_INFO(logger, "char buffers [{}] [{}] [{}]", buffer_32, buffer_33, std::string_view{"after"});
 
+  // A char array of unknown bound is logged as a C string
+  LOG_INFO(logger, "unknown bound LOG_INFO [{}] [{}]", unknown_bound_file_name, unknown_bound_version);
+  LOG_DYNAMIC(logger, LogLevel::Info, "unknown bound LOG_DYNAMIC [{}] [{}]",
+              unknown_bound_file_name, unknown_bound_version);
+  quill::info(logger, "unknown bound quill::info [{}] [{}]", unknown_bound_file_name, unknown_bound_version);
+
   logger->flush_log();
   Frontend::remove_logger(logger);
 
@@ -256,7 +267,7 @@ TEST_CASE("string_logging")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), number_of_messages + 34);
+  REQUIRE_EQ(file_contents.size(), number_of_messages + 37);
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       csn []"}));
@@ -355,6 +366,15 @@ TEST_CASE("string_logging")
     file_contents, std::string{"LOG_INFO      " + logger_name + "       char buffers [short] [text] [after]"}));
 
   REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       unknown bound LOG_INFO [parse.cpp] [1.2.3]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       unknown bound LOG_DYNAMIC [parse.cpp] [1.2.3]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       unknown bound quill::info [parse.cpp] [1.2.3]"}));
+
+  REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       Lorem ipsum dolor sit amet, consectetur [adipiscing] [elit] [1] [3.14] [] [begin_s] [end_s] [] [] [Lorem ipsum] [] [dolor] [ABC] [adipiscing] [elit] [1] [3.14] [] [begin_s] [end_s] [] [] [Lorem ipsum] [] [dolor] [ABC] []"}));
 
   REQUIRE(quill::testing::file_contains(
@@ -371,3 +391,6 @@ TEST_CASE("string_logging")
 
   testing::remove_file(filename);
 }
+
+char unknown_bound_file_name[] = "parse.cpp";
+char const unknown_bound_version[] = "1.2.3";

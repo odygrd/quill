@@ -306,7 +306,12 @@ struct Codec
     {
       size_t constexpr N = std::extent_v<Arg>;
 
-      if constexpr (N <= detail::max_whole_char_array_size)
+      if constexpr (N == 0)
+      {
+        // An array of unknown bound, e.g. a flexible array member, is a C string
+        return Codec<char const*>::compute_encoded_size(conditional_arg_size_cache, arg);
+      }
+      else if constexpr (N <= detail::max_whole_char_array_size)
       {
         // A short array, e.g. a string literal, is copied whole with a terminator: its size is
         // known without measuring the string
@@ -360,7 +365,12 @@ struct Codec
       // Local copy improves generated code (avoids aliasing penalties)
       std::byte* buf_ptr = buffer;
 
-      if constexpr (N <= detail::max_whole_char_array_size)
+      if constexpr (N == 0)
+      {
+        Codec<char const*>::encode(buf_ptr, conditional_arg_size_cache, conditional_arg_size_cache_index, arg);
+        buffer = buf_ptr;
+      }
+      else if constexpr (N <= detail::max_whole_char_array_size)
       {
         // The whole array and a terminator, which the backend needs when the array has none
         std::memcpy(buf_ptr, arg, N);
@@ -446,7 +456,8 @@ struct Codec
       // c strings or char array
       auto arg = reinterpret_cast<char const*>(buffer);
 
-      if constexpr (std::is_array_v<Arg> && (std::extent_v<Arg> <= detail::max_whole_char_array_size))
+      if constexpr (std::is_array_v<Arg> && (std::extent_v<Arg> != 0) &&
+                    (std::extent_v<Arg> <= detail::max_whole_char_array_size))
       {
         // A char array encoded whole, with a terminator after the array
         buffer += std::extent_v<Arg> + 1u;
@@ -502,7 +513,8 @@ struct Codec
       // A char array encoded whole may hold a shorter string. Otherwise decode_arg() measured the
       // string to step over it, and the buffer is now past its terminator, so the string is not
       // measured a second time
-      size_t const length = (std::is_array_v<Arg> && (std::extent_v<Arg> <= detail::max_whole_char_array_size))
+      size_t const length = (std::is_array_v<Arg> && (std::extent_v<Arg> != 0) &&
+                             (std::extent_v<Arg> <= detail::max_whole_char_array_size))
         ? detail::safe_strnlen(arg, std::extent_v<Arg>)
         : static_cast<size_t>(reinterpret_cast<char const*>(buffer) - arg) - 1u;
 
