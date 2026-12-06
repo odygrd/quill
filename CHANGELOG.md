@@ -204,6 +204,9 @@
 - `Logger::set_mdc()`, `erase_mdc()`, `clear_mdc()`, `init_backtrace()` and `flush_backtrace()`
   return when a dropping queue is full and no backend runs, e.g. before `Backend::start()` or after
   `Backend::stop()`, and drop the event. Before, they never returned.
+- On Windows, the same calls waiting for room in a full dropping queue, and
+  `Frontend::create_or_get_sink()` waiting while another thread creates that sink, sleep between
+  checks as `Logger::flush_log()` does. Before, the waiting thread kept a CPU core busy.
 - `LOG_DYNAMIC`, `LOG_RUNTIME_METADATA` and `quill::log()` no longer write a statement with
   `LogLevel::None`, which was written at any logger level, also by a logger set to `LogLevel::None`.
 - On Windows, with Quill in a DLL whose backend thread was terminated before `Backend::stop()`, a
@@ -298,6 +301,8 @@
   terminated by `SIGALRM`, when `SignalHandlerOptions::timeout_seconds` is not 0.
 - The C++20 module of `QUILL_BUILD_MODULE` with `QUILL_IMPORT_STD` no longer includes `<ctime>` in the
   module purview on Linux and macOS.
+- Building the `quill::quill_module` CMake target with MSVC in C++20 no longer prints
+  `warning STL4038` for `<expected>`, which only C++23 provides.
 - `Backend::start()` with `SignalHandlerOptions` blocks the signals of the calling thread with
   `pthread_sigmask()` while it starts the backend thread. Before, it used `sigprocmask()`, whose effect
   in a process with several threads POSIX leaves unspecified.
@@ -309,6 +314,8 @@
   created with when the file id of the requested path cannot be queried, e.g. after the directory of an
   extended-length path was renamed. Before, the lookup reported that the sink does not exist, or failed
   with the error of the query.
+- On Windows, `Frontend::create_or_get_sink<FileSink>()` accepts a device path such as `\\.\NUL`.
+  Before, it threw `Cannot inspect file sink directory`.
 - `JsonFileSink`, `JsonConsoleSink` and `RotatingJsonFileSink` records stay valid JSON when a key, value or
   format string has bytes that are not valid UTF-8, e.g. Latin-1 text: each such byte is replaced
   with U+FFFD. Valid UTF-8 is written as before.

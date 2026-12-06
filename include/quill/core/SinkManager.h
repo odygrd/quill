@@ -434,6 +434,7 @@ private:
   QUILL_NODISCARD QUILL_ATTRIBUTE_COLD QUILL_NOINLINE std::shared_ptr<Sink> _reserve_sink_id_for_creation(
     std::string const& sink_name, SinkId const& sink_id, SinkId const& name_id, bool id_only, bool return_existing)
   {
+    uint32_t attempt{0};
     while (true)
     {
       QUILL_TRY
@@ -474,7 +475,8 @@ private:
       }
 #endif
 
-      detail::sleep_for_ns(100);
+      // Another thread constructs the sink, which can take long, e.g. to open a file on a share
+      detail::backoff_wait(attempt, 100);
     }
   }
 
