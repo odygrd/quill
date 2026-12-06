@@ -7057,8 +7057,9 @@ TEST_CASE("rotating_sink_retries_only_the_original_external_target")
     fs::create_symlink(other.filename(), alias);
     REQUIRE(fs::remove(original));
 
+    // The path leads to another file, which is reported once
     write_log_statement(sink, 2, "unlinked\n");
-    sink.flush_sink(SinkFlushReason::Explicit);
+    CHECK_THROWS_AS(sink.flush_sink(SinkFlushReason::Explicit), QuillError);
     write_log_statement(sink, 3, "wrong target\n");
     sink.flush_sink(SinkFlushReason::Explicit);
     CHECK_EQ(read_file_bytes(other), "other target\n");

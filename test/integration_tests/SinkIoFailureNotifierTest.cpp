@@ -82,6 +82,8 @@ TEST_CASE("sink_io_failure_notifier")
   fs::path const removed_directory = "sink_io_failure_notifier_removed";
   fs::path const removed_filename = removed_directory / "removed.log";
   fs::path const rotated_filename = removed_directory / "rotated.log";
+  fs::path const link_directory = "sink_io_failure_notifier_link";
+  fs::path const link_filename = link_directory / "current.log";
   fs::path const pipe_filename = "sink_io_failure_notifier.pipe";
   fs::path const held_filename = "sink_io_failure_notifier_held.log";
   fs::path const footer_filename = "sink_io_failure_notifier_footer.log";
@@ -92,6 +94,8 @@ TEST_CASE("sink_io_failure_notifier")
   testing::remove_file(pipe_filename);
   fs::remove_all(removed_directory);
   fs::create_directories(removed_directory);
+  fs::remove_all(link_directory);
+  fs::create_directories(link_directory);
 
   auto const read_file_bytes = [](fs::path const& file_to_read)
   {
@@ -102,6 +106,7 @@ TEST_CASE("sink_io_failure_notifier")
   std::vector<std::string> errors;
 
   std::string const reopen_error = "Cannot resolve file sink path for reopening";
+  std::string const retargeted_error = "File sink path no longer leads to its file";
 
   auto const count_errors_with = [&errors](std::string const& text)
   {
@@ -184,6 +189,37 @@ TEST_CASE("sink_io_failure_notifier")
     LOG_INFO(logger, "record after");
     manual_backend_worker->poll();
     REQUIRE_EQ(read_file_bytes(removed_filename), "record after\n");
+
+    Frontend::remove_logger(logger);
+    manual_backend_worker->poll();
+  }
+
+  {
+    // The sink stays attached to the file that its symbolic link led to. A file removed after the
+    // link was retargeted is closed, and the sink reports once that it cannot open it again
+    fs::create_symlink("original.log", link_filename);
+    testing::create_file(link_directory / "other.log", "keep\n");
+
+    auto link_sink =
+      Frontend::create_or_get_sink<FileSink>(link_filename, file_sink_config, FileEventNotifier{});
+    Logger* logger = Frontend::create_or_get_logger(
+      "sink_io_failure_notifier_link", std::move(link_sink), pattern_formatter_options);
+
+    LOG_INFO(logger, "record before");
+    manual_backend_worker->poll();
+
+    fs::remove(link_filename);
+    fs::create_symlink("other.log", link_filename);
+    fs::remove(link_directory / "original.log");
+
+    LOG_INFO(logger, "record of the removed file");
+    manual_backend_worker->poll();
+    REQUIRE_EQ(count_errors_with(retargeted_error), 1u);
+
+    LOG_INFO(logger, "record while the file is closed");
+    manual_backend_worker->poll();
+    REQUIRE_EQ(count_errors_with(retargeted_error), 1u);
+    REQUIRE_EQ(read_file_bytes(link_directory / "other.log"), "keep\n");
 
     Frontend::remove_logger(logger);
     manual_backend_worker->poll();
@@ -368,6 +404,7 @@ TEST_CASE("sink_io_failure_notifier")
   testing::remove_file(footer_filename);
   testing::remove_file(pipe_filename);
   fs::remove_all(removed_directory);
+  fs::remove_all(link_directory);
 #else
   return;
 #endif
