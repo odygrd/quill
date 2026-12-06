@@ -102,6 +102,37 @@ struct quill::Codec<ArrayNoDefaultType> : quill::DeferredFormatCodec<ArrayNoDefa
 {
 };
 
+/** An element whose codec is declared after a codec that uses the codec of its array */
+struct ArrayReading
+{
+  int value;
+};
+
+struct ArrayReadingHolder : std::array<ArrayReading, 2>
+{
+};
+
+template <>
+struct quill::Codec<ArrayReadingHolder> : quill::Codec<std::array<ArrayReading, 2>>
+{
+};
+
+template <>
+struct fmtquill::formatter<ArrayReading>
+{
+  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); }
+
+  auto format(ArrayReading const& reading, format_context& ctx) const
+  {
+    return fmtquill::format_to(ctx.out(), "ArrayReading({})", reading.value);
+  }
+};
+
+template <>
+struct quill::Codec<ArrayReading> : quill::DeferredFormatCodec<ArrayReading>
+{
+};
+
 /***/
 TEST_CASE("std_array_logging")
 {
@@ -239,6 +270,9 @@ TEST_CASE("std_array_logging")
     // const-qualified element types must compile and decode through the underlying codecs
     std::array<std::string const, 2> const_elems_arr{{"const_one", "const_two"}};
     LOG_INFO(logger, "const_elems_arr {}", const_elems_arr);
+
+    ArrayReadingHolder const reading_holder{{{ArrayReading{7}, ArrayReading{8}}}};
+    LOG_INFO(logger, "reading_holder {}", reading_holder);
   }
 
   logger->flush_log();
@@ -350,6 +384,9 @@ TEST_CASE("std_array_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       const_elems_arr [\"const_one\", \"const_two\"]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       reading_holder [ArrayReading(7), ArrayReading(8)]"}));
 
   testing::remove_file(filename);
 }

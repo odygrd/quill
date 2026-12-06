@@ -119,6 +119,54 @@ struct quill::Codec<CArrayNoDefaultType> : quill::DeferredFormatCodec<CArrayNoDe
 {
 };
 
+/** An element whose codec is declared after a codec that uses the codec of its array */
+struct CArrayReading
+{
+  int value;
+};
+
+struct CArrayReadings
+{
+  CArrayReading values[2];
+};
+
+template <>
+struct quill::Codec<CArrayReadings>
+{
+  static size_t compute_encoded_size(SizeCacheVector& conditional_arg_size_cache, CArrayReadings const& readings)
+  {
+    return Codec<CArrayReading[2]>::compute_encoded_size(conditional_arg_size_cache, readings.values);
+  }
+
+  static void encode(std::byte*& buffer, SizeCacheVector const& conditional_arg_size_cache,
+                     uint32_t& conditional_arg_size_cache_index, CArrayReadings const& readings)
+  {
+    Codec<CArrayReading[2]>::encode(buffer, conditional_arg_size_cache,
+                                    conditional_arg_size_cache_index, readings.values);
+  }
+
+  static void decode_and_store_arg(std::byte*& buffer, DynamicFormatArgStore* args_store)
+  {
+    Codec<CArrayReading[2]>::decode_and_store_arg(buffer, args_store);
+  }
+};
+
+template <>
+struct fmtquill::formatter<CArrayReading>
+{
+  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); }
+
+  auto format(CArrayReading const& reading, format_context& ctx) const
+  {
+    return fmtquill::format_to(ctx.out(), "CArrayReading({})", reading.value);
+  }
+};
+
+template <>
+struct quill::Codec<CArrayReading> : quill::DeferredFormatCodec<CArrayReading>
+{
+};
+
 /***/
 TEST_CASE("c_array_types_logging")
 {
@@ -180,6 +228,9 @@ TEST_CASE("c_array_types_logging")
     CArrayNoDefaultType no_default_arr[2] = {CArrayNoDefaultType{"first", 1}, CArrayNoDefaultType{"second", 2}};
     LOG_INFO(logger, "no_default_arr {}", no_default_arr);
 
+    CArrayReadings const readings{{CArrayReading{7}, CArrayReading{8}}};
+    LOG_INFO(logger, "readings {}", readings);
+
     std::string y{"test"};
     int x = 111;
     LOG_INFO(logger, "a b c y d e x t ta tc tca {} {} {} {} {} {} {} {} {} {} {}", a, b, c, y, d, e,
@@ -230,6 +281,9 @@ TEST_CASE("c_array_types_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       no_default_arr [CArrayNoDefault(label: first, value: 1), CArrayNoDefault(label: second, value: 2)]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       readings [CArrayReading(7), CArrayReading(8)]"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       a b c y d e x t ta tc tca [true, false] [123, 456, 789, 321, 654, 987] [123.321, 0] test [123, 456, 789, 321, 654, 987] [123.321, 0] 111 Test2 [Test2, Test1] Test5 [Test5, Test4]"}));

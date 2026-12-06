@@ -36,16 +36,23 @@ private:
   // When T can be constructed from the decoded element (e.g. std::string
   // from std::string_view), we materialise the declared element type so that the
   // decoded std::array matches T and can be assigned by decode_members().
+  // Templates, so that Codec<T> is looked up only when decode_arg is used, after the application
+  // declared its codecs
+  template <typename U>
   using DecodedElement =
-    detail::remove_cvref_t<decltype(detail::decode_element<T>(std::declval<std::byte*&>()))>;
-  using ArrayElement = std::conditional_t<std::is_constructible_v<T, DecodedElement>, T, DecodedElement>;
+    detail::remove_cvref_t<decltype(detail::decode_element<U>(std::declval<std::byte*&>()))>;
+
+  template <typename U>
+  using ArrayElement =
+    std::conditional_t<std::is_constructible_v<U, DecodedElement<U>>, U, DecodedElement<U>>;
 
   template <size_t... Indices>
   static auto decode_array_impl(std::byte*& buffer, std::index_sequence<Indices...>)
   {
     // The outer braced list preserves left-to-right evaluation of the decode calls. Construct each
     // element with parentheses so an initializer_list constructor cannot wrap the decoded value.
-    return std::array<ArrayElement, N>{{((void)Indices, ArrayElement(detail::decode_element<T>(buffer)))...}};
+    return std::array<ArrayElement<T>, N>{
+      {((void)Indices, ArrayElement<T>(detail::decode_element<T>(buffer)))...}};
   }
 
 public:
@@ -142,16 +149,23 @@ private:
   // When UT can be constructed from the decoded element (e.g. std::string
   // from std::string_view), we materialise the declared element type so that the
   // decoded std::array matches UT and can be assigned by decode_members().
+  // Templates, so that Codec<UT> is looked up only when decode_arg is used, after the application
+  // declared its codecs
+  template <typename U>
   using DecodedElement =
-    detail::remove_cvref_t<decltype(detail::decode_element<UT>(std::declval<std::byte*&>()))>;
-  using ArrayElement = std::conditional_t<std::is_constructible_v<UT, DecodedElement>, UT, DecodedElement>;
+    detail::remove_cvref_t<decltype(detail::decode_element<U>(std::declval<std::byte*&>()))>;
+
+  template <typename U>
+  using ArrayElement =
+    std::conditional_t<std::is_constructible_v<U, DecodedElement<U>>, U, DecodedElement<U>>;
 
   template <size_t... Indices>
   static auto decode_array_impl(std::byte*& buffer, std::index_sequence<Indices...>)
   {
     // The outer braced list preserves left-to-right evaluation of the decode calls. Construct each
     // element with parentheses so an initializer_list constructor cannot wrap the decoded value.
-    return std::array<ArrayElement, N>{{((void)Indices, ArrayElement(detail::decode_element<UT>(buffer)))...}};
+    return std::array<ArrayElement<UT>, N>{
+      {((void)Indices, ArrayElement<UT>(detail::decode_element<UT>(buffer)))...}};
   }
 
 public:

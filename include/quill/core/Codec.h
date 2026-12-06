@@ -444,7 +444,7 @@ struct Codec
     if constexpr (std::disjunction_v<std::is_arithmetic<Arg>, std::is_enum<Arg>,
                                      std::is_same<Arg, void const*>, std::is_same<Arg, void*>>)
     {
-      // A map's mapped type can be const, but decoding needs writable storage.
+      // A const key of a map, e.g. std::map<int const, int>, is decoded into writable storage
       std::remove_const_t<Arg> arg;
       std::memcpy(&arg, buffer, sizeof(Arg));
       buffer += sizeof(Arg);

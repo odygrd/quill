@@ -44,6 +44,12 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
                std::is_same<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>, std::unordered_map<Key, T, Hash, KeyEqual, Allocator>>,
                std::is_same<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>, std::unordered_multimap<Key, T, Hash, KeyEqual, Allocator>>>>>
 {
+  // A const mapped type, e.g. std::string const, is encoded by the codec of its type, unless the
+  // application specialized Codec for the const type. A template, so that Codec<T> is looked up
+  // only when a function uses it, after the application has declared its codecs
+  template <typename U>
+  using MappedType = std::conditional_t<detail::builtin_codec_v<U>, std::remove_const_t<U>, U>;
+
   static size_t compute_encoded_size(SizeCacheVector& conditional_arg_size_cache,
                                      UnorderedMapType<Key, T, Hash, KeyEqual, Allocator> const& arg)
   {
@@ -66,7 +72,7 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
       for (auto const& elem : arg)
       {
         total_size += Codec<Key>::compute_encoded_size(conditional_arg_size_cache, elem.first);
-        total_size += Codec<T>::compute_encoded_size(conditional_arg_size_cache, elem.second);
+        total_size += Codec<MappedType<T>>::compute_encoded_size(conditional_arg_size_cache, elem.second);
       }
     }
 
@@ -89,8 +95,8 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
         // Key is const in map, so we copy it; value can be moved
         Codec<Key>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index,
                            elem.first);
-        Codec<T>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index,
-                         std::move(elem.second));
+        Codec<MappedType<T>>::encode(buffer, conditional_arg_size_cache,
+                                     conditional_arg_size_cache_index, std::move(elem.second));
       }
     }
     else
@@ -99,19 +105,20 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
       {
         Codec<Key>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index,
                            elem.first);
-        Codec<T>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index, elem.second);
+        Codec<MappedType<T>>::encode(buffer, conditional_arg_size_cache,
+                                     conditional_arg_size_cache_index, elem.second);
       }
     }
   }
 
   static auto decode_arg(std::byte*& buffer)
   {
-    if constexpr (detail::is_wide_string_v<Key> || detail::is_wide_string_v<T>)
+    if constexpr (detail::is_wide_string_v<Key> || detail::is_wide_string_v<MappedType<T>>)
     {
       // Wide strings decode to UTF-8 std::string. Collect the entries in a vector to keep the
       // frontend iteration order, which a container keyed by the converted strings could change.
       using DecodedEntry =
-        std::pair<decltype(detail::decode_element<Key>(buffer)), decltype(detail::decode_element<T>(buffer))>;
+        std::pair<decltype(detail::decode_element<Key>(buffer)), decltype(detail::decode_element<MappedType<T>>(buffer))>;
 
       size_t const number_of_elements = Codec<size_t>::decode_arg(buffer);
       std::vector<DecodedEntry> decoded;
@@ -120,7 +127,8 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
       for (size_t i = 0; i < number_of_elements; ++i)
       {
         // Brace initialization preserves left-to-right evaluation of the decode calls.
-        decoded.push_back(DecodedEntry{detail::decode_element<Key>(buffer), detail::decode_element<T>(buffer)});
+        decoded.push_back(DecodedEntry{detail::decode_element<Key>(buffer),
+                                       detail::decode_element<MappedType<T>>(buffer)});
       }
 
       return decoded;
@@ -128,7 +136,7 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
     else
     {
       using ReturnKeyType = decltype(Codec<Key>::decode_arg(buffer));
-      using ReturnValueType = decltype(Codec<T>::decode_arg(buffer));
+      using ReturnValueType = decltype(Codec<MappedType<T>>::decode_arg(buffer));
       using ReboundHash =
         std::conditional_t<std::is_same_v<Hash, std::hash<Key>>, std::hash<ReturnKeyType>, Hash>;
       using ReboundKeyEqual =
@@ -146,7 +154,7 @@ struct Codec<UnorderedMapType<Key, T, Hash, KeyEqual, Allocator>,
       for (size_t i = 0; i < number_of_elements; ++i)
       {
         auto key = Codec<Key>::decode_arg(buffer);
-        auto value = Codec<T>::decode_arg(buffer);
+        auto value = Codec<MappedType<T>>::decode_arg(buffer);
 
         arg.insert({detail::move_if_movable(key), detail::move_if_movable(value)});
       }
