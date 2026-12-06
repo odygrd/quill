@@ -26,7 +26,7 @@ Single Call
 One log call every 100 to 300 µs, timed on its own: the scenario closest to an application that logs between
 other work, as every sample is the first call after a quiet gap.
 
-- **Payloads and threads:** the three payloads, with one thread and with four threads logging at the same moments.
+- **Payloads and threads:** every payload, with one thread and with four threads logging at the same moments.
 - **Samples:** 100,000 per thread, after 1,000 warm-up calls.
 - **Timer only:** the fastest libraries sit close to it, so their own cost is the small difference above the line,
   and differences of a nanosecond or two between them are within run-to-run noise.
@@ -43,7 +43,7 @@ Burst of 20 Calls
 20 log calls back to back, every 2 to 2.2 ms. Each sample is the average of the 20 calls, which spreads the cost
 of reading the timestamp counter over them and shows the steady cost of a log call in a hot loop.
 
-- **Payloads and threads:** the three payloads, with one thread and with four threads logging at the same moments.
+- **Payloads and threads:** every payload, with one thread and with four threads logging at the same moments.
 - **Samples:** 10,000 per thread, after 100 warm-up bursts.
 - **Tails:** the average also divides a slow call by 20, so the 99th and 99.9th percentiles look better than any
   single call; the :ref:`single call <benchmarks_latency:single call>` scenario shows those.
@@ -68,7 +68,7 @@ rarely.
 - **Kept warm:** the top of the calling thread's stack and the call's arguments, which a running thread always
   has in its cache, are read back before the call is timed. Everything that belongs to the logger stays cold,
   including the benchmark's own pointer to it.
-- **Payloads and threads:** the three payloads, with one thread only.
+- **Payloads and threads:** every payload, with one thread only.
 - **Samples:** 20,000, after 500 warm-up calls.
 
 .. include:: benchmark_tables/latency_cold.inc

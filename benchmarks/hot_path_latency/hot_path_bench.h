@@ -481,10 +481,26 @@ inline void wait_for_all_threads_to_start(std::atomic<size_t>& started_threads, 
  */
 constexpr size_t payload_count = 64;
 
+/**
+ * The arguments of the multi_str payload: a uint64_t, a double, two std::string too long for the
+ * short string optimization, the third string logged as a std::string_view, and a char const*
+ */
+struct BenchMultiStr
+{
+  uint64_t req_id;
+  double latency_ms;
+  std::string endpoint;
+  std::string trace_id;
+  std::string region_owner;
+  char const* status;
+};
+
 #if defined(BENCH_VECTOR_LARGESTR)
 using bench_payload_t = std::vector<std::string>;
 #elif defined(BENCH_INT_INT_LARGESTR)
 using bench_payload_t = std::string;
+#elif defined(BENCH_MULTI_STR)
+using bench_payload_t = BenchMultiStr;
 #else
 using bench_payload_t = double;
 #endif
@@ -500,6 +516,13 @@ inline std::vector<bench_payload_t> make_payloads([[maybe_unused]] size_t thread
   std::mt19937 gen{static_cast<std::mt19937::result_type>(0xc001'c0deu + thread_num)};
   std::uniform_int_distribution<int> length_dist(50, 60); // large strings
   std::uniform_int_distribution<int> char_dist(65, 90);   // ASCII uppercase letters
+#elif defined(BENCH_MULTI_STR)
+  static constexpr std::array<char const*, 4> endpoints{
+    "/api/v2/upload/execute/", "/api/v2/upload/cancel/", "/api/v2/documents/query/",
+    "/api/v2/auth/precheck/"};
+  static constexpr std::array<char const*, 4> regions{"us-east-1", "eu-west-1", "ap-northeast-1",
+                                                      "us-west-2"};
+  static constexpr std::array<char const*, 4> statuses{"ACCEPTED", "PASSED", "PENDING", "REJECTED"};
 #endif
 
   for (size_t i = 0; i < payload_count; ++i)
@@ -520,6 +543,17 @@ inline std::vector<bench_payload_t> make_payloads([[maybe_unused]] size_t thread
     std::string v{"Lorem ipsum dolor sit amet, consectetur "};
     v += std::to_string(i);
     payloads.push_back(std::move(v));
+#elif defined(BENCH_MULTI_STR)
+    BenchMultiStr ev;
+    ev.req_id = 50'000'000ull + (thread_num * 1'000'000ull) + i;
+    ev.latency_ms = 0.125 + (0.01 * static_cast<double>(i));
+    ev.endpoint = std::string{endpoints[i & 3u]} + std::to_string(1000u + i);
+    char trace_buf[48];
+    std::snprintf(trace_buf, sizeof(trace_buf), "7f3c9a12-4b8e-4d1a-9f02-%012zu", 100000u + i);
+    ev.trace_id = trace_buf;
+    ev.region_owner = regions[(i >> 2u) & 3u];
+    ev.status = statuses[(i >> 4u) & 3u];
+    payloads.push_back(std::move(ev));
 #else
     payloads.push_back(static_cast<double>(i) + (0.1 * static_cast<double>(i)));
 #endif
@@ -549,6 +583,25 @@ inline void touch_payload(bench_payload_t const& payload, size_t volatile& sink)
   for (char c : payload)
   {
     sum += static_cast<unsigned char>(c);
+  }
+  sink = sum;
+#elif defined(BENCH_MULTI_STR)
+  size_t sum = static_cast<size_t>(payload.req_id);
+  for (char c : payload.endpoint)
+  {
+    sum += static_cast<unsigned char>(c);
+  }
+  for (char c : payload.trace_id)
+  {
+    sum += static_cast<unsigned char>(c);
+  }
+  for (char c : payload.region_owner)
+  {
+    sum += static_cast<unsigned char>(c);
+  }
+  for (char const* p = payload.status; *p != '\0'; ++p)
+  {
+    sum += static_cast<unsigned char>(*p);
   }
   sink = sum;
 #else
