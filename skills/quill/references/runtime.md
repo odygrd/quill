@@ -53,7 +53,8 @@ int main()
   One larger than `unbounded_queue_max_capacity` throws `QuillError` from an unbounded queue, and
   when the queue cannot grow for lack of memory, a record that does not fit is dropped.
 - A dropping queue drops log, binary and metric records, not control calls: `set_mdc()`,
-  `flush_log()` and the others wait for space.
+  `flush_log()` and the others wait for space while the backend runs. Without a running backend
+  they return: `flush_log()` at once, the others after queuing the event only if it fits.
 - No queue type alone keeps a log call from allocating: a thread's first call allocates its queue
   unless it called `Frontend::preallocate()`, a `DeferredFormatCodec` copy of a heap-owning member
   allocates on every call, and so does a `DirectFormatCodec` text over 500 bytes.
