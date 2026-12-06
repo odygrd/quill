@@ -18,6 +18,31 @@
 
 using namespace quill;
 
+struct RetryCount
+{
+  operator int() const noexcept { return value; }
+
+  int value;
+};
+
+using RetryCountMap = std::unordered_map<int, RetryCount const>;
+
+/** An application collection whose codec derives from the map codec before the value codec is declared */
+struct RetryCountCollection : RetryCountMap
+{
+  using RetryCountMap::RetryCountMap;
+};
+
+template <>
+struct quill::Codec<RetryCountCollection> : quill::Codec<RetryCountMap>
+{
+};
+
+template <>
+struct quill::Codec<RetryCount const> : quill::Codec<int>
+{
+};
+
 /***/
 TEST_CASE("std_unordered_map_logging")
 {
@@ -82,6 +107,12 @@ TEST_CASE("std_unordered_map_logging")
 
     std::unordered_map<int, int const> const_value_map{{1, 2}};
     LOG_INFO(logger, "const_value_map {}", const_value_map);
+
+    std::unordered_map<int, std::string const> const_string_value_map{{1, "one"}};
+    LOG_INFO(logger, "const_string_value_map {}", const_string_value_map);
+
+    RetryCountCollection const retry_count_collection{{503, RetryCount{2}}};
+    LOG_INFO(logger, "retry_count_collection {}", retry_count_collection);
   }
 
   logger->flush_log();
@@ -121,6 +152,12 @@ TEST_CASE("std_unordered_map_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       const_value_map {1: 2}"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       const_string_value_map {1: \"one\"}"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       retry_count_collection {503: 2}"}));
 
   testing::remove_file(filename);
 }
