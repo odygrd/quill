@@ -74,6 +74,13 @@ TEST_CASE("macros_and_functions_logging_test")
   size_t const runtime_format_line = __LINE__ + 1;
   quill::info(logger, runtime_format.c_str(), 3, std::string{"four"});
 
+  // With immediate flush, the record of a function is in the file when the call returns
+  logger->set_immediate_flush();
+  quill::info(logger, "Literal format with immediate flush {}", 5);
+  REQUIRE(quill::testing::file_contains(quill::testing::file_contents(filename),
+                                        std::string{"Literal format with immediate flush 5"}));
+  logger->set_immediate_flush(0);
+
   logger->flush_log();
   Frontend::remove_logger(logger);
 
@@ -82,7 +89,7 @@ TEST_CASE("macros_and_functions_logging_test")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), (number_of_messages * 4) + 4);
+  REQUIRE_EQ(file_contents.size(), (number_of_messages * 4) + 5);
 
   for (size_t i = 0; i < number_of_messages; ++i)
   {

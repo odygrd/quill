@@ -609,7 +609,7 @@ public:
         // Also rounds the record up to its alignment
         queue.finish_and_commit_write(total_size);
 
-        _flush_after_log_statement_if_needed(macro_metadata);
+        _flush_after_log_statement_if_needed();
         return true;
       }
     }
