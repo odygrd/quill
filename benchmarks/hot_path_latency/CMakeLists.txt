@@ -6,7 +6,7 @@
 # BENCHMARK_quill_hot_path_<variant>_disabled and BENCHMARK_quill_hot_path_<variant>_disabled_argument.
 # Each benchmark writes its log to <target>.log in the working directory.
 
-set(QUILL_HOT_PATH_ALL_PAYLOADS int_int_double int_int_largestr vector_largestr)
+set(QUILL_HOT_PATH_ALL_PAYLOADS int_int_double int_int_largestr vector_largestr multi_str)
 set(QUILL_HOT_PATH_ALL_SCENARIOS burst single cold)
 
 function(add_hot_path_latency_target TARGET_NAME SOURCE)

@@ -78,6 +78,15 @@ PAYLOADS = {
         "PlatformLab NanoLog, Reckless, BqLog, g3log and Iyengar NanoLog cannot log a ``std::vector`` and are not "
         "shown. Boost.Log cannot either; its benchmark writes each element into the record on the calling thread.",
     ),
+    "multi_str": (
+        "Mixed Arguments",
+        "Six arguments: a ``uint64_t``, a ``double``, two ``std::string`` too long for the short string "
+        "optimization, a ``std::string_view`` and a ``char const*``:",
+        'LOG_INFO(logger, "req={} latency={:.3f}ms endpoint={} trace={} region={} status={}", id, ms, endpoint, trace, '
+        "region, status);",
+        "PlatformLab NanoLog, Iyengar NanoLog and Reckless cannot log a ``std::string_view``; they log the string it "
+        "views, PlatformLab NanoLog as a C string and the others as a ``std::string``.",
+    ),
 }
 
 DISABLED = {"disabled_hot": "Hot", "disabled_cold": "Cold", "disabled_argument": "Expensive Argument"}
@@ -158,6 +167,10 @@ def not_run(platform: str, results: dict) -> list[str]:
 def latency_fragment(platform_results: list[tuple[str, dict]], scenario: str) -> list[str]:
     payload_items = []
     for payload, (payload_title, description, statement, note) in PAYLOADS.items():
+        # A payload gets its tab once a platform has its results
+        if not any(latency_tables(results, scenario, payload) for _, results in platform_results):
+            continue
+
         platform_items = []
         for platform, results in platform_results:
             tables = latency_tables(results, scenario, payload)
@@ -180,6 +193,10 @@ def latency_fragment(platform_results: list[tuple[str, dict]], scenario: str) ->
 
         intro = [description, "", ".. code-block:: cpp", "", f"   {statement}", ""] + ([note, ""] if note else [])
         payload_items.append((payload_title, intro + tab_set(platform_items)))
+
+    if not payload_items:
+        # No platform has results for the scenario, e.g. while they are being updated
+        return tab_set([(platform, not_run(platform, results)) for platform, results in platform_results], "platform")
     return tab_set(payload_items, "payload")
 
 
