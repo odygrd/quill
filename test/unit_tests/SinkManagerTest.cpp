@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <fstream>
 #include <future>
+#include <thread>
 
 TEST_SUITE_BEGIN("SinkManager");
 
@@ -355,6 +356,79 @@ TEST_CASE("file_sink_created_through_its_target_and_a_dangling_symlink_at_once_r
 #endif
 }
 
+#if defined(_WIN32)
+namespace
+{
+uint64_t current_thread_cpu_time_ns()
+{
+  FILETIME creation_time;
+  FILETIME exit_time;
+  FILETIME kernel_time;
+  FILETIME user_time;
+  REQUIRE_NE(::GetThreadTimes(::GetCurrentThread(), &creation_time, &exit_time, &kernel_time, &user_time), 0);
+
+  auto const to_ns = [](FILETIME const& time)
+  {
+    // FILETIME counts 100 ns intervals
+    return ((static_cast<uint64_t>(time.dwHighDateTime) << 32u) | time.dwLowDateTime) * 100u;
+  };
+
+  return to_ns(kernel_time) + to_ns(user_time);
+}
+} // namespace
+#endif
+
+/***/
+TEST_CASE("file_sink_created_by_another_thread_is_waited_for_without_keeping_a_core_busy")
+{
+#if !defined(_WIN32)
+  // The thread's CPU time is read with GetThreadTimes(). On Windows sleep_for_ns() yields for a
+  // wait below 1 ms, which the wait for another thread's sink must not use
+  return;
+#else
+  fs::path const filename{"sink_manager_wait_cpu_time.log"};
+
+  {
+    // The sink of the other thread is slow to open its file, e.g. on a network share
+    std::promise<void> entered_open;
+    FileEventNotifier notifier;
+    notifier.before_open = [&entered_open](fs::path const&)
+    {
+      entered_open.set_value();
+      std::this_thread::sleep_for(std::chrono::milliseconds{500});
+    };
+
+    auto first_sink_future = std::async(std::launch::async,
+                                        [&filename, &notifier]()
+                                        {
+                                          return SinkManager::instance().create_or_get_sink<FileSink>(
+                                            filename.string(), FileSinkConfig{}, notifier);
+                                        });
+
+    entered_open.get_future().wait();
+
+    auto const wall_start = std::chrono::steady_clock::now();
+    uint64_t const cpu_start_ns = current_thread_cpu_time_ns();
+
+    std::shared_ptr<Sink> const sink =
+      SinkManager::instance().create_or_get_sink<FileSink>(filename.string());
+
+    uint64_t const cpu_time_ns = current_thread_cpu_time_ns() - cpu_start_ns;
+    auto const wall_time_ns = static_cast<uint64_t>(
+      std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - wall_start)
+        .count());
+
+    REQUIRE_EQ(sink, first_sink_future.get());
+
+    // A thread that yields while it waits uses about as much CPU time as the wait lasts
+    CHECK_LT(cpu_time_ns, wall_time_ns / 2);
+  }
+
+  REQUIRE_EQ(SinkManager::instance().cleanup_unused_sinks(), 1);
+  testing::remove_file(filename);
+#endif
+}
+
 TEST_CASE("file_sink_retargeted_symlink_returns_sink_of_new_target")
 {
 #if !defined(_WIN32)
@@ -632,6 +706,22 @@ TEST_CASE("file_sink_windows_factory_accepts_a_unicode_parent")
   REQUIRE_EQ(SinkManager::instance().cleanup_unused_sinks(), 1u);
   fs::remove(directory / "ascii.log");
   fs::remove(directory);
+#endif
+}
+
+/***/
+TEST_CASE("file_sink_windows_device_path_returns_same_sink")
+{
+#if defined(_WIN32) && !defined(_LIBCPP_VERSION)
+  // libc++ does not report \\.\ as a directory, so the sink cannot normalize a device path
+  {
+    auto& manager = SinkManager::instance();
+    std::shared_ptr<Sink> const sink = manager.create_or_get_sink<FileSink>("\\\\.\\NUL");
+    REQUIRE_EQ(manager.create_or_get_sink<FileSink>("\\\\.\\NUL"), sink);
+  }
+  REQUIRE_EQ(SinkManager::instance().cleanup_unused_sinks(), 1u);
+#else
+  return;
 #endif
 }
 

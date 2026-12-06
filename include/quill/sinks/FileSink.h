@@ -1339,7 +1339,8 @@ private:
     resolved = false;
 
     fs::path path{normalized_path};
-    if (path.is_absolute() || detail::is_extended_windows_path(path))
+
+    if (_is_in_directory(path))
     {
       detail::OpenedHandleGuard const directory{::CreateFileW(
         path.parent_path().c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -1407,6 +1408,14 @@ private:
     }
 
     return detail::file_sink_path_string(path);
+  }
+
+  /** @return true for an absolute path, whose directory _file_sink_id() inspects. A device of the
+   * Win32 device namespace, e.g. \\.\NUL, is in no directory */
+  QUILL_NODISCARD static bool _is_in_directory(fs::path const& path)
+  {
+    bool const is_device = (path.root_name() == L"\\\\.") && (path.parent_path() == path.root_path());
+    return !is_device && (path.is_absolute() || detail::is_extended_windows_path(path));
   }
 
   /** Throws `message`, or sets `error` to it when not nullptr, see _file_sink_id() */
