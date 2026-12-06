@@ -951,6 +951,7 @@ private:
   template <typename... Args>
   bool _enqueue_control_event(MacroMetadata const* macro_metadata, Args&&... args)
   {
+    uint32_t attempt{0};
     while (!this->log_statement(macro_metadata, static_cast<Args&&>(args)...))
     {
       if (QUILL_UNLIKELY(detail::LoggerBase::is_current_thread_backend_thread()))
@@ -969,7 +970,8 @@ private:
         return false;
       }
 
-      detail::sleep_for_ns(100);
+      // The backend can be slow to make room, e.g. while a sink waits for its file or console
+      detail::backoff_wait(attempt, 100);
     }
 
     return true;
