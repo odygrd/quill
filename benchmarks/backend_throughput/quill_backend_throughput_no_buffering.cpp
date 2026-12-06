@@ -16,11 +16,11 @@ int main()
   // main thread affinity - pinning can legitimately fail (e.g. Apple Silicon does not support
   // the affinity policy); warn and continue instead of terminating the benchmark
 #if defined(QUILL_NO_EXCEPTIONS)
-  quill::detail::set_cpu_affinity({0});
+  quill::detail::set_cpu_affinity({1});
 #else
   try
   {
-    quill::detail::set_cpu_affinity({0});
+    quill::detail::set_cpu_affinity({1});
   }
   catch (std::exception const& e)
   {
@@ -36,7 +36,7 @@ int main()
   backend_options.transit_event_buffer_initial_capacity = 1;
   backend_options.log_timestamp_ordering_grace_period = std::chrono::microseconds{1};
 
-  // Start the logging backend thread and give it some tiem to init
+  // Start the logging backend thread and give it some time to init
   quill::Backend::start(backend_options);
 
   std::this_thread::sleep_for(std::chrono::milliseconds{100});
@@ -57,7 +57,6 @@ int main()
     quill::PatternFormatterOptions{
       "%(time) [%(thread_id)] %(short_source_location) %(log_level) %(message)", "%H:%M:%S.%Qns",
       quill::Timezone::LocalTime, false});
-  ;
 
   quill::Frontend::preallocate();
 
