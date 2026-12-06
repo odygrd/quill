@@ -29,8 +29,8 @@ sees the file before the header is written.
 If an external tool renames the file and creates a regular file at its path, a flush following a
 write detects the replacement. It writes buffered records to the renamed file, then reopens the
 configured path with the original open mode and callbacks. With ``fsync`` enabled, it syncs the
-renamed file before closing it even if the minimum interval has not elapsed. On POSIX, retargeting a
-symbolic link leaves the original sink attached to the file it opened. If that file is then removed, the sink
+renamed file before closing it even if the minimum interval has not elapsed. Retargeting a symbolic
+link leaves the original sink attached to the file it opened. If that file is then removed, the sink
 reports through ``BackendOptions::error_notifier`` that it cannot open it again. If reopening the original target
 fails, later writes retry it periodically without waiting for the backend to become idle.
 
