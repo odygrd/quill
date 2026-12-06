@@ -45,12 +45,6 @@
   #include <sys/types.h>
 #endif
 
-#if defined(__x86_64__) || defined(_M_X64)
-  // _mm_lfence. Include explicitly; newer toolchains (e.g. gcc 16) no longer pull
-  // emmintrin.h in transitively through the other headers above
-  #include <emmintrin.h>
-#endif
-
 /**
  * The benchmark clock: the TSC on x86-64 and the virtual counter on AArch64, read with
  * quill::detail::rdtsc(). Not serialized, it is only used to wait for the start time of a sample.
@@ -61,10 +55,22 @@ inline uint64_t bench_clock() noexcept { return quill::detail::rdtsc(); }
  * Neither RDTSC on x86-64 nor CNTVCT_EL0 on AArch64 is a serializing read. Fence both sides so the
  * measured logging calls cannot move into or out of the timed region. Other targets, including
  * 32-bit x86 where SSE2 is not guaranteed, use quill::detail::rdtsc() unfenced.
+ *
+ * With GCC and Clang the fences and the read are one asm statement, so the compiler cannot put its
+ * own instructions between the read and the fence after it. _mm_lfence() orders only memory
+ * accesses for the compiler: GCC and Clang put the combining of the two halves of the counter,
+ * copies of the arguments and stack spills there, which delayed the timed calls, differently in
+ * each benchmark. MSVC has no inline assembly on x64, and its __rdtsc() always combines the halves
+ * before the fence, with the same two instructions.
  */
 inline uint64_t serialized_bench_clock() noexcept
 {
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(__x86_64__)
+  uint64_t low;
+  uint64_t high;
+  __asm__ volatile("lfence\n\trdtsc\n\tlfence" : "=a"(low), "=d"(high) : : "memory");
+  return (high << 32) | low;
+#elif defined(_M_X64)
   _mm_lfence();
   uint64_t const timestamp = quill::detail::rdtsc();
   _mm_lfence();
@@ -623,20 +629,24 @@ struct SampleMode
  * The timed region: CallsPerSample calls between two reads of the benchmark clock. Returns the
  * ticks between the two reads.
  *
- * It is a function of its own, never inlined, so that nothing of the harness is in the timed
+ * It is a function of its own, never inlined, to keep the harness's own work out of the timed
  * region:
  * - What the calls need from the harness arrives in registers, as arguments. Inlined into the
  *   benchmark loop, the compiler kept the number of calls per sample on the stack for some
  *   libraries and read it back between the two timestamps, from a cache line that the cold
  *   scenarios had evicted.
  * - The number of calls is a constant: with one call per sample the region is the call alone,
- *   without the branches of a loop around it.
+ *   without the branches of a loop around it. With several calls the compiler can still keep the
+ *   loop counter on the stack, as it can at an application's call site in a loop.
  * - The region is compiled the same way whatever the rest of the harness does.
  */
 template <size_t CallsPerSample, typename TLogFunc>
 BENCH_NOINLINE uint64_t bench_timed_calls(TLogFunc const& log_func, size_t i, bench_payload_t const& v)
 {
-  uint64_t const start = serialized_bench_clock();
+  // A volatile, so every benchmark stores the start to the stack once, after the fence. Otherwise
+  // the compiler keeps it in a register or spills it, depending on the registers the calls need,
+  // and MSVC can spill it before the fence.
+  uint64_t volatile start = serialized_bench_clock();
   for (size_t j = 0; j < CallsPerSample; ++j)
   {
     log_func(i, j, v);
