@@ -115,6 +115,46 @@ struct fmtquill::formatter<TupleReferenceValue> : fmtquill::formatter<int>
   }
 };
 
+/** An element whose codec is declared after a codec that uses the codec of its tuple */
+struct TupleReading
+{
+  int value;
+};
+
+struct TupleReadingHolder : std::tuple<int, TupleReading>
+{
+  using std::tuple<int, TupleReading>::tuple;
+};
+
+template <>
+struct quill::Codec<TupleReadingHolder> : quill::Codec<std::tuple<int, TupleReading>>
+{
+  // std::apply needs the tuple itself
+  static void encode(std::byte*& buffer, SizeCacheVector const& conditional_arg_size_cache,
+                     uint32_t& conditional_arg_size_cache_index, TupleReadingHolder const& holder)
+  {
+    Codec<std::tuple<int, TupleReading>>::encode(
+      buffer, conditional_arg_size_cache, conditional_arg_size_cache_index,
+      static_cast<std::tuple<int, TupleReading> const&>(holder));
+  }
+};
+
+template <>
+struct fmtquill::formatter<TupleReading>
+{
+  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); }
+
+  auto format(TupleReading const& reading, format_context& ctx) const
+  {
+    return fmtquill::format_to(ctx.out(), "TupleReading({})", reading.value);
+  }
+};
+
+template <>
+struct quill::Codec<TupleReading> : quill::DeferredFormatCodec<TupleReading>
+{
+};
+
 /***/
 TEST_CASE("std_tuple_logging")
 {
@@ -191,6 +231,9 @@ TEST_CASE("std_tuple_logging")
     LOG_INFO(logger, "array_tuple {}", std::tie(fixed_width, terminated, numbers));
     auto array_refs = std::tie(fixed_width);
     LOG_INFO(logger, "array_tuple_lvalue {}", array_refs);
+
+    TupleReadingHolder const reading_holder{1, TupleReading{7}};
+    LOG_INFO(logger, "reading_holder {}", reading_holder);
   }
 
   logger->flush_log();
@@ -241,6 +284,9 @@ TEST_CASE("std_tuple_logging")
   CHECK(testing::file_contains(file_contents, "owned_tuple (43)"));
   CHECK(testing::file_contains(file_contents, "array_tuple (\"QUIL\", \"text\", [10, 20])"));
   CHECK(testing::file_contains(file_contents, "array_tuple_lvalue (\"QUIL\")"));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       reading_holder (1, TupleReading(7))"}));
 
   testing::remove_file(filename);
 }

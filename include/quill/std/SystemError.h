@@ -66,6 +66,12 @@ inline bool operator<(DecodedErrorCode const& lhs, DecodedErrorCode const& rhs) 
 
   return lhs.message() < rhs.message();
 }
+
+/** Orders a decoded set or map of error codes whose comparator is std::greater */
+inline bool operator>(DecodedErrorCode const& lhs, DecodedErrorCode const& rhs) noexcept
+{
+  return rhs < lhs;
+}
 } // namespace detail
 
 QUILL_BEGIN_EXPORT

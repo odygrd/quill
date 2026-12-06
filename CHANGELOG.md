@@ -169,8 +169,12 @@
 
 ### Bug Fixes
 
-- Maps with const arithmetic or enum values, such as `std::map<int, int const>` or the equivalent
-  unordered map, now compile when passed to a log statement.
+- Maps with const values, such as `std::map<int, int const>`, `std::map<int, std::string const>` or
+  the equivalent unordered maps, now compile when passed to a log statement.
+- A `Codec` built on the `Codec` of a `std::variant`, `std::tuple`, `std::array` or C array, e.g. by
+  deriving from it, now compiles when the `Codec` of an element type is declared after it.
+- In C++20, sets and maps of `std::error_code` ordered with `std::greater`, such as
+  `std::set<std::error_code, std::greater<>>`, now compile when passed to a log statement.
 - If decoding a record throws, for example in a custom `Codec` or when an allocation fails, the
   backend reports it through `BackendOptions::error_notifier` and skips that record, instead of
   decoding it again on every poll, which stopped that thread's logging when the failure repeated.

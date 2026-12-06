@@ -154,26 +154,34 @@ struct Codec<std::variant<Types...>>
 {
 private:
   using VariantType = std::variant<Types...>;
-  using DecodedVariantValueType = std::variant<detail::decoded_variant_alternative_t<Types>...>;
-  using DecodedVariantType = detail::DecodedVariant<detail::decoded_variant_alternative_t<Types>...>;
+
+  // Templates, and deduced return types below, so that the codecs of the alternatives are looked
+  // up only when a function uses them, after the application declared its codecs
+  template <typename... Us>
+  using DecodedVariantValueType = std::variant<detail::decoded_variant_alternative_t<Us>...>;
+
+  template <typename... Us>
+  using DecodedVariantType = detail::DecodedVariant<detail::decoded_variant_alternative_t<Us>...>;
+
   // The valueless state is kept by a copy of the variant
+  template <typename... Us>
   static constexpr bool can_preserve_valueless_state =
-    std::is_same_v<DecodedVariantValueType, VariantType> && std::is_copy_constructible_v<VariantType>;
+    std::is_same_v<DecodedVariantValueType<Us...>, std::variant<Us...>> &&
+    std::is_copy_constructible_v<std::variant<Us...>>;
 
   template <size_t Index>
-  static DecodedVariantType decode_alternative(std::byte*& buffer)
+  static auto decode_alternative(std::byte*& buffer)
   {
     using OriginalType = detail::remove_cvref_t<std::variant_alternative_t<Index, VariantType>>;
     auto decoded_value = detail::decode_element<OriginalType>(buffer);
-    return DecodedVariantType{std::optional<DecodedVariantValueType>{
+    return DecodedVariantType<Types...>{std::optional<DecodedVariantValueType<Types...>>{
       std::in_place, std::in_place_index<Index>, detail::move_if_movable(decoded_value)}};
   }
 
   template <size_t... Indices>
-  static DecodedVariantType decode_by_index(std::byte*& buffer, size_t active_index,
-                                            std::index_sequence<Indices...>)
+  static auto decode_by_index(std::byte*& buffer, size_t active_index, std::index_sequence<Indices...>)
   {
-    using DecodeFn = DecodedVariantType (*)(std::byte*&);
+    using DecodeFn = DecodedVariantType<Types...> (*)(std::byte*&);
     static constexpr std::array<DecodeFn, sizeof...(Types)> decode_fns{{&decode_alternative<Indices>...}};
     return decode_fns[active_index](buffer);
   }
@@ -185,7 +193,7 @@ public:
 
     if (arg.valueless_by_exception())
     {
-      if constexpr (can_preserve_valueless_state)
+      if constexpr (can_preserve_valueless_state<Types...>)
       {
         total_size += DeferredFormatCodec<VariantType>::compute_encoded_size(conditional_arg_size_cache, arg);
       }
@@ -212,7 +220,7 @@ public:
     {
       Codec<size_t>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index, std::variant_npos);
 
-      if constexpr (can_preserve_valueless_state)
+      if constexpr (can_preserve_valueless_state<Types...>)
       {
         DeferredFormatCodec<VariantType>::encode(
           buffer, conditional_arg_size_cache, conditional_arg_size_cache_index, std::forward<Arg>(arg));
@@ -252,20 +260,20 @@ public:
 #endif
   }
 
-  static DecodedVariantType decode_arg(std::byte*& buffer)
+  static auto decode_arg(std::byte*& buffer)
   {
     size_t const active_index = Codec<size_t>::decode_arg(buffer);
 
     if (active_index == std::variant_npos)
     {
-      if constexpr (can_preserve_valueless_state)
+      if constexpr (can_preserve_valueless_state<Types...>)
       {
-        return DecodedVariantType{
-          std::optional<DecodedVariantValueType>{DeferredFormatCodec<VariantType>::decode_arg(buffer)}};
+        return DecodedVariantType<Types...>{std::optional<DecodedVariantValueType<Types...>>{
+          DeferredFormatCodec<VariantType>::decode_arg(buffer)}};
       }
       else
       {
-        return DecodedVariantType{};
+        return DecodedVariantType<Types...>{};
       }
     }
 
@@ -285,7 +293,7 @@ public:
     // codec, e.g. for a member of a type with a formatter of its own, does not require a
     // formatter for every alternative.
     static_assert(
-      fmtquill::detail::is_variant_formattable<DecodedVariantValueType, char>::value,
+      fmtquill::detail::is_variant_formattable<DecodedVariantValueType<Types...>, char>::value,
       "Codec<std::variant<Types...>> requires the decoded variant type to be formattable "
       "by bundled fmt.");
 

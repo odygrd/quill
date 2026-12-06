@@ -204,6 +204,41 @@ struct quill::Codec<VariantThrowOnConstruction> : quill::DeferredFormatCodec<Var
 };
 #endif
 
+namespace
+{
+/** An alternative whose codec is declared after a codec that uses the codec of its variant */
+struct VariantReading
+{
+  operator int() const noexcept { return value; }
+
+  int value;
+};
+
+using VariantReadingVariant = std::variant<int, VariantReading>;
+
+struct VariantReadingHolder : VariantReadingVariant
+{
+  using VariantReadingVariant::VariantReadingVariant;
+};
+} // namespace
+
+template <>
+struct quill::Codec<VariantReadingHolder> : quill::Codec<VariantReadingVariant>
+{
+  // std::visit of a type derived from std::variant needs P2162, which older standard libraries lack
+  static void encode(std::byte*& buffer, quill::SizeCacheVector const& conditional_arg_size_cache,
+                     uint32_t& conditional_arg_size_cache_index, VariantReadingHolder const& holder)
+  {
+    quill::Codec<VariantReadingVariant>::encode(buffer, conditional_arg_size_cache, conditional_arg_size_cache_index,
+                                                static_cast<VariantReadingVariant const&>(holder));
+  }
+};
+
+template <>
+struct quill::Codec<VariantReading> : quill::Codec<int>
+{
+};
+
 /***/
 TEST_CASE("std_variant_logging")
 {
@@ -269,6 +304,9 @@ TEST_CASE("std_variant_logging")
   // The variant cannot be copied, so it is logged without the copy that keeps a valueless variant
   std::variant<int, VariantMoveOnly> const move_only_variant{std::in_place_index<1>, 4};
   LOG_INFO(logger, "move_only_variant {}", move_only_variant);
+
+  VariantReadingHolder const reading_holder{VariantReading{5}};
+  LOG_INFO(logger, "reading_holder {}", reading_holder);
 
 #if !defined(QUILL_NO_EXCEPTIONS)
   std::variant<int, VariantThrowOnConstruction> valueless_variant{123};
@@ -385,6 +423,8 @@ TEST_CASE("std_variant_logging")
     file_contents, logger_name + " const_string_variant variant(\"const_string\")"));
 
   REQUIRE(quill::testing::file_contains(file_contents, logger_name + " move_only_variant variant(VariantMoveOnly(4))"));
+
+  REQUIRE(quill::testing::file_contains(file_contents, logger_name + " reading_holder variant(5)"));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
   REQUIRE(quill::testing::file_contains(

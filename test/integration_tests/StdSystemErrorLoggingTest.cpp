@@ -6,10 +6,15 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
+#include "quill/std/Map.h"
+#include "quill/std/Set.h"
 #include "quill/std/SystemError.h"
 #include "quill/std/Vector.h"
 
 #include <cstdio>
+#include <functional>
+#include <map>
+#include <set>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -162,6 +167,17 @@ TEST_CASE("std_system_error_logging")
     std::make_error_code(std::errc::io_error), std::make_error_code(std::errc::permission_denied)};
   LOG_INFO(logger, "error_code_vector {}", error_code_vector);
 
+#if defined(__cpp_lib_three_way_comparison)
+  // From C++20 std::error_code has operator>, so its sets and maps can be ordered with std::greater
+  std::set<std::error_code, std::greater<>> const descending_error_code_set{
+    std::make_error_code(std::errc::io_error), std::make_error_code(std::errc::permission_denied)};
+  LOG_INFO(logger, "descending_error_code_set {}", descending_error_code_set);
+
+  std::map<std::error_code, int, std::greater<std::error_code>> const descending_error_code_map{
+    {std::make_error_code(std::errc::io_error), 1}, {std::make_error_code(std::errc::permission_denied), 2}};
+  LOG_INFO(logger, "descending_error_code_map {}", descending_error_code_map);
+#endif
+
   manual_backend_worker->poll();
   Frontend::remove_logger(logger);
   manual_backend_worker->poll();
@@ -205,6 +221,18 @@ TEST_CASE("std_system_error_logging")
     ":" + std::to_string(io_error_code.value()) + "\", \"" + error_code_display + "\"]";
   REQUIRE(quill::testing::file_contains(
     file_contents, logger_name + " error_code_vector " + error_code_vector_display));
+
+#if defined(__cpp_lib_three_way_comparison)
+  // Both error codes are of the generic category, so they are ordered by value
+  std::string const io_error_code_display =
+    std::string{io_error_code.category().name()} + ":" + std::to_string(io_error_code.value());
+  REQUIRE(quill::testing::file_contains(file_contents,
+                                        logger_name + " descending_error_code_set {\"" + error_code_display +
+                                          "\", \"" + io_error_code_display + "\"}"));
+  REQUIRE(quill::testing::file_contains(file_contents,
+                                        logger_name + " descending_error_code_map {\"" + error_code_display +
+                                          "\": 2, \"" + io_error_code_display + "\": 1}"));
+#endif
 
   testing::remove_file(filename);
 }
