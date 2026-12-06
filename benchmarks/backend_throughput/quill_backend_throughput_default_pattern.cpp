@@ -33,7 +33,7 @@ int main()
   backend_options.sleep_duration = std::chrono::nanoseconds{0};
   backend_options.log_timestamp_ordering_grace_period = std::chrono::microseconds{1};
 
-  // Start the logging backend thread and give it some tiem to init
+  // Start the logging backend thread and give it some time to init
   quill::Backend::start(backend_options);
 
   // Create a file sink to write to a file
