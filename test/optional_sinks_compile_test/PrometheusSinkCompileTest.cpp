@@ -6,6 +6,7 @@
 #include <prometheus/histogram.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -40,6 +41,32 @@ uint64_t histogram_sample_count(quill::PrometheusSink& prometheus_sink, std::str
   }
 
   return 0;
+}
+
+/** @return the value of the gauge series `family_name` with the given label, or NaN if it has none */
+double gauge_value(quill::PrometheusSink& prometheus_sink, std::string const& family_name,
+                   std::string const& label_name, std::string const& label_value)
+{
+  for (auto const& family : prometheus_sink.registry().Collect())
+  {
+    if (family.name != family_name)
+    {
+      continue;
+    }
+
+    for (auto const& metric : family.metric)
+    {
+      for (auto const& label : metric.label)
+      {
+        if ((label.name == label_name) && (label.value == label_value))
+        {
+          return metric.gauge.value;
+        }
+      }
+    }
+  }
+
+  return std::numeric_limits<double>::quiet_NaN();
 }
 } // namespace
 
@@ -235,6 +262,71 @@ int main()
     ++accepted_invalid_buckets;
   }
 
+  if (quill::PrometheusSink::exponential_buckets(1.0, 2.0, 4) !=
+      quill::PrometheusSink::HistogramBuckets{1.0, 2.0, 4.0, 8.0})
+  {
+    ++accepted_invalid_buckets;
+  }
+
+  // Each gauge applies its samples in its own update mode
+  using GaugeUpdateMode = quill::PrometheusSink::GaugeUpdateMode;
+
+  quill::MetricMetadata const* temperature =
+    quill::Frontend::create_metric("temperature_celsius", "temperature_celsius", {{"room", "a"}});
+  quill::MetricMetadata const* connections_open =
+    quill::Frontend::create_metric("connections_open", "connections", {{"state", "open"}});
+  quill::MetricMetadata const* connections_closed =
+    quill::Frontend::create_metric("connections_closed", "connections", {{"state", "closed"}});
+
+  prometheus_sink->register_gauge(temperature, "Temperature", GaugeUpdateMode::Set);
+  prometheus_sink->register_gauge(connections_open, "Connections", GaugeUpdateMode::Add);
+  prometheus_sink->register_gauge(connections_closed, "Connections", GaugeUpdateMode::Sub);
+  prometheus_sink->register_gauge_family("queue_depth", "Queue depth", GaugeUpdateMode::Add);
+
+  // Every registration below is invalid and must throw
+  quill::MetricMetadata const* rejected_total =
+    quill::Frontend::create_metric("rejected_total", "rejected_total", {{"method", "GET"}});
+  quill::MetricMetadata const* invalid_metric_name =
+    quill::Frontend::create_metric("invalid_metric_name", "invalid-name", {});
+  quill::MetricMetadata const* invalid_label_name =
+    quill::Frontend::create_metric("invalid_label_name", "rejected_total", {{"invalid-label", "x"}});
+  quill::MetricMetadata const* duplicate_label_key = quill::Frontend::create_metric(
+    "duplicate_label_key", "rejected_total", {{"method", "GET"}, {"method", "POST"}});
+  quill::MetricMetadata const* requests_total_post =
+    quill::Frontend::create_metric("requests_total_post", "requests_total", {{"method", "POST"}});
+
+  struct InvalidRegistration
+  {
+    quill::MetricMetadata const* metric_metadata;
+    char const* help;
+    quill::PrometheusSink::Labels constant_labels;
+  };
+
+  InvalidRegistration const invalid_registrations[] = {
+    {nullptr, "Null metadata", {}},
+    {invalid_metric_name, "Invalid metric name", {}},
+    {rejected_total, "Invalid constant label name", {{"invalid-label", "x"}}},
+    {invalid_label_name, "Invalid metric label name", {}},
+    {rejected_total, "Label defined twice", {{"method", "POST"}}},
+    {duplicate_label_key, "Duplicate label key", {}},
+    {requests_total_post, "Different help text", {}},
+    {requests_total, "Total number of handled requests", {}}};
+
+  size_t accepted_invalid_registrations{0};
+  for (InvalidRegistration const& registration : invalid_registrations)
+  {
+    try
+    {
+      prometheus_sink->register_counter(registration.metric_metadata, registration.help,
+                                        registration.constant_labels);
+      std::fprintf(stderr, "registration \"%s\" was accepted\n", registration.help);
+      ++accepted_invalid_registrations;
+    }
+    catch (std::exception const&)
+    {
+    }
+  }
+
   quill::Logger* logger = quill::Frontend::create_or_get_logger("prometheus_logger", prometheus_sink);
 
   logger->publish_metric(requests_total, 1.0);
@@ -245,6 +337,14 @@ int main()
   logger->publish_dynamic_metric("job_duration_seconds", {{"queue", "a"}}, 0.2);
   logger->publish_metric(response_size, 512.0);
   logger->publish_dynamic_metric("request_size_bytes", {{"route", "a"}}, 256.0);
+
+  for (double const value : {2.0, 3.0})
+  {
+    logger->publish_metric(temperature, value * 10.0);
+    logger->publish_metric(connections_open, value);
+    logger->publish_metric(connections_closed, value);
+    logger->publish_dynamic_metric("queue_depth", {{"queue", "a"}}, value);
+  }
 
   logger->flush_log();
 
@@ -274,6 +374,34 @@ int main()
     }
   }
 
+  struct ExpectedGauge
+  {
+    char const* family_name;
+    char const* label_name;
+    char const* label_value;
+    double value;
+  };
+
+  ExpectedGauge const expected_gauges[] = {{"temperature_celsius", "room", "a", 30.0},
+                                           {"connections", "state", "open", 5.0},
+                                           {"connections", "state", "closed", -5.0},
+                                           {"queue_depth", "queue", "a", 5.0}};
+
+  size_t wrong_gauges{0};
+  for (ExpectedGauge const& expected : expected_gauges)
+  {
+    double const value =
+      gauge_value(*prometheus_sink, expected.family_name, expected.label_name, expected.label_value);
+
+    // Also true for NaN, which gauge_value() returns for a missing series
+    if (!(std::fabs(value - expected.value) < 1e-9))
+    {
+      std::fprintf(stderr, "expected %s{%s=\"%s\"} to be %g, got %g\n", expected.family_name,
+                   expected.label_name, expected.label_value, expected.value, value);
+      ++wrong_gauges;
+    }
+  }
+
   if (accepted_invalid_summaries != 0)
   {
     std::fprintf(stderr, "%zu summaries with an invalid window were registered\n", accepted_invalid_summaries);
@@ -287,5 +415,8 @@ int main()
   quill::Frontend::remove_logger(logger);
   quill::Backend::stop();
 
-  return ((missing_samples == 0) && (accepted_invalid_summaries == 0) && (accepted_invalid_buckets == 0)) ? 0 : 1;
+  bool const passed = (missing_samples == 0) && (wrong_gauges == 0) && (accepted_invalid_summaries == 0) &&
+    (accepted_invalid_buckets == 0) && (accepted_invalid_registrations == 0);
+
+  return passed ? 0 : 1;
 }

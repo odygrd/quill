@@ -141,6 +141,7 @@ TEST_CASE("std_system_error_logging")
   LOG_INFO(logger, "error_code {}", error_code_value);
   LOG_INFO(logger, "error_code_message {:s}", error_code_value);
   LOG_INFO(logger, "error_code_debug {:?}", error_code_value);
+  LOG_INFO(logger, "error_code_width [{:>40}] [{:<{}s}]", error_code_value, error_code_value, 40);
   LOG_INFO(logger, "default_error_code {}", default_error_code);
   LOG_INFO(logger, "temp_error_code {}", std::make_error_code(std::errc::io_error));
   log_error_code_with_temporary_category(logger);
@@ -200,6 +201,11 @@ TEST_CASE("std_system_error_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, logger_name + " error_code_debug " + fmtquill::format("{:?}", error_code_display)));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents,
+    logger_name + " error_code_width " +
+      fmtquill::format("[{:>40}] [{:<40}]", error_code_display, error_code_value.message())));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, logger_name + " default_error_code " + default_error_code_display));

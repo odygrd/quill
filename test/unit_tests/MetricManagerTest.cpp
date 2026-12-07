@@ -64,4 +64,15 @@ TEST_CASE("create_metric_throws_on_duplicate")
 #endif
 }
 
+TEST_CASE("metric_manager_rejects_empty_names_and_unknown_keys")
+{
+#if !defined(QUILL_NO_EXCEPTIONS)
+  REQUIRE_THROWS_AS((void)MetricManager::instance().create_metric("metric_empty_name_03", "", {}),
+                    quill::QuillError);
+  REQUIRE_THROWS_AS((void)MetricManager::instance().create_or_get_metric("", "metric_empty_key", {}),
+                    quill::QuillError);
+  REQUIRE_THROWS_AS((void)MetricManager::instance().get_metric("metric_never_created_03"), quill::QuillError);
+#endif
+}
+
 TEST_SUITE_END();
