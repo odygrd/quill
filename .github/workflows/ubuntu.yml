@@ -75,6 +75,14 @@ jobs:
             cmake_options: -DQUILL_ENABLE_GCC_HARDENING=ON
             install: sudo apt -o Acquire::Retries=5 install g++-14
 
+            # Builds and tests on a native ARM64 runner
+          - cxx: g++-14
+            build_type: Release
+            std: 17
+            os: ubuntu-24.04-arm
+            with_tests: ON
+            install: sudo apt -o Acquire::Retries=5 install g++-14
+
             # Builds and tests with no exceptions
           - cxx: g++-10
             build_type: Release

@@ -166,6 +166,9 @@
   measuring its string. Such a `char[N]` argument now takes `N + 1` bytes in the queue, also when its
   string is shorter.
 - The macro-free logging functions, such as `quill::info()`, generate less code at each call site.
+- With MSVC on Windows ARM64, the TSC clock reads the ARM generic timer, as GCC and Clang builds do,
+  instead of `std::chrono::steady_clock`, which reduces the cost of timestamping each log statement.
+  ([#1048](https://github.com/odygrd/quill/issues/1048))
 
 ### Bug Fixes
 
@@ -232,7 +235,7 @@
 - With MinGW builds that use `msvcrt.dll` rather than the Universal C runtime, such as MSYS2's
   `mingw64`, a timestamp pattern with a C99 directive it lacks, such as `%e` or `%F`, is reported as
   a `QuillError` instead of ending the process.
-- On 32-bit ARM, PowerPC and Windows on ARM, where the TSC clock reads the steady clock, the first
+- On 32-bit ARM and PowerPC, where the TSC clock reads the steady clock, the first
   `StopWatchTsc`, and the backend at the first record with the TSC clock, no longer wait 10 ms to
   calibrate it.
 - With `QUILL_USE_SEQUENTIAL_THREAD_ID` and `-fvisibility=hidden`, an executable that contains
@@ -335,6 +338,10 @@
 - A `char` array of unknown bound, such as a flexible array member like `inotify_event::name` or an
   `extern char const version[];` from a C header, is logged as a C string. Before, it was logged as an
   empty string, e.g. by `LOG_DYNAMIC`, or the statement failed to compile, e.g. with `LOG_INFO`.
+- With 32-bit MinGW, including Quill's headers no longer fails to compile because `<intrin.h>` conflicts
+  with `<x86intrin.h>`. ([#1047](https://github.com/odygrd/quill/issues/1047))
+- Quill compiles on Cygwin, where it failed because `<sys/syscall.h>` is missing. `%(thread_id)` shows
+  the Windows thread id of each thread there, as on Windows. ([#1049](https://github.com/odygrd/quill/issues/1049))
 
 ## v14.0.0
 

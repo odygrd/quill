@@ -44,12 +44,12 @@ jobs:
             with_tests: "OFF"
             cmake_options: -DQUILL_NO_EXCEPTIONS=ON -DQUILL_BUILD_TESTS=ON
 
-          # Builds for ARM
-          - os: windows-2022
+          # Builds and tests on a native ARM64 runner
+          - os: windows-11-arm
             platform: ARM64
             build_type: Release
             std: 17
-            with_tests: "OFF"
+            with_tests: ON
 
     steps:
       - uses: actions/checkout@v5
