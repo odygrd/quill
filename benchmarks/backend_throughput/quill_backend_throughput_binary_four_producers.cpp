@@ -10,7 +10,7 @@
 #include "quill/sinks/FileSink.h"
 
 static constexpr size_t producer_count = 4;
-static constexpr size_t iterations_per_thread = 1'000'000;
+static constexpr size_t iterations_per_thread = 1'000'000 / QUILL_BENCH_DIVISOR;
 static constexpr size_t total_iterations = iterations_per_thread * producer_count;
 
 /** The records of a market data feed, 64 bytes each */

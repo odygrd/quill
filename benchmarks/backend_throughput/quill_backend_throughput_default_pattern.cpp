@@ -6,7 +6,7 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
-static constexpr size_t total_iterations = 4'000'000;
+static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
 /**
  * The backend worker just spins, so we just measure the total time elapsed for total_iterations

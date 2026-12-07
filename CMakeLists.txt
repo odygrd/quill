@@ -33,6 +33,15 @@ option(QUILL_BUILD_TESTS "Enable this option to build the test suite." OFF)
 option(QUILL_ENABLE_EXTENSIVE_TESTS "Enable extensive tests that may require more resources and are not suitable for hosted CI runners." OFF)
 
 option(QUILL_BUILD_BENCHMARKS "Enable this option to build the benchmarks." OFF)
+# The divisors of the benchmark workloads. 1 is the full workload.
+set(QUILL_BENCHMARK_DIVISOR_HOT_PATH 1 CACHE STRING "Divide the iterations of the hot path latency benchmarks by this number. 1 is the full workload.")
+set(QUILL_BENCHMARK_DIVISOR_BACKEND_THROUGHPUT 1 CACHE STRING "Divide the iterations of the backend throughput benchmarks by this number. 1 is the full workload.")
+if (NOT QUILL_BENCHMARK_DIVISOR_HOT_PATH MATCHES "^[1-9][0-9]*$")
+    message(FATAL_ERROR "QUILL_BENCHMARK_DIVISOR_HOT_PATH must be a positive integer, 1 is the full workload.")
+endif ()
+if (NOT QUILL_BENCHMARK_DIVISOR_BACKEND_THROUGHPUT MATCHES "^[1-9][0-9]*$")
+    message(FATAL_ERROR "QUILL_BENCHMARK_DIVISOR_BACKEND_THROUGHPUT must be a positive integer, 1 is the full workload.")
+endif ()
 
 option(QUILL_SANITIZE_ADDRESS "Enable AddressSanitizer (ASan) for memory error detection in tests." OFF)
 

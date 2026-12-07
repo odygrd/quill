@@ -138,6 +138,9 @@
 - `SystemdSink` sends the records to journald itself, in the journal's native protocol, so existing users
   can drop the `libsystemd` headers and link dependency. Code that used the declarations of
   `<systemd/sd-journal.h>` through `SystemdSink.h` includes that header itself.
+- `QUILL_BENCHMARK_DIVISOR_HOT_PATH` and `QUILL_BENCHMARK_DIVISOR_BACKEND_THROUGHPUT` divide the
+  iterations of the hot path latency and the backend throughput benchmarks, e.g. a divisor of 10
+  runs each benchmark with a tenth of its iterations. The default of 1 keeps the full workload.
 
 ### Performance
 

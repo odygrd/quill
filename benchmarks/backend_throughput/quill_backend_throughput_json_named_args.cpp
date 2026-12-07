@@ -6,7 +6,7 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/JsonSink.h"
 
-static constexpr size_t total_iterations = 1'000'000;
+static constexpr size_t total_iterations = 1'000'000 / QUILL_BENCH_DIVISOR;
 static constexpr char request_endpoint[] =
   "https://service.example.com/v1/resources/0123456789abcdef";
 static constexpr char payload[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
