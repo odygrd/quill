@@ -166,6 +166,8 @@ jobs:
         with:
           release: false
           msystem: ${{matrix.sys}}
+          # MSYS2 deprecated MINGW64, but it is the environment that tests the msvcrt C runtime
+          suppress-deprecation-warnings: msystem-mingw64
           pacboy: cc:p cmake:p ninja:p
       - uses: actions/checkout@v5
       - name: Configure
