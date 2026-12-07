@@ -7,7 +7,7 @@ concurrency:
 on:
   push:
     branches:
-      - master
+      - debug-clangcl-libcxx-hang
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -22,58 +22,6 @@ on:
       - 'scripts/**'
 
 jobs:
-  clang_msvc:
-    runs-on: windows-2022
-    timeout-minutes: 90
-    strategy:
-      matrix:
-        compiler: [ clang-cl ]
-        build_type: [ Debug, Release ]
-        std: [ 17 ]
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install LLVM
-        uses: KyleMayes/install-llvm-action@v2
-        with:
-          version: "19.1.7"
-
-      - name: Create Build Directory
-        run: cmake -E make_directory ${{github.workspace}}/../build
-
-      - name: Configure with Clang
-        shell: bash
-        working-directory: ${{ github.workspace }}
-        run: |
-          # Set compiler paths based on matrix selection
-          if [[ "${{ matrix.compiler }}" == "clang++" ]]; then
-            C_COMPILER="clang"
-            CXX_COMPILER="clang++"
-          else
-            C_COMPILER="clang-cl"
-            CXX_COMPILER="clang-cl"
-          fi
-          
-          cmake -S . -B "${{ github.workspace }}/../build" -G "Ninja" \
-            -DCMAKE_C_COMPILER="$C_COMPILER" \
-            -DCMAKE_CXX_COMPILER="$CXX_COMPILER" \
-            -DCMAKE_BUILD_TYPE=${{matrix.build_type}} \
-            -DCMAKE_CXX_STANDARD=${{matrix.std}} \
-            -DQUILL_BUILD_TESTS=ON \
-            -DQUILL_BUILD_EXAMPLES=ON \
-            -DQUILL_VERBOSE_MAKEFILE=ON
-
-      - name: Build
-        working-directory: ${{github.workspace}}/../build
-        run: |
-          $threads = (Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors
-          cmake --build . --config ${{matrix.build_type}} --parallel $threads
-
-      - name: Test
-        working-directory: ${{github.workspace}}/../build
-        run: |
-          ctest --build-config ${{matrix.build_type}} --output-on-failure
-
   clang_libcxx:
     name: clang-cl with libc++
     runs-on: windows-2022
@@ -156,8 +104,53 @@ jobs:
           cmake --build $build_dir --parallel $threads
 
       - name: Test
+        continue-on-error: true
         shell: pwsh
         run: |
           $build_dir = Join-Path $env:RUNNER_TEMP "quill-build"
           $threads = (Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors
-          ctest --test-dir $build_dir --parallel $threads --output-on-failure
+          ctest --test-dir $build_dir --parallel $threads --timeout 300 --output-on-failure
+
+      - name: Report failed tests
+        if: always()
+        shell: pwsh
+        run: |
+          function Annotate([string]$title, [string]$text) {
+            $encoded = $text.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=$title::$encoded"
+          }
+          $build_dir = Join-Path $env:RUNNER_TEMP "quill-build"
+          $failed_log = Join-Path $build_dir "Testing/Temporary/LastTestsFailed.log"
+          $last_log = Join-Path $build_dir "Testing/Temporary/LastTest.log"
+          if (-not (Test-Path $failed_log)) { Annotate "no failed tests" "LastTestsFailed.log is missing"; exit 0 }
+          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
+          $all_output = Get-Content $last_log -Raw
+          foreach ($line in Get-Content $failed_log) {
+            $name = $line.Substring($line.IndexOf(':') + 1)
+            Annotate "failed test" $line
+
+            # The test's captured output in LastTest.log
+            $start = $all_output.IndexOf("Testing: $name`r")
+            if ($start -lt 0) { $start = $all_output.IndexOf("Testing: $name`n") }
+            if ($start -ge 0) {
+              $section = $all_output.Substring($start, [Math]::Min(6000, $all_output.Length - $start))
+              Annotate "output $name" $section
+            }
+
+            # Run it alone and dump every thread's stack if it is still running after 60 s
+            $ctest = Start-Process -FilePath ctest -ArgumentList @('--test-dir', $build_dir, '-R', "^$name`$", '--timeout', '200') -PassThru -NoNewWindow
+            Start-Sleep -Seconds 60
+            $children = Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq $ctest.Id }
+            if (-not $children) { Annotate "alone $name" "finished within 60 s when run alone (exit: $($ctest.HasExited))"; continue }
+            foreach ($child in $children) {
+              if (Test-Path $cdb) {
+                $stacks = & $cdb -pv -p $child.ProcessId -c "~*kn 30;q" 2>&1 | Out-String
+                if ($stacks.Length -gt 60000) { $stacks = $stacks.Substring(0, 60000) }
+                Annotate "stacks $name $($child.Name)" $stacks
+              } else {
+                Annotate "stacks $name" "cdb not found; child $($child.Name) $($child.CommandLine)"
+              }
+            }
+            Stop-Process -Id $ctest.Id -Force -ErrorAction SilentlyContinue
+            foreach ($child in $children) { Stop-Process -Id $child.ProcessId -Force -ErrorAction SilentlyContinue }
+          }
