@@ -153,6 +153,14 @@ module;
   #include <sys/lwp.h>
 #elif defined(__OpenBSD__)
   #include <pthread_np.h>
+#elif defined(__CYGWIN__)
+  #if !defined(WIN32_LEAN_AND_MEAN)
+    #define WIN32_LEAN_AND_MEAN
+  #endif
+  #if !defined(NOMINMAX)
+    #define NOMINMAX
+  #endif
+  #include <windows.h>
 #endif
 
 export module quill;
