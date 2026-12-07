@@ -12,7 +12,6 @@
 #include <cstdlib>
 #include <ctime>
 #include <fstream>
-#include <future>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -663,22 +662,7 @@ TEST_CASE("windows_named_pipe_keeps_receiving_records_after_a_flush")
                                          1, 4096, 4096, 0, nullptr);
   REQUIRE_NE(pipe, INVALID_HANDLE_VALUE);
 
-  // The reader ends when the sink closes its end of the pipe
-  auto reader = std::async(
-    std::launch::async,
-    [pipe]()
-    {
-      ::ConnectNamedPipe(pipe, nullptr);
-      std::string received;
-      char buffer[256];
-      DWORD bytes_read{0};
-      while (::ReadFile(pipe, buffer, sizeof(buffer), &bytes_read, nullptr) && (bytes_read != 0))
-      {
-        received.append(buffer, bytes_read);
-      }
-      return received;
-    });
-
+  // The records fit in the pipe's buffer, so they are read after the sink closes its end
   {
     FileSinkConfig fsc;
     fsc.set_open_mode('w');
@@ -692,7 +676,15 @@ TEST_CASE("windows_named_pipe_keeps_receiving_records_after_a_flush")
     }
   }
 
-  CHECK_EQ(reader.get(), "first\nsecond\nthird\n");
+  std::string received;
+  char buffer[256];
+  DWORD bytes_read{0};
+  while (::ReadFile(pipe, buffer, sizeof(buffer), &bytes_read, nullptr) && (bytes_read != 0))
+  {
+    received.append(buffer, bytes_read);
+  }
+
+  CHECK_EQ(received, "first\nsecond\nthird\n");
   ::CloseHandle(pipe);
 #else
   return;
