@@ -56,6 +56,10 @@
   #include <pthread_np.h>
   #include <unistd.h>
 #elif defined(__CYGWIN__)
+  #if !defined(WIN32_LEAN_AND_MEAN)
+    #define WIN32_LEAN_AND_MEAN
+  #endif
+
   #if !defined(NOMINMAX)
     #define NOMINMAX
   #endif
