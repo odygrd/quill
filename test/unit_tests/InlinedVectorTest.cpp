@@ -225,8 +225,15 @@ TEST_CASE("append_bytes_packs_and_grows")
   char const zeros[3] = {};
   REQUIRE_EQ(std::memcmp(reinterpret_cast<char const*>(vec.data() + 1) + 9, zeros, 3), 0);
 
+  // A second append that does not fit grows the heap buffer and keeps what it holds
+  vec.append_bytes(bytes, 9);
+  REQUIRE_EQ(vec.size(), 7);
+  REQUIRE_EQ(vec[0], 5u);
+  REQUIRE_EQ(std::memcmp(vec.data() + 1, bytes, 9), 0);
+  REQUIRE_EQ(std::memcmp(vec.data() + 4, bytes, 9), 0);
+
   vec.append_bytes(bytes, 0);
-  REQUIRE_EQ(vec.size(), 4);
+  REQUIRE_EQ(vec.size(), 7);
 }
 
 TEST_CASE("zero_value_storage")

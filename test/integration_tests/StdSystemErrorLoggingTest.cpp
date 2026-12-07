@@ -11,6 +11,7 @@
 #include "quill/std/SystemError.h"
 #include "quill/std/Vector.h"
 
+#include <cerrno>
 #include <cstdio>
 #include <functional>
 #include <map>
@@ -168,6 +169,11 @@ TEST_CASE("std_system_error_logging")
     std::make_error_code(std::errc::io_error), std::make_error_code(std::errc::permission_denied)};
   LOG_INFO(logger, "error_code_vector {}", error_code_vector);
 
+  // Error codes of two categories are ordered by the name of their category
+  std::set<std::error_code> const two_category_error_code_set{
+    std::error_code{EIO, std::system_category()}, std::make_error_code(std::errc::io_error)};
+  LOG_INFO(logger, "two_category_error_code_set {}", two_category_error_code_set);
+
 #if defined(__cpp_lib_three_way_comparison)
   // From C++20 std::error_code has operator>, so its sets and maps can be ordered with std::greater
   std::set<std::error_code, std::greater<>> const descending_error_code_set{
@@ -227,6 +233,14 @@ TEST_CASE("std_system_error_logging")
     ":" + std::to_string(io_error_code.value()) + "\", \"" + error_code_display + "\"]";
   REQUIRE(quill::testing::file_contains(
     file_contents, logger_name + " error_code_vector " + error_code_vector_display));
+
+  std::string const generic_eio_display =
+    std::string{std::generic_category().name()} + ":" + std::to_string(EIO);
+  std::string const system_eio_display =
+    std::string{std::system_category().name()} + ":" + std::to_string(EIO);
+  REQUIRE(quill::testing::file_contains(file_contents,
+                                        logger_name + " two_category_error_code_set {\"" +
+                                          generic_eio_display + "\", \"" + system_eio_display + "\"}"));
 
 #if defined(__cpp_lib_three_way_comparison)
   // Both error codes are of the generic category, so they are ordered by value

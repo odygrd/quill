@@ -72,6 +72,17 @@ TEST_CASE("process_named_args_format_message_keeps_malformed_nested_name")
 }
 
 /***/
+TEST_CASE("process_named_args_format_message_skips_escaped_braces_inside_fields")
+{
+  // An escaped brace does not open a nested field: in a name it is malformed and kept, in a
+  // format spec it is kept as it is
+  auto const [fmt_str, keys] = process_named_args_format_message("{a{{b} {v:{{x} {y}");
+
+  REQUIRE_EQ(fmt_str, "{a{{b} {:{{x} {}");
+  REQUIRE_EQ(keys, NamedArgs{{"v", ":{{x"}, {"y", ""}});
+}
+
+/***/
 TEST_CASE("process_named_args_format_message_reuses_its_outputs")
 {
   // The backend passes the same string and vector for every record; a second, shorter format

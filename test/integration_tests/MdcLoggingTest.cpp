@@ -56,6 +56,13 @@ TEST_CASE("mdc_logging")
                        logger_b->set_mdc("worker_id", 7);
                        LOG_INFO(logger_a, "worker set");
 
+                       // Erasing the last field leaves the thread without MDC, where the next
+                       // erase finds nothing
+                       logger_a->erase_mdc("worker_id");
+                       LOG_INFO(logger_b, "worker erased");
+                       logger_b->erase_mdc("worker_id");
+
+                       logger_a->set_mdc("worker_id", 8);
                        logger_a->clear_mdc();
                        LOG_INFO(logger_b, "worker cleared");
                      }};
@@ -80,7 +87,7 @@ TEST_CASE("mdc_logging")
   Backend::stop();
 
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 11);
+  REQUIRE_EQ(file_contents.size(), 12);
 
   REQUIRE(quill::testing::file_contains(
     file_contents, "[logger_a] main before replace <request_id = 10 | user = alice>"));
@@ -91,7 +98,10 @@ TEST_CASE("mdc_logging")
   REQUIRE(quill::testing::file_contains(file_contents, "[logger_b] main erased <request_id = 11>"));
   REQUIRE(quill::testing::file_contains(file_contents, "[logger_a] worker before mdc"));
   REQUIRE(quill::testing::file_contains(file_contents, "[logger_a] worker set <worker_id = 7>"));
+  REQUIRE(quill::testing::file_contains(file_contents, "[logger_b] worker erased"));
+  REQUIRE_FALSE(quill::testing::file_contains(file_contents, "worker erased <"));
   REQUIRE(quill::testing::file_contains(file_contents, "[logger_b] worker cleared"));
+  REQUIRE_FALSE(quill::testing::file_contains(file_contents, "worker cleared <"));
   REQUIRE(
     quill::testing::file_contains(file_contents, "[logger_a] main still there <request_id = 11>"));
   REQUIRE(
