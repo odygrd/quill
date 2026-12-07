@@ -170,10 +170,17 @@ if (QUILL_SANITIZE_THREAD)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=thread -fno-omit-frame-pointer -g")
 endif ()
 
-# Append extra options for coverage
-if (QUILL_CODE_COVERAGE)
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O0 -fno-omit-frame-pointer -g -fprofile-arcs -ftest-coverage")
+# Append extra options for gcov coverage; the Clang options are set on the quill target below.
+# Atomic counters keep the counts of code that several threads run exact.
+if (QUILL_CODE_COVERAGE AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O0 -fno-omit-frame-pointer -g -fprofile-arcs -ftest-coverage -fprofile-update=atomic")
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fprofile-arcs -ftest-coverage")
+elseif (QUILL_CODE_COVERAGE AND MSVC)
+    # clang-cl names the profile runtime in each object file; the linker needs its directory
+    execute_process(COMMAND "${CMAKE_CXX_COMPILER}" /clang:-print-runtime-dir
+            OUTPUT_VARIABLE QUILL_CLANG_RUNTIME_DIR OUTPUT_STRIP_TRAILING_WHITESPACE)
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} \"/LIBPATH:${QUILL_CLANG_RUNTIME_DIR}\"")
+    set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} \"/LIBPATH:${QUILL_CLANG_RUNTIME_DIR}\"")
 endif ()
 
 # Clang -ftime-trace for compile-time profiling
@@ -413,6 +420,27 @@ target_include_directories(fmtquill INTERFACE
 # Compiler options
 target_compile_options(${TARGET_NAME} INTERFACE
         $<$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-Wno-gnu-zero-variadic-macro-arguments>)
+
+if (QUILL_CODE_COVERAGE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    # Source-based coverage of every target that uses Quill, read by llvm-profdata and llvm-cov.
+    # A program or shared library writes the counts of each of its runs to
+    # <build dir>/profiles/<target>-*.profraw, so that each binary can be read with its own
+    # counts; a static library is counted in the program that links it. A header function that a
+    # file includes but never calls gets no record: Clang would map its whole body as one block,
+    # so its comments and inactive #if branches would count as missed lines.
+    set(QUILL_COVERAGE_IS_STATIC
+            "$<OR:$<STREQUAL:$<TARGET_PROPERTY:TYPE>,STATIC_LIBRARY>,$<STREQUAL:$<TARGET_PROPERTY:TYPE>,OBJECT_LIBRARY>>")
+    set(QUILL_COVERAGE_PROFILE "${CMAKE_BINARY_DIR}/profiles/$<TARGET_PROPERTY:NAME>-%4m.profraw")
+    target_compile_options(${TARGET_NAME} INTERFACE
+            "$<BUILD_INTERFACE:$<IF:${QUILL_COVERAGE_IS_STATIC},-fprofile-instr-generate,-fprofile-instr-generate=${QUILL_COVERAGE_PROFILE}>>"
+            "$<BUILD_INTERFACE:-fcoverage-mapping>"
+            "$<BUILD_INTERFACE:-fprofile-update=atomic>"
+            "$<BUILD_INTERFACE:SHELL:-mllvm -limited-coverage-experimental=true>")
+    if (NOT MSVC)
+        # Every program and shared library that uses Quill links the profile runtime
+        target_link_libraries(${TARGET_NAME} INTERFACE "$<BUILD_INTERFACE:-fprofile-instr-generate>")
+    endif ()
+endif ()
 
 if (QUILL_BUILD_MODULE)
     if (CMAKE_VERSION VERSION_LESS 3.28)
