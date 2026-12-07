@@ -4,6 +4,8 @@ project(quill_optional_sinks_compile_test LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+enable_testing()
+
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../.." quill)
 
 find_package(prometheus-cpp REQUIRED CONFIG)
@@ -16,3 +18,7 @@ add_executable(quill_prometheus_sink_compile_test PrometheusSinkCompileTest.cpp)
 target_link_libraries(quill_prometheus_sink_compile_test
         PRIVATE quill::quill prometheus-cpp::core prometheus-cpp::pull)
 set_common_compile_options(quill_prometheus_sink_compile_test)
+
+# The Coverage workflow runs both programs through ctest
+add_test(NAME syslog_sink_program COMMAND quill_syslog_sink_compile_test)
+add_test(NAME prometheus_sink_program COMMAND quill_prometheus_sink_compile_test)
