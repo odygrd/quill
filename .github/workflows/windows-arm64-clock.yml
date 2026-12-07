@@ -1,0 +1,26 @@
+name: Windows ARM64 clock smoke test
+
+on:
+  push:
+    branches: [test/windows-arm64-clock]
+
+permissions:
+  contents: read
+
+jobs:
+  rdtsc-clock:
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Configure for ARM64
+        run: cmake -S . -B build -G "Visual Studio 18 2026" -A ARM64 -DCMAKE_CXX_STANDARD=17 -DQUILL_BUILD_TESTS=ON
+
+      - name: Build the clock test
+        run: cmake --build build --config Release --target TEST_RdtscClock --parallel 4
+
+      - name: Run the clock test
+        run: ./build/build/test/Release/TEST_RdtscClock.exe
