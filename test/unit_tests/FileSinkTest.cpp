@@ -160,6 +160,11 @@ TEST_CASE("file_sink_config")
 
   REQUIRE_EQ(fsc.minimum_fsync_interval().count(), 0);
 
+#if !defined(QUILL_NO_EXCEPTIONS)
+  REQUIRE_THROWS_AS(fsc.set_minimum_fsync_interval(std::chrono::milliseconds{-1}), QuillError);
+  REQUIRE_EQ(fsc.minimum_fsync_interval().count(), 0);
+#endif
+
   fsc.set_open_mode('w');
   REQUIRE_EQ(fsc.open_mode(), "w");
   fsc.set_open_mode("ab");

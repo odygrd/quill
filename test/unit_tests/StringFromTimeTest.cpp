@@ -484,6 +484,41 @@ TEST_CASE("string_from_time_localtime_format_k")
 }
 
 /***/
+TEST_CASE("string_from_time_gmtime_12_hour_and_space_padded_hours_follow_each_hour")
+{
+  // In GMT the cached string is rebuilt only at noon and midnight, so the hours of %I, %l and %k
+  // are updated from the cache in between. The C runtime of Windows has no %l and %k
+#if defined(_WIN32)
+  std::string const fmt = "%I:%M";
+#else
+  std::string const fmt = "%I %l %k:%M";
+#endif
+
+  StringFromTime string_from_time;
+  string_from_time.init(fmt, Timezone::GmtTime);
+
+  // Two days in steps of 7 minutes, starting at 2023-11-14 22:13:20 UTC
+  time_t raw_ts{1'700'000'000};
+  for (uint32_t i = 0; i < 2u * 24u * 60u / 7u; ++i)
+  {
+    std::tm time_info{};
+    quill::detail::gmtime_rs(&raw_ts, &time_info);
+    int const hours_12 = (time_info.tm_hour % 12 == 0) ? 12 : (time_info.tm_hour % 12);
+
+#if defined(_WIN32)
+    std::string const expected = fmtquill::format("{:02}:{:02}", hours_12, time_info.tm_min);
+#else
+    std::string const expected =
+      fmtquill::format("{:02} {:2} {:2}:{:02}", hours_12, hours_12, time_info.tm_hour, time_info.tm_min);
+#endif
+
+    REQUIRE_EQ(string_from_time.format_timestamp(raw_ts), expected);
+
+    raw_ts += 7 * 60;
+  }
+}
+
+/***/
 TEST_CASE("string_from_time_localtime_format_s")
 {
 #if !defined(_WIN32)

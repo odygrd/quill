@@ -134,6 +134,11 @@ TEST_CASE("metric_sink")
     DYNAMIC_METRIC(logger, "metric_sink_test_identity", {{"a", "b:c"}, {"d", "e"}}, 7.0);
     DYNAMIC_METRIC(logger, "metric_sink_test_identity", {{"a:b", "c"}, {"d", "e"}}, 8.0);
     DYNAMIC_METRIC(logger, "metric_sink_test_identity", {{"a", std::string{"b\0c", 3}}, {"d", "e"}}, 9.0);
+
+#if !defined(QUILL_NO_EXCEPTIONS)
+    // Rejected before anything is queued
+    REQUIRE_THROWS_AS((void)logger->publish_dynamic_metric("", labels, 10.0), QuillError);
+#endif
   }
 
   MetricLogger* recovery_logger = MetricFrontend::create_or_get_logger(

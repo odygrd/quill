@@ -403,6 +403,15 @@ TEST_CASE("recreating_pending_removal_logger_throws")
                       PatternFormatterOptions{"%(message)", "%H:%M:%S.%Qns", quill::Timezone::GmtTime, false},
                       ClockSourceType::Tsc, nullptr),
                     QuillError);
+
+  std::vector<std::shared_ptr<Sink>> created_sinks;
+  created_sinks.push_back(sink);
+
+  REQUIRE_THROWS_AS(lm.create_logger<Logger>("logger_pending_removal", std::move(created_sinks),
+                                             PatternFormatterOptions{"%(message)", "%H:%M:%S.%Qns",
+                                                                     quill::Timezone::GmtTime, false},
+                                             ClockSourceType::Tsc, nullptr),
+                    QuillError);
 #else
   (void)recreated_sinks;
 #endif
