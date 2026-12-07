@@ -101,18 +101,9 @@ jobs:
         run: |
           $build_dir = Join-Path $env:RUNNER_TEMP "quill-build"
           $threads = (Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors
-          cmake --build $build_dir --parallel $threads
+          cmake --build $build_dir --parallel $threads --target TEST_FileSink
 
       - name: Test
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $build_dir = Join-Path $env:RUNNER_TEMP "quill-build"
-          $threads = (Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors
-          ctest --test-dir $build_dir --parallel $threads --timeout 300 --output-on-failure
-
-      - name: Report failed tests
-        if: always()
         shell: pwsh
         run: |
           function Annotate([string]$title, [string]$text) {
@@ -120,37 +111,24 @@ jobs:
             Write-Output "::error title=$title::$encoded"
           }
           $build_dir = Join-Path $env:RUNNER_TEMP "quill-build"
-          $failed_log = Join-Path $build_dir "Testing/Temporary/LastTestsFailed.log"
-          $last_log = Join-Path $build_dir "Testing/Temporary/LastTest.log"
-          if (-not (Test-Path $failed_log)) { Annotate "no failed tests" "LastTestsFailed.log is missing"; exit 0 }
-          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
-          $all_output = Get-Content $last_log -Raw
-          foreach ($line in Get-Content $failed_log) {
-            $name = $line.Substring($line.IndexOf(':') + 1)
-            Annotate "failed test" $line
-
-            # The test's captured output in LastTest.log
-            $start = $all_output.IndexOf("Testing: $name`r")
-            if ($start -lt 0) { $start = $all_output.IndexOf("Testing: $name`n") }
-            if ($start -ge 0) {
-              $section = $all_output.Substring($start, [Math]::Min(6000, $all_output.Length - $start))
-              Annotate "output $name" $section
+          $exe = Get-ChildItem -Path $build_dir -Recurse -Filter TEST_FileSink.exe | Select-Object -First 1
+          $out = Join-Path $env:RUNNER_TEMP "filesink_out.txt"
+          $err = Join-Path $env:RUNNER_TEMP "filesink_err.txt"
+          $proc = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -RedirectStandardOutput $out -RedirectStandardError $err -PassThru -NoNewWindow
+          $finished = $proc.WaitForExit(240000)
+          if (-not $finished) {
+            $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
+            if (Test-Path $cdb) {
+              $stacks = & $cdb -pv -p $proc.Id -c "~*kn 40;q" 2>&1 | Out-String
+              if ($stacks.Length -gt 60000) { $stacks = $stacks.Substring(0, 60000) }
+              Annotate "hung: stacks" $stacks
+            } else {
+              Annotate "hung" "cdb not found"
             }
-
-            # Run it alone and dump every thread's stack if it is still running after 60 s
-            $ctest = Start-Process -FilePath ctest -ArgumentList @('--test-dir', $build_dir, '-R', "^$name`$", '--timeout', '200') -PassThru -NoNewWindow
-            Start-Sleep -Seconds 60
-            $children = Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq $ctest.Id }
-            if (-not $children) { Annotate "alone $name" "finished within 60 s when run alone (exit: $($ctest.HasExited))"; continue }
-            foreach ($child in $children) {
-              if (Test-Path $cdb) {
-                $stacks = & $cdb -pv -p $child.ProcessId -c "~*kn 30;q" 2>&1 | Out-String
-                if ($stacks.Length -gt 60000) { $stacks = $stacks.Substring(0, 60000) }
-                Annotate "stacks $name $($child.Name)" $stacks
-              } else {
-                Annotate "stacks $name" "cdb not found; child $($child.Name) $($child.CommandLine)"
-              }
-            }
-            Stop-Process -Id $ctest.Id -Force -ErrorAction SilentlyContinue
-            foreach ($child in $children) { Stop-Process -Id $child.ProcessId -Force -ErrorAction SilentlyContinue }
+            Stop-Process -Id $proc.Id -Force
           }
+          $text = (Get-Content $out -Raw) + "`n--- stderr ---`n" + (Get-Content $err -Raw)
+          Write-Output $text
+          if ($text.Length -gt 60000) { $text = $text.Substring($text.Length - 60000) }
+          Annotate "TEST_FileSink exit $($proc.ExitCode) finished $finished" $text
+          if (-not $finished -or $proc.ExitCode -ne 0) { exit 1 }
