@@ -63,8 +63,9 @@ rarely.
   least 4 MiB: 5 MiB on Linux Intel (1.25 MiB of L2), 8 MiB on Windows (the i5-12600K's E-cores have 2 MiB of L2,
   although the benchmarks run on its P-cores) and 4 MiB on AMD (1 MiB of L2). The logger's data then comes from
   the L3 cache or memory. The harness checks this before each run: a line read before the sweep reloads in about
-  8 ns on the Intel CPUs, an L3 hit, but in about 2 ns on the AMD one, an L2 hit, so on AMD the sweep leaves more
-  in L2 and the calls start less cold.
+  8 ns on Linux Intel, an L3 hit, but in about 2 ns on AMD, an L2 hit, so on AMD the sweep leaves more in L2 and
+  the calls start less cold. On Windows it reloads in 9 to 20 ns, varying between runs: some runs also lose the
+  line's address translation, so the cold tables there vary more between runs.
 - **Kept warm:** the top of the calling thread's stack and the call's arguments, which a running thread always
   has in its cache, are read back before the call is timed. Everything that belongs to the logger stays cold,
   including the benchmark's own pointer to it.

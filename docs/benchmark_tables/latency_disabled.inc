@@ -39,12 +39,19 @@
                  - 0.2
                  - 0.4
                * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 0.2
+                 - 0.2
+                 - 0.2
                  - 0.3
                  - 0.3
                  - 0.3
-                 - 0.3
-                 - 0.3
-                 - 0.3
+               * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
+                 - 0.4
+                 - 0.4
+                 - 0.4
+                 - 0.4
+                 - 0.4
+                 - 0.4
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
                  - 0.4
                  - 0.4
@@ -58,35 +65,28 @@
                  - 0.4
                  - 0.4
                  - 0.4
-                 - 0.5
-               * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
-                 - 0.5
-                 - 0.5
-                 - 0.5
-                 - 0.5
-                 - 0.6
-                 - 0.6
-               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                 - 0.6
-                 - 0.6
-                 - 0.6
-                 - 0.6
-                 - 0.6
-                 - 0.6
+                 - 0.4
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 1.0
-                 - 1.0
-                 - 1.0
-                 - 1.1
-                 - 1.1
-                 - 1.6
+                 - 0.7
+                 - 0.7
+                 - 0.7
+                 - 0.8
+                 - 0.8
+                 - 0.9
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 1.3
+                 - 1.4
+                 - 1.4
+                 - 1.4
+                 - 1.4
+                 - 1.4
                * - `BqLog <https://github.com/Tencent/BqLog>`__
                  - 2.8
                  - 2.8
                  - 2.8
                  - 2.8
                  - 2.8
-                 - 2.9
+                 - 2.8
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 6.2
                  - 6.2
@@ -95,12 +95,12 @@
                  - 6.2
                  - 6.2
                * - `Boost.Log <https://www.boost.org>`__
-                 - 50.3
-                 - 50.3
                  - 50.4
-                 - 50.4
-                 - 50.7
-                 - 51.7
+                 - 50.5
+                 - 50.5
+                 - 50.5
+                 - 50.5
+                 - 51.0
 
 
          .. md-tab-item:: Cold
@@ -129,74 +129,74 @@
                  - 13
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                  - 24
+                 - 24
+                 - 24
+                 - 24
                  - 25
                  - 25
-                 - 25
-                 - 25
-                 - 26
                * - `XTR <https://github.com/choll/xtr>`__
-                 - 25
-                 - 25
-                 - 25
-                 - 25
-                 - 26
-                 - 29
-               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                 - 25
-                 - 25
-                 - 25
-                 - 26
                  - 26
                  - 27
+                 - 27
+                 - 27
+                 - 27
+                 - 28
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 27
+                 - 27
+                 - 27
+                 - 27
+                 - 27
+                 - 28
                * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 37
                  - 38
                  - 38
+                 - 38
                  - 39
                  - 39
-                 - 39
-                 - 40
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 38
+                 - 38
                  - 39
                  - 39
                  - 39
-                 - 40
+                 - 44
+               * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 40
                  - 41
-               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 41
+                 - 41
                  - 42
                  - 43
+               * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                  - 43
                  - 44
                  - 44
-                 - 45
-               * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
-                 - 44
-                 - 44
-                 - 44
                  - 44
                  - 45
-                 - 83
-               * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 53
-                 - 53
-                 - 54
-                 - 54
-                 - 56
-                 - 62
+                 - 81
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                  - 57
                  - 58
                  - 58
                  - 58
+                 - 58
+                 - 59
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 59
                  - 59
                  - 61
+                 - 61
+                 - 62
+                 - 70
                * - `Boost.Log <https://www.boost.org>`__
-                 - 206
-                 - 214
-                 - 223
-                 - 228
-                 - 241
-                 - 307
+                 - 208
+                 - 217
+                 - 227
+                 - 234
+                 - 246
+                 - 282
 
 
          .. md-tab-item:: Expensive Argument
@@ -226,9 +226,9 @@
                  - 0.3
                  - skipped
                * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                 - 0.3
-                 - 0.3
-                 - 0.3
+                 - 0.2
+                 - 0.2
+                 - 0.2
                  - 0.3
                  - 0.3
                  - 0.3
@@ -246,32 +246,32 @@
                  - 0.4
                  - 0.4
                  - 0.4
-                 - 0.5
-                 - 0.5
-                 - skipped
-               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                 - 0.6
-                 - 0.6
-                 - 0.6
-                 - 0.6
-                 - 0.6
-                 - 0.6
+                 - 0.4
+                 - 0.4
                  - skipped
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 0.8
-                 - 0.8
-                 - 0.8
-                 - 0.8
-                 - 0.9
+                 - 1.0
+                 - 1.0
+                 - 1.1
+                 - 1.1
+                 - 1.2
+                 - 1.2
+                 - skipped
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                  - 1.3
+                 - 1.4
+                 - 1.4
+                 - 1.4
+                 - 1.4
+                 - 1.4
                  - skipped
                * - `Boost.Log <https://www.boost.org>`__
-                 - 50.4
-                 - 50.4
-                 - 50.4
-                 - 50.5
+                 - 50.6
+                 - 50.6
+                 - 50.6
                  - 50.7
-                 - 60.0
+                 - 50.7
+                 - 50.7
                  - skipped
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
                  - 89.1
@@ -290,20 +290,20 @@
                  - 89.1
                  - evaluated
                * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 89.1
                  - 89.2
                  - 89.2
                  - 89.2
                  - 89.2
                  - 89.2
-                 - 89.3
                  - evaluated
                * - `Argument only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
-                 - 89.5
-                 - 89.5
-                 - 89.5
-                 - 89.5
-                 - 89.5
-                 - 89.6
+                 - 89.4
+                 - 89.4
+                 - 89.4
+                 - 89.4
+                 - 89.4
+                 - 89.4
                  - evaluated
 
 
@@ -343,6 +343,13 @@
                  - 0.2
                  - 0.2
                  - 0.2
+               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 0.2
+                 - 0.2
+                 - 0.2
+                 - 0.2
+                 - 0.2
+                 - 0.2
                * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
                  - 0.2
                  - 0.2
@@ -350,13 +357,6 @@
                  - 0.2
                  - 0.2
                  - 0.2
-               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                 - 0.2
-                 - 0.2
-                 - 0.2
-                 - 0.2
-                 - 0.3
-                 - 0.3
                * - `XTR <https://github.com/choll/xtr>`__
                  - 0.4
                  - 0.4
@@ -364,27 +364,27 @@
                  - 0.4
                  - 0.4
                  - 0.4
-               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                 - 0.9
-                 - 0.9
-                 - 0.9
-                 - 0.9
-                 - 0.9
-                 - 0.9
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 0.8
+                 - 0.8
+                 - 0.8
+                 - 0.8
                  - 0.9
                  - 0.9
-                 - 0.9
-                 - 0.9
-                 - 1.0
-                 - 1.0
                * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                  - 1.0
                  - 1.0
                  - 1.0
                  - 1.0
                  - 1.0
-                 - 1.1
+                 - 1.0
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 1.6
+                 - 1.6
+                 - 1.6
+                 - 1.6
+                 - 1.6
+                 - 1.6
                * - `BqLog <https://github.com/Tencent/BqLog>`__
                  - 2.5
                  - 2.5
@@ -393,19 +393,19 @@
                  - 2.5
                  - 2.5
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 4.8
-                 - 4.8
-                 - 4.8
+                 - 4.9
+                 - 4.9
+                 - 4.9
                  - 4.9
                  - 4.9
                  - 4.9
                * - `Boost.Log <https://www.boost.org>`__
-                 - 38.9
-                 - 38.9
-                 - 38.9
-                 - 38.9
-                 - 38.9
-                 - 39.0
+                 - 39.5
+                 - 39.5
+                 - 39.5
+                 - 39.5
+                 - 39.6
+                 - 39.7
 
 
          .. md-tab-item:: Cold
@@ -444,7 +444,7 @@
                  - 30
                  - 30
                * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                 - 20
+                 - 30
                  - 30
                  - 30
                  - 30
@@ -458,8 +458,8 @@
                  - 30
                  - 30
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 40
-                 - 40
+                 - 30
+                 - 30
                  - 40
                  - 40
                  - 40
@@ -472,7 +472,7 @@
                  - 40
                  - 40
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 30
+                 - 40
                  - 40
                  - 40
                  - 40
@@ -480,14 +480,14 @@
                  - 40
                * - `BqLog <https://github.com/Tencent/BqLog>`__
                  - 40
-                 - 40
+                 - 50
                  - 50
                  - 50
                  - 50
                  - 50
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                  - 40
-                 - 40
+                 - 50
                  - 50
                  - 50
                  - 50
@@ -500,11 +500,11 @@
                  - 50
                  - 50
                * - `Boost.Log <https://www.boost.org>`__
+                 - 140
                  - 150
                  - 150
                  - 150
                  - 160
-                 - 170
                  - 170
 
 
@@ -551,20 +551,12 @@
                  - 0.4
                  - skipped
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 0.7
-                 - 0.7
-                 - 0.7
-                 - 0.8
-                 - 0.8
-                 - 0.8
-                 - skipped
-               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                 - 0.9
-                 - 0.9
-                 - 0.9
-                 - 0.9
-                 - 0.9
-                 - 0.9
+                 - 1.0
+                 - 1.0
+                 - 1.0
+                 - 1.0
+                 - 1.0
+                 - 1.0
                  - skipped
                * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                  - 1.0
@@ -574,45 +566,53 @@
                  - 1.0
                  - 1.0
                  - skipped
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 1.6
+                 - 1.6
+                 - 1.6
+                 - 1.6
+                 - 1.6
+                 - 1.6
+                 - skipped
                * - `Boost.Log <https://www.boost.org>`__
-                 - 38.8
-                 - 38.8
-                 - 38.9
-                 - 38.9
-                 - 38.9
-                 - 38.9
+                 - 39.5
+                 - 39.6
+                 - 39.6
+                 - 39.6
+                 - 39.6
+                 - 39.6
                  - skipped
                * - `Argument only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
-                 - 70.3
-                 - 70.3
-                 - 70.3
-                 - 70.3
-                 - 70.3
-                 - 70.3
+                 - 71.1
+                 - 71.1
+                 - 71.1
+                 - 71.1
+                 - 71.1
+                 - 71.2
                  - evaluated
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 70.3
-                 - 70.3
-                 - 70.3
-                 - 70.3
-                 - 70.3
-                 - 70.4
+                 - 71.1
+                 - 71.1
+                 - 71.1
+                 - 71.1
+                 - 71.2
+                 - 71.2
                  - evaluated
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 70.4
-                 - 70.4
-                 - 70.4
-                 - 70.4
-                 - 70.4
-                 - 70.4
+                 - 71.2
+                 - 71.3
+                 - 71.3
+                 - 71.3
+                 - 71.3
+                 - 71.3
                  - evaluated
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 72.2
-                 - 72.2
-                 - 72.2
-                 - 72.2
-                 - 72.2
-                 - 72.3
+                 - 73.0
+                 - 73.1
+                 - 73.1
+                 - 73.1
+                 - 73.2
+                 - 73.2
                  - evaluated
 
 
@@ -645,55 +645,55 @@
                  - 0.2
                  - 0.2
                  - 0.3
-               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                 - 0.3
-                 - 0.3
-                 - 0.3
-                 - 0.3
-                 - 0.4
-                 - 0.5
                * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 0.2
+                 - 0.2
+                 - 0.2
+                 - 0.2
                  - 0.3
                  - 0.4
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 0.2
+                 - 0.2
+                 - 0.2
+                 - 0.2
                  - 0.4
                  - 0.4
-                 - 0.5
-                 - 0.5
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
                  - 0.9
                  - 0.9
                  - 0.9
                  - 0.9
                  - 0.9
-                 - 2.0
+                 - 1.2
                * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 2.1
                  - 2.2
                  - 2.2
                  - 2.2
                  - 2.2
-                 - 2.3
-                 - 3.4
+                 - 3.5
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 5.0
+                 - 5.2
+                 - 5.3
                  - 5.5
-                 - 5.6
-                 - 5.7
-                 - 5.8
-                 - 7.6
-                 - 13.8
+                 - 9.3
+                 - 11.2
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 6.8
-                 - 6.8
+                 - 6.3
+                 - 6.4
+                 - 6.6
+                 - 6.6
                  - 6.9
-                 - 6.9
-                 - 7.9
-                 - 12.2
+                 - 9.4
                * - `Boost.Log <https://www.boost.org>`__
-                 - 80.5
-                 - 80.8
-                 - 81.7
-                 - 83.3
-                 - 96.4
-                 - 138.5
+                 - 77.4
+                 - 79.5
+                 - 80.9
+                 - 82.1
+                 - 90.2
+                 - 134.6
 
 
          .. md-tab-item:: Cold
@@ -714,61 +714,61 @@
                  - 99th
                  - 99.9th
                * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
-                 - 21
                  - 22
                  - 22
                  - 22
                  - 23
-                 - 27
+                 - 23
+                 - 73
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 33
                  - 33
                  - 33
                  - 34
                  - 35
-                 - 36
-                 - 64
+                 - 78
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 55
+                 - 60
+                 - 71
+                 - 76
+                 - 123
+                 - 204
+               * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 71
+                 - 75
+                 - 77
+                 - 81
+                 - 96
+                 - 138
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 58
+                 - 72
+                 - 78
+                 - 87
+                 - 159
+                 - 390
+               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 60
+                 - 73
+                 - 79
+                 - 90
+                 - 102
+                 - 186
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
                  - 52
-                 - 65
-                 - 69
-                 - 72
-                 - 94
-                 - 183
-               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                 - 54
-                 - 63
-                 - 72
-                 - 76
-                 - 146
-                 - 214
-               * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 72
                  - 74
-                 - 77
-                 - 79
-                 - 86
-                 - 145
-               * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 66
-                 - 74
-                 - 86
-                 - 96
-                 - 111
-                 - 167
-               * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 62
                  - 84
-                 - 88
-                 - 94
-                 - 148
-                 - 300
+                 - 99
+                 - 158
+                 - 257
                * - `Boost.Log <https://www.boost.org>`__
-                 - 454
-                 - 505
-                 - 631
-                 - 748
-                 - 981
-                 - 2121
+                 - 428
+                 - 462
+                 - 691
+                 - 783
+                 - 1195
+                 - 2232
 
 
          .. md-tab-item:: Expensive Argument
@@ -794,62 +794,62 @@
                  - 0.2
                  - 0.2
                  - 0.2
-                 - 0.3
-                 - 0.3
+                 - 0.2
+                 - 0.4
                  - skipped
                * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 0.2
+                 - 0.2
+                 - 0.2
+                 - 0.2
                  - 0.3
-                 - 0.3
-                 - 0.3
-                 - 0.3
-                 - 0.3
-                 - 2.1
+                 - 0.4
                  - skipped
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                  - 3.5
                  - 3.5
                  - 3.5
                  - 3.5
-                 - 5.7
-                 - 6.5
+                 - 3.7
+                 - 6.7
                  - skipped
                * - `Boost.Log <https://www.boost.org>`__
                  - 77.5
-                 - 77.8
-                 - 78.7
-                 - 80.3
-                 - 94.4
-                 - 154.2
+                 - 78.0
+                 - 79.2
+                 - 80.9
+                 - 86.2
+                 - 157.3
                  - skipped
+               * - `Argument only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                 - 80.1
+                 - 80.1
+                 - 81.8
+                 - 83.1
+                 - 104.5
+                 - 169.5
+                 - evaluated
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 79.8
-                 - 79.9
-                 - 81.3
-                 - 82.9
-                 - 101.4
-                 - 231.4
+                 - 80.8
+                 - 83.2
+                 - 84.2
+                 - 91.1
+                 - 133.7
+                 - evaluated
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 83.2
+                 - 83.2
+                 - 83.2
+                 - 85.0
+                 - 88.0
+                 - 158.2
                  - evaluated
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
                  - 83.2
                  - 83.2
-                 - 83.2
-                 - 85.6
-                 - 98.1
-                 - 197.2
-                 - evaluated
-               * - `Argument only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
-                 - 83.5
-                 - 83.5
-                 - 83.6
-                 - 86.1
-                 - 103.9
-                 - 260.3
-                 - evaluated
-               * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 86.9
-                 - 86.9
-                 - 86.9
-                 - 87.0
-                 - 90.8
-                 - 118.7
+                 - 83.3
+                 - 85.3
+                 - 92.1
+                 - 152.1
                  - evaluated

@@ -19,7 +19,7 @@
     <span>&nbsp;·&nbsp;</span>
     <a href="https://quillcpp.readthedocs.io/en/latest/faq.html" title="Frequently asked questions"><b>FAQ</b></a>
     <span>&nbsp;·&nbsp;</span>
-    <a href="https://godbolt.org/z/n68asK7bY" title="Try Quill live on Compiler Explorer"><b>Try It Online</b></a>
+    <a href="https://godbolt.org/z/7f1v9Yrqh" title="Try Quill live on Compiler Explorer"><b>Try It Online</b></a>
   </p>
 
   <p>
@@ -376,8 +376,8 @@ In addition to the highlights of the [Introduction](#-introduction):
 ## 🚀 Performance
 
 The [C++ logging library benchmarks](https://quillcpp.readthedocs.io/en/latest/benchmarks.html) compare Quill with
-other C++ logging libraries on Linux (GCC) and Windows (MSVC): frontend latency when logging numbers, large strings
-and complex types, backend throughput, and compile time.
+other C++ logging libraries on Linux (GCC) and Windows (MSVC): frontend latency when logging numbers, large strings,
+complex types and mixed arguments, backend throughput, and compile time.
 
 The benchmark code is in the [logger_benchmarks](https://github.com/odygrd/logger_benchmarks) repository.
 
