@@ -12,7 +12,7 @@ Open-source C++ logging libraries compared on Linux with Intel and AMD CPUs (GCC
 
 .. rst-class:: quill-meta
 
-*Benchmarks last updated: November 2026*
+*Benchmarks last updated: December 2026*
 
 .. toctree::
    :hidden:
@@ -25,8 +25,8 @@ Open-source C++ logging libraries compared on Linux with Intel and AMD CPUs (GCC
 .. rst-class:: quill-doc-cards quill-doc-cards-wide
 
 - :si-icon:`octicons/zap-16` :doc:`Log Call Latency <benchmarks_latency>` *How long a log call takes on the calling
-  thread for numbers, large strings and STL containers: one call at a time, in bursts, with a cold cache and for
-  disabled statements.*
+  thread for numbers, large strings, STL containers and mixed arguments: one call at a time, in bursts, with a cold
+  cache and for disabled statements.*
 - :si-icon:`octicons/pulse-16` :doc:`Throughput <benchmarks_throughput>` *How many messages per second each library
   writes to a log file, with one and four producer threads.*
 - :si-icon:`octicons/stopwatch-16` :doc:`Compile Time <benchmarks_compile_time>` *How long code full of log statements
@@ -91,7 +91,7 @@ System Configuration
 
    .. md-tab-item:: Linux Intel (GCC)
 
-      - **Quill Version:** v14.0.0
+      - **Quill Version:** v14.1.0
       - **OS:** Linux RHEL 9.4
       - **CPU:** Intel Core i5-12600 (12th Gen) @ 4.8 GHz
       - **Compiler:** GCC 14.2
@@ -107,7 +107,7 @@ System Configuration
 
    .. md-tab-item:: Linux AMD (GCC)
 
-      - **Quill Version:** v14.0.0
+      - **Quill Version:** v14.1.0
       - **OS:** AlmaLinux 10.3, kernel 6.12
       - **CPU:** AMD Ryzen 9 9950X (Zen 5), 16 cores on two CCDs of 8, up to 5.7 GHz
       - **Memory:** 192 GB DDR5 (4 x 48 GB at 3600 MT/s)
@@ -127,11 +127,11 @@ System Configuration
         .. code-block:: shell
 
            $ cat /proc/cmdline
-           BOOT_IMAGE=(mduuid/81a688fce98e3e999fdb2306660fe8d0)/boot/vmlinuz-6.12.0-264.16.1.el10_3.x86_64 root=UUID=9df65bc8-856c-4edb-a01c-a5d5092d0714 ro rd.md.uuid=81a688fc:e98e3e99:9fdb2306:660fe8d0 nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
+           BOOT_IMAGE=(mduuid/c664a571c4e960011000bff54003edea)/boot/vmlinuz-6.12.0-264.16.1.el10_3.x86_64 root=UUID=c848c135-dcd8-455f-8f69-f0ff6140339e ro rd.md.uuid=c664a571:c4e96001:1000bff5:4003edea nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
 
    .. md-tab-item:: Windows Intel (MSVC)
 
-      - **Quill Version:** v14.0.0
+      - **Quill Version:** v14.1.0
       - **OS:** Windows 11 Home 26H2 (build 26300)
       - **CPU:** Intel Core i5-12600K (12th Gen), 6 P-cores + 4 E-cores, up to 4.9 GHz
       - **Compiler:** MSVC 19.44 (Visual Studio 2022)
@@ -140,5 +140,9 @@ System Configuration
         percentiles are noisier than on the tuned Linux systems. The benchmarks and the method are the same as on
         Linux; they run at high priority, with every benchmark thread pinned to its own P-core (no SMT siblings, no
         E-cores).
+      - **Extra Runs:** the results that varied most between the three runs ran three more times, and their tables
+        show the best of six: the throughput of MS BinLog, spdlog and fmtlog, MS BinLog's cold cache tables, a few
+        burst and single call tables of other libraries, and the disabled statement of every library, Quill
+        included. Some of them still vary between two levels, such as MS BinLog's throughput with four threads.
       - **Not Built on Windows:** XTR (Linux and FreeBSD only), PlatformLab NanoLog (Linux only), Iyengar NanoLog
         (does not compile with MSVC) and Reckless (conflicts with the current Windows SDK headers).

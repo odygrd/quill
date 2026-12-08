@@ -42,96 +42,96 @@
                        - 13
                        - 13
                      * - `XTR <https://github.com/choll/xtr>`__
+                       - 17
+                       - 18
+                       - 18
+                       - 18
+                       - 18
+                       - 44
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
                        - 18
                        - 18
                        - 18
                        - 18
                        - 19
-                       - 44
+                       - 28
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 18
                        - 18
                        - 18
                        - 18
                        - 19
-                       - 43
+                       - 42
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 18
                        - 18
                        - 19
                        - 19
                        - 19
-                       - 28
-                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 18
-                       - 18
-                       - 19
-                       - 19
-                       - 21
-                       - 47
+                       - 26
                      * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 18
+                       - 19
                        - 19
                        - 19
                        - 19
                        - 21
-                       - 62
+                       - 29
                      * - `BqLog <https://github.com/Tencent/BqLog>`__
                        - 18
                        - 19
                        - 30
                        - 31
                        - 32
-                       - 61
+                       - 57
                      * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                        - 44
                        - 44
-                       - 44
                        - 45
                        - 45
+                       - 46
                        - 81
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-                       - 25
+                       - 24
                        - 59
                        - 81
-                       - 107
+                       - 113
                        - 135
-                       - 328
+                       - 313
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 83
                        - 84
                        - 85
                        - 87
                        - 123
-                       - 1331
+                       - 1197
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                       - 140
+                       - 139
                        - 165
-                       - 195
+                       - 197
                        - 1140
-                       - 1503
-                       - 3397
+                       - 1348
+                       - 2662
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 1555
-                       - 1613
-                       - 1706
-                       - 2851
-                       - 3051
-                       - 3210
+                       - 1512
+                       - 1563
+                       - 1664
+                       - 2763
+                       - 2927
+                       - 3077
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 859
-                       - 1083
-                       - 1894
-                       - 1931
-                       - 1999
-                       - 2291
+                       - 1736
+                       - 1887
+                       - 1922
+                       - 1986
+                       - 2229
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 1696
-                       - 1798
-                       - 2995
-                       - 3029
-                       - 3085
-                       - 3214
+                       - 1728
+                       - 1826
+                       - 3000
+                       - 3038
+                       - 3103
+                       - 3253
 
 
                .. md-tab-item:: 4 Threads
@@ -157,98 +157,98 @@
                        - 13
                        - 13
                        - 13
-                       - 15
+                       - 13
                      * - `XTR <https://github.com/choll/xtr>`__
+                       - 17
                        - 18
                        - 18
                        - 18
-                       - 18
-                       - 41
-                       - 58
+                       - 42
+                       - 56
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 18
                        - 18
                        - 18
-                       - 27
-                       - 32
-                       - 103
+                       - 19
+                       - 30
+                       - 47
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 18
+                       - 18
+                       - 18
+                       - 24
+                       - 30
+                       - 95
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 18
                        - 18
                        - 19
                        - 19
-                       - 28
-                       - 70
-                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 18
-                       - 18
-                       - 19
-                       - 21
-                       - 28
-                       - 99
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 18
-                       - 19
-                       - 19
-                       - 28
+                       - 29
                        - 44
-                       - 78
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 19
+                       - 19
+                       - 19
+                       - 19
+                       - 32
+                       - 79
                      * - `BqLog <https://github.com/Tencent/BqLog>`__
                        - 18
                        - 19
                        - 30
                        - 31
-                       - 47
-                       - 125
+                       - 46
+                       - 104
                      * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                        - 65
-                       - 73
-                       - 77
-                       - 79
-                       - 83
-                       - 120
+                       - 74
+                       - 78
+                       - 81
+                       - 85
+                       - 121
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                       - 112
-                       - 123
-                       - 132
-                       - 153
-                       - 179
-                       - 1408
+                       - 116
+                       - 127
+                       - 138
+                       - 167
+                       - 186
+                       - 1508
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                        - 96
-                       - 147
-                       - 219
-                       - 244
-                       - 278
+                       - 142
+                       - 217
+                       - 242
+                       - 276
                        - 357
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                       - 275
-                       - 324
-                       - 413
-                       - 2770
-                       - 4673
-                       - 5904
+                       - 276
+                       - 328
+                       - 1795
+                       - 3088
+                       - 4836
+                       - 6097
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 2353
-                       - 3442
-                       - 4415
-                       - 5076
-                       - 6318
-                       - 7256
+                       - 2470
+                       - 3604
+                       - 4570
+                       - 5258
+                       - 6408
+                       - 7270
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 2662
-                       - 3832
-                       - 4719
-                       - 5220
-                       - 6121
-                       - 7115
+                       - 2622
+                       - 3797
+                       - 4694
+                       - 5191
+                       - 6072
+                       - 7044
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 3505
-                       - 4278
-                       - 4894
-                       - 5312
-                       - 6366
-                       - 7556
+                       - 3483
+                       - 4273
+                       - 4826
+                       - 5166
+                       - 6169
+                       - 7450
 
 
 
@@ -285,7 +285,7 @@
                        - 20
                        - 20
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                       - 20
+                       - 30
                        - 30
                        - 30
                        - 30
@@ -334,12 +334,12 @@
                        - 130
                        - 200
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                       - 60
                        - 70
-                       - 70
                        - 150
                        - 150
                        - 150
-                       - 661
+                       - 551
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                        - 30
                        - 130
@@ -348,33 +348,33 @@
                        - 160
                        - 200
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                       - 220
-                       - 220
-                       - 321
-                       - 661
+                       - 210
+                       - 210
+                       - 311
+                       - 671
                        - 912
-                       - 1523
+                       - 1894
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 441
-                       - 471
+                       - 461
                        - 541
                        - 581
-                       - 711
-                       - 741
+                       - 701
+                       - 731
                      * - `g3log <https://github.com/KjellKod/g3log>`__
                        - 1002
-                       - 1042
+                       - 1032
+                       - 1062
+                       - 1082
+                       - 1192
+                       - 1302
+                     * - `Boost.Log <https://www.boost.org>`__
+                       - 1052
                        - 1072
                        - 1092
-                       - 1202
-                       - 1272
-                     * - `Boost.Log <https://www.boost.org>`__
-                       - 1092
                        - 1112
-                       - 1122
-                       - 1182
-                       - 1272
-                       - 1352
+                       - 1242
+                       - 1312
 
 
                .. md-tab-item:: 4 Threads
@@ -402,7 +402,14 @@
                        - 20
                        - 20
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                       - 20
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 30
                        - 30
                        - 30
                        - 30
@@ -422,15 +429,8 @@
                        - 30
                        - 30
                        - 30
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 30
-                       - 30
-                       - 30
-                       - 30
-                       - 30
-                       - 40
                      * - `XTR <https://github.com/choll/xtr>`__
-                       - 20
+                       - 30
                        - 30
                        - 30
                        - 30
@@ -446,52 +446,52 @@
                      * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                        - 140
                        - 150
+                       - 150
                        - 160
                        - 160
-                       - 160
-                       - 220
+                       - 210
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 90
                        - 100
-                       - 160
+                       - 150
                        - 190
                        - 230
-                       - 731
+                       - 741
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                        - 60
                        - 200
-                       - 270
-                       - 301
+                       - 280
+                       - 311
                        - 331
                        - 371
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                       - 301
-                       - 371
-                       - 681
-                       - 812
-                       - 1012
+                       - 311
+                       - 351
+                       - 611
+                       - 782
+                       - 982
                        - 1723
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 1062
-                       - 1212
-                       - 1593
+                       - 1072
+                       - 1242
+                       - 1613
                        - 2024
                        - 2515
-                       - 3106
+                       - 3046
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 1453
-                       - 1563
-                       - 1683
-                       - 1793
-                       - 2535
-                       - 3156
-                     * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 982
-                       - 1272
-                       - 1783
-                       - 2074
+                       - 1423
+                       - 1523
+                       - 1653
+                       - 1773
                        - 2525
-                       - 3136
+                       - 3146
+                     * - `spdlog <https://github.com/gabime/spdlog>`__
+                       - 992
+                       - 1272
+                       - 1763
+                       - 2064
+                       - 2505
+                       - 3076
 
 
 
@@ -520,72 +520,72 @@
                        - 14
                        - 14
                        - 14
-                       - 14
+                       - 15
                        - 15
                        - 18
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 26
+                       - 26
+                       - 35
+                       - 41
+                       - 90
+                       - 231
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 26
-                       - 27
-                       - 36
-                       - 51
-                       - 119
-                       - 274
+                       - 32
+                       - 38
+                       - 50
+                       - 107
+                       - 261
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 27
                        - 28
-                       - 38
                        - 41
-                       - 105
-                       - 245
-                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 27
-                       - 28
-                       - 40
-                       - 55
-                       - 110
-                       - 310
+                       - 46
+                       - 112
+                       - 301
                      * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 31
-                       - 32
-                       - 49
-                       - 69
-                       - 148
-                       - 362
+                       - 30
+                       - 37
+                       - 43
+                       - 54
+                       - 111
+                       - 316
                      * - `BqLog <https://github.com/Tencent/BqLog>`__
-                       - 27
-                       - 47
-                       - 55
+                       - 43
+                       - 52
                        - 64
-                       - 129
-                       - 439
+                       - 72
+                       - 136
+                       - 606
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 106
-                       - 114
-                       - 132
-                       - 167
-                       - 296
-                       - 1559
+                       - 118
+                       - 138
+                       - 158
+                       - 375
+                       - 1595
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 1336
-                       - 1386
-                       - 1503
-                       - 1685
-                       - 2713
-                       - 11423
+                       - 1380
+                       - 1424
+                       - 1544
+                       - 1729
+                       - 2565
+                       - 11991
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 3532
-                       - 3610
-                       - 3820
-                       - 4242
-                       - 7320
-                       - 29656
+                       - 3572
+                       - 3668
+                       - 3880
+                       - 4571
+                       - 6791
+                       - 20929
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 3742
-                       - 3843
-                       - 4068
-                       - 4544
-                       - 7771
-                       - 30607
+                       - 3767
+                       - 3876
+                       - 4118
+                       - 4981
+                       - 7210
+                       - 23173
 
 
                .. md-tab-item:: 4 Threads
@@ -609,72 +609,72 @@
                        - 15
                        - 15
                        - 15
-                       - 15
-                       - 15
+                       - 16
+                       - 16
                        - 19
-                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 27
                        - 28
-                       - 29
-                       - 40
-                       - 43
-                       - 114
-                       - 260
+                       - 38
+                       - 42
+                       - 110
+                       - 269
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 27
                        - 28
-                       - 41
+                       - 40
                        - 55
-                       - 126
-                       - 271
-                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 116
+                       - 242
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 28
                        - 29
-                       - 44
-                       - 59
-                       - 128
-                       - 302
+                       - 41
+                       - 46
+                       - 118
+                       - 256
                      * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
                        - 31
                        - 33
-                       - 55
-                       - 70
-                       - 136
-                       - 291
+                       - 43
+                       - 57
+                       - 125
+                       - 301
                      * - `BqLog <https://github.com/Tencent/BqLog>`__
-                       - 50
-                       - 56
-                       - 66
-                       - 72
-                       - 124
-                       - 280
+                       - 48
+                       - 57
+                       - 67
+                       - 75
+                       - 144
+                       - 399
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                       - 146
-                       - 161
-                       - 187
-                       - 211
-                       - 341
-                       - 1293
+                       - 140
+                       - 153
+                       - 177
+                       - 201
+                       - 335
+                       - 1474
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 1369
-                       - 1851
-                       - 2261
-                       - 2680
-                       - 10646
-                       - 20968
+                       - 1463
+                       - 1949
+                       - 2339
+                       - 2748
+                       - 10201
+                       - 19926
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 6617
-                       - 7142
-                       - 7801
-                       - 8263
-                       - 9243
-                       - 26297
+                       - 6573
+                       - 7031
+                       - 7555
+                       - 7956
+                       - 9033
+                       - 26821
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 7258
-                       - 7722
-                       - 8265
-                       - 8671
-                       - 9696
-                       - 27846
+                       - 7494
+                       - 7978
+                       - 8577
+                       - 9032
+                       - 10117
+                       - 24778
 
 
 
@@ -717,97 +717,97 @@
                        - 13
                        - 13
                        - 13
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 19
+                       - 20
+                       - 20
+                       - 20
+                       - 22
+                       - 61
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 19
+                       - 20
+                       - 20
+                       - 20
+                       - 25
+                       - 33
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 19
                        - 19
-                       - 19
-                       - 19
-                       - 24
-                       - 46
+                       - 20
+                       - 20
+                       - 25
+                       - 44
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 19
                        - 20
                        - 20
-                       - 22
+                       - 21
                        - 33
-                       - 98
-                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 20
-                       - 20
-                       - 21
-                       - 21
-                       - 25
-                       - 52
+                       - 92
                      * - `XTR <https://github.com/choll/xtr>`__
                        - 20
-                       - 20
+                       - 21
                        - 21
                        - 23
-                       - 48
-                       - 60
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 21
-                       - 21
-                       - 21
-                       - 21
-                       - 30
-                       - 71
+                       - 49
+                       - 62
                      * - `BqLog <https://github.com/Tencent/BqLog>`__
                        - 20
                        - 22
                        - 32
                        - 32
-                       - 51
-                       - 86
+                       - 50
+                       - 66
                      * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                        - 47
                        - 47
                        - 48
                        - 48
-                       - 80
-                       - 94
+                       - 79
+                       - 89
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 85
                        - 85
                        - 87
                        - 90
                        - 125
-                       - 1171
+                       - 1179
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                       - 139
-                       - 165
-                       - 187
-                       - 1150
-                       - 1482
-                       - 3482
+                       - 140
+                       - 167
+                       - 200
+                       - 1146
+                       - 1420
+                       - 2506
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-                       - 67
-                       - 87
-                       - 349
-                       - 415
-                       - 519
-                       - 724
+                       - 63
+                       - 85
+                       - 348
+                       - 411
+                       - 504
+                       - 676
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 1318
-                       - 1357
-                       - 1434
-                       - 2608
-                       - 2721
-                       - 2855
+                       - 1289
+                       - 1330
+                       - 1414
+                       - 2575
+                       - 2676
+                       - 2820
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 846
-                       - 1045
-                       - 1872
-                       - 1907
-                       - 1972
+                       - 847
+                       - 1462
+                       - 1868
+                       - 1911
+                       - 1991
                        - 2209
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 1530
-                       - 2148
-                       - 2820
-                       - 3016
-                       - 3940
-                       - 4463
+                       - 1549
+                       - 1634
+                       - 2867
+                       - 2927
+                       - 3010
+                       - 3088
 
 
                .. md-tab-item:: 4 Threads
@@ -833,98 +833,98 @@
                        - 13
                        - 13
                        - 13
-                       - 16
+                       - 17
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 19
                        - 20
+                       - 20
+                       - 25
+                       - 49
+                       - 103
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 19
+                       - 20
                        - 21
-                       - 28
-                       - 53
-                       - 113
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 21
-                       - 21
-                       - 22
-                       - 31
-                       - 50
-                       - 133
+                       - 30
+                       - 32
+                       - 89
                      * - `XTR <https://github.com/choll/xtr>`__
                        - 20
-                       - 20
-                       - 22
-                       - 31
-                       - 56
-                       - 108
-                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 20
                        - 21
-                       - 23
-                       - 33
-                       - 82
-                       - 164
+                       - 22
+                       - 32
+                       - 53
+                       - 95
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 19
-                       - 19
+                       - 20
+                       - 22
                        - 32
-                       - 32
-                       - 41
-                       - 73
-                     * - `BqLog <https://github.com/Tencent/BqLog>`__
-                       - 21
-                       - 31
                        - 33
-                       - 37
                        - 59
-                       - 127
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 19
+                       - 20
+                       - 30
+                       - 32
+                       - 32
+                       - 93
+                     * - `BqLog <https://github.com/Tencent/BqLog>`__
+                       - 20
+                       - 30
+                       - 32
+                       - 34
+                       - 55
+                       - 90
                      * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                        - 68
-                       - 76
-                       - 80
-                       - 82
-                       - 87
-                       - 121
+                       - 77
+                       - 81
+                       - 84
+                       - 90
+                       - 131
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 114
-                       - 124
-                       - 133
-                       - 154
-                       - 175
-                       - 1343
-                     * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
-                       - 274
-                       - 321
-                       - 368
+                       - 125
+                       - 137
+                       - 164
+                       - 182
                        - 1358
-                       - 2522
-                       - 4085
+                     * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                       - 265
+                       - 310
+                       - 350
+                       - 426
+                       - 1971
+                       - 3201
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                        - 106
-                       - 234
-                       - 577
-                       - 664
-                       - 782
-                       - 1063
-                     * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 1867
-                       - 2890
-                       - 4006
-                       - 4569
-                       - 5539
-                       - 6562
+                       - 231
+                       - 546
+                       - 621
+                       - 718
+                       - 847
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 2102
-                       - 3010
-                       - 4092
-                       - 4745
-                       - 6038
-                       - 6958
+                       - 2118
+                       - 3195
+                       - 4163
+                       - 4829
+                       - 6064
+                       - 6859
+                     * - `g3log <https://github.com/KjellKod/g3log>`__
+                       - 2435
+                       - 3544
+                       - 4378
+                       - 4831
+                       - 5675
+                       - 6638
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 3648
-                       - 4376
-                       - 4926
-                       - 5318
-                       - 6380
-                       - 7528
+                       - 3412
+                       - 4205
+                       - 4750
+                       - 5094
+                       - 6118
+                       - 7375
 
 
 
@@ -960,7 +960,7 @@
                        - 20
                        - 20
                        - 20
-                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
                        - 20
                        - 30
                        - 30
@@ -981,7 +981,7 @@
                        - 30
                        - 30
                        - 30
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 20
                        - 30
                        - 30
@@ -1004,7 +1004,7 @@
                        - 50
                      * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                        - 120
-                       - 130
+                       - 120
                        - 130
                        - 130
                        - 130
@@ -1015,42 +1015,42 @@
                        - 140
                        - 150
                        - 150
-                       - 641
+                       - 541
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                        - 120
                        - 160
-                       - 240
-                       - 270
-                       - 311
-                       - 361
+                       - 260
+                       - 290
+                       - 331
+                       - 371
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 210
-                       - 210
-                       - 311
-                       - 691
-                       - 942
-                       - 1533
+                       - 220
+                       - 321
+                       - 661
+                       - 892
+                       - 1493
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 411
-                       - 441
-                       - 511
-                       - 531
-                       - 591
-                       - 751
+                       - 421
+                       - 451
+                       - 521
+                       - 581
+                       - 681
+                       - 741
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 832
-                       - 842
+                       - 802
+                       - 822
                        - 872
-                       - 922
-                       - 1022
-                       - 1062
-                     * - `Boost.Log <https://www.boost.org>`__
-                       - 1022
-                       - 1062
+                       - 902
+                       - 1042
                        - 1092
-                       - 1122
-                       - 1162
-                       - 1222
+                     * - `Boost.Log <https://www.boost.org>`__
+                       - 1002
+                       - 1032
+                       - 1082
+                       - 1132
+                       - 1242
+                       - 1292
 
 
                .. md-tab-item:: 4 Threads
@@ -1077,6 +1077,13 @@
                        - 20
                        - 20
                        - 20
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 30
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 20
                        - 30
@@ -1084,14 +1091,14 @@
                        - 30
                        - 30
                        - 40
-                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
-                       - 20
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 30
                        - 30
                        - 30
                        - 30
                        - 30
                        - 40
-                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 30
                        - 30
                        - 30
@@ -1105,13 +1112,6 @@
                        - 30
                        - 30
                        - 40
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 30
-                       - 30
-                       - 30
-                       - 30
-                       - 30
-                       - 50
                      * - `BqLog <https://github.com/Tencent/BqLog>`__
                        - 30
                        - 30
@@ -1129,45 +1129,45 @@
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 90
                        - 100
-                       - 170
+                       - 180
                        - 200
                        - 230
-                       - 771
+                       - 782
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-                       - 160
-                       - 260
-                       - 311
+                       - 150
+                       - 270
                        - 331
-                       - 371
+                       - 361
                        - 431
+                       - 501
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 301
-                       - 341
-                       - 431
-                       - 661
-                       - 892
-                       - 1583
+                       - 331
+                       - 401
+                       - 441
+                       - 751
+                       - 1363
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 852
-                       - 992
-                       - 1322
-                       - 1783
-                       - 2314
-                       - 2875
+                       - 862
+                       - 1002
+                       - 1383
+                       - 1803
+                       - 2334
+                       - 2885
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 1322
-                       - 1443
-                       - 1573
-                       - 1703
-                       - 2455
-                       - 3046
+                       - 1342
+                       - 1453
+                       - 1593
+                       - 1713
+                       - 2435
+                       - 2956
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 962
-                       - 1242
-                       - 1743
-                       - 2024
-                       - 2445
-                       - 3046
+                       - 972
+                       - 1272
+                       - 1763
+                       - 2034
+                       - 2495
+                       - 3126
 
 
 
@@ -1196,72 +1196,72 @@
                        - 14
                        - 14
                        - 14
-                       - 14
                        - 15
-                       - 20
-                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 29
-                       - 31
-                       - 54
-                       - 72
-                       - 144
-                       - 375
-                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                       - 29
-                       - 41
-                       - 54
-                       - 70
-                       - 182
-                       - 465
+                       - 15
+                       - 18
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 28
+                       - 30
+                       - 53
+                       - 68
+                       - 136
+                       - 320
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 28
+                       - 43
+                       - 56
+                       - 74
+                       - 160
+                       - 362
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 37
+                       - 40
+                       - 58
+                       - 68
+                       - 142
+                       - 397
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                       - 29
+                       - 39
+                       - 62
+                       - 72
+                       - 152
+                       - 367
+                     * - `BqLog <https://github.com/Tencent/BqLog>`__
                        - 43
                        - 55
-                       - 67
-                       - 142
-                       - 315
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 36
-                       - 53
-                       - 61
-                       - 78
-                       - 173
-                       - 477
-                     * - `BqLog <https://github.com/Tencent/BqLog>`__
-                       - 40
-                       - 56
-                       - 72
-                       - 87
-                       - 216
-                       - 942
+                       - 68
+                       - 84
+                       - 190
+                       - 531
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                       - 102
-                       - 122
-                       - 168
-                       - 188
-                       - 408
-                       - 1451
+                       - 103
+                       - 112
+                       - 153
+                       - 179
+                       - 418
+                       - 1431
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 1357
-                       - 1408
-                       - 1559
-                       - 1766
-                       - 3016
-                       - 13432
+                       - 1359
+                       - 1404
+                       - 1500
+                       - 1682
+                       - 2418
+                       - 11116
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 3159
-                       - 3255
-                       - 3433
-                       - 3727
-                       - 6183
-                       - 23144
+                       - 3366
+                       - 3450
+                       - 3628
+                       - 4083
+                       - 6239
+                       - 19618
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 3424
-                       - 3493
-                       - 3682
-                       - 4059
-                       - 6983
-                       - 36095
+                       - 3413
+                       - 3486
+                       - 3696
+                       - 4330
+                       - 6538
+                       - 19236
 
 
                .. md-tab-item:: 4 Threads
@@ -1282,75 +1282,75 @@
                        - 99th
                        - 99.9th
                      * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
-                       - 14
                        - 15
                        - 15
                        - 15
-                       - 15
-                       - 68
+                       - 16
+                       - 16
+                       - 62
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 30
-                       - 36
-                       - 53
-                       - 72
-                       - 149
-                       - 317
+                       - 34
+                       - 54
+                       - 76
+                       - 155
+                       - 333
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 29
-                       - 37
+                       - 32
                        - 55
-                       - 70
+                       - 72
                        - 137
-                       - 265
+                       - 285
                      * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 30
-                       - 33
-                       - 58
-                       - 81
-                       - 154
-                       - 318
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 37
-                       - 48
-                       - 66
-                       - 96
-                       - 177
-                       - 368
-                     * - `BqLog <https://github.com/Tencent/BqLog>`__
+                       - 29
+                       - 36
                        - 56
+                       - 72
+                       - 142
+                       - 294
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 40
+                       - 43
+                       - 62
+                       - 84
+                       - 163
+                       - 358
+                     * - `BqLog <https://github.com/Tencent/BqLog>`__
+                       - 55
                        - 64
-                       - 79
-                       - 93
-                       - 183
-                       - 462
+                       - 77
+                       - 105
+                       - 198
+                       - 521
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                       - 149
-                       - 168
+                       - 146
+                       - 164
                        - 199
-                       - 231
-                       - 410
-                       - 1760
+                       - 227
+                       - 403
+                       - 1517
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 1386
-                       - 1914
-                       - 2323
-                       - 2836
-                       - 11481
-                       - 23445
+                       - 1448
+                       - 1965
+                       - 2391
+                       - 2849
+                       - 11220
+                       - 20372
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 5001
-                       - 5478
-                       - 5962
-                       - 6291
-                       - 7233
-                       - 21796
+                       - 4967
+                       - 5397
+                       - 5899
+                       - 6250
+                       - 7189
+                       - 16127
                      * - `g3log <https://github.com/KjellKod/g3log>`__
-                       - 6010
-                       - 6425
-                       - 6872
-                       - 7206
-                       - 8265
-                       - 25443
+                       - 5939
+                       - 6353
+                       - 6806
+                       - 7138
+                       - 8154
+                       - 20829
 
 
 
@@ -1396,61 +1396,61 @@
                        - 13
                        - 13
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
-                       - 48
+                       - 46
                        - 52
                        - 69
                        - 73
                        - 82
                        - 100
                      * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 48
-                       - 59
-                       - 72
-                       - 78
-                       - 98
-                       - 111
+                       - 49
+                       - 58
+                       - 74
+                       - 89
+                       - 99
+                       - 117
                      * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 44
-                       - 64
-                       - 84
+                       - 50
+                       - 65
+                       - 83
                        - 95
                        - 102
-                       - 118
+                       - 116
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                       - 113
-                       - 121
-                       - 144
-                       - 156
-                       - 195
-                       - 267
+                       - 112
+                       - 119
+                       - 133
+                       - 149
+                       - 174
+                       - 265
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                       - 798
-                       - 865
-                       - 930
-                       - 961
-                       - 1008
-                       - 1064
+                       - 790
+                       - 857
+                       - 921
+                       - 952
+                       - 993
+                       - 1038
                      * - `XTR <https://github.com/choll/xtr>`__
-                       - 795
-                       - 872
-                       - 934
-                       - 962
-                       - 1011
-                       - 1063
+                       - 792
+                       - 867
+                       - 925
+                       - 953
+                       - 994
+                       - 1053
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 2369
-                       - 2452
-                       - 3776
-                       - 3826
-                       - 3915
-                       - 4113
+                       - 2355
+                       - 2429
+                       - 3739
+                       - 3794
+                       - 3883
+                       - 4020
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 6691
-                       - 6817
-                       - 7800
-                       - 7866
-                       - 7970
-                       - 8250
+                       - 6654
+                       - 6777
+                       - 7766
+                       - 7829
+                       - 7932
+                       - 8177
 
 
                .. md-tab-item:: 4 Threads
@@ -1472,67 +1472,67 @@
                        - 99.9th
                      * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
                        - 12
+                       - 12
                        - 13
-                       - 13
-                       - 16
                        - 17
                        - 19
+                       - 21
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
-                       - 66
-                       - 87
+                       - 61
+                       - 86
                        - 108
-                       - 118
-                       - 139
-                       - 170
+                       - 120
+                       - 140
+                       - 171
                      * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 67
-                       - 91
-                       - 121
-                       - 137
-                       - 158
-                       - 180
+                       - 64
+                       - 90
+                       - 125
+                       - 142
+                       - 160
+                       - 186
                      * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 65
-                       - 102
-                       - 136
+                       - 67
+                       - 105
+                       - 138
                        - 150
-                       - 170
-                       - 240
+                       - 167
+                       - 225
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                       - 144
+                       - 145
                        - 159
-                       - 190
-                       - 210
-                       - 254
-                       - 312
+                       - 185
+                       - 205
+                       - 252
+                       - 322
                      * - `XTR <https://github.com/choll/xtr>`__
-                       - 829
-                       - 889
-                       - 947
-                       - 978
-                       - 1031
-                       - 1104
+                       - 823
+                       - 882
+                       - 940
+                       - 971
+                       - 1022
+                       - 1090
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                       - 854
-                       - 912
-                       - 972
-                       - 1008
-                       - 1073
-                       - 1150
+                       - 850
+                       - 910
+                       - 968
+                       - 1003
+                       - 1064
+                       - 1135
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 3154
-                       - 4338
-                       - 5299
-                       - 5975
-                       - 7033
-                       - 7925
+                       - 3118
+                       - 4342
+                       - 5335
+                       - 6009
+                       - 7035
+                       - 7987
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 8320
-                       - 9479
-                       - 10328
-                       - 10766
-                       - 11644
-                       - 12872
+                       - 8280
+                       - 9484
+                       - 10365
+                       - 10839
+                       - 11816
+                       - 13012
 
 
 
@@ -1568,13 +1568,6 @@
                        - 20
                        - 20
                        - 20
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 50
-                       - 50
-                       - 50
-                       - 60
-                       - 60
-                       - 70
                      * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
                        - 50
                        - 50
@@ -1583,6 +1576,13 @@
                        - 60
                        - 70
                      * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 50
+                       - 50
+                       - 50
+                       - 60
+                       - 60
+                       - 70
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
                        - 50
                        - 50
                        - 60
@@ -1601,29 +1601,29 @@
                        - 351
                        - 371
                        - 391
-                       - 411
+                       - 421
                        - 441
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                        - 321
                        - 351
-                       - 371
+                       - 381
                        - 391
                        - 421
-                       - 441
+                       - 451
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 1533
                        - 1553
                        - 1583
-                       - 1653
-                       - 1723
-                       - 1803
+                       - 1613
+                       - 1663
+                       - 1753
+                       - 1813
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 4198
-                       - 4248
-                       - 4308
-                       - 4378
-                       - 4488
-                       - 4569
+                       - 4228
+                       - 4268
+                       - 4338
+                       - 4418
+                       - 4518
+                       - 4579
 
 
                .. md-tab-item:: 4 Threads
@@ -1656,56 +1656,56 @@
                        - 60
                        - 60
                        - 70
-                       - 80
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 50
-                       - 50
-                       - 60
-                       - 60
-                       - 80
-                       - 100
+                       - 90
                      * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
                        - 50
                        - 50
                        - 60
                        - 60
                        - 80
+                       - 90
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 50
+                       - 50
+                       - 60
+                       - 70
+                       - 80
                        - 100
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                       - 110
                        - 120
-                       - 170
-                       - 210
-                       - 250
-                       - 270
-                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                       - 311
-                       - 331
-                       - 351
-                       - 371
-                       - 401
-                       - 441
+                       - 130
+                       - 180
+                       - 220
+                       - 260
+                       - 280
                      * - `XTR <https://github.com/choll/xtr>`__
                        - 311
                        - 331
                        - 361
                        - 371
                        - 401
-                       - 431
+                       - 441
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                       - 311
+                       - 331
+                       - 361
+                       - 381
+                       - 411
+                       - 461
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 1833
-                       - 1954
-                       - 2104
-                       - 2254
+                       - 1874
+                       - 1994
+                       - 2144
+                       - 2304
                        - 3036
-                       - 3627
+                       - 3597
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 4589
-                       - 4839
-                       - 5350
-                       - 5610
-                       - 6031
-                       - 6572
+                       - 4639
+                       - 4889
+                       - 5390
+                       - 5580
+                       - 6001
+                       - 6582
 
 
 
@@ -1734,58 +1734,58 @@
                        - 14
                        - 14
                        - 14
-                       - 14
                        - 15
-                       - 19
+                       - 15
+                       - 17
                      * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 93
-                       - 113
-                       - 136
-                       - 157
-                       - 273
-                       - 641
-                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
-                       - 88
-                       - 113
+                       - 94
+                       - 114
                        - 139
-                       - 167
-                       - 342
-                       - 645
+                       - 163
+                       - 292
+                       - 655
+                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                       - 102
+                       - 122
+                       - 140
+                       - 162
+                       - 274
+                       - 614
                      * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 98
-                       - 124
-                       - 148
-                       - 176
-                       - 338
-                       - 1005
+                       - 96
+                       - 125
+                       - 145
+                       - 165
+                       - 286
+                       - 752
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                       - 174
-                       - 208
-                       - 243
-                       - 273
-                       - 482
-                       - 1399
+                       - 169
+                       - 212
+                       - 239
+                       - 266
+                       - 488
+                       - 1535
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                       - 759
-                       - 795
-                       - 838
-                       - 878
-                       - 1092
-                       - 3428
+                       - 756
+                       - 792
+                       - 831
+                       - 867
+                       - 1070
+                       - 3606
                      * - `Boost.Log <https://www.boost.org>`__
-                       - 6771
-                       - 7007
-                       - 7455
-                       - 8070
-                       - 12298
-                       - 39652
+                       - 6705
+                       - 6857
+                       - 7200
+                       - 7790
+                       - 11464
+                       - 35437
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 10688
-                       - 11007
-                       - 11318
-                       - 11735
-                       - 14383
-                       - 41867
+                       - 11094
+                       - 11222
+                       - 11490
+                       - 11828
+                       - 14014
+                       - 40398
 
 
                .. md-tab-item:: 4 Threads
@@ -1810,54 +1810,732 @@
                        - 15
                        - 15
                        - 15
+                       - 16
+                       - 19
+                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                       - 104
+                       - 125
+                       - 149
+                       - 176
+                       - 292
+                       - 598
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 100
+                       - 127
+                       - 150
+                       - 172
+                       - 290
+                       - 585
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 102
+                       - 131
+                       - 155
+                       - 184
+                       - 313
+                       - 732
+                     * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                       - 196
+                       - 231
+                       - 263
+                       - 294
+                       - 454
+                       - 1374
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                       - 801
+                       - 842
+                       - 884
+                       - 916
+                       - 1062
+                       - 3027
+                     * - `Boost.Log <https://www.boost.org>`__
+                       - 10233
+                       - 10831
+                       - 11482
+                       - 11933
+                       - 13162
+                       - 28922
+                     * - `spdlog <https://github.com/gabime/spdlog>`__
+                       - 11132
+                       - 11547
+                       - 12061
+                       - 12495
+                       - 21074
+                       - 35264
+
+
+
+
+   .. md-tab-item:: Mixed Arguments
+
+      Six arguments: a ``uint64_t``, a ``double``, two ``std::string`` too long for the short string optimization, a ``std::string_view`` and a ``char const*``:
+
+      .. code-block:: cpp
+
+         LOG_INFO(logger, "req={} latency={:.3f}ms endpoint={} trace={} region={} status={}", id, ms, endpoint, trace, region, status);
+
+      PlatformLab NanoLog, Iyengar NanoLog and Reckless cannot log a ``std::string_view``; they log the string it views, PlatformLab NanoLog as a C string and the others as a ``std::string``.
+
+      .. md-tab-set::
+
+         .. md-tab-item:: Linux Intel (GCC)
+
+            .. md-tab-set::
+
+               .. md-tab-item:: 1 Thread
+
+                  .. raw:: html
+
+                     <div class="bench-chart" data-title="Single Call · Mixed Arguments · 1 Thread · Linux Intel (GCC)"></div>
+
+                  .. list-table::
+                     :header-rows: 1
+                     :class: bench-table bench-center
+
+                     * - Library
+                       - 50th
+                       - 75th
+                       - 90th
+                       - 95th
+                       - 99th
+                       - 99.9th
+                     * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                       - 12
+                       - 13
+                       - 13
+                       - 13
+                       - 13
+                       - 13
+                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                       - 26
+                       - 26
+                       - 27
+                       - 27
+                       - 57
+                       - 64
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 26
+                       - 26
+                       - 27
+                       - 27
+                       - 58
+                       - 76
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                       - 25
+                       - 26
+                       - 29
+                       - 31
+                       - 67
+                       - 110
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 28
+                       - 28
+                       - 29
+                       - 33
+                       - 63
+                       - 97
+                     * - `XTR <https://github.com/choll/xtr>`__
+                       - 26
+                       - 27
+                       - 32
+                       - 34
+                       - 58
+                       - 77
+                     * - `BqLog <https://github.com/Tencent/BqLog>`__
+                       - 26
+                       - 33
+                       - 39
+                       - 41
+                       - 64
+                       - 96
+                     * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
+                       - 54
+                       - 55
+                       - 56
+                       - 85
+                       - 93
+                       - 109
+                     * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                       - 92
+                       - 93
+                       - 100
+                       - 119
+                       - 133
+                       - 1173
+                     * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                       - 154
+                       - 181
+                       - 214
+                       - 1162
+                       - 1389
+                       - 2472
+                     * - `Reckless <https://github.com/mattiasflodin/reckless>`__
+                       - 79
+                       - 215
+                       - 418
+                       - 526
+                       - 652
+                       - 793
+                     * - `g3log <https://github.com/KjellKod/g3log>`__
+                       - 1570
+                       - 1613
+                       - 1692
+                       - 2921
+                       - 3047
+                       - 3196
+                     * - `spdlog <https://github.com/gabime/spdlog>`__
+                       - 978
+                       - 1327
+                       - 2017
+                       - 2053
+                       - 2119
+                       - 2406
+                     * - `Boost.Log <https://www.boost.org>`__
+                       - 1827
+                       - 1918
+                       - 3195
+                       - 3248
+                       - 3329
+                       - 3478
+
+
+               .. md-tab-item:: 4 Threads
+
+                  .. raw:: html
+
+                     <div class="bench-chart" data-title="Single Call · Mixed Arguments · 4 Threads · Linux Intel (GCC)"></div>
+
+                  .. list-table::
+                     :header-rows: 1
+                     :class: bench-table bench-center
+
+                     * - Library
+                       - 50th
+                       - 75th
+                       - 90th
+                       - 95th
+                       - 99th
+                       - 99.9th
+                     * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                       - 12
+                       - 13
+                       - 13
+                       - 13
+                       - 13
+                       - 18
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                       - 25
+                       - 26
+                       - 30
+                       - 41
+                       - 99
+                       - 120
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 28
+                       - 28
+                       - 36
+                       - 56
+                       - 76
+                       - 117
+                     * - `XTR <https://github.com/choll/xtr>`__
+                       - 26
+                       - 28
+                       - 36
+                       - 51
+                       - 67
+                       - 103
+                     * - `BqLog <https://github.com/Tencent/BqLog>`__
+                       - 27
+                       - 38
+                       - 43
+                       - 56
+                       - 78
+                       - 113
+                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                       - 26
+                       - 27
+                       - 48
+                       - 54
+                       - 61
+                       - 103
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 26
+                       - 30
+                       - 51
+                       - 54
+                       - 68
+                       - 116
+                     * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
+                       - 74
+                       - 83
+                       - 88
+                       - 97
+                       - 118
+                       - 139
+                     * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                       - 127
+                       - 140
+                       - 156
+                       - 180
+                       - 203
+                       - 1399
+                     * - `Reckless <https://github.com/mattiasflodin/reckless>`__
+                       - 134
+                       - 292
+                       - 510
+                       - 597
+                       - 742
+                       - 1085
+                     * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                       - 281
+                       - 336
+                       - 2164
+                       - 3363
+                       - 5074
+                       - 6261
+                     * - `Boost.Log <https://www.boost.org>`__
+                       - 2414
+                       - 3553
+                       - 4534
+                       - 5224
+                       - 6395
+                       - 7263
+                     * - `g3log <https://github.com/KjellKod/g3log>`__
+                       - 2478
+                       - 3649
+                       - 4600
+                       - 5110
+                       - 6009
+                       - 6982
+                     * - `spdlog <https://github.com/gabime/spdlog>`__
+                       - 3630
+                       - 4441
+                       - 5034
+                       - 5408
+                       - 6358
+                       - 7547
+
+
+
+         .. md-tab-item:: Linux AMD (GCC)
+
+            .. note::
+
+               This platform's timestamp counter advances in steps of about 10 ns, so each call here is timed to the nearest 10 ns and the fastest libraries tie. See :ref:`benchmarks_latency:timer resolution`.
+
+            .. md-tab-set::
+
+               .. md-tab-item:: 1 Thread
+
+                  .. raw:: html
+
+                     <div class="bench-chart" data-title="Single Call · Mixed Arguments · 1 Thread · Linux AMD (GCC)"></div>
+
+                  .. list-table::
+                     :header-rows: 1
+                     :class: bench-table bench-center
+
+                     * - Library
+                       - 50th
+                       - 75th
+                       - 90th
+                       - 95th
+                       - 99th
+                       - 99.9th
+                     * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                       - 10
+                       - 20
+                       - 20
+                       - 20
+                       - 20
+                       - 20
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 40
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 50
+                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 40
+                       - 40
+                     * - `XTR <https://github.com/choll/xtr>`__
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 40
+                       - 50
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 30
+                       - 30
+                       - 40
+                       - 40
+                       - 40
+                       - 50
+                     * - `BqLog <https://github.com/Tencent/BqLog>`__
+                       - 30
+                       - 30
+                       - 40
+                       - 40
+                       - 40
+                       - 60
+                     * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
+                       - 120
+                       - 130
+                       - 130
+                       - 130
+                       - 130
+                       - 200
+                     * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                       - 70
+                       - 70
+                       - 150
+                       - 160
+                       - 160
+                       - 431
+                     * - `Reckless <https://github.com/mattiasflodin/reckless>`__
+                       - 130
+                       - 170
+                       - 280
+                       - 321
+                       - 361
+                       - 401
+                     * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                       - 220
+                       - 230
+                       - 321
+                       - 671
+                       - 932
+                       - 1533
+                     * - `spdlog <https://github.com/gabime/spdlog>`__
+                       - 541
+                       - 561
+                       - 651
+                       - 671
+                       - 812
+                       - 862
+                     * - `g3log <https://github.com/KjellKod/g3log>`__
+                       - 1022
+                       - 1042
+                       - 1082
+                       - 1122
+                       - 1252
+                       - 1292
+                     * - `Boost.Log <https://www.boost.org>`__
+                       - 1182
+                       - 1212
+                       - 1262
+                       - 1282
+                       - 1423
+                       - 1483
+
+
+               .. md-tab-item:: 4 Threads
+
+                  .. raw:: html
+
+                     <div class="bench-chart" data-title="Single Call · Mixed Arguments · 4 Threads · Linux AMD (GCC)"></div>
+
+                  .. list-table::
+                     :header-rows: 1
+                     :class: bench-table bench-center
+
+                     * - Library
+                       - 50th
+                       - 75th
+                       - 90th
+                       - 95th
+                       - 99th
+                       - 99.9th
+                     * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                       - 10
+                       - 20
+                       - 20
+                       - 20
+                       - 20
+                       - 20
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 40
+                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 40
+                       - 50
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 40
+                       - 50
+                     * - `XTR <https://github.com/choll/xtr>`__
+                       - 30
+                       - 30
+                       - 30
+                       - 30
+                       - 40
+                       - 50
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 30
+                       - 30
+                       - 40
+                       - 40
+                       - 50
+                       - 50
+                     * - `BqLog <https://github.com/Tencent/BqLog>`__
+                       - 30
+                       - 30
+                       - 40
+                       - 40
+                       - 50
+                       - 60
+                     * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
+                       - 140
+                       - 150
+                       - 160
+                       - 160
+                       - 170
+                       - 220
+                     * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                       - 90
+                       - 110
+                       - 180
+                       - 210
+                       - 240
+                       - 751
+                     * - `Reckless <https://github.com/mattiasflodin/reckless>`__
+                       - 170
+                       - 270
+                       - 331
+                       - 371
+                       - 451
+                       - 511
+                     * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                       - 321
+                       - 371
+                       - 641
+                       - 802
+                       - 992
+                       - 1723
+                     * - `g3log <https://github.com/KjellKod/g3log>`__
+                       - 1052
+                       - 1192
+                       - 1533
+                       - 1984
+                       - 2475
+                       - 3036
+                     * - `Boost.Log <https://www.boost.org>`__
+                       - 1473
+                       - 1583
+                       - 1703
+                       - 1813
+                       - 2575
+                       - 3186
+                     * - `spdlog <https://github.com/gabime/spdlog>`__
+                       - 1092
+                       - 1383
+                       - 1874
+                       - 2144
+                       - 2615
+                       - 3286
+
+
+
+         .. md-tab-item:: Windows Intel (MSVC)
+
+            .. md-tab-set::
+
+               .. md-tab-item:: 1 Thread
+
+                  .. raw:: html
+
+                     <div class="bench-chart" data-title="Single Call · Mixed Arguments · 1 Thread · Windows Intel (MSVC)"></div>
+
+                  .. list-table::
+                     :header-rows: 1
+                     :class: bench-table bench-center
+
+                     * - Library
+                       - 50th
+                       - 75th
+                       - 90th
+                       - 95th
+                       - 99th
+                       - 99.9th
+                     * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                       - 14
+                       - 14
+                       - 14
+                       - 15
                        - 15
                        - 18
-                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
-                       - 93
-                       - 122
-                       - 143
-                       - 164
-                       - 268
-                       - 500
-                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
-                       - 99
-                       - 126
-                       - 147
-                       - 167
-                       - 276
-                       - 513
-                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                       - 104
-                       - 130
-                       - 155
-                       - 181
-                       - 311
-                       - 595
-                     * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                       - 204
-                       - 235
-                       - 271
-                       - 301
-                       - 437
-                       - 1213
                      * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                       - 807
-                       - 847
-                       - 891
-                       - 925
-                       - 1070
-                       - 3060
-                     * - `Boost.Log <https://www.boost.org>`__
-                       - 10220
-                       - 10784
-                       - 11400
-                       - 11952
-                       - 14509
-                       - 33850
+                       - 39
+                       - 74
+                       - 95
+                       - 107
+                       - 198
+                       - 469
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 49
+                       - 79
+                       - 108
+                       - 119
+                       - 233
+                       - 542
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 53
+                       - 102
+                       - 111
+                       - 120
+                       - 251
+                       - 608
+                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                       - 52
+                       - 92
+                       - 115
+                       - 125
+                       - 233
+                       - 513
+                     * - `BqLog <https://github.com/Tencent/BqLog>`__
+                       - 62
+                       - 98
+                       - 126
+                       - 138
+                       - 260
+                       - 694
+                     * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                       - 118
+                       - 166
+                       - 202
+                       - 222
+                       - 410
+                       - 1656
                      * - `spdlog <https://github.com/gabime/spdlog>`__
-                       - 11181
-                       - 11634
-                       - 12145
-                       - 12600
-                       - 20940
-                       - 36542
+                       - 1586
+                       - 1635
+                       - 1770
+                       - 2013
+                       - 2900
+                       - 11151
+                     * - `g3log <https://github.com/KjellKod/g3log>`__
+                       - 4108
+                       - 4210
+                       - 4411
+                       - 4840
+                       - 7244
+                       - 22444
+                     * - `Boost.Log <https://www.boost.org>`__
+                       - 4164
+                       - 4275
+                       - 4497
+                       - 5013
+                       - 7565
+                       - 24905
+
+
+               .. md-tab-item:: 4 Threads
+
+                  .. raw:: html
+
+                     <div class="bench-chart" data-title="Single Call · Mixed Arguments · 4 Threads · Windows Intel (MSVC)"></div>
+
+                  .. list-table::
+                     :header-rows: 1
+                     :class: bench-table bench-center
+
+                     * - Library
+                       - 50th
+                       - 75th
+                       - 90th
+                       - 95th
+                       - 99th
+                       - 99.9th
+                     * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                       - 15
+                       - 15
+                       - 15
+                       - 15
+                       - 16
+                       - 19
+                     * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                       - 36
+                       - 70
+                       - 100
+                       - 114
+                       - 203
+                       - 427
+                     * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                       - 46
+                       - 79
+                       - 111
+                       - 124
+                       - 238
+                       - 508
+                     * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                       - 48
+                       - 78
+                       - 115
+                       - 129
+                       - 227
+                       - 453
+                     * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                       - 53
+                       - 82
+                       - 119
+                       - 134
+                       - 253
+                       - 494
+                     * - `BqLog <https://github.com/Tencent/BqLog>`__
+                       - 59
+                       - 88
+                       - 124
+                       - 142
+                       - 265
+                       - 587
+                     * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                       - 158
+                       - 191
+                       - 221
+                       - 248
+                       - 448
+                       - 1593
+                     * - `spdlog <https://github.com/gabime/spdlog>`__
+                       - 1650
+                       - 2075
+                       - 2523
+                       - 2902
+                       - 9589
+                       - 23637
+                     * - `Boost.Log <https://www.boost.org>`__
+                       - 5554
+                       - 5994
+                       - 6465
+                       - 6831
+                       - 8106
+                       - 21675
+                     * - `g3log <https://github.com/KjellKod/g3log>`__
+                       - 6698
+                       - 7131
+                       - 7596
+                       - 7972
+                       - 9178
+                       - 25105

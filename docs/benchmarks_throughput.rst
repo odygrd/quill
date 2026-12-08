@@ -32,7 +32,7 @@ one has been written to the file. The shared settings, log pattern and message c
   of them. g3log and Iyengar NanoLog have no such call.
 - **Binary logs** are listed for reference but are not directly comparable with text output, so the chart leaves
   them out unless you include them.
-- **MS BinLog's** result with four producers varies widely between runs on Linux Intel, from about 50 to 100
-  million messages per second, as its queues grow during the run; its decoded log holds every message.
+- **MS BinLog's** result with four producers varies widely between runs on Windows, from about 30 to 67 million
+  messages per second, as its queues grow during the run; its decoded log holds every message.
 
 .. include:: benchmark_tables/throughput.inc

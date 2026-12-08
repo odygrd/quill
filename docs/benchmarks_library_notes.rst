@@ -16,7 +16,7 @@ whenever the benchmarks are updated.
 At a Glance
 -----------
 
-The state of each library in November 2026.
+The state of each library in December 2026.
 
 - **Status:** *active* means a real code change in the last 12 months, *low activity* in the last three years,
   and *unmaintained* none for three years or more, or an archived repository.
@@ -573,26 +573,33 @@ strong general-purpose choice here:
   - **Numbers and strings:** Quill is among the fastest, at most about a nanosecond behind the leader in the
     single-call and burst scenarios on Linux and ahead in most of them on Windows. On AMD the fastest libraries tie
     within its 10 ns timer steps.
+  - **Mixed arguments:** with six arguments of different types, :ref:`fmtlog <benchmarks_library_notes:fmtlog>` is
+    ahead of Quill in most single-call and burst tables: by a nanosecond or two in the bursts on Linux Intel, by 3
+    to 16 ns on Windows, and by about 20 ns at p90 in the single-call scenario with four threads on Linux Intel.
+    Quill is first in the single-call scenario with one thread there, and on AMD the two tie within its timer
+    steps.
   - **Cold cache:** libraries such as fmtlog and XTR reach their state through a global or thread-local variable,
     while Quill's calls first load the logger object held by the application, which is cold in these scenarios.
-    That extra load puts them ahead in the disabled cold scenario, and on both Linux systems ahead of Quill's
-    default queue in the cold scenario with two integers and a double, by up to about 20 ns at p90 on Linux and
-    about 35 to 40 ns in the disabled cold scenario on Windows. Quill stays among the fastest in every cold table.
+    That extra load puts them ahead in the disabled cold scenario, by about 14 ns at p90 on Linux Intel and about
+    45 ns on Windows. In the cold scenario, XTR is ahead of Quill on Linux Intel with numbers and mixed arguments,
+    by up to about 20 ns at p90, and on AMD XTR and fmtlog are one or two timer steps ahead in every table but
+    complex types; on Windows Quill is first in every cold table. Quill stays among the fastest in every cold
+    table.
   - **Logging functions:** at p90, Quill's C++20 logging functions are within two nanoseconds of its macros for
-    numbers and strings in the single-call and burst scenarios with GCC, and cost several nanoseconds more with
+    numbers and strings in most single-call and burst tables with GCC, and cost several nanoseconds more with
     MSVC. They still record each call's file and line, which no other library here does without a macro: spdlog's
     logging functions, for one, leave the source location empty. Code that avoids macros therefore gives up
     little, though the macros still skip a disabled statement's arguments and can be compiled out with
     ``QUILL_COMPILE_ACTIVE_LOG_LEVEL``.
 
-- **Throughput:** its text throughput is near the top: third on Linux, a little behind
-  :ref:`XTR <benchmarks_library_notes:xtr>` and :ref:`BqLog <benchmarks_library_notes:bqlog>`, and second on
-  Windows, behind BqLog. Both do less per message: their line layouts are fixed, and neither sorts lines from
-  different threads by time. Of the binary loggers, :ref:`MS BinLog <benchmarks_library_notes:ms binlog>` has the
-  highest throughput with several producer threads. At these rates more throughput rarely matters: at about
-  6 million messages a second on Linux, Quill writes more than 2 TB an hour of the benchmark's lines, about
-  100 bytes each, so an application that logs anywhere near that rate runs out of disk space long before it
-  reaches the logger's limit.
+- **Throughput:** its text throughput is near the top: on Linux Intel first with one producer thread and second
+  with four, a little behind :ref:`XTR <benchmarks_library_notes:xtr>`; on AMD third, a little behind XTR and
+  :ref:`BqLog <benchmarks_library_notes:bqlog>`; and on Windows second, behind BqLog. Both do less per message:
+  their line layouts are fixed, and neither sorts lines from different threads by time. Of the binary loggers,
+  :ref:`MS BinLog <benchmarks_library_notes:ms binlog>` has the highest throughput with several producer threads.
+  At these rates more throughput rarely matters: at 7.5 to 9 million messages a second on Linux, Quill writes more
+  than 2.5 TB an hour of the benchmark's lines, about 100 bytes each, so an application that logs anywhere near that
+  rate runs out of disk space long before it reaches the logger's limit.
 - **Control:** nearly every part is the application's to tune or replace, from the queues and the backend thread to
   sinks, filters, patterns, clocks and how each of your own types is queued and formatted.
 - **Scope:** it runs on Linux, Windows and macOS with nothing to set up first, and the same backend also publishes
@@ -605,7 +612,7 @@ Another library fits better when:
   :ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>` or
   :ref:`BqLog <benchmarks_library_notes:bqlog>`'s compressed log write files about two to six and a half times
   smaller, decoded to text later. For the 4 million messages of the throughput benchmark, most text loggers wrote
-  about 400 MiB, MS BinLog 188 MiB and PlatformLab NanoLog 62 MiB; BqLog's compressed file was 81 MiB against
+  about 400 MiB, MS BinLog 195 MiB and PlatformLab NanoLog 62 MiB; BqLog's compressed file was 81 MiB against
   509 MiB of its own text.
 - **One logging setup must span several languages and platforms**, mobile included:
   :ref:`BqLog <benchmarks_library_notes:bqlog>`.
