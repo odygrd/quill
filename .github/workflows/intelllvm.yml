@@ -27,10 +27,15 @@ jobs:
         build_type: [ Debug, Release ]
         std: [ 17 ]
         with_tests: [ ON ]
+
+        include:
+          - build_type: Release
+            std: 20
+            with_tests: ON
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install Intel oneAPI DPC++ Compiler 2025.2.1
+      - name: Install the latest Intel oneAPI DPC++/C++ Compiler
         run: |
           wget -qO- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | sudo tee /etc/apt/trusted.gpg.d/GPG-PUB-KEY-INTEL-SW-PRODUCTS.asc
           echo "deb https://apt.repos.intel.com/oneapi all main" | sudo tee /etc/apt/sources.list.d/oneAPI.list
