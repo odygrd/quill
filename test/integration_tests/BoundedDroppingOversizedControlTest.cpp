@@ -40,6 +40,13 @@ TEST_CASE("bounded_dropping_oversized_control")
   logger->init_backtrace(2u);
   logger->flush_backtrace();
 
+  // A metric on the full queue is dropped, with the default clock source too
+  auto* tsc_logger = Frontend::create_logger("bounded_dropping_control_tsc_logger", sink);
+  quill::MetricMetadata const* metric =
+    Frontend::create_metric("bounded_dropping_control_metric", "bounded_dropping_control_total");
+  CHECK_FALSE(tsc_logger->publish_metric(metric, 1.0));
+  CHECK_FALSE(logger->publish_metric(metric, 1.0));
+
   // With a running backend, a control event on the full queue waits until there is space
   quill::BackendOptions options;
   options.error_notifier = {};

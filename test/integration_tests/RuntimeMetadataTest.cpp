@@ -40,7 +40,7 @@ TEST_CASE("runtime_metadata")
     logger_name, std::move(file_sink),
     PatternFormatterOptions{
       "%(short_source_location) %(caller_function) LOG_%(log_level:<9) %(logger:<12) "
-      "%(message)"});
+      "%(message) [%(full_path)]"});
 
   LOG_RUNTIME_METADATA(logger, quill::LogLevel::Info, "RuntimeMetadataTest.cpp", 1234, "function_1",
                        "{}", "test message");
@@ -53,7 +53,7 @@ TEST_CASE("runtime_metadata")
 
   LOG_INFO(logger, "standard message {} {}", 123, 456);
 
-  LOG_RUNTIME_METADATA(logger, quill::LogLevel::Info, "app.cpp", 98, "foo()",
+  LOG_RUNTIME_METADATA(logger, quill::LogLevel::Info, "src/app.cpp", 98, "foo()",
                        "Runtime metadata with {} {}", 2, 3);
 
   std::string file_name = "RuntimeMetadataTest.cpp";
@@ -82,7 +82,7 @@ TEST_CASE("runtime_metadata")
   REQUIRE_EQ(file_contents.size(), 9);
 
   REQUIRE(quill::testing::file_contains(
-    file_contents, std::string{"RuntimeMetadataTest.cpp:1234 function_1 LOG_INFO      logger       test message"}));
+    file_contents, std::string{"RuntimeMetadataTest.cpp:1234 function_1 LOG_INFO      logger       test message [RuntimeMetadataTest.cpp]"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"RuntimeMetadataTest.cpp:1234 function_1 LOG_WARNING   logger       test message"}));
@@ -91,10 +91,10 @@ TEST_CASE("runtime_metadata")
     file_contents, std::string{"RuntimeMetadataTest.cpp:1234 foo() LOG_INFO      logger       test message"}));
 
   REQUIRE(quill::testing::file_contains(
-    file_contents, std::string{"LOG_INFO      logger       standard message 123 456"}));
+    file_contents, std::string{"LOG_INFO      logger       standard message 123 456 ["} + __FILE__ + "]"));
 
   REQUIRE(quill::testing::file_contains(
-    file_contents, std::string{"app.cpp:98 foo() LOG_INFO      logger       Runtime metadata with 2 3"}));
+    file_contents, std::string{"app.cpp:98 foo() LOG_INFO      logger       Runtime metadata with 2 3 [src/app.cpp]"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"app.cpp:1234  LOG_INFO      logger       test message"}));

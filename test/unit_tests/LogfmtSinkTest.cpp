@@ -2,6 +2,7 @@
 
 #include "misc/TestUtilities.h"
 #include "quill/core/MacroMetadata.h"
+#include "quill/sinks/BinaryRecord.h"
 #include "quill/sinks/LogRecord.h"
 #include "quill/sinks/LogfmtSink.h"
 #include "quill/sinks/RotatingSink.h"
@@ -237,6 +238,12 @@ TEST_CASE("logfmt_file_sink_writes_one_line_per_record")
     sink.write_log(make_record(spaced_file_metadata, timestamp + 1'000'000'000, "First\nsecond", nullptr));
     sink.write_log(make_record(no_file_metadata, timestamp, "Request 8 done", nullptr));
     sink.write_log(make_record(no_line_metadata, timestamp, "Request 9 done", nullptr));
+
+    // A binary record is not text, so the sink ignores it
+    std::string const binary_bytes{"binary"};
+    sink.write_binary(BinaryRecord{
+      nullptr, timestamp, std::string_view{}, std::string_view{}, std::string_view{}, std::string_view{},
+      reinterpret_cast<std::byte const*>(binary_bytes.data()), binary_bytes.size()});
     sink.flush_sink(SinkFlushReason::Explicit);
   }
 
@@ -327,6 +334,13 @@ TEST_CASE("rotating_logfmt_file_sink_rotates_on_the_size_of_the_line")
 
     RotatingSink<LogfmtFileSink> sink{filename, cfg};
     sink.write_log(record);
+
+    // A binary record is ignored and adds nothing to the size of the file, so it does not rotate
+    // it even when it is larger than the limit
+    std::string const binary_bytes(1024, 'x');
+    sink.write_binary(BinaryRecord{
+      nullptr, record.log_timestamp, std::string_view{}, std::string_view{}, std::string_view{},
+      std::string_view{}, reinterpret_cast<std::byte const*>(binary_bytes.data()), binary_bytes.size()});
 
     named_args[0].second.assign(512, 'b');
     sink.write_log(record);

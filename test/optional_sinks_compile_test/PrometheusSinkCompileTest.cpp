@@ -3,7 +3,9 @@
 #include "quill/Logger.h"
 #include "quill/sinks/metrics/PrometheusSink.h"
 
+#include <prometheus/counter.h>
 #include <prometheus/histogram.h>
+#include <prometheus/registry.h>
 
 #include <chrono>
 #include <cmath>
@@ -11,6 +13,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <exception>
+#include <initializer_list>
 #include <limits>
 #include <string>
 #include <utility>
@@ -67,6 +70,32 @@ double gauge_value(quill::PrometheusSink& prometheus_sink, std::string const& fa
   }
 
   return std::numeric_limits<double>::quiet_NaN();
+}
+
+/** @return true if the family `family_name` has a series with the given label */
+bool has_series(prometheus::Registry const& registry, std::string const& family_name,
+                std::string const& label_name, std::string const& label_value)
+{
+  for (auto const& family : registry.Collect())
+  {
+    if (family.name != family_name)
+    {
+      continue;
+    }
+
+    for (auto const& metric : family.metric)
+    {
+      for (auto const& label : metric.label)
+      {
+        if ((label.name == label_name) && (label.value == label_value))
+        {
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
 }
 } // namespace
 
@@ -402,6 +431,56 @@ int main()
     }
   }
 
+  // Unregistering removes the series of a counter, a gauge and a summary. A second unregistration
+  // finds nothing to remove
+  size_t wrong_unregistrations{0};
+  for (quill::MetricMetadata const* metric : {requests_total, connections_open, response_size})
+  {
+    if (!prometheus_sink->unregister_metric(metric) || prometheus_sink->unregister_metric(metric))
+    {
+      std::fprintf(stderr, "unregistering %s did not remove it exactly once\n",
+                   std::string{metric->metric_key()}.c_str());
+      ++wrong_unregistrations;
+    }
+  }
+
+  // A sample of an unregistered series is ignored, while its family keeps its other series
+  logger->publish_metric(connections_open, 7.0);
+  logger->flush_log();
+
+  prometheus::Registry const& registry = prometheus_sink->registry();
+  if (has_series(registry, "requests_total", "method", "GET") ||
+      has_series(registry, "response_size_bytes", "route", "a") ||
+      !std::isnan(gauge_value(*prometheus_sink, "connections", "state", "open")) ||
+      !(std::fabs(gauge_value(*prometheus_sink, "connections", "state", "closed") + 5.0) < 1e-9))
+  {
+    std::fprintf(stderr, "unregistered series were not removed, or other series were\n");
+    ++wrong_unregistrations;
+  }
+
+  // A registry that throws for a second family of a name has no other owner of the family, so
+  // unregistering its last series removes the family too, and the name can be registered again
+  auto throwing_registry_sink = quill::Frontend::create_or_get_sink<quill::PrometheusSink>(
+    "prometheus_throwing_registry_sink", prometheus::Registry::InsertBehavior::Throw);
+
+  quill::MetricMetadata const* throwing_registry_total = quill::Frontend::create_metric(
+    "throwing_registry_total", "throwing_registry_total", {{"method", "GET"}});
+  throwing_registry_sink->register_counter(throwing_registry_total, "Requests");
+  throwing_registry_sink->unregister_metric(throwing_registry_total);
+
+  try
+  {
+    prometheus::BuildCounter()
+      .Name("throwing_registry_total")
+      .Help("Requests")
+      .Register(throwing_registry_sink->registry());
+  }
+  catch (std::exception const&)
+  {
+    std::fprintf(stderr, "unregistering the last series did not remove its family\n");
+    ++wrong_unregistrations;
+  }
+
   if (accepted_invalid_summaries != 0)
   {
     std::fprintf(stderr, "%zu summaries with an invalid window were registered\n", accepted_invalid_summaries);
@@ -415,8 +494,9 @@ int main()
   quill::Frontend::remove_logger(logger);
   quill::Backend::stop();
 
-  bool const passed = (missing_samples == 0) && (wrong_gauges == 0) && (accepted_invalid_summaries == 0) &&
-    (accepted_invalid_buckets == 0) && (accepted_invalid_registrations == 0);
+  bool const passed = (missing_samples == 0) && (wrong_gauges == 0) &&
+    (accepted_invalid_summaries == 0) && (accepted_invalid_buckets == 0) &&
+    (accepted_invalid_registrations == 0) && (wrong_unregistrations == 0);
 
   return passed ? 0 : 1;
 }

@@ -1,7 +1,7 @@
 codecov:
   notify:
     # Each job of the Coverage workflow uploads one report. Wait for 3, so that a macOS job that
-    # finds no runner does not hold back the comment; a later report still updates it
+    # finds no runner does not hold back the status; a later report still updates it
     after_n_builds: 3
 
 coverage:
@@ -13,10 +13,7 @@ coverage:
       default:
         informational: true
 
-comment:
-  layout: "condensed_header, condensed_files, condensed_footer"
-  require_changes: true
-  after_n_builds: 3
+comment: false
 
 ignore:
   - "docs"
