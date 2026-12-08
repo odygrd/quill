@@ -47,10 +47,6 @@ In **C++17 and later**, each thread queues its log arguments. One worker handles
         <a class="quill-example-open" href="{{ compiler_explorer_url }}" target="_blank" rel="noopener noreferrer">Open in Compiler Explorer <span aria-hidden="true">↗</span></a>
       </div>
 
-   .. rst-class:: quill-example-version
-
-   Compiler Explorer runs GCC 14.2 with Quill 13.1.0 until Quill 14 is available there.
-
 Asynchronous logging features
 -----------------------------
 
