@@ -19,8 +19,6 @@
 #include <string>
 #include <vector>
 
-using namespace quill;
-
 struct EmptyFieldsPoint
 {
   int x;
@@ -71,6 +69,8 @@ struct quill::Codec<EmptyFieldsCountedValue> : quill::DeferredFormatCodec<EmptyF
 /***/
 TEST_CASE("message_with_empty_fields")
 {
+  using namespace quill;
+
   static constexpr char const* filename = "message_with_empty_fields.log";
 
   Backend::start();

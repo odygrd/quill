@@ -11,11 +11,11 @@
 #include <thread>
 #include <vector>
 
-using namespace quill;
-
 /***/
 TEST_CASE("macro_free_multi_frontend_threads")
 {
+  using namespace quill;
+
   static constexpr size_t number_of_messages = 1000;
   static constexpr size_t number_of_threads = 10;
   static constexpr char const* filename = "macro_free_multi_frontend_threads.log";

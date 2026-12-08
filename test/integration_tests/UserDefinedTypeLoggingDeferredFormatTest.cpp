@@ -36,8 +36,6 @@
 #include <string_view>
 #include <vector>
 
-using namespace quill;
-
 /***/
 struct CustomTypeTC
 {
@@ -492,6 +490,8 @@ struct hash<MoveAndCopyType>
 /***/
 TEST_CASE("custom_type_defined_type_deferred_format_logging")
 {
+  using namespace quill;
+
   static constexpr char const* filename = "custom_type_defined_type_deferred_format_logging.log";
   static std::string const logger_name = "logger";
 

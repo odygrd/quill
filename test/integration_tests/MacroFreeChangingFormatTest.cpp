@@ -12,11 +12,11 @@
 #include <string>
 #include <vector>
 
-using namespace quill;
-
 /***/
 TEST_CASE("macro_free_changing_format")
 {
+  using namespace quill;
+
   static constexpr char const* filename = "macro_free_changing_format.log";
   static std::string const logger_name = "macro_free_changing_format_logger";
   static constexpr size_t number_of_messages = 3000;

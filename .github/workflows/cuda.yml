@@ -1,0 +1,59 @@
+name: CUDA
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+# Compiles the tests as CUDA sources with nvcc and runs them. They contain no device code, so no GPU is needed
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container: nvidia/cuda:${{ matrix.cuda }}-devel-ubuntu24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cuda: 12.9.2
+            std: 17
+          - cuda: 13.5.0
+            std: 17
+          - cuda: 13.5.0
+            std: 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get -o Acquire::Retries=5 install -y --no-install-recommends cmake ninja-build
+
+      - name: Configure
+        run: |
+          cmake -S . -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.std }} \
+                -DCMAKE_CUDA_ARCHITECTURES=75 -DQUILL_BUILD_TESTS=ON \
+                -DCMAKE_PROJECT_INCLUDE=$GITHUB_WORKSPACE/test/cuda/CompileTestsAsCuda.cmake
+
+      - name: Build
+        run: cmake --build ../build --parallel $(nproc)
+
+      - name: Test
+        run: ctest --test-dir ../build --parallel $(nproc) --output-on-failure

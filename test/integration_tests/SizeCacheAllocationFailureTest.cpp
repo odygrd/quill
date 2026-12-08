@@ -19,8 +19,10 @@ namespace
 thread_local bool fail_next_allocation{false};
 } // namespace
 
+  #if !defined(__CUDA_ARCH__)
 // This executable replaces global operator new[] to simulate a single allocation failure
 // without exhausting memory. Other test executables use their normal allocator.
+// nvcc compiles it for the device as well, where it cannot throw, hence the check above
 void* operator new[](std::size_t size)
 {
   if (fail_next_allocation)
@@ -40,6 +42,7 @@ void operator delete[](void* memory, std::size_t) noexcept
 {
   ::operator delete[](memory, std::align_val_t{alignof(std::max_align_t)});
 }
+  #endif
 #endif
 
 TEST_CASE("size_cache_allocation_failure")

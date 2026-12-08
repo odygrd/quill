@@ -51,6 +51,8 @@ void deallocate(void* memory) noexcept
 }
 } // namespace
 
+  #if !defined(__CUDA_ARCH__)
+// nvcc compiles the operators for the device as well, where these functions cannot run
 void* operator new(std::size_t size) { return allocate(size); }
 void* operator new[](std::size_t size) { return allocate(size); }
 
@@ -58,6 +60,7 @@ void operator delete(void* memory) noexcept { deallocate(memory); }
 void operator delete(void* memory, std::size_t) noexcept { deallocate(memory); }
 void operator delete[](void* memory) noexcept { deallocate(memory); }
 void operator delete[](void* memory, std::size_t) noexcept { deallocate(memory); }
+  #endif
 #endif
 
 /***/

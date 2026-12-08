@@ -17,8 +17,6 @@
 #include <string_view>
 #include <vector>
 
-using namespace quill;
-
 // Arrays of unknown bound, as a C header declares them, are defined at the end of this file
 extern char unknown_bound_file_name[];
 extern char const unknown_bound_version[];
@@ -117,6 +115,8 @@ struct quill::Codec<StaticText>
 /***/
 TEST_CASE("string_logging")
 {
+  using namespace quill;
+
   static constexpr char const* filename = "string_logging.log";
   static std::string const logger_name = "logger";
   static constexpr size_t number_of_messages = 10000;
