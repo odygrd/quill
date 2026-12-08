@@ -7,8 +7,11 @@
 
 TEST_SUITE_BEGIN("MacroMetadata");
 
-using namespace quill::detail;
-using namespace quill;
+using quill::LogLevel;
+using quill::MacroMetadata;
+using quill::SourceLocation;
+using quill::detail::FormatString;
+using quill::detail::StaticRuntimeMetadata;
 
 TEST_CASE("construct")
 {
@@ -22,7 +25,7 @@ TEST_CASE("construct")
 
     REQUIRE_STREQ(macro_metadata.message_format(), "Test fmt {}");
     REQUIRE_EQ(macro_metadata.log_level(), quill::LogLevel::Debug);
-    REQUIRE_STREQ(macro_metadata.line(), "16");
+    REQUIRE_STREQ(macro_metadata.line(), "19");
     REQUIRE_EQ(macro_metadata.has_named_args(), false);
   }
 
@@ -36,9 +39,9 @@ TEST_CASE("construct")
 
     REQUIRE_STREQ(macro_metadata.message_format(), "Test another fmt {name}");
     REQUIRE_EQ(macro_metadata.log_level(), quill::LogLevel::Info);
-    REQUIRE_STREQ(macro_metadata.line(), "30");
+    REQUIRE_STREQ(macro_metadata.line(), "33");
     REQUIRE_EQ(macro_metadata.file_name(), std::string_view{"MacroMetadataTest.cpp"});
-    REQUIRE_STREQ(macro_metadata.short_source_location(), "MacroMetadataTest.cpp:30");
+    REQUIRE_STREQ(macro_metadata.short_source_location(), "MacroMetadataTest.cpp:33");
     REQUIRE_STREQ(macro_metadata.caller_function(), __FUNCTION__);
     REQUIRE_EQ(macro_metadata.event(), MacroMetadata::Event::Flush);
     REQUIRE_EQ(macro_metadata.has_named_args(), true);
@@ -59,9 +62,9 @@ TEST_CASE("construct")
     REQUIRE_STREQ(macro_metadata.message_format(),
                   "Test another fmt {name} and {surname} and {{age}}");
     REQUIRE_EQ(macro_metadata.log_level(), quill::LogLevel::Info);
-    REQUIRE_STREQ(macro_metadata.line(), "52");
+    REQUIRE_STREQ(macro_metadata.line(), "55");
     REQUIRE_EQ(macro_metadata.file_name(), std::string_view{"MacroMetadataTest.cpp"});
-    REQUIRE_STREQ(macro_metadata.short_source_location(), "MacroMetadataTest.cpp:52");
+    REQUIRE_STREQ(macro_metadata.short_source_location(), "MacroMetadataTest.cpp:55");
     REQUIRE_STREQ(macro_metadata.caller_function(), __FUNCTION__);
     REQUIRE_EQ(macro_metadata.event(), MacroMetadata::Event::Flush);
     REQUIRE_EQ(macro_metadata.has_named_args(), true);
@@ -77,9 +80,9 @@ TEST_CASE("construct")
 
     REQUIRE_STREQ(macro_metadata.message_format(), "Test another fmt {0} and {1} and {2}");
     REQUIRE_EQ(macro_metadata.log_level(), quill::LogLevel::Info);
-    REQUIRE_STREQ(macro_metadata.line(), "71");
+    REQUIRE_STREQ(macro_metadata.line(), "74");
     REQUIRE_EQ(macro_metadata.file_name(), std::string_view{"MacroMetadataTest.cpp"});
-    REQUIRE_STREQ(macro_metadata.short_source_location(), "MacroMetadataTest.cpp:71");
+    REQUIRE_STREQ(macro_metadata.short_source_location(), "MacroMetadataTest.cpp:74");
     REQUIRE_STREQ(macro_metadata.caller_function(), __FUNCTION__);
     REQUIRE_EQ(macro_metadata.event(), MacroMetadata::Event::Flush);
     REQUIRE_EQ(macro_metadata.has_named_args(), false);

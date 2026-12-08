@@ -12,11 +12,11 @@
 #include <string>
 #include <vector>
 
-using namespace quill;
-
 /***/
 TEST_CASE("macro_free_backtrace_flush_on_error")
 {
+  using namespace quill;
+
   static constexpr char const* filename = "macro_free_backtrace_flush_on_error.log";
   static std::string const logger_name = "logger";
 

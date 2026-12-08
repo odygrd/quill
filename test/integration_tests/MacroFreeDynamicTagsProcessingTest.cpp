@@ -12,8 +12,6 @@
 #include <string_view>
 #include <vector>
 
-using namespace quill;
-
 namespace
 {
 std::string replace_executor_tag(char const* tags, std::string_view replacement)
@@ -44,6 +42,8 @@ std::string process_sink_tags(char const* tags)
 /***/
 TEST_CASE("macro_free_dynamic_tags_processing")
 {
+  using namespace quill;
+
   static constexpr char const* filename = "macro_free_dynamic_tags_processing.log";
   static constexpr char const* override_filename =
     "macro_free_dynamic_tags_processing_override.log";

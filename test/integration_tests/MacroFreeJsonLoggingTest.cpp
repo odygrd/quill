@@ -14,8 +14,6 @@
 #include <thread>
 #include <vector>
 
-using namespace quill;
-
 class UserDefinedType
 {
 public:
@@ -47,6 +45,8 @@ struct fmtquill::formatter<UserDefinedType> : fmtquill::ostream_formatter
 /***/
 TEST_CASE("macro_free_json_file_logging")
 {
+  using namespace quill;
+
   static constexpr size_t number_of_messages = 500u;
   static constexpr size_t number_of_threads = 6;
   static constexpr char const* json_filename = "macro_free_json_file_logging.json";

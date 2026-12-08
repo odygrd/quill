@@ -41,6 +41,9 @@
     <a href="https://github.com/odygrd/quill/actions?query=workflow%3Aintelllvm">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/intelllvm.yml?branch=master&label=Intel%20LLVM&style=flat-square&logo=intel" alt="intel-llvm-ci" />
     </a>
+    <a href="https://github.com/odygrd/quill/actions?query=workflow%3ACUDA">
+      <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/cuda.yml?branch=master&label=CUDA&style=flat-square&logo=nvidia" alt="cuda-ci" />
+    </a>
   </p>
 
   <p>

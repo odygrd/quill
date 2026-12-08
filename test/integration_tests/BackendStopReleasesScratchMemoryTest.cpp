@@ -54,11 +54,14 @@ QUILL_NOINLINE void deallocate_counted(void* memory) noexcept
 }
 } // namespace
 
+  #if !defined(__CUDA_ARCH__)
+// nvcc compiles the operators for the device as well, where these functions cannot run
 void* operator new(std::size_t size) { return allocate_counted(size); }
 
 void operator delete(void* memory) noexcept { deallocate_counted(memory); }
 
 void operator delete(void* memory, std::size_t) noexcept { deallocate_counted(memory); }
+  #endif
 #endif
 
 /** Discards the records: only the memory of the backend is measured */

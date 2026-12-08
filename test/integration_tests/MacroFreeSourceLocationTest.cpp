@@ -11,8 +11,6 @@
 #include <utility>
 #include <vector>
 
-using namespace quill;
-
 namespace
 {
 struct Incomplete;
@@ -26,18 +24,20 @@ struct ConvertibleFormat
   operator char const*() const noexcept { return "Converted format {}"; }
 };
 
-QUILL_MAYBE_UNUSED size_t log_with_a_converted_format(Logger* logger)
+QUILL_MAYBE_UNUSED size_t log_with_a_converted_format(quill::Logger* logger)
 {
   quill::info(logger, ConvertibleFormat<std::pair<Incomplete, int>>{}, 1);
   return __LINE__ - 1;
 }
 
-QUILL_MAYBE_UNUSED void log_from_a_large_line(Logger* logger);
+QUILL_MAYBE_UNUSED void log_from_a_large_line(quill::Logger* logger);
 } // namespace
 
 /***/
 TEST_CASE("macro_free_source_location")
 {
+  using namespace quill;
+
 #if defined(QUILL_DISABLE_FILE_INFO) || defined(QUILL_DISABLE_FUNCTION_NAME)
   // The expected output below has the file, line and function of each call
   return;
@@ -112,7 +112,7 @@ TEST_CASE("macro_free_source_location")
 // These change the line and the file of the code that follows, so they come last
 namespace
 {
-void log_from_a_large_line(Logger* logger)
+void log_from_a_large_line(quill::Logger* logger)
 {
   // clang-format off
 #line 1200000

@@ -1,7 +1,7 @@
 .. title:: Frequently Asked Questions
 
 .. meta::
-   :description: Answers to common questions about Quill, the C++ logging library: setup, performance, shared libraries, fork(), crashes, missing output and shutdown hangs.
+   :description: Answers to common questions about Quill, the C++ logging library: setup, performance, shared libraries, fork(), CUDA, crashes, missing output and shutdown hangs.
 
 Frequently Asked Questions (FAQ)
 ================================
@@ -286,6 +286,18 @@ backend thread. Give parent and child separate files.
 .. literalinclude:: snippets/quill_docs_fork.cpp
    :language: cpp
    :linenos:
+
+Can I use Quill in CUDA code compiled with nvcc?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Yes, from host code. Include Quill in a ``.cu`` file and log on the CPU, including from a function that
+``cudaLaunchHostFunc()`` runs between the kernels of a stream: the log call only queues its arguments, so the
+work queued after it waits less. Kernels cannot call Quill. CI builds and runs Quill's tests with nvcc from
+CUDA 12 and 13.
+
+In a ``.cu`` file that uses the function API (``quill/LogFunctions.h``), do not put ``using namespace quill;``
+at global scope. nvcc compiles CUDA's math header after your code, and its unqualified ``log()`` calls then
+become ambiguous with ``quill::log``. Write ``quill::info(...)``, or put the using-directive inside a function.
 
 Troubleshooting
 ----------------

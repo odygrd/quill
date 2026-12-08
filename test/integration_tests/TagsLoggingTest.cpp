@@ -13,11 +13,11 @@
 #include <string_view>
 #include <vector>
 
-using namespace quill;
-
 /***/
 TEST_CASE("tags_logging")
 {
+  using namespace quill;
+
   static constexpr char const* filename = "tags_logging.log";
   static std::string const logger_name = "logger";
 

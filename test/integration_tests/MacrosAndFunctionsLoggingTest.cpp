@@ -11,11 +11,11 @@
 #include <string>
 #include <vector>
 
-using namespace quill;
-
 /***/
 TEST_CASE("macros_and_functions_logging_test")
 {
+  using namespace quill;
+
   static constexpr size_t number_of_messages = 5000;
   static constexpr char const* filename = "macros_and_functions_logging_test.log";
   static std::string const logger_name = "logger";
