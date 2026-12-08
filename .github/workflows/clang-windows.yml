@@ -30,6 +30,11 @@ jobs:
         compiler: [ clang-cl ]
         build_type: [ Debug, Release ]
         std: [ 17 ]
+
+        include:
+          - compiler: clang-cl
+            build_type: Release
+            std: 20
     steps:
       - uses: actions/checkout@v5
 

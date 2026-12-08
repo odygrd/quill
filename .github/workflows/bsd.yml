@@ -29,11 +29,12 @@ jobs:
     strategy:
       matrix:
         build_type: [ Release ]
+        std: [ 17, 20 ]
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: FreeBSD Build and Test (${{ matrix.build_type }})
+      - name: FreeBSD Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/freebsd-vm@v1
         with:
           release: '14.2'
@@ -44,7 +45,7 @@ jobs:
           prepare: |
             pkg install -y cmake
           run: |
-            cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=17 -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
+            cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=${{ matrix.std }} -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
             cmake --build . --config ${{ matrix.build_type }} --parallel 4
             ctest --build-config ${{ matrix.build_type }} --output-on-failure -R "^multi_frontend_threads$"
 
@@ -54,11 +55,12 @@ jobs:
     strategy:
       matrix:
         build_type: [ Release ]
+        std: [ 17, 20 ]
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: NetBSD Build and Test (${{ matrix.build_type }})
+      - name: NetBSD Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/netbsd-vm@v1
         with:
           release: '10.0'
@@ -69,7 +71,7 @@ jobs:
           prepare: |
             /usr/sbin/pkg_add cmake
           run: |
-            cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=17 -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
+            cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=${{ matrix.std }} -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
             cmake --build . --config ${{ matrix.build_type }} --parallel 4
             ctest --build-config ${{ matrix.build_type }} --output-on-failure -R "^multi_frontend_threads$"
 
@@ -79,11 +81,12 @@ jobs:
     strategy:
       matrix:
         build_type: [ Release ]
+        std: [ 17, 20 ]
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: OpenBSD Build and Test (${{ matrix.build_type }})
+      - name: OpenBSD Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/openbsd-vm@v1
         with:
           release: '7.7'
@@ -94,7 +97,7 @@ jobs:
           prepare: |
             pkg_add cmake
           run: |
-            cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=17 -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
+            cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=${{ matrix.std }} -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
             cmake --build . --config ${{ matrix.build_type }} --parallel 4
             ctest --build-config ${{ matrix.build_type }} --output-on-failure -R "^multi_frontend_threads$"
 
@@ -104,11 +107,12 @@ jobs:
     strategy:
       matrix:
         build_type: [ Release ]
+        std: [ 17, 20 ]
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: DragonFly Build and Test (${{ matrix.build_type }})
+      - name: DragonFly Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/dragonflybsd-vm@v1
         with:
           release: '6.4.2'
@@ -119,6 +123,6 @@ jobs:
             pkg upgrade -y
             pkg install -y cmake gcc12
           run: |
-            cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_C_COMPILER=$(which gcc12) -DCMAKE_CXX_COMPILER=$(which g++12) -DCMAKE_CXX_STANDARD=17 -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
+            cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_C_COMPILER=$(which gcc12) -DCMAKE_CXX_COMPILER=$(which g++12) -DCMAKE_CXX_STANDARD=${{ matrix.std }} -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
             cmake --build . --config ${{ matrix.build_type }} --parallel 4
             ctest --build-config ${{ matrix.build_type }} --output-on-failure -R "^multi_frontend_threads$"
