@@ -50,6 +50,11 @@ FMTQUILL_MSC_WARNING(disable : 4702) // unreachable code
   #pragma GCC diagnostic ignored "-Wsign-conversion"
 #endif
 
+#if defined(__NVCC__) && __CUDACC_VER_MAJOR__ >= 12
+  #pragma nv_diagnostic push
+  #pragma nv_diag_suppress 2417 // constexpr constructor calls non-constexpr function
+#endif
+
 // libc++ supports string_view in pre-c++17.
 #if FMTQUILL_HAS_INCLUDE(<string_view>) && \
     (FMTQUILL_CPLUSPLUS >= 201703L || defined(_LIBCPP_VERSION))
@@ -4433,6 +4438,10 @@ FMTQUILL_END_NAMESPACE
 // Restore _LIBCPP_REMOVE_TRANSITIVE_INCLUDES.
 #ifdef FMTQUILL_REMOVE_TRANSITIVE_INCLUDES
 #  undef _LIBCPP_REMOVE_TRANSITIVE_INCLUDES
+#endif
+
+#if defined(__NVCC__) && __CUDACC_VER_MAJOR__ >= 12
+  #pragma nv_diagnostic pop
 #endif
 
 #if defined(__GNUC__) || defined(__clang__) || defined(__MINGW32__)

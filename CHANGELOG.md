@@ -345,6 +345,8 @@
   with `<x86intrin.h>`. ([#1047](https://github.com/odygrd/quill/issues/1047))
 - Quill compiles on Cygwin, where it failed because `<sys/syscall.h>` is missing. `%(thread_id)` shows
   the Windows thread id of each thread there, as on Windows. ([#1049](https://github.com/odygrd/quill/issues/1049))
+- Quill's headers compile in CUDA sources (`.cu` files) with nvcc, without warnings. Before, `quill/LogFunctions.h`
+  crashed nvcc in C++20, `quill/Backend.h` failed to compile in C++17, and each `.cu` file got nvcc warnings.
 
 ## v14.0.0
 

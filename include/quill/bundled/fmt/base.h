@@ -464,6 +464,10 @@ constexpr FMTQUILL_ALWAYS_INLINE auto narrow(const char* s) -> const char* {
   return s;
 }
 
+#if defined(__NVCC__) && __CUDACC_VER_MAJOR__ >= 12
+  #pragma nv_diagnostic push
+  #pragma nv_diag_suppress 128 // loop is not reachable
+#endif
 template <typename Char>
 FMTQUILL_CONSTEXPR auto compare(const Char* s1, const Char* s2, size_t n) -> int {
   if (!is_constant_evaluated() && sizeof(Char) == 1) return memcmp(s1, s2, n);
@@ -473,6 +477,9 @@ FMTQUILL_CONSTEXPR auto compare(const Char* s1, const Char* s2, size_t n) -> int
   }
   return 0;
 }
+#if defined(__NVCC__) && __CUDACC_VER_MAJOR__ >= 12
+  #pragma nv_diagnostic pop
+#endif
 
 namespace adl {
 using namespace std;
@@ -493,10 +500,10 @@ struct is_back_insert_iterator<
 
 // Extracts a reference to the container from *insert_iterator.
 template <typename OutputIt>
-inline FMTQUILL_CONSTEXPR auto get_container(OutputIt it) ->
+inline FMTQUILL_CONSTEXPR20 auto get_container(OutputIt it) ->
     typename OutputIt::container_type& {
   struct accessor : OutputIt {
-    constexpr accessor(OutputIt base) : OutputIt(base) {}
+    FMTQUILL_CONSTEXPR20 accessor(OutputIt base) : OutputIt(base) {}
     using OutputIt::container;
   };
   return *accessor(it).container;

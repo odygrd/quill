@@ -113,15 +113,16 @@ struct FormatString
    * The C++20 constraint excludes a const char array of known size; an extern array of unknown size
    * has no sizeof and is copied, as it cannot be read at compile time. That check uses no concept,
    * type trait or std::addressof, which compilers instantiate once per array size, and no
-   * operator&, which a format wrapper may overload. is_convertible_v is only checked when the
-   * first part holds
+   * operator&, which a format wrapper may overload. It casts references rather than addresses:
+   * __builtin_addressof there crashes nvcc. is_convertible_v is only checked when the first part
+   * holds
    */
 #if defined(__cpp_consteval) && (__cpp_consteval >= 201811L)
   template <typename T>
     requires((!requires(T& value) {
                sizeof(value);
-               static_cast<char const(*)[]>(__builtin_addressof(value));
-             }) || requires(T& value) { static_cast<char(*)[]>(__builtin_addressof(value)); }) &&
+               static_cast<char const(&)[]>(value);
+             }) || requires(T& value) { static_cast<char(&)[]>(value); }) &&
     std::is_convertible_v<T, char const*>
 #else
   template <typename T, typename = decltype(std::declval<char const*&>() = std::declval<T>())>

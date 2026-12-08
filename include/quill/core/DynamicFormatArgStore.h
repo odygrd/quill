@@ -21,52 +21,56 @@ QUILL_BEGIN_NAMESPACE
 
 namespace detail
 {
+// The nodes are not nested in DynamicArgList: nvcc 12 makes GCC warn with -Wall ("declared with
+// greater visibility than the type of its field") when a class template nested in a class is
+// instantiated with a type from an anonymous namespace
+struct DynamicArgListNode
+{
+  virtual ~DynamicArgListNode() = default;
+  std::unique_ptr<DynamicArgListNode> next;
+};
+
+template <typename T>
+struct DynamicArgListTypedNode : DynamicArgListNode
+{
+  template <typename Arg>
+  explicit DynamicArgListTypedNode(Arg&& arg) : value(_construct(static_cast<Arg&&>(arg)))
+  {
+  }
+
+private:
+  template <typename Arg>
+  static T _construct(Arg&& arg)
+  {
+    if constexpr (std::is_move_constructible<T>::value)
+    {
+      return T(static_cast<Arg&&>(arg));
+    }
+    else
+    {
+      // For copy-only types: arg is a named rvalue reference, which is an lvalue expression.
+      // This lvalue can bind to const T& (the copy constructor parameter), resulting in a copy.
+      return T(arg);
+    }
+  }
+
+public:
+  T value;
+};
+
 class DynamicArgList
 {
-  struct Node
-  {
-    virtual ~Node() = default;
-    std::unique_ptr<Node> next;
-  };
-
-  template <typename T>
-  struct TypedNode : Node
-  {
-    template <typename Arg>
-    explicit TypedNode(Arg&& arg) : value(_construct(static_cast<Arg&&>(arg)))
-    {
-    }
-
-  private:
-    template <typename Arg>
-    static T _construct(Arg&& arg)
-    {
-      if constexpr (std::is_move_constructible<T>::value)
-      {
-        return T(static_cast<Arg&&>(arg));
-      }
-      else
-      {
-        // For copy-only types: arg is a named rvalue reference, which is an lvalue expression.
-        // This lvalue can bind to const T& (the copy constructor parameter), resulting in a copy.
-        return T(arg);
-      }
-    }
-
-  public:
-    T value;
-  };
-
-  std::unique_ptr<Node> _head;
+  std::unique_ptr<DynamicArgListNode> _head;
 
 public:
   template <typename T, typename Arg>
   T& push(Arg&& arg)
   {
-    auto new_node = std::unique_ptr<TypedNode<T>>(new TypedNode<T>(static_cast<Arg&&>(arg)));
+    auto new_node =
+      std::unique_ptr<DynamicArgListTypedNode<T>>(new DynamicArgListTypedNode<T>(static_cast<Arg&&>(arg)));
     T& value = new_node->value;
-    new_node->next = static_cast<std::unique_ptr<Node>&&>(_head);
-    _head = static_cast<std::unique_ptr<TypedNode<T>>&&>(new_node);
+    new_node->next = static_cast<std::unique_ptr<DynamicArgListNode>&&>(_head);
+    _head = static_cast<std::unique_ptr<DynamicArgListTypedNode<T>>&&>(new_node);
     return value;
   }
 };
