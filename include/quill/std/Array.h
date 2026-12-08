@@ -236,16 +236,18 @@ public:
       // Copy in one go: decoding element by element through a pack expansion makes compile time
       // and memory grow steeply with N
       // Arithmetic arrays copy raw bytes and bypass the element codec.
-      std::array<UT, N> arg;
-
-      if constexpr (N > 0)
+      if constexpr (N == 0)
       {
         // std::array<T, 0>::data() can return nullptr, see encode()
+        return std::array<UT, 0>{};
+      }
+      else
+      {
+        std::array<UT, N> arg;
         std::memcpy(arg.data(), buffer, sizeof(UT) * N);
         buffer += sizeof(UT) * N;
+        return arg;
       }
-
-      return arg;
     }
     else
     {

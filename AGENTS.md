@@ -120,6 +120,11 @@ as two separate jobs: first identify the upstream delta, then port the Quill-spe
   - Keep the buffer `append` fast path that uses `memcpy(ptr_ + size_, begin, count * sizeof(T))` when
     `std::is_same<T, U>::value`, with the element-wise copy fallback when the types differ.
   - In `chrono.h`, keep the `std::micro` suffix as `"us"` unless upstream already matches that behavior.
+  - In `base.h`, `get_container` and the constructor of its `accessor` are `FMTQUILL_CONSTEXPR20`, the upstream fix
+    for nvcc in C++17 (fmtlib/fmt#5049, after fmt 12.2.1). Drop this note once the target release includes it.
+  - Keep the nvcc (CUDA 12+) suppressions that nvcc prints for every `.cu` file including Quill: warning 128
+    around `compare` in `base.h`, and warning 2417 next to the GCC ones in `format.h`. The CUDA workflow fails on
+    any nvcc warning, so it shows whether the target release still needs them.
   - In `format.h`, retain only the warning suppressions still needed by supported compilers, such as GCC/Clang
     `-Wfloat-equal`, `-Wsign-conversion` (the BSD `FILE` buffer code in `format-inl.h`) and GCC
     `-Wstringop-overflow` false positives.
