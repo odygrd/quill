@@ -13,14 +13,6 @@ on:
       - 'docs/**'
       - 'scripts/**'
 
-  pull_request:
-    branches:
-      - master
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'scripts/**'
-
 permissions:
   contents: read
 
@@ -154,6 +146,5 @@ jobs:
           plugins: noop
           flags: ${{ matrix.name }}
           name: ${{ matrix.name }}
-          # A pull request from a fork uploads without the token, which Codecov can reject at times
-          fail_ci_if_error: ${{ github.event_name == 'push' }}
+          fail_ci_if_error: true
           verbose: true
