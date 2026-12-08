@@ -8,7 +8,7 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
-static constexpr size_t iterations_per_thread = 2'000'000;
+static constexpr size_t iterations_per_thread = 2'000'000 / QUILL_BENCH_DIVISOR;
 static constexpr size_t total_iterations = iterations_per_thread * 2;
 
 /**

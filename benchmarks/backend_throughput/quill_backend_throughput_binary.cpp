@@ -7,7 +7,7 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
-static constexpr size_t total_iterations = 4'000'000;
+static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
 /** The records of a market data feed, 64 bytes each */
 struct AddOrder

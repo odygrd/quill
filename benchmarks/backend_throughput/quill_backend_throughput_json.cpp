@@ -6,7 +6,7 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/JsonSink.h"
 
-static constexpr size_t total_iterations = 4'000'000;
+static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
 /**
  * Measures total backend throughput when serializing positional arguments to JSON.

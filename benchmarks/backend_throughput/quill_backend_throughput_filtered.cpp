@@ -6,7 +6,7 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
-static constexpr size_t total_iterations = 4'000'000;
+static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
 /**
  * Measures backend throughput when records pass the logger level but are rejected by the sink.

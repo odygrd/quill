@@ -8,7 +8,7 @@
 #include "quill/PcapWriter.h"
 #include "quill/sinks/FileSink.h"
 
-static constexpr size_t total_iterations = 1'000'000;
+static constexpr size_t total_iterations = 1'000'000 / QUILL_BENCH_DIVISOR;
 
 /** The sizes of the captured frames: a short message, a typical one and one that fills the MTU */
 static constexpr size_t frame_sizes[] = {96, 512, 1400};

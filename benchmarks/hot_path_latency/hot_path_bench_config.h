@@ -40,16 +40,21 @@
  *
  * All threads follow the same schedule of start times, so with several threads the calls of each
  * sample are made at the same time.
+ *
+ * The iterations of a scenario are divided by the workload divisor of the benchmark group, which
+ * CMake sets per group, 1 by default. A divisor of 10 runs the same
+ * scenarios with a tenth of their iterations and warm-up iterations, the waits, the payloads and
+ * the share of warm-up unchanged.
  */
 #if defined(BENCH_SCENARIO_SINGLE)
   #define THREAD_LIST_COUNT                                                                        \
     std::vector<int32_t> { 1, 4 }
   #define ITERATIONS                                                                               \
-    std::size_t { 100'000 }
+    std::size_t { 100'000 / QUILL_BENCH_DIVISOR }
   #define MESSAGES_PER_ITERATION                                                                   \
     std::size_t { 1 }
   #define WARMUP_ITERATIONS                                                                        \
-    std::size_t { 1'000 }
+    std::size_t { 1'000 / QUILL_BENCH_DIVISOR }
   #define MIN_WAIT_DURATION                                                                        \
     std::chrono::microseconds { 100 }
   #define MAX_WAIT_DURATION                                                                        \
@@ -58,11 +63,11 @@
   #define THREAD_LIST_COUNT                                                                        \
     std::vector<int32_t> { 1 }
   #define ITERATIONS                                                                               \
-    std::size_t { 20'000 }
+    std::size_t { 20'000 / QUILL_BENCH_DIVISOR }
   #define MESSAGES_PER_ITERATION                                                                   \
     std::size_t { 1 }
   #define WARMUP_ITERATIONS                                                                        \
-    std::size_t { 500 }
+    std::size_t { 500 / QUILL_BENCH_DIVISOR }
   // The cache sweep before every sample already takes longer than this
   #define MIN_WAIT_DURATION                                                                        \
     std::chrono::microseconds { 100 }
@@ -73,11 +78,11 @@
   #define THREAD_LIST_COUNT                                                                        \
     std::vector<int32_t> { 1 }
   #define ITERATIONS                                                                               \
-    std::size_t { 20'000 }
+    std::size_t { 20'000 / QUILL_BENCH_DIVISOR }
   #define MESSAGES_PER_ITERATION                                                                   \
     std::size_t { 1 }
   #define WARMUP_ITERATIONS                                                                        \
-    std::size_t { 500 }
+    std::size_t { 500 / QUILL_BENCH_DIVISOR }
   #define MIN_WAIT_DURATION                                                                        \
     std::chrono::microseconds { 100 }
   #define MAX_WAIT_DURATION                                                                        \
@@ -90,12 +95,12 @@
   #define THREAD_LIST_COUNT                                                                        \
     std::vector<int32_t> { 1, 4 }
   #define ITERATIONS                                                                               \
-    std::size_t { 10'000 }
+    std::size_t { 10'000 / QUILL_BENCH_DIVISOR }
   // Messages per sample, per thread
   #define MESSAGES_PER_ITERATION                                                                   \
     std::size_t { 20 }
   #define WARMUP_ITERATIONS                                                                        \
-    std::size_t { 100 }
+    std::size_t { 100 / QUILL_BENCH_DIVISOR }
   // Give the backend time to catch up between bursts. Sustained throughput is measured by the
   // backend_throughput benchmarks.
   #define MIN_WAIT_DURATION                                                                        \
