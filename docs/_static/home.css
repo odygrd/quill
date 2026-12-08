@@ -120,11 +120,6 @@
     color: var(--md-default-bg-color);
 }
 .quill-example-open { padding-block: 0.35rem; }
-.quill-example-version {
-    margin: 0.3rem 0 0;
-    color: var(--md-default-fg-color--light);
-    font-size: 0.68rem;
-}
 .quill-example iframe {
     display: block;
     width: 100%;
