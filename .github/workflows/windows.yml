@@ -101,6 +101,11 @@ jobs:
             throw "quill.pc contains '$includedir', expected 'includedir=$prefix/custom-headers'"
           }
 
+      - name: Test the CMake package
+        if: matrix.platform == 'x64' && matrix.build_type == 'Debug' && matrix.std == 17
+        shell: bash
+        run: bash .github/scripts/test_cmake_package.sh
+
   msvc-module:
     runs-on: windows-2025
     timeout-minutes: 20

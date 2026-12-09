@@ -423,6 +423,7 @@ target_include_directories(${TARGET_NAME}
 # Expose the bundled formatter independently of Quill's logging dependencies and options.
 add_library(fmtquill INTERFACE)
 add_library(quill::fmtquill ALIAS fmtquill)
+target_compile_features(fmtquill INTERFACE cxx_std_17)
 target_include_directories(fmtquill INTERFACE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 
