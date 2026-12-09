@@ -27,7 +27,7 @@ jobs:
   build:
     # GCC 8.5, the oldest GCC, with glibc 2.28: the system compiler of RHEL 8 and its rebuilds
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     container: almalinux:8
     strategy:
       fail-fast: false

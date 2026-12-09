@@ -21,6 +21,9 @@ on:
       - 'docs/**'
       - 'scripts/**'
 
+permissions:
+  contents: read
+
 # Compiles the tests as CUDA sources with nvcc and runs them. They contain no device code, so no GPU is needed
 jobs:
   build:

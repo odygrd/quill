@@ -23,37 +23,37 @@
   </p>
 
   <p>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Afedora">
+    <a href="https://github.com/odygrd/quill/actions/workflows/fedora.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/fedora.yml?branch=master&label=Fedora&style=flat-square&logo=fedora" alt="fedora-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Aubuntu">
+    <a href="https://github.com/odygrd/quill/actions/workflows/ubuntu.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/ubuntu.yml?branch=master&label=Ubuntu&style=flat-square&logo=ubuntu" alt="ubuntu-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Adebian">
+    <a href="https://github.com/odygrd/quill/actions/workflows/debian.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/debian.yml?branch=master&label=Debian&style=flat-square&logo=debian" alt="debian-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Aalmalinux">
+    <a href="https://github.com/odygrd/quill/actions/workflows/almalinux.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/almalinux.yml?branch=master&label=AlmaLinux&style=flat-square&logo=almalinux" alt="almalinux-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Arockylinux">
+    <a href="https://github.com/odygrd/quill/actions/workflows/rockylinux.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/rockylinux.yml?branch=master&label=Rocky%20Linux&style=flat-square&logo=rockylinux" alt="rockylinux-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Aalpine">
+    <a href="https://github.com/odygrd/quill/actions/workflows/alpine.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/alpine.yml?branch=master&label=Alpine&style=flat-square&logo=alpinelinux" alt="alpine-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Absd">
+    <a href="https://github.com/odygrd/quill/actions/workflows/bsd.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/bsd.yml?branch=master&label=BSD&style=flat-square&logo=openbsd" alt="bsd-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Amacos">
+    <a href="https://github.com/odygrd/quill/actions/workflows/macos.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/macos.yml?branch=master&label=macOS&logoColor=white&style=flat-square&logo=apple" alt="macos-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Awindows">
+    <a href="https://github.com/odygrd/quill/actions/workflows/windows.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/windows.yml?branch=master&label=Windows&logoColor=blue&style=flat-square&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iODgiIHdpZHRoPSI4OCIgeG1sbnM6dj0iaHR0cHM6Ly92ZWN0YS5pby9uYW5vIj48cGF0aCBkPSJNMCAxMi40MDJsMzUuNjg3LTQuODYuMDE2IDM0LjQyMy0zNS42Ny4yMDN6bTM1LjY3IDMzLjUyOWwuMDI4IDM0LjQ1M0wuMDI4IDc1LjQ4LjAyNiA0NS43em00LjMyNi0zOS4wMjVMODcuMzE0IDB2NDEuNTI3bC00Ny4zMTguMzc2em00Ny4zMjkgMzkuMzQ5bC0uMDExIDQxLjM0LTQ3LjMxOC02LjY3OC0uMDY2LTM0LjczOXoiIGZpbGw9IiMwMGFkZWYiLz48L3N2Zz4=" alt="windows-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Aintelllvm">
+    <a href="https://github.com/odygrd/quill/actions/workflows/intelllvm.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/intelllvm.yml?branch=master&label=Intel%20LLVM&style=flat-square&logo=intel" alt="intel-llvm-ci" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions?query=workflow%3ACUDA">
+    <a href="https://github.com/odygrd/quill/actions/workflows/cuda.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/cuda.yml?branch=master&label=CUDA&style=flat-square&logo=nvidia" alt="cuda-ci" />
     </a>
   </p>
@@ -62,7 +62,7 @@
     <a href="https://codecov.io/gh/odygrd/quill">
       <img src="https://img.shields.io/codecov/c/gh/odygrd/quill/master.svg?logo=codecov&style=flat-square" alt="Codecov" />
     </a>
-    <a href="https://github.com/odygrd/quill/actions/workflow/status/odygrd/quill/fuzz.yml">
+    <a href="https://github.com/odygrd/quill/actions/workflows/fuzz.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/fuzz.yml?branch=master&label=Fuzz&style=flat-square" alt="fuzz-ci" />
     </a>
     <a href="https://app.codacy.com/gh/odygrd/quill/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade">

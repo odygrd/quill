@@ -1,0 +1,138 @@
+name: C++20 Modules
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  linux-clang:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        no_exceptions: ['OFF', 'ON']
+        # import_std: ['OFF', 'ON']
+        import_std: ['OFF']
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install standard library module tools
+        if: matrix.import_std == 'ON'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-19 clang-tools-19 libc++-19-dev libc++abi-19-dev
+      - name: Configure the module examples
+        run: >-
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_CXX_STANDARD=${{ matrix.import_std == 'ON' && '23' || '20' }}
+          -DQUILL_BUILD_MODULE=ON -DQUILL_IMPORT_STD=${{ matrix.import_std }}
+          -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON
+          -DQUILL_NO_EXCEPTIONS=${{ matrix.no_exceptions }}
+          ${{ matrix.import_std == 'ON' && '-DCMAKE_CXX_COMPILER=/usr/lib/llvm-19/bin/clang++' || '' }}
+          -DCMAKE_CXX_FLAGS="${{ matrix.import_std == 'ON' && '-stdlib=libc++' || '' }} ${{ matrix.no_exceptions == 'ON' && '-fno-exceptions -fno-rtti' || '' }}"
+      - name: Build the module examples
+        run: >-
+          cmake --build build --target quill_docs_module
+          quill_example_console_logging_module --parallel 2
+      - name: Test logging and automatic shutdown
+        run: ctest --test-dir build -R '^quill_module_(logging|shutdown)_test$' --output-on-failure
+      - name: Configure the shared-library module test with sequential thread IDs
+        if: matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
+        run: >-
+          cmake -S test/module_shared_library -B build-sequential -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON
+      - name: Build the module example and shared-library test with sequential thread IDs
+        if: matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
+        run: >-
+          cmake --build build-sequential --target quill_docs_module
+          quill_module_shared_thread_id_test --parallel 2
+      - name: Test logging with sequential thread IDs
+        if: matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
+        run: >-
+          ctest --test-dir build-sequential -R '^quill_module_(logging|shared_thread_id)_test$'
+          --output-on-failure --timeout 30
+
+  windows-msvc:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+        no_exceptions: ['OFF', 'ON']
+        import_std: ['OFF', 'ON']
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up the x64 environment of the newest Visual Studio
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "No Visual Studio with the x64 C++ tools found" }
+          $before = cmd /c set
+          $after = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" > nul && set"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Export the variables that vcvars64.bat set or changed, PATH included
+          $after | Where-Object { $before -cnotcontains $_ } >> $env:GITHUB_ENV
+      - name: Install CMake with standard library module support
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '4.5.0'
+      - name: Configure the module examples
+        run: >-
+          cmake -S . -B build-module -G Ninja
+          -DCMAKE_CXX_COMPILER=cl
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DCMAKE_CXX_STANDARD=${{ matrix.import_std == 'ON' && '23' || '20' }}
+          -DCMAKE_CXX_FLAGS_INIT=/we5244
+          -DQUILL_BUILD_MODULE=ON -DQUILL_IMPORT_STD=${{ matrix.import_std }}
+          -DQUILL_NO_EXCEPTIONS=${{ matrix.no_exceptions }}
+          -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON
+      - name: Build the module examples
+        run: >-
+          cmake --build build-module --target quill_docs_module
+          quill_example_console_logging_module --parallel 2
+      - name: Test logging and automatic shutdown
+        run: >-
+          ctest --test-dir build-module -R '^quill_module_(logging|shutdown)_test$'
+          --output-on-failure --timeout 30
+      - name: Configure the module with sequential thread IDs
+        if: matrix.build_type == 'Release' && matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
+        run: >-
+          cmake -S . -B build-module-sequential -G Ninja
+          -DCMAKE_CXX_COMPILER=cl
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_STANDARD=20
+          -DCMAKE_CXX_FLAGS_INIT=/we5244
+          -DQUILL_BUILD_MODULE=ON -DQUILL_USE_SEQUENTIAL_THREAD_ID=ON
+          -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON
+      - name: Build the module example with sequential thread IDs
+        if: matrix.build_type == 'Release' && matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
+        run: cmake --build build-module-sequential --target quill_docs_module --parallel 2
+      - name: Test logging with sequential thread IDs
+        if: matrix.build_type == 'Release' && matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
+        run: >-
+          ctest --test-dir build-module-sequential -R '^quill_module_logging_test$'
+          --output-on-failure --timeout 30

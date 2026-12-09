@@ -20,13 +20,16 @@ on:
       - 'docs/**'
       - 'scripts/**'
 
+permissions:
+  contents: read
+
 # Each job builds every test and example: the build checks that the whole tree compiles on that BSD.
 # The C++17 jobs run every test and the C++20 jobs only multi_frontend_threads. Do not limit the build
 # to the tests that are run.
 jobs:
   FreeBSD:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -52,8 +55,8 @@ jobs:
             ctest --build-config ${{ matrix.build_type }} --parallel 4 --output-on-failure ${{ matrix.std == 20 && '-R "^multi_frontend_threads$"' || '' }}
 
   NetBSD:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -79,8 +82,8 @@ jobs:
             ctest --build-config ${{ matrix.build_type }} --parallel 4 --output-on-failure ${{ matrix.std == 20 && '-R "^multi_frontend_threads$"' || '' }}
 
   OpenBSD:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -106,8 +109,8 @@ jobs:
             ctest --build-config ${{ matrix.build_type }} --parallel 4 --output-on-failure ${{ matrix.std == 20 && '-R "^multi_frontend_threads$"' || '' }}
 
   DragonFlyBSD:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
