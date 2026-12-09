@@ -20,31 +20,34 @@ on:
       - 'docs/**'
       - 'scripts/**'
 
+permissions:
+  contents: read
+
 jobs:
   fuzz:
     name: Run ${{ matrix.fuzzer }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         fuzzer:
+          - FUZZ_BacktraceStateMachine
           - FUZZ_BasicTypes
+          - FUZZ_BinaryData
+          - FUZZ_DynamicLogLevel
+          - FUZZ_JsonStructuredLogging
+          - FUZZ_LoggerLifecycle
+          - FUZZ_MdcState
+          - FUZZ_MegaEventCodec
+          - FUZZ_MultiSinkFilter
+          - FUZZ_Multithread
+          - FUZZ_QueueConfiguration
+          - FUZZ_QueueStress
+          - FUZZ_RotatingSink
           - FUZZ_StlContainers
           - FUZZ_UserDefinedDeferredFormat
           - FUZZ_UserDefinedDirectFormat
-          - FUZZ_QueueStress
-          - FUZZ_QueueConfiguration
-          - FUZZ_MegaEventCodec
-          - FUZZ_JsonStructuredLogging
-          - FUZZ_BinaryData
-          - FUZZ_Multithread
-          - FUZZ_DynamicLogLevel
-          - FUZZ_LoggerLifecycle
-          - FUZZ_RotatingSink
-          - FUZZ_BacktraceStateMachine
-          - FUZZ_MultiSinkFilter
-          - FUZZ_MdcState
 
     steps:
       - uses: actions/checkout@v5

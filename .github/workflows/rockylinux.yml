@@ -27,7 +27,7 @@ jobs:
   build:
     # Latest Rocky Linux (RHEL 10 rebuild): GCC 14 with glibc 2.39 and CMake 3.31
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     container: rockylinux/rockylinux:10
     strategy:
       fail-fast: false

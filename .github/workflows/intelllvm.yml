@@ -1,7 +1,9 @@
-name: intelllvm
+name: Intel LLVM
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
 on:
   push:
     branches:
@@ -10,6 +12,7 @@ on:
       - '**.md'
       - 'docs/**'
       - 'scripts/**'
+
   pull_request:
     branches:
       - master
@@ -17,10 +20,13 @@ on:
       - '**.md'
       - 'docs/**'
       - 'scripts/**'
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

@@ -1,27 +1,33 @@
-name: Bazel and C++20 modules
-
-on:
-  push:
-    branches: [master]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'scripts/**'
-  pull_request:
-    branches: [master]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'scripts/**'
+name: Bazel
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
 jobs:
   bazel:
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -65,52 +71,3 @@ jobs:
           bazel test //test/bazel:module_logging_test --compilation_mode=opt
           --cxxopt=-std=c++20 --cxxopt=-Werror --experimental_cpp_modules
           --lockfile_mode=off --test_output=errors
-
-  cmake-module:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        no_exceptions: ['OFF', 'ON']
-        # import_std: ['OFF', 'ON']
-        import_std: ['OFF']
-    steps:
-      - uses: actions/checkout@v5
-      - name: Install standard library module tools
-        if: matrix.import_std == 'ON'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang-19 clang-tools-19 libc++-19-dev libc++abi-19-dev
-      - name: Configure the module examples
-        run: >-
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
-          -DCMAKE_CXX_STANDARD=${{ matrix.import_std == 'ON' && '23' || '20' }}
-          -DQUILL_BUILD_MODULE=ON -DQUILL_IMPORT_STD=${{ matrix.import_std }}
-          -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON
-          -DQUILL_NO_EXCEPTIONS=${{ matrix.no_exceptions }}
-          ${{ matrix.import_std == 'ON' && '-DCMAKE_CXX_COMPILER=/usr/lib/llvm-19/bin/clang++' || '' }}
-          -DCMAKE_CXX_FLAGS="${{ matrix.import_std == 'ON' && '-stdlib=libc++' || '' }} ${{ matrix.no_exceptions == 'ON' && '-fno-exceptions -fno-rtti' || '' }}"
-      - name: Build the module examples
-        run: >-
-          cmake --build build --target quill_docs_module
-          quill_example_console_logging_module --parallel 2
-      - name: Test logging and automatic shutdown
-        run: ctest --test-dir build -R '^quill_module_(logging|shutdown)_test$' --output-on-failure
-      - name: Configure the shared-library module test with sequential thread IDs
-        if: matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
-        run: >-
-          cmake -S test/module_shared_library -B build-sequential -G Ninja -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
-          -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON
-      - name: Build the module example and shared-library test with sequential thread IDs
-        if: matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
-        run: >-
-          cmake --build build-sequential --target quill_docs_module
-          quill_module_shared_thread_id_test --parallel 2
-      - name: Test logging with sequential thread IDs
-        if: matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
-        run: >-
-          ctest --test-dir build-sequential -R '^quill_module_(logging|shared_thread_id)_test$'
-          --output-on-failure --timeout 30

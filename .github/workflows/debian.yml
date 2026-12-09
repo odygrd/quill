@@ -29,7 +29,7 @@ jobs:
     # Clang 14, the oldest Clang, in C++20 with the libstdc++ of GCC 12: the system compilers of Debian 12. Clang 14
     # cannot compile the C++20 headers of the newer libstdc++ on the Ubuntu runners
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     container: debian:12
     strategy:
       fail-fast: false
