@@ -1,0 +1,49 @@
+name: Alpine
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # musl libc and Alpine's fortify headers instead of glibc, as in Alpine-based container images
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    container: alpine:3.25
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: apk add --no-cache build-base cmake samurai
+
+      - name: Configure
+        run: |
+          cmake -S . -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 \
+                -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON -DQUILL_VERBOSE_MAKEFILE=ON
+
+      - name: Build
+        run: cmake --build ../build --parallel $(nproc)
+
+      - name: Test
+        run: ctest --test-dir ../build --parallel $(nproc) --output-on-failure

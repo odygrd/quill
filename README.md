@@ -38,6 +38,9 @@
     <a href="https://github.com/odygrd/quill/actions?query=workflow%3Arockylinux">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/rockylinux.yml?branch=master&label=Rocky%20Linux&style=flat-square&logo=rockylinux" alt="rockylinux-ci" />
     </a>
+    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Aalpine">
+      <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/alpine.yml?branch=master&label=Alpine&style=flat-square&logo=alpinelinux" alt="alpine-ci" />
+    </a>
     <a href="https://github.com/odygrd/quill/actions?query=workflow%3Absd">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/bsd.yml?branch=master&label=BSD&style=flat-square&logo=openbsd" alt="bsd-ci" />
     </a>
