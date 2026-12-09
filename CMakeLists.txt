@@ -494,6 +494,8 @@ if (QUILL_BUILD_MODULE)
 endif ()
 
 if (QUILL_BUILD_EXAMPLES)
+    # The examples install to CMAKE_INSTALL_BINDIR, which CMake 3.12 and 3.13 require to be set
+    include(GNUInstallDirs)
     add_subdirectory(examples)
     add_subdirectory(docs/snippets)
 endif ()

@@ -171,12 +171,19 @@ TEST_CASE("resync_refines_tick_rate_from_previous_base")
   RdtscClockMock tsc_clock{std::chrono::milliseconds{500}};
   double const startup_rate = tsc_clock.ns_per_tick();
 
-  // A base published 1 s of ticks ago at a wall time that implies a rate 100 ppm faster
-  uint64_t const now_tsc = quill::detail::rdtsc();
+  // A base published 100 s of ticks ago (capped if the counter just started) at a wall time that
+  // implies a rate 100 ppm faster. A 100 s span keeps the +/-50 ppm window (+/-5 ms) well above VM
+  // scheduling jitter.
+  uint64_t const beg_tsc = quill::detail::rdtsc();
   int64_t const now_time = static_cast<int64_t>(quill::detail::get_system_time_ns());
+  uint64_t const end_tsc = quill::detail::rdtsc();
+  uint64_t const now_tsc = beg_tsc + ((end_tsc - beg_tsc) / 2u);
   double const ticks_per_second = 1e9 / startup_rate;
-  tsc_clock.publish_snapshot(now_time - static_cast<int64_t>(1e9 * 1.0001),
-                             now_tsc - static_cast<uint64_t>(ticks_per_second));
+  double const max_safe_seconds = (static_cast<double>(now_tsc) / ticks_per_second) * 0.5;
+  double const interval_seconds =
+    (max_safe_seconds < 100.0) ? ((max_safe_seconds > 1.0) ? max_safe_seconds : 1.0) : 100.0;
+  tsc_clock.publish_snapshot(now_time - static_cast<int64_t>(interval_seconds * 1e9 * 1.0001),
+                             now_tsc - static_cast<uint64_t>(interval_seconds * ticks_per_second));
 
   REQUIRE(tsc_clock.try_resync(std::numeric_limits<uint32_t>::max()));
   size_t const index = tsc_clock.version().load() & (tsc_clock.base().size() - 1);
@@ -234,9 +241,19 @@ TEST_CASE("failed_idle_resync_does_not_lengthen_resync_interval")
   REQUIRE_FALSE(tsc_clock.resync(0));
   REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
 
-  // The idle resync never changes the logging path's interval, even when it succeeds
-  REQUIRE(tsc_clock.resync_when_idle());
-  REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
+  // The idle resync never changes the logging path's interval, whether it fails or succeeds.
+  // Retry briefly in case a VM stalls the system clock read past the lag budget.
+  bool idle_resynced = false;
+  for (size_t attempt = 0; (attempt < 64) && !idle_resynced; ++attempt)
+  {
+    idle_resynced = tsc_clock.resync_when_idle();
+    REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
+    if (!idle_resynced)
+    {
+      std::this_thread::sleep_for(std::chrono::milliseconds{1});
+    }
+  }
+  REQUIRE(idle_resynced);
 
   // A successful logging-path resync restores the configured interval
   REQUIRE(tsc_clock.resync(std::numeric_limits<uint32_t>::max()));
@@ -273,6 +290,7 @@ TEST_CASE("time_since_epoch_uses_resynced_slot")
     uint32_t const version_after = tsc_clock.version().load(std::memory_order_relaxed);
     if (version_after == version_before)
     {
+      std::this_thread::sleep_for(std::chrono::milliseconds{1});
       continue;
     }
 

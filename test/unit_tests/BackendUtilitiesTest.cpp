@@ -41,7 +41,7 @@ TEST_CASE("backend_options_is_an_aggregate")
 
 TEST_CASE("backend_options_spin_wait_duration_defaults_to_10us")
 {
-  quill::BackendOptions const options;
+  quill::BackendOptions const options{};
   REQUIRE_EQ(options.spin_wait_duration, std::chrono::microseconds{10});
 }
 

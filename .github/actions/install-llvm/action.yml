@@ -1,0 +1,22 @@
+name: Install LLVM
+description: Installs an official LLVM release on Windows x64, sets LLVM_PATH and adds its bin directory to PATH
+
+inputs:
+  version:
+    description: The LLVM release, such as 19.1.7
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      run: |
+        $name = "clang+llvm-${{ inputs.version }}-x86_64-pc-windows-msvc"
+        $archive = Join-Path $env:RUNNER_TEMP "$name.tar.xz"
+        curl.exe -sSfL --retry 5 -o $archive "https://github.com/llvm/llvm-project/releases/download/llvmorg-${{ inputs.version }}/$name.tar.xz"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        cmd /c "7z x `"$archive`" -so | 7z x -si -ttar -y `"-o$env:RUNNER_TEMP`" > nul"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $llvm = Join-Path $env:RUNNER_TEMP $name
+        "LLVM_PATH=$llvm" >> $env:GITHUB_ENV
+        "$llvm\bin" >> $env:GITHUB_PATH

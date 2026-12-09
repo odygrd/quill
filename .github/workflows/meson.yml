@@ -1,0 +1,93 @@
+name: Meson
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - meson: meson
+          # The oldest Meson that meson.build accepts, on Python 3.13: its meson test fails on Python 3.14
+          - meson: meson==0.60.0
+            python: '3.13'
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v7
+        if: matrix.python
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install Meson
+        run: pipx install --python python3 ${{ matrix.meson }}
+
+      - name: Install Quill
+        run: |
+          meson setup ../build-quill --prefix "$GITHUB_WORKSPACE/../quill-install" --libdir lib
+          meson install -C ../build-quill
+          # Not in the job's env, which would lose to the PKG_CONFIG_PATH that setup-python exports
+          echo "PKG_CONFIG_PATH=$GITHUB_WORKSPACE/../quill-install/lib/pkgconfig" >> "$GITHUB_ENV"
+
+      - name: Check the pkg-config files
+        run: |
+          # The files carry the version of meson.build, which must be the version of the headers
+          version=$(sed -n 's/^#define QUILL_VERSION_\(MAJOR\|MINOR\|PATCH\) \([0-9]*\)$/\2/p' \
+            include/quill/core/Attributes.h | paste -sd.)
+          for package in quill fmtquill; do
+            echo "$package.pc: $(pkg-config --cflags --libs $package)"
+            pc_version=$(pkg-config --modversion $package)
+            if [[ "$pc_version" != "$version" ]]; then
+              echo "$package.pc has version $pc_version, the headers $version"
+              exit 1
+            fi
+          done
+
+      # gnu++17 like the CMake build: with -std=c++17 and -Wpedantic, GCC warns at every LOG_* call
+      # without format arguments
+      - name: Build and test a consumer of the subproject and of the installed package
+        run: |
+          consumer="$GITHUB_WORKSPACE/../consumer"
+          mkdir -p "$consumer/subprojects"
+          cp test/bazel/logging_test.cpp test/bazel/fmtquill_test.cpp "$consumer"
+          ln -s "$GITHUB_WORKSPACE" "$consumer/subprojects/quill"
+          cat > "$consumer/meson.build" <<'EOF'
+          project('quill_consumer', 'cpp',
+                  default_options : ['cpp_std=gnu++17', 'warning_level=3', 'werror=true'])
+          test('logging', executable('logging_test', 'logging_test.cpp', dependencies : dependency('quill')))
+          test('fmtquill', executable('fmtquill_test', 'fmtquill_test.cpp', dependencies : dependency('fmtquill')))
+          EOF
+
+          # dependency() finds the subproject through meson.override_dependency
+          meson setup ../build-subproject "$consumer" --wrap-mode=forcefallback
+          meson test -C ../build-subproject --print-errorlogs
+
+          # dependency() finds the installed quill.pc and fmtquill.pc
+          meson setup ../build-installed "$consumer" --wrap-mode=nofallback
+          meson test -C ../build-installed --print-errorlogs

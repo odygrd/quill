@@ -23,7 +23,7 @@ on:
 jobs:
   fuzz:
     name: Run ${{ matrix.fuzzer }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -51,11 +51,9 @@ jobs:
 
       - name: Prepare
         run: |
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/focal/ llvm-toolchain-focal-19 main"
           sudo apt-get update
           for i in {1..3}; do
-            sudo apt-get -o Acquire::Retries=3 install -y clang-19 libc++-19-dev libc++abi-19-dev && break || sleep 15
+            sudo apt-get -o Acquire::Retries=3 install -y clang-19 && break || sleep 15
           done
           sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-19 100
           sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-19 100

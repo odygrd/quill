@@ -24,18 +24,23 @@ on:
 # Compiles the tests as CUDA sources with nvcc and runs them. They contain no device code, so no GPU is needed
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
-    container: nvidia/cuda:${{ matrix.cuda }}-devel-ubuntu24.04
+    container: nvidia/cuda:${{ matrix.cuda }}-devel-${{ matrix.ubuntu }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - cuda: 12.9.2
+          # The oldest CUDA 12 that compiles the tests: the nvcc of CUDA 12.0 fails with an internal error on
+          # quill/Backend.h, and in C++20 the nvcc of CUDA 12.1 rejects the operator""_a of the bundled fmt
+          - cuda: 12.1.1
+            ubuntu: ubuntu22.04
             std: 17
           - cuda: 13.5.0
+            ubuntu: ubuntu24.04
             std: 17
           - cuda: 13.5.0
+            ubuntu: ubuntu24.04
             std: 20
 
     steps:
@@ -43,7 +48,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          apt-get update
+          apt-get -o Acquire::Retries=5 update
           apt-get -o Acquire::Retries=5 install -y --no-install-recommends cmake ninja-build
 
       - name: Configure

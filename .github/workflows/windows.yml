@@ -23,33 +23,40 @@ on:
 
 jobs:
   msvc:
-    # windows-2016 and windows-2019 have MSVC 2017 and 2019 installed
-    # respectively: https://github.com/actions/virtual-environments.
+    # windows-2022 has Visual Studio 2022, the oldest MSVC tested; windows-2025 and windows-11-arm
+    # have the newest Visual Studio of GitHub's runners
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
+      fail-fast: false
       matrix:
-        os: [ windows-2022 ]
+        os: [ windows-2022, windows-2025 ]
         platform: [ x64 ]
         build_type: [ Debug, Release ]
         std: [ 17, 20 ]
-        with_tests: [ ON ]
+        no_exceptions: [ 'OFF' ]
 
         include:
-          # Builds the examples with no exceptions
+          # Builds and tests with no exceptions
           - os: windows-2022
             platform: x64
             build_type: Release
             std: 17
-            with_tests: "OFF"
-            cmake_options: -DQUILL_NO_EXCEPTIONS=ON -DQUILL_BUILD_TESTS=ON
+            no_exceptions: 'ON'
 
           # Builds and tests on a native ARM64 runner
           - os: windows-11-arm
             platform: ARM64
             build_type: Release
             std: 17
-            with_tests: ON
+            no_exceptions: 'OFF'
+
+          # The newest standard with the MSVC STL
+          - os: windows-2025
+            platform: x64
+            build_type: Release
+            std: 23
+            no_exceptions: 'OFF'
 
     steps:
       - uses: actions/checkout@v5
@@ -61,10 +68,10 @@ jobs:
         shell: bash         # Use a bash shell for $GITHUB_WORKSPACE.
         working-directory: ${{github.workspace}}/../build
         run: |
-          cmake -DCMAKE_BUILD_TYPE=${{matrix.build_type}} ${{matrix.cmake_options}} \
-              -DQUILL_BUILD_BENCHMARKS=${{ matrix.build_type == 'Release' && matrix.with_tests != 'OFF' && 'ON' || 'OFF' }} \
+          cmake -DCMAKE_BUILD_TYPE=${{matrix.build_type}} -DQUILL_NO_EXCEPTIONS=${{ matrix.no_exceptions }} \
+              -DQUILL_BUILD_BENCHMARKS=${{ matrix.build_type == 'Release' && matrix.no_exceptions == 'OFF' && 'ON' || 'OFF' }} \
               "-DCMAKE_EXE_LINKER_FLAGS_DEBUG=-debug -INCREMENTAL:NO" "-DCMAKE_SHARED_LINKER_FLAGS_DEBUG=-debug -INCREMENTAL:NO" \
-              -A ${{matrix.platform}} -DCMAKE_CXX_STANDARD=${{matrix.std}} -DQUILL_BUILD_TESTS=${{matrix.with_tests}} \
+              -A ${{matrix.platform}} -DCMAKE_CXX_STANDARD=${{matrix.std}} -DQUILL_BUILD_TESTS=ON \
               -DQUILL_BUILD_EXAMPLES=ON -DQUILL_VERBOSE_MAKEFILE=ON $GITHUB_WORKSPACE
 
       - name: Build
@@ -95,7 +102,7 @@ jobs:
           }
 
   msvc-module:
-    runs-on: windows-2025-vs2026
+    runs-on: windows-2025
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -105,9 +112,17 @@ jobs:
         import_std: ['OFF', 'ON']
     steps:
       - uses: actions/checkout@v5
-      - uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
+      - name: Set up the x64 environment of the newest Visual Studio
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "No Visual Studio with the x64 C++ tools found" }
+          $before = cmd /c set
+          $after = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" > nul && set"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Export the variables that vcvars64.bat set or changed, PATH included
+          $after | Where-Object { $before -cnotcontains $_ } >> $env:GITHUB_ENV
       - name: Install CMake with standard library module support
         uses: jwlawson/actions-setup-cmake@v2
         with:
@@ -150,12 +165,13 @@ jobs:
           --output-on-failure --timeout 30
 
   mingw:
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 90
     defaults:
       run:
         shell: msys2 {0}
     strategy:
+      fail-fast: false
       matrix:
         sys: [mingw64, ucrt64]
         build_type: [Release]
@@ -174,7 +190,5 @@ jobs:
         run: cmake -B ../build -DCMAKE_BUILD_TYPE=${{matrix.build_type}} -DCMAKE_CXX_STANDARD=${{matrix.std}} -DQUILL_BUILD_TESTS=${{matrix.with_tests}} -DQUILL_BUILD_EXAMPLES=ON -DQUILL_VERBOSE_MAKEFILE=ON
       - name: Build
         run: cmake --build ../build
-      # The complete suite is not run with MinGW yet. These tests cover what differs there from
-      # MSVC: a strftime directive that the C runtime does not support is rejected before the call
       - name: Test
-        run: ctest --test-dir ../build --output-on-failure -R "unsupported_.*_timestamp_directive_throws"
+        run: ctest --test-dir ../build --parallel $(nproc) --output-on-failure

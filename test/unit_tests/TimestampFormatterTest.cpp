@@ -40,6 +40,8 @@ TEST_CASE("format_string_no_additional_specifier")
     REQUIRE_EQ(result, std::string_view{"22:18:07"});
   }
 
+#if !defined(__MINGW32__) || defined(_UCRT)
+  // msvcrt lacks the C99 directives %D, %F and %G
   {
     TimestampFormatter ts_formatter{"%F %H:%M:%S", quill::Timezone::GmtTime};
 
@@ -54,6 +56,7 @@ TEST_CASE("format_string_no_additional_specifier")
     auto const& result = ts_formatter.format_timestamp(timestamp);
     REQUIRE_EQ(result, std::string_view{"Friday April 17 22:18:07 2020 2020-04-17"});
   }
+#endif
 }
 
 /***/
@@ -68,6 +71,7 @@ TEST_CASE("format_string_with_millisecond_precision")
     REQUIRE_EQ(result, std::string_view{"22:18:07.987"});
   }
 
+#if !defined(__MINGW32__) || defined(_UCRT)
   // with double formatting
   {
     std::chrono::nanoseconds constexpr timestamp{1587161887803654321};
@@ -85,6 +89,7 @@ TEST_CASE("format_string_with_millisecond_precision")
     auto const& result = ts_formatter.format_timestamp(timestamp);
     REQUIRE_EQ(result, std::string_view{"22:18:07.023-2020"});
   }
+#endif
 
   // with zeros
   {
@@ -108,6 +113,7 @@ TEST_CASE("format_string_with_microsecond_precision")
     REQUIRE_EQ(result, std::string_view{"22:18:07.987654"});
   }
 
+#if !defined(__MINGW32__) || defined(_UCRT)
   // with double formatting
   {
     std::chrono::nanoseconds constexpr timestamp{1587161887803654321};
@@ -125,6 +131,7 @@ TEST_CASE("format_string_with_microsecond_precision")
     auto const& result = ts_formatter.format_timestamp(timestamp);
     REQUIRE_EQ(result, std::string_view{"22:18:07.010654-2020"});
   }
+#endif
 
   // with zeros
   {
@@ -148,6 +155,7 @@ TEST_CASE("format_string_with_nanosecond_precision")
     REQUIRE_EQ(result, std::string_view{"22:18:07.987654321"});
   }
 
+#if !defined(__MINGW32__) || defined(_UCRT)
   // with double formatting
   {
     std::chrono::nanoseconds constexpr timestamp{1587161887803654320};
@@ -165,6 +173,7 @@ TEST_CASE("format_string_with_nanosecond_precision")
     auto const& result = ts_formatter.format_timestamp(timestamp);
     REQUIRE_EQ(result, std::string_view{"22:18:07.000654321-2020"});
   }
+#endif
 
   // with zeros
   {

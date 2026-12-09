@@ -143,7 +143,16 @@ public:
   {
     if constexpr (use_memcpy)
     {
-      std::memcpy(buffer, &arg, sizeof(arg));
+      if constexpr (!std::is_empty_v<T>)
+      {
+        // GCC 8.5 warns that the byte of an empty type may be uninitialized
+        std::memcpy(buffer, &arg, sizeof(arg));
+      }
+      else
+      {
+        (void)arg;
+      }
+
       buffer += sizeof(arg);
     }
     else
@@ -168,13 +177,21 @@ public:
   {
     if constexpr (use_memcpy)
     {
-      T arg;
+      if constexpr (std::is_empty_v<T>)
+      {
+        buffer += sizeof(T);
+        return T();
+      }
+      else
+      {
+        T arg;
 
-      // Cast to void* to silence compiler warning about private members
-      std::memcpy(static_cast<void*>(&arg), buffer, sizeof(arg));
+        // Cast to void* to silence compiler warning about private members
+        std::memcpy(static_cast<void*>(&arg), buffer, sizeof(arg));
 
-      buffer += sizeof(arg);
-      return arg;
+        buffer += sizeof(arg);
+        return arg;
+      }
     }
     else
     {
