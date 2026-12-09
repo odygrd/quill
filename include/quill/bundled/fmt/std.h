@@ -77,6 +77,10 @@
 #  define FMTQUILL_CPP_LIB_VARIANT 0
 #endif
 
+// A function-like macro named check, e.g. from Unreal Engine or Apple's <AssertMacros.h>, would
+// break the check() members below
+#pragma push_macro("check")
+#undef check
 FMTQUILL_MSC_WARNING(push)
 FMTQUILL_MSC_WARNING(disable : 4127) // conditional expression is constant
 FMTQUILL_MSC_WARNING(disable : 4702) // unreachable code
@@ -824,5 +828,6 @@ struct formatter<std::reference_wrapper<T>, Char,
 FMTQUILL_END_NAMESPACE
 
 FMTQUILL_MSC_WARNING(pop)
+#pragma pop_macro("check")
 
 #endif // FMTQUILL_STD_H_

@@ -183,6 +183,9 @@
   deriving from it, now compiles when the `Codec` of an element type is declared after it.
 - In C++20, sets and maps of `std::error_code` ordered with `std::greater`, such as
   `std::set<std::error_code, std::greater<>>`, now compile when passed to a log statement.
+- The `quill/std/` headers, such as `quill/std/Vector.h`, and the bundled fmt `ranges.h` and `std.h`
+  now compile after a function-like `check` macro, such as the ones Unreal Engine and Apple's
+  `<AssertMacros.h>` define.
 - If decoding a record throws, for example in a custom `Codec` or when an allocation fails, the
   backend reports it through `BackendOptions::error_notifier` and skips that record, instead of
   decoding it again on every poll, which stopped that thread's logging when the failure repeated.
