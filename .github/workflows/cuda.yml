@@ -31,11 +31,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The oldest CUDA 12 that compiles the tests: the nvcc of CUDA 12.0 fails with an internal error on
-          # quill/Backend.h, and in C++20 the nvcc of CUDA 12.1 rejects the operator""_a of the bundled fmt
-          - cuda: 12.1.1
+          # The oldest CUDA 12, whose nvcc Ubuntu 24.04's nvidia-cuda-toolkit installs
+          - cuda: 12.0.1
             ubuntu: ubuntu22.04
             std: 17
+          - cuda: 12.0.1
+            ubuntu: ubuntu22.04
+            std: 20
           - cuda: 13.5.0
             ubuntu: ubuntu24.04
             std: 17
@@ -50,6 +52,13 @@ jobs:
         run: |
           apt-get -o Acquire::Retries=5 update
           apt-get -o Acquire::Retries=5 install -y --no-install-recommends cmake ninja-build
+
+      # The CMake 3.22 of Ubuntu 22.04 has no C++20 option for nvcc 12
+      - name: Install a newer CMake
+        if: matrix.ubuntu == 'ubuntu22.04' && matrix.std == 20
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '4.5.0'
 
       - name: Configure
         run: |

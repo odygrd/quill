@@ -354,7 +354,9 @@ struct BackendOptions
    * The indices correspond to LogLevel enum values defined elsewhere in the codebase.
    * These names provide human-readable identifiers for each log level.
    */
-  std::array<std::string, LogLevelCount> log_level_descriptions = {
+  // This array and log_level_short_codes are initialized from an array, not from a braced list:
+  // with a braced list, the nvcc of CUDA 12.0 crashes on BackendOptions{}
+  std::array<std::string, LogLevelCount> log_level_descriptions = std::array<std::string, LogLevelCount>{
     "TRACE_L3", "TRACE_L2", "TRACE_L1", "DEBUG",     "INFO", "NOTICE",
     "WARNING",  "ERROR",    "CRITICAL", "BACKTRACE", "NONE"};
 
@@ -364,8 +366,8 @@ struct BackendOptions
    * Provides short codes representing each log level for compact identification and usage.
    * The indices correspond to LogLevel enum values defined elsewhere in the codebase.
    */
-  std::array<std::string, LogLevelCount> log_level_short_codes = {"T3", "T2", "T1", "D",  "I", "N",
-                                                                  "W",  "E",  "C",  "BT", "_"};
+  std::array<std::string, LogLevelCount> log_level_short_codes = std::array<std::string, LogLevelCount>{
+    "T3", "T2", "T1", "D", "I", "N", "W", "E", "C", "BT", "_"};
 
   /**
    * Format string used when rendering PatternFormatter's `%(mdc)`.
