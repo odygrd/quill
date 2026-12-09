@@ -8,8 +8,8 @@
 Overview
 ========
 
-Quill is a C++17 asynchronous logging and metrics library for latency-sensitive code, including trading
-systems, real-time engines, game servers and network stacks.
+Quill is a C++17 asynchronous logging and metrics library for any application. Its low call-site latency suits
+latency-sensitive code such as real-time engines, game servers and network stacks.
 
 - **Frontend:** the calling thread only captures metadata and a binary copy of the log arguments, or a compact
   metric sample, into its own lock-free queue.

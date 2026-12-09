@@ -2,16 +2,16 @@
 
 .. meta::
    :google-site-verification: OdGHhtE4NLXZfqvQWdVxnV4z8MJeRUws09jAYCDjqhI
-   :description: Quill is an ultra-low-latency asynchronous C++17 library for logging, metrics and data capture, with deferred formatting, structured logging, and extensible sinks.
+   :description: Quill is an easy-to-use, ultra-low-latency asynchronous C++17 logging library for any application, with one-line setup, {fmt} syntax, JSON, metrics and extensible sinks.
 
 .. _index:
 
-**Quill**: Ultra-low-latency C++ logging, metrics and data capture
-==================================================================
+**Quill**: Easy, ultra-low-latency C++ logging, metrics and data capture
+========================================================================
 
 .. rst-class:: quill-home-intro
 
-In **C++17 and later**, each thread queues its log arguments. One worker handles formatting and I/O.
+A logging library for any application written in **C++17 or later**: one call sets up a logger, and the format strings use {fmt} syntax. Each thread only queues its log arguments, and one worker handles formatting and I/O.
 
 .. container:: quill-example
 
@@ -90,8 +90,9 @@ Asynchronous logging features
    .. rubric:: :si-icon:`octicons/package-16` :ref:`Custom C++ types <recipes:Logging User Defined Types>`
       :heading-level: 3
 
-   Include a ``quill/std`` header to log STL containers. Supply a formatter
-   and a ``Codec`` specialization for a type of your own.
+   Include a ``quill/std`` header to log STL containers. A type of your own
+   needs a formatter and a ``Codec`` specialization, or one line if it has an
+   ``operator<<``.
 
 .. container:: quill-card
    :name: add-context-and-control
@@ -124,7 +125,7 @@ Asynchronous logging features
 One backend thread for every output
 -----------------------------------
 
-A trading system can log decisions, publish order latencies, write fills to CSV and capture exchange traffic
+A server can log its requests, publish request latencies, write results to CSV and capture network traffic
 on one worker.
 
 .. container:: quill-card
@@ -167,6 +168,7 @@ Start Here
 
 - :doc:`Install Quill <installing>` with CMake or a package manager.
 - :doc:`Write your first logger <quick_start>` and log a message to the console or a file.
+- :doc:`Migrate from spdlog <migrating_from_spdlog>` with a mapping of its API to Quill's.
 - :doc:`Browse the guides <guides>` for sinks, formatting, filters and backend options.
 - :doc:`Find a recipe <recipes>` for a complete solution to a common logging task.
 - :doc:`Read the FAQ <faq>` for answers to common questions.

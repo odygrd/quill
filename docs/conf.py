@@ -192,7 +192,7 @@ def _link_home_example(app, docname, source):
     )
     executor = (
         "(type:component,componentName:executor,height:35,"
-        "componentState:(source:1,lang:'c++',compiler:g152,options:'-O2 -std=c++20',"
+        "componentState:(source:1,lang:'c++',compiler:g152,options:'-O0 -std=c++20',"
         "libs:!((name:quill,ver:'1400')),wrap:!t))"
     )
     layout = f"version:4,content:!((type:column,content:!({editor},{executor})))"
