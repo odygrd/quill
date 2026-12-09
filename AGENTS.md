@@ -125,6 +125,13 @@ as two separate jobs: first identify the upstream delta, then port the Quill-spe
   - Keep the nvcc (CUDA 12+) suppressions that nvcc prints for every `.cu` file including Quill: warning 128
     around `compare` in `base.h`, and warning 2417 next to the GCC ones in `format.h`. The CUDA workflow fails on
     any nvcc warning, so it shows whether the target release still needs them.
+  - In `ranges.h` and `std.h`, keep `#pragma push_macro("check")` and `#undef check` after the includes at the
+    top and `#pragma pop_macro("check")` just before the include guard's `#endif`. Unreal Engine and Apple's
+    `<AssertMacros.h>` define a function-like `check` macro, which breaks fmt's `check()` members. Drop it once
+    upstream renames them.
+  - In `ranges.h` and `std.h`, keep the `FMTQUILL_MSC_WARNING` push that disables MSVC warnings 4127 and 4702, and
+    its pop at the end. In `std.h`, keep `ignore_unused(out)` in `write_escaped_alternative` (GCC 8
+    `-Wunused-but-set-parameter`) and the GCC `-Wfloat-equal` suppression around the `std::complex` formatter.
   - In `format.h`, retain only the warning suppressions still needed by supported compilers, such as GCC/Clang
     `-Wfloat-equal`, `-Wsign-conversion` (the BSD `FILE` buffer code in `format-inl.h`) and GCC
     `-Wstringop-overflow` false positives.
