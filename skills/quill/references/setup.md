@@ -8,7 +8,7 @@ thread library, and compiles a target below C++17 as C++17; a later standard is 
 | Quill comes from | CMake |
 |---|---|
 | a directory in the project (copy, submodule) | `add_subdirectory(quill)` |
-| FetchContent | `include(FetchContent)`, `FetchContent_Declare(quill GIT_REPOSITORY https://github.com/odygrd/quill.git GIT_TAG v14.0.0)`, `FetchContent_MakeAvailable(quill)` |
+| FetchContent | `include(FetchContent)`, `FetchContent_Declare(quill GIT_REPOSITORY https://github.com/odygrd/quill.git GIT_TAG v14.1.0)`, `FetchContent_MakeAvailable(quill)` |
 | an installed package: vcpkg, Conan, Homebrew, conda-forge, `make install` | `find_package(quill 14 REQUIRED)`; without the version an older package can be found |
 
 Then `target_link_libraries(app PRIVATE quill::quill)`. For Bazel targets that need `libatomic`,
