@@ -95,6 +95,10 @@ FMTQUILL_MSC_WARNING(disable : 4702) // unreachable code
 // Use the provided definition.
 #elif defined(__NVCOMPILER)
 #  define FMTQUILL_USE_NONTYPE_TEMPLATE_ARGS 0
+#elif defined(__CUDACC_VER_MAJOR__) && \
+    __CUDACC_VER_MAJOR__ * 100 + __CUDACC_VER_MINOR__ < 1202
+// nvcc before CUDA 12.2 rejects a class type as a literal operator template parameter.
+#  define FMTQUILL_USE_NONTYPE_TEMPLATE_ARGS 0
 #elif FMTQUILL_GCC_VERSION >= 903 && FMTQUILL_CPLUSPLUS >= 201709L
 #  define FMTQUILL_USE_NONTYPE_TEMPLATE_ARGS 1
 #elif defined(__cpp_nontype_template_args) && \

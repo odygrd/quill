@@ -125,6 +125,9 @@ as two separate jobs: first identify the upstream delta, then port the Quill-spe
   - Keep the nvcc (CUDA 12+) suppressions that nvcc prints for every `.cu` file including Quill: warning 128
     around `compare` in `base.h`, and warning 2417 next to the GCC ones in `format.h`. The CUDA workflow fails on
     any nvcc warning, so it shows whether the target release still needs them.
+  - In `format.h`, the `FMTQUILL_USE_NONTYPE_TEMPLATE_ARGS` detection sets 0 for nvcc before CUDA 12.2
+    (`__CUDACC_VER_MAJOR__`, `__CUDACC_VER_MINOR__`), which rejects the `operator""_a` template in C++20. Keep it
+    while the CUDA workflow tests CUDA 12.0 or 12.1 in C++20, unless upstream has an equivalent case.
   - In `ranges.h` and `std.h`, keep `#pragma push_macro("check")` and `#undef check` after the includes at the
     top and `#pragma pop_macro("check")` just before the include guard's `#endif`. Unreal Engine and Apple's
     `<AssertMacros.h>` define a function-like `check` macro, which breaks fmt's `check()` members. Drop it once
