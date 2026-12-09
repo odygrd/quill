@@ -276,6 +276,8 @@
   Quill set the build type of every target of the project to `Release`.
 - The CMake package that Quill installs finds its headers in the directory that `QUILL_INC_DIR` sets.
   A target that links `quill::quill` is compiled with C++17 or later.
+- Configuring with CMake 3.12 or 3.13 and `QUILL_BUILD_EXAMPLES=ON` no longer fails with
+  `install TARGETS given no RUNTIME DESTINATION`.
 - A `RotatingFileSink` or `RotatingJsonFileSink` named `stdout` or `stderr` whose file fails to open
   when it is created no longer closes the standard output or error stream of the process.
 - A `BackendOptions::error_notifier` that logs through `simple_logger()` or
@@ -313,6 +315,8 @@
   `pthread_sigmask()` while it starts the backend thread. Before, it used `sigprocmask()`, whose effect
   in a process with several threads POSIX leaves unspecified.
 - `quill/sinks/LogfmtSink.h` compiles with GCC's `-Wcast-align=strict -Werror` on x86-64.
+- With GCC 8.5, the compiler of RHEL 8, logging an empty type with `DeferredFormatCodec` no longer
+  triggers `-Wmaybe-uninitialized`, which failed builds with `-Werror`.
 - On 32-bit RISC-V, loggers using `ClockSourceType::Tsc`, the default, read the full 64-bit time counter.
   Before, they read its low 32 bits only, which wrap within minutes and made the backend write wrong
   timestamps.

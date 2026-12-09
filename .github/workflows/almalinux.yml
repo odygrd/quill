@@ -1,0 +1,59 @@
+name: AlmaLinux
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # GCC 8.5, the oldest GCC, with glibc 2.28: the system compiler of RHEL 8 and its rebuilds
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    container: almalinux:8
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [ Debug, Release ]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: dnf --setopt=retries=5 install -y gcc-c++ make
+
+      # The oldest CMake that CMakeLists.txt accepts
+      - name: Install CMake 3.12.4
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '3.12.4'
+
+      - name: Configure
+        run: |
+          mkdir ../build && cd ../build
+          cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_FLAGS_DEBUG=-g1 -DCMAKE_CXX_STANDARD=17 \
+                -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON -DQUILL_VERBOSE_MAKEFILE=ON "$GITHUB_WORKSPACE"
+
+      - name: Build
+        run: cmake --build ../build --parallel $(nproc)
+
+      - name: Test
+        run: cd ../build && ctest --parallel $(nproc) --output-on-failure

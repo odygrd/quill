@@ -1,0 +1,59 @@
+name: Debian
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Clang 14, the oldest Clang, in C++20 with the libstdc++ of GCC 12: the system compilers of Debian 12. Clang 14
+    # cannot compile the C++20 headers of the newer libstdc++ on the Ubuntu runners
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    container: debian:12
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [ Debug, Release ]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get -o Acquire::Retries=5 update
+          apt-get -o Acquire::Retries=5 install -y --no-install-recommends clang-14 cmake ninja-build
+
+      - name: Configure
+        run: |
+          cmake -S . -B ../build -G Ninja -DCMAKE_CXX_COMPILER=clang++-14 -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+                -DCMAKE_CXX_FLAGS_DEBUG=-g1 -DCMAKE_CXX_STANDARD=20 -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON \
+                -DQUILL_VERBOSE_MAKEFILE=ON
+
+      - name: Build
+        run: cmake --build ../build --parallel $(nproc)
+
+      - name: Test
+        run: ctest --test-dir ../build --parallel $(nproc) --output-on-failure

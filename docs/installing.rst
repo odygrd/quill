@@ -168,9 +168,9 @@ The experimental, opt-in named module lives in ``src/quill.cc``. Ordinary header
       - **import std:** point ``--@quill//:std_module`` at your toolchain's standard library module target,
         e.g. ``build --@quill//:std_module=@std_module`` in ``.bazelrc``. Quill then defines ``QUILL_IMPORT_STD``
         and adds the dependency. The default empty target falls back to standard library headers.
-      - **Clang:** the toolchain needs a matching ``clang-scan-deps`` beside the compiler. On Ubuntu 24.04,
-        install ``clang-18`` and ``clang-tools-18`` and set ``CC=/usr/lib/llvm-18/bin/clang`` and
-        ``CXX=/usr/lib/llvm-18/bin/clang++``.
+      - **Clang:** the toolchain needs a matching ``clang-scan-deps`` beside the compiler. On Ubuntu 26.04,
+        install ``clang-21`` and ``clang-tools-21`` and set ``CC=/usr/lib/llvm-21/bin/clang`` and
+        ``CXX=/usr/lib/llvm-21/bin/clang++``.
       - The module target is excluded from wildcard builds. Older Bazel versions can still use
         ``@quill//:quill`` and ``@quill//:fmtquill`` without enabling modules.
 

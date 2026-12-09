@@ -47,7 +47,8 @@ function(set_common_compile_options target_name)
             -Wextra-semi
             >
 
-            # GCC-specific hardening and security flags
+            # GCC-specific hardening and security flags, with the libstdc++ assertions that
+            # distributions build their packages with
             $<$<AND:$<CXX_COMPILER_ID:GNU>,$<BOOL:${QUILL_ENABLE_GCC_HARDENING}>>:
             -fstack-protector-strong
             -fstack-clash-protection
@@ -56,6 +57,7 @@ function(set_common_compile_options target_name)
             -fcf-protection
             -Wdate-time
             -D_FORTIFY_SOURCE=2
+            -D_GLIBCXX_ASSERTIONS
             >
 
             # GCC >= 7.1 specific: suppress PSABI warning

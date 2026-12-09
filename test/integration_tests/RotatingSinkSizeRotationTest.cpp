@@ -27,13 +27,14 @@ TEST_CASE("rotating_sink_size_rotation")
   // Start the logging backend thread
   Backend::start();
 
-  // Create a rotating file handler
+  // Create a rotating file handler. Each file holds 8 of the records below and not 9 whatever the
+  // number of digits of the thread id, e.g. one on DragonFly BSD, where 9 fit in 1024 bytes
   std::shared_ptr<Sink> rotating_file_sink_a =
     Frontend::create_or_get_sink<RotatingFileSink>(base_filename,
                                                    []()
                                                    {
                                                      RotatingFileSinkConfig rfh_cfg;
-                                                     rfh_cfg.set_rotation_max_file_size(1024);
+                                                     rfh_cfg.set_rotation_max_file_size(1000);
                                                      rfh_cfg.set_open_mode('w');
                                                      return rfh_cfg;
                                                    }());

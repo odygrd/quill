@@ -13,6 +13,15 @@ on:
       - 'docs/**'
       - 'scripts/**'
 
+  # Tests a change to the coverage setup, without uploading the reports
+  pull_request:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/coverage.yml'
+      - '.github/actions/**'
+      - '.github/scripts/llvm_coverage.py'
+
 permissions:
   contents: read
 
@@ -29,25 +38,25 @@ jobs:
       matrix:
         include:
           - name: linux-cxx17
-            os: ubuntu-24.04
+            os: ubuntu-26.04
             std: 17
             optional_sinks: true
             generator: Ninja
-            cxx: clang++-18
-            llvm_profdata: llvm-profdata-18
-            llvm_cov: llvm-cov-18
+            cxx: clang++-21
+            llvm_profdata: llvm-profdata-21
+            llvm_cov: llvm-cov-21
             python: python3
           # The literal macro-free functions, such as quill::info(logger, "..."), use consteval
           - name: linux-cxx20
-            os: ubuntu-24.04
+            os: ubuntu-26.04
             std: 20
             generator: Ninja
-            cxx: clang++-18
-            llvm_profdata: llvm-profdata-18
-            llvm_cov: llvm-cov-18
+            cxx: clang++-21
+            llvm_profdata: llvm-profdata-21
+            llvm_cov: llvm-cov-21
             python: python3
           - name: macos
-            os: macos-15
+            os: macos-26
             std: 17
             generator: Unix Makefiles
             cxx: clang++
@@ -70,15 +79,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install Clang and LLVM tools
+      # The image has clang-21 and Ninja, and llvm-21 as a package that clang-21 recommends
+      - name: Install the LLVM tools
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build clang-18 llvm-18
+          if ! command -v llvm-profdata-21 > /dev/null || ! command -v llvm-cov-21 > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y llvm-21
+          fi
 
       - name: Install LLVM
         if: runner.os == 'Windows'
-        uses: KyleMayes/install-llvm-action@v2
+        uses: ./.github/actions/install-llvm
         with:
           version: "19.1.7"
 
@@ -138,6 +150,7 @@ jobs:
             --llvm-profdata "${{ matrix.llvm_profdata }}" --llvm-cov "${{ matrix.llvm_cov }}"
 
       - name: Upload coverage to Codecov
+        if: github.event_name != 'pull_request'
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

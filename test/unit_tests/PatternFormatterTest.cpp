@@ -247,7 +247,7 @@ TEST_CASE("custom_pattern_timestamp_strftime_reallocation_on_format_string_2")
   PatternFormatter custom_pattern_formatter{PatternFormatterOptions{
     "%(time) [%(thread_id)] %(file_name):%(line_number) LOG_%(log_level) %(logger) "
     "%(message) [%(caller_function)]",
-    "%FT%T.%Qus%FT%T", Timezone::GmtTime, false}};
+    "%Y-%m-%dT%T.%Qus%Y-%m-%dT%T", Timezone::GmtTime, false}};
 
   uint64_t const ts{1579815761099220000};
   char const* thread_id = "31341";
@@ -289,7 +289,7 @@ TEST_CASE("custom_pattern_timestamp_strftime_reallocation_when_adding_fractional
   PatternFormatter custom_pattern_formatter{PatternFormatterOptions{
     "%(time) [%(thread_id)] %(file_name):%(line_number) LOG_%(log_level) %(logger) "
     "%(message) [%(caller_function)]",
-    "%FT%T.%T.%Qus%FT%T", Timezone::GmtTime, false}};
+    "%Y-%m-%dT%T.%T.%Qus%Y-%m-%dT%T", Timezone::GmtTime, false}};
 
   uint64_t const ts{1579815761099220000};
   char const* thread_id = "31341";

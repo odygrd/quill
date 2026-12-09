@@ -29,6 +29,15 @@
     <a href="https://github.com/odygrd/quill/actions?query=workflow%3Aubuntu">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/ubuntu.yml?branch=master&label=Ubuntu&style=flat-square&logo=ubuntu" alt="ubuntu-ci" />
     </a>
+    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Adebian">
+      <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/debian.yml?branch=master&label=Debian&style=flat-square&logo=debian" alt="debian-ci" />
+    </a>
+    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Aalmalinux">
+      <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/almalinux.yml?branch=master&label=AlmaLinux&style=flat-square&logo=almalinux" alt="almalinux-ci" />
+    </a>
+    <a href="https://github.com/odygrd/quill/actions?query=workflow%3Arockylinux">
+      <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/rockylinux.yml?branch=master&label=Rocky%20Linux&style=flat-square&logo=rockylinux" alt="rockylinux-ci" />
+    </a>
     <a href="https://github.com/odygrd/quill/actions?query=workflow%3Absd">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/bsd.yml?branch=master&label=BSD&style=flat-square&logo=openbsd" alt="bsd-ci" />
     </a>

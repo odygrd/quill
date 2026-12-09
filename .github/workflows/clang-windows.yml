@@ -23,25 +23,41 @@ on:
 
 jobs:
   clang_msvc:
-    runs-on: windows-2022
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
+      fail-fast: false
       matrix:
         compiler: [ clang-cl ]
+        llvm: [ "19.1.7", "23.1.7" ]
         build_type: [ Debug, Release ]
         std: [ 17 ]
 
         include:
+          # clang-cl uses the standard library of the runner's Visual Studio, and the newest one needs
+          # a newer clang than the oldest one tested
+          - llvm: "19.1.7"
+            os: windows-2022
+          - llvm: "23.1.7"
+            os: windows-2025
+
           - compiler: clang-cl
+            llvm: "19.1.7"
+            os: windows-2022
+            build_type: Release
+            std: 20
+          - compiler: clang-cl
+            llvm: "23.1.7"
+            os: windows-2025
             build_type: Release
             std: 20
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install LLVM
-        uses: KyleMayes/install-llvm-action@v2
+      - name: Install LLVM ${{ matrix.llvm }}
+        uses: ./.github/actions/install-llvm
         with:
-          version: "19.1.7"
+          version: ${{ matrix.llvm }}
 
       - name: Create Build Directory
         run: cmake -E make_directory ${{github.workspace}}/../build
@@ -81,21 +97,23 @@ jobs:
 
   clang_libcxx:
     name: clang-cl with libc++
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 90
+    env:
+      LLVM_VERSION: "23.1.7"
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install LLVM
-        uses: KyleMayes/install-llvm-action@v2
+      - name: Install LLVM ${{ env.LLVM_VERSION }}
+        uses: ./.github/actions/install-llvm
         with:
-          version: "21.1.8"
+          version: ${{ env.LLVM_VERSION }}
 
       - name: Check out libc++ sources
         uses: actions/checkout@v5
         with:
           repository: llvm/llvm-project
-          ref: llvmorg-21.1.8
+          ref: llvmorg-${{ env.LLVM_VERSION }}
           path: llvm-project
           sparse-checkout: |
             cmake
@@ -125,8 +143,9 @@ jobs:
         run: |
           $build_dir = Join-Path $env:RUNNER_TEMP "quill-build"
           $libcxx_dir = Join-Path $env:RUNNER_TEMP "libcxx-build"
-          $libcxx_include = Join-Path $libcxx_dir "include\c++\v1"
-          $libcxx_lib = Join-Path $libcxx_dir "lib"
+          # Forward slashes: CMake's compiler checks drop the backslashes of these paths
+          $libcxx_include = (Join-Path $libcxx_dir "include\c++\v1").Replace('\', '/')
+          $libcxx_lib = (Join-Path $libcxx_dir "lib").Replace('\', '/')
           $clang_cl = Join-Path $env:LLVM_PATH "bin\clang-cl.exe"
 
           # Prevent clang-cl's MSVC compatibility headers from selecting the MSVC STL.

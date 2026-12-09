@@ -1,0 +1,52 @@
+name: RockyLinux
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Latest Rocky Linux (RHEL 10 rebuild): GCC 14 with glibc 2.39 and CMake 3.31
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    container: rockylinux/rockylinux:10
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [ Release ]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: dnf --setopt=retries=5 install -y gcc-c++ cmake make
+
+      - name: Configure
+        run: |
+          cmake -S . -B ../build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=20 \
+                -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON -DQUILL_VERBOSE_MAKEFILE=ON
+
+      - name: Build
+        run: cmake --build ../build --parallel $(nproc)
+
+      - name: Test
+        run: ctest --test-dir ../build --parallel $(nproc) --output-on-failure

@@ -26,13 +26,33 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
+      fail-fast: false
       matrix:
-        os: [ macos-15 ]
+        # Xcode 27, the newest Apple Clang
+        os: [ xcode-27 ]
         build_type: [ Debug, Release ]
         std: [ 17, 20 ]
 
+        include:
+          # Xcode 16.0, the oldest Apple Clang. GitHub deprecates the image from 2027-08-02 and removes it
+          # on 2027-11-29 (actions/runner-images#15456)
+          - os: macos-15
+            xcode: '16.0'
+            build_type: Release
+            std: 17
+
+          # x86-64, on macOS 26, the last macOS for Intel Macs. GitHub plans to end x86-64 macOS
+          # runners when it removes macos-15 in Fall 2027
+          - os: macos-26-intel
+            build_type: Release
+            std: 17
+
     steps:
     - uses: actions/checkout@v5
+
+    - name: Select Xcode
+      if: matrix.xcode
+      run: echo "DEVELOPER_DIR=/Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer" >> "$GITHUB_ENV"
 
     - name: Create Build Environment
       run: cmake -E make_directory ${{github.workspace}}/../build

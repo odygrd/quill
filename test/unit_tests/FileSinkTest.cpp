@@ -661,8 +661,9 @@ TEST_CASE("windows_append_mode_writes_to_a_device")
 /***/
 TEST_CASE("windows_named_pipe_keeps_receiving_records_after_a_flush")
 {
-#if defined(_WIN32) && !defined(_LIBCPP_VERSION)
-  // libc++ does not report \\.\pipe as a directory, so the sink cannot normalize a pipe path
+#if defined(_WIN32) && !defined(_LIBCPP_VERSION) && !defined(__GLIBCXX__)
+  // libc++ does not report \\.\pipe as a directory, and MinGW's libstdc++ does not parse \\. as a
+  // root name, so neither can normalize a Win32 pipe path
   wchar_t const* const pipe_name = L"\\\\.\\pipe\\quill_windows_named_pipe_keeps_receiving_records";
   HANDLE const pipe = ::CreateNamedPipeW(pipe_name, PIPE_ACCESS_INBOUND, PIPE_TYPE_BYTE | PIPE_WAIT,
                                          1, 4096, 4096, 0, nullptr);

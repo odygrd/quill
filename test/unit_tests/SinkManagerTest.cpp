@@ -712,8 +712,10 @@ TEST_CASE("file_sink_windows_factory_accepts_a_unicode_parent")
 /***/
 TEST_CASE("file_sink_windows_device_path_returns_same_sink")
 {
-#if defined(_WIN32) && !defined(_LIBCPP_VERSION)
-  // libc++ does not report \\.\ as a directory, so the sink cannot normalize a device path
+#if defined(_WIN32) && !defined(_LIBCPP_VERSION) && !defined(__GLIBCXX__)
+  // libc++ does not report \\.\ as a directory, and MinGW's libstdc++ does not parse \\. as a
+  // root name (create_directories("\\\\.") dereferences an empty stack), so neither can normalize a
+  // Win32 device path
   {
     auto& manager = SinkManager::instance();
     std::shared_ptr<Sink> const sink = manager.create_or_get_sink<FileSink>("\\\\.\\NUL");

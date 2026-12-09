@@ -669,7 +669,12 @@ TEST_CASE("string_from_time_gmtime_escaped_percent_modifiers_match_strftime")
 /***/
 TEST_CASE("string_from_time_gmtime_escaped_composite_modifiers_match_strftime")
 {
+#if defined(__MINGW32__) && !defined(_UCRT)
+  // msvcrt strftime() does not support %T, so omit the unescaped %T entry there
+  char const* formats[] = {"%%r literal", "prefix %%R %%T", "literal %%X"};
+#else
   char const* formats[] = {"%%r literal", "prefix %%R %%T", "%%%T %%r", "literal %%X"};
+#endif
 
   for (char const* fmt : formats)
   {

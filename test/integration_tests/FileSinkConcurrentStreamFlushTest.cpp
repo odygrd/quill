@@ -17,6 +17,12 @@ using namespace quill;
 /***/
 TEST_CASE("file_sink_concurrent_stream_flush")
 {
+#if defined(__NetBSD__)
+  // NetBSD's fflush(nullptr) flushes each stream without locking it, so a flush from another thread
+  // races with the unbuffered sink's writes to its stream and can lose or duplicate records
+  return;
+#endif
+
   static constexpr size_t number_of_messages = 20000;
   static constexpr char const* buffered_filename = "file_sink_concurrent_stream_flush_buffered.log";
   static constexpr char const* unbuffered_filename =

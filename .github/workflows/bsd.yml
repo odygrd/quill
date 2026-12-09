@@ -20,13 +20,15 @@ on:
       - 'docs/**'
       - 'scripts/**'
 
-# Each job builds every test and example although it runs only multi_frontend_threads: the build
-# checks that the whole tree compiles on that BSD. Do not limit it to the tests that are run.
+# Each job builds every test and example: the build checks that the whole tree compiles on that BSD.
+# The C++17 jobs run every test and the C++20 jobs only multi_frontend_threads. Do not limit the build
+# to the tests that are run.
 jobs:
   FreeBSD:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
+      fail-fast: false
       matrix:
         build_type: [ Release ]
         std: [ 17, 20 ]
@@ -37,7 +39,7 @@ jobs:
       - name: FreeBSD Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/freebsd-vm@v1
         with:
-          release: '14.2'
+          release: '15.1'
           arch: 'x86_64'
           mem: 8192
           cpu: 4
@@ -47,12 +49,13 @@ jobs:
           run: |
             cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=${{ matrix.std }} -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
             cmake --build . --config ${{ matrix.build_type }} --parallel 4
-            ctest --build-config ${{ matrix.build_type }} --output-on-failure -R "^multi_frontend_threads$"
+            ctest --build-config ${{ matrix.build_type }} --parallel 4 --output-on-failure ${{ matrix.std == 20 && '-R "^multi_frontend_threads$"' || '' }}
 
   NetBSD:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
+      fail-fast: false
       matrix:
         build_type: [ Release ]
         std: [ 17, 20 ]
@@ -63,7 +66,7 @@ jobs:
       - name: NetBSD Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/netbsd-vm@v1
         with:
-          release: '10.0'
+          release: '11.1'
           arch: 'x86_64'
           mem: 8192
           cpu: 4
@@ -73,12 +76,13 @@ jobs:
           run: |
             cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=${{ matrix.std }} -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
             cmake --build . --config ${{ matrix.build_type }} --parallel 4
-            ctest --build-config ${{ matrix.build_type }} --output-on-failure -R "^multi_frontend_threads$"
+            ctest --build-config ${{ matrix.build_type }} --parallel 4 --output-on-failure ${{ matrix.std == 20 && '-R "^multi_frontend_threads$"' || '' }}
 
   OpenBSD:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
+      fail-fast: false
       matrix:
         build_type: [ Release ]
         std: [ 17, 20 ]
@@ -89,7 +93,7 @@ jobs:
       - name: OpenBSD Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/openbsd-vm@v1
         with:
-          release: '7.7'
+          release: '8.0'
           arch: 'x86_64'
           mem: 8192
           cpu: 4
@@ -99,12 +103,13 @@ jobs:
           run: |
             cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_STANDARD=${{ matrix.std }} -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
             cmake --build . --config ${{ matrix.build_type }} --parallel 4
-            ctest --build-config ${{ matrix.build_type }} --output-on-failure -R "^multi_frontend_threads$"
+            ctest --build-config ${{ matrix.build_type }} --parallel 4 --output-on-failure ${{ matrix.std == 20 && '-R "^multi_frontend_threads$"' || '' }}
 
   DragonFlyBSD:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
+      fail-fast: false
       matrix:
         build_type: [ Release ]
         std: [ 17, 20 ]
@@ -125,4 +130,4 @@ jobs:
           run: |
             cmake -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_C_COMPILER=$(which gcc12) -DCMAKE_CXX_COMPILER=$(which g++12) -DCMAKE_CXX_STANDARD=${{ matrix.std }} -DQUILL_VERBOSE_MAKEFILE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON "$GITHUB_WORKSPACE"
             cmake --build . --config ${{ matrix.build_type }} --parallel 4
-            ctest --build-config ${{ matrix.build_type }} --output-on-failure -R "^multi_frontend_threads$"
+            ctest --build-config ${{ matrix.build_type }} --parallel 4 --output-on-failure ${{ matrix.std == 20 && '-R "^multi_frontend_threads$"' || '' }}
