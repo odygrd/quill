@@ -1,6 +1,12 @@
 # Define a variable with all example targets
 set(EXAMPLE_TARGETS
         quill_docs_binary_file_writer
+        quill_docs_custom_clock
+        quill_docs_custom_codec_private_members
+        quill_docs_custom_tsc_clock
+        quill_docs_custom_wall_clock
+        quill_docs_deferred_format_codec
+        quill_docs_direct_format_codec
         quill_docs_example_backend_options
         quill_docs_example_backtrace_logging_1
         quill_docs_example_backtrace_logging_2
@@ -11,8 +17,6 @@ set(EXAMPLE_TARGETS
         quill_docs_example_file
         quill_docs_example_filter
         quill_docs_example_json_logging
-        quill_docs_json_sink_config
-        quill_docs_logfmt_logging
         quill_docs_example_loggers_remove
         quill_docs_example_mdc
         quill_docs_example_metric_publishing
@@ -21,19 +25,15 @@ set(EXAMPLE_TARGETS
         quill_docs_example_tags_with_custom_sink
         quill_docs_example_unbuffered_stream
         quill_docs_home
+        quill_docs_hot_cold_threads
+        quill_docs_immediate_flush
+        quill_docs_json_sink_config
+        quill_docs_log_functions
+        quill_docs_logfmt_logging
         quill_docs_quick_start
         quill_docs_small_footprint
         quill_docs_spdlog_migration
         quill_docs_timestamp_types
-        quill_docs_custom_clock
-        quill_docs_immediate_flush
-        quill_docs_custom_tsc_clock
-        quill_docs_custom_wall_clock
-        quill_docs_custom_codec_private_members
-        quill_docs_deferred_format_codec
-        quill_docs_direct_format_codec
-        quill_docs_hot_cold_threads
-        quill_docs_log_functions
         quill_docs_trivially_copyable_codec
 )
 

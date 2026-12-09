@@ -225,6 +225,7 @@ set(HEADER_FILES
         include/quill/backend/BackendManager.h
         include/quill/backend/BackendMdcState.h
         include/quill/backend/BackendOptions.h
+        include/quill/backend/BackendUtilities.h
         include/quill/backend/BackendWorker.h
         include/quill/backend/BackendWorkerLock.h
         include/quill/backend/BacktraceStorage.h
@@ -242,15 +243,15 @@ set(HEADER_FILES
         include/quill/backend/TimestampFormatter.h
         include/quill/backend/TransitEvent.h
         include/quill/backend/TransitEventBuffer.h
-        include/quill/backend/BackendUtilities.h
+        include/quill/backend/Utf8Conv.h
 
         include/quill/bundled/fmt/args.h
         include/quill/bundled/fmt/base.h
         include/quill/bundled/fmt/chrono.h
         include/quill/bundled/fmt/color.h
         include/quill/bundled/fmt/compile.h
-        include/quill/bundled/fmt/format.h
         include/quill/bundled/fmt/format-inl.h
+        include/quill/bundled/fmt/format.h
         include/quill/bundled/fmt/os.h
         include/quill/bundled/fmt/ostream.h
         include/quill/bundled/fmt/printf.h
@@ -264,9 +265,9 @@ set(HEADER_FILES
         include/quill/core/ByteScan.h
         include/quill/core/ChronoTimeUtils.h
         include/quill/core/ClockSource.h
+        include/quill/core/Codec.h
         include/quill/core/Common.h
         include/quill/core/DynamicFormatArgStore.h
-        include/quill/core/Codec.h
         include/quill/core/Filesystem.h
         include/quill/core/FrontendOptions.h
         include/quill/core/InlinedVector.h
@@ -287,7 +288,6 @@ set(HEADER_FILES
         include/quill/core/ThreadPrimitives.h
         include/quill/core/TimeUtilities.h
         include/quill/core/UnboundedSPSCQueue.h
-        include/quill/backend/Utf8Conv.h
 
         include/quill/filters/Filter.h
 
@@ -299,8 +299,8 @@ set(HEADER_FILES
         include/quill/sinks/LogfmtSink.h
         include/quill/sinks/LogRecord.h
         include/quill/sinks/MetricRecord.h
-        include/quill/sinks/NullSink.h
         include/quill/sinks/metrics/PrometheusSink.h
+        include/quill/sinks/NullSink.h
         include/quill/sinks/RotatingFileSink.h
         include/quill/sinks/RotatingJsonFileSink.h
         include/quill/sinks/RotatingSink.h
@@ -315,6 +315,7 @@ set(HEADER_FILES
         include/quill/std/Chrono.h
         include/quill/std/Complex.h
         include/quill/std/Deque.h
+        include/quill/std/detail/SequenceCodec.h
         include/quill/std/FilesystemPath.h
         include/quill/std/ForwardList.h
         include/quill/std/List.h
@@ -329,7 +330,6 @@ set(HEADER_FILES
         include/quill/std/Variant.h
         include/quill/std/Vector.h
         include/quill/std/WideString.h
-        include/quill/std/detail/SequenceCodec.h
 
         include/quill/Backend.h
         include/quill/BackendTscClock.h

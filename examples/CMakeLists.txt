@@ -22,30 +22,30 @@ set(EXAMPLE_TARGETS
         quill_example_bounded_dropping_queue_frontend
         quill_example_console_logging
         quill_example_console_logging_macro_free
+        quill_example_csv_writing
         quill_example_custom_console_colours
-        quill_example_simple_setup
+        quill_example_custom_frontend_options
+        quill_example_file_logging
+        quill_example_filter_logging
+        quill_example_json_console_logging
+        quill_example_json_console_logging_custom_json
+        quill_example_json_file_logging
+        quill_example_logger_removal_with_file_event_notifier
+        quill_example_manual_backend_worker
+        quill_example_mdc_logging
+        quill_example_pcap_writing
         quill_example_rotating_file_logging
         quill_example_rotating_json_file_logging
         quill_example_rotating_json_file_logging_custom_json
         quill_example_signal_handler
+        quill_example_simple_setup
         quill_example_sink_formatter_override
         quill_example_stopwatch
-        quill_example_logger_removal_with_file_event_notifier
-        quill_example_custom_frontend_options
-        quill_example_file_logging
-        quill_example_filter_logging
-        quill_example_mdc_logging
         quill_example_system_clock_logging
+        quill_example_tags_logging
         quill_example_user_clock_source
         quill_example_user_defined_filter
         quill_example_user_defined_sink
-        quill_example_tags_logging
-        quill_example_json_console_logging
-        quill_example_json_console_logging_custom_json
-        quill_example_manual_backend_worker
-        quill_example_csv_writing
-        quill_example_pcap_writing
-        quill_example_json_file_logging
         quill_example_user_defined_types_logging_custom_codec
         quill_example_user_defined_types_logging_deferred_format
         quill_example_user_defined_types_logging_deferred_format_as

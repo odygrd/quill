@@ -411,6 +411,10 @@ activity distorts latency and throughput results.
 - Format Quill's C++ sources under `include/quill/`, `test/`, `examples/`, `docs/snippets/`, `benchmarks/` and `fuzz/`
   with clang-format and the repository's `.clang-format`. Exclude vendored sources, including
   `include/quill/bundled/` and `test/bundled/`, and the generated codecs in `examples/sbe_binary_data/sample/`.
+- Keep target lists and header lists in `CMakeLists.txt` files (`CMakeLists.txt`, `test/unit_tests/`,
+  `test/integration_tests/`, `examples/`, `docs/snippets/`, `fuzz/`, and `benchmarks/`) sorted alphabetically within
+  each unconditional list and each conditional `if (...)` block; keep conditional blocks grouped after the
+  unconditional list.
 - Follow existing codebase patterns.
 - Prefer readable, maintainable, low-overhead code.
 - After a change, reread the surrounding code as a whole. Remove redundant logic and simplify anything the change
