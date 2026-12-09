@@ -4,9 +4,10 @@
   <meta name="keywords" content="C++, logging library, asynchronous logging, structured logging, JSON, spdlog alternative, high performance, low latency">
   -->
 
-  <img src="docs/quill_logo.png" alt="Quill C++ Logging Library" width="120" />
-
-  <h1>Quill</h1>
+  <h1>
+    <img src="docs/quill_logo.png" alt="Quill C++ Logging Library" width="120" /><br>
+    Quill
+  </h1>
 
   <p><b>Easy-to-Use, Ultra-Low-Latency Asynchronous C++17 Logging and Metrics Library</b></p>
 
