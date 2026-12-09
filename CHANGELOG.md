@@ -278,7 +278,7 @@
   `CMAKE_BUILD_TYPE`, and gets no CPack configuration from Quill in its build directory. Before,
   Quill set the build type of every target of the project to `Release`.
 - The CMake package that Quill installs finds its headers in the directory that `QUILL_INC_DIR` sets.
-  A target that links `quill::quill` is compiled with C++17 or later.
+  A target that links `quill::quill` or `quill::fmtquill` is compiled with C++17 or later.
 - Configuring with CMake 3.12 or 3.13 and `QUILL_BUILD_EXAMPLES=ON` no longer fails with
   `install TARGETS given no RUNTIME DESTINATION`.
 - A `RotatingFileSink` or `RotatingJsonFileSink` named `stdout` or `stderr` whose file fails to open

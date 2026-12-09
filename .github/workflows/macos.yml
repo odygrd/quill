@@ -76,3 +76,7 @@ jobs:
       run: |
         threads=`sysctl -n hw.logicalcpu`
         ctest --build-config ${{matrix.build_type}} --parallel $threads --output-on-failure
+
+    - name: Test the CMake package
+      if: matrix.os == 'xcode-27' && matrix.build_type == 'Release' && matrix.std == 17
+      run: bash .github/scripts/test_cmake_package.sh

@@ -57,3 +57,7 @@ jobs:
 
       - name: Test
         run: cd ../build && ctest --parallel $(nproc) --output-on-failure
+
+      - name: Test the CMake package
+        if: matrix.build_type == 'Release'
+        run: bash .github/scripts/test_cmake_package.sh
