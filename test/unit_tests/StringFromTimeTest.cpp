@@ -14,6 +14,19 @@ using namespace quill;
 using namespace quill::detail;
 
 #if !defined(_WIN32)
+namespace
+{
+/** The C runtimes of glibc and the BSDs have %l and %k, but that of musl has not */
+bool strftime_has_space_padded_hours()
+{
+  // Not a literal, which GCC would report as a GNU extension with -pedantic
+  std::string const format{"%l %k"};
+  std::tm const midnight{};
+  char hours[16];
+  return std::strftime(hours, sizeof(hours), format.data(), &midnight) != 0;
+}
+} // namespace
+
 class ScopedTimezone
 {
 public:
@@ -75,6 +88,14 @@ TEST_CASE("string_from_time_handles_legitimately_empty_strftime_expansion")
   if (std::setlocale(LC_TIME, "fr_FR.UTF-8") == nullptr)
   {
     // locale is not installed on this machine
+    return;
+  }
+
+  std::tm const midnight{};
+  char am_pm[16];
+  if (std::strftime(am_pm, sizeof(am_pm), "%p", &midnight) != 0)
+  {
+    // The C runtime has no French time names, e.g. musl's, so %p is not empty
     return;
   }
 
@@ -414,7 +435,12 @@ TEST_CASE("string_from_time_localtime_empty_cached_indexes")
 TEST_CASE("string_from_time_localtime_format_l")
 {
 #if !defined(_WIN32)
-  // The following tests don't run on windows because the format identifiers are not supported.
+  // The C runtimes of Windows and musl do not support %l and %k
+  if (!strftime_has_space_padded_hours())
+  {
+    return;
+  }
+
   std::string fmt2 = "%l:%M:%S%p";
   StringFromTime string_from_time;
 
@@ -451,6 +477,11 @@ TEST_CASE("string_from_time_localtime_format_l")
 TEST_CASE("string_from_time_localtime_format_k")
 {
 #if !defined(_WIN32)
+  if (!strftime_has_space_padded_hours())
+  {
+    return;
+  }
+
   std::string fmt2 = "%k:%M:%S%p";
   StringFromTime string_from_time;
 
@@ -487,11 +518,11 @@ TEST_CASE("string_from_time_localtime_format_k")
 TEST_CASE("string_from_time_gmtime_12_hour_and_space_padded_hours_follow_each_hour")
 {
   // In GMT the cached string is rebuilt only at noon and midnight, so the hours of %I, %l and %k
-  // are updated from the cache in between. The C runtime of Windows has no %l and %k
+  // are updated from the cache in between. The C runtimes of Windows and musl have no %l and %k
 #if defined(_WIN32)
-  std::string const fmt = "%I:%M";
+  std::string const fmt{"%I:%M"};
 #else
-  std::string const fmt = "%I %l %k:%M";
+  std::string const fmt{strftime_has_space_padded_hours() ? "%I %l %k:%M" : "%I:%M"};
 #endif
 
   StringFromTime string_from_time;
@@ -503,16 +534,10 @@ TEST_CASE("string_from_time_gmtime_12_hour_and_space_padded_hours_follow_each_ho
   {
     std::tm time_info{};
     quill::detail::gmtime_rs(&raw_ts, &time_info);
-    int const hours_12 = (time_info.tm_hour % 12 == 0) ? 12 : (time_info.tm_hour % 12);
 
-#if defined(_WIN32)
-    std::string const expected = fmtquill::format("{:02}:{:02}", hours_12, time_info.tm_min);
-#else
-    std::string const expected =
-      fmtquill::format("{:02} {:2} {:2}:{:02}", hours_12, hours_12, time_info.tm_hour, time_info.tm_min);
-#endif
-
-    REQUIRE_EQ(string_from_time.format_timestamp(raw_ts), expected);
+    std::array<char, 32> expected{};
+    REQUIRE_NE(std::strftime(expected.data(), expected.size(), fmt.data(), &time_info), 0u);
+    REQUIRE_EQ(string_from_time.format_timestamp(raw_ts), std::string{expected.data()});
 
     raw_ts += 7 * 60;
   }

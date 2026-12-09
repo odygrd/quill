@@ -67,6 +67,11 @@ private:
 };
 } // namespace
 
+  // Alpine's fortify headers define write() as an inline wrapper in optimised builds, so GCC
+  // reports the definition below as a redundant redeclaration
+  #pragma GCC diagnostic push
+  #pragma GCC diagnostic ignored "-Wredundant-decls"
+
 // This executable replaces write() to simulate a signal, a short write and a full disk while the
 // sink writes to the file. Other test executables use the one of the C library.
 extern "C" ssize_t write(int file_descriptor, void const* buffer, size_t count)
@@ -98,6 +103,7 @@ extern "C" ssize_t write(int file_descriptor, void const* buffer, size_t count)
 
   return static_cast<ssize_t>(::syscall(SYS_write, file_descriptor, buffer, count));
 }
+  #pragma GCC diagnostic pop
 
   // ThreadSanitizer supplies its own global new/delete definitions, which cannot be replaced.
   #if !defined(QUILL_NO_EXCEPTIONS) && !QUILL_HAS_FEATURE(thread_sanitizer) && !defined(__SANITIZE_THREAD__)
