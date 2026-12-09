@@ -9,6 +9,8 @@ Quick Start
 Start with a console or file logger. Use the full API when you need custom sinks, patterns, queues, multiple
 logger configurations or explicit control over startup and shutdown.
 
+Coming from spdlog? :doc:`migrating_from_spdlog` maps its API to Quill's.
+
 Quickest Setup
 --------------
 
@@ -81,5 +83,6 @@ Next Steps
    installing
    basic_example
    overview
+   Migrating from spdlog <migrating_from_spdlog>
    FAQ <faq>
    AI Agents <ai_agents>

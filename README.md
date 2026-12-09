@@ -1,14 +1,14 @@
 <div align="center">
   <!--
-  <meta name="description" content="C++ logging library. High-performance, asynchronous logging for low-latency real-time applications.">
-  <meta name="keywords" content="C++, logging library, asynchronous logging, high performance, low latency">
+  <meta name="description" content="C++ logging library for any application: one-line setup, {fmt} syntax, asynchronous with a few nanoseconds per log call.">
+  <meta name="keywords" content="C++, logging library, asynchronous logging, structured logging, JSON, spdlog alternative, high performance, low latency">
   -->
 
   <img src="docs/quill_logo.png" alt="Quill C++ Logging Library" width="120" />
 
   <h1>Quill</h1>
 
-  <p><b>Ultra-Low-Latency Asynchronous C++17 Logging and Metrics Library</b></p>
+  <p><b>Easy-to-Use, Ultra-Low-Latency Asynchronous C++17 Logging and Metrics Library</b></p>
 
   <p>
     <a href="https://quillcpp.readthedocs.io" title="Explore the full documentation"><b>Documentation</b></a>
@@ -108,29 +108,63 @@
 
 ## ✨ Introduction
 
-**Quill** is an asynchronous logging and metrics library for **C++17 and later**. It keeps formatting and I/O away from
-latency-sensitive application threads by encoding log arguments on the frontend and processing them on a dedicated
-backend worker. A log call costs a few nanoseconds on the calling thread, the backend writes millions of messages per
-second, and the code that logs stays quick to compile, so detailed logging can stay in your fastest code paths.
+**Quill** is a logging library for any application written in **C++17 or later**, from a command-line tool to a
+server. One call sets up a logger, and the format strings use the [{fmt}](https://github.com/fmtlib/fmt) syntax:
+
+```c++
+#include "quill/LogMacros.h"
+#include "quill/SimpleSetup.h"
+
+int main()
+{
+  // log to the console
+  auto* logger = quill::simple_logger();
+  LOG_INFO(logger, "Hello from {}!", "Quill");
+
+  // log to a file
+  auto* logger2 = quill::simple_logger("test.log");
+  LOG_WARNING(logger2, "This message goes to a file");
+}
+```
+
+**Console output:**
+
+```
+20:07:18.423476231 [48917] main.cpp:8                   LOG_INFO      Hello from Quill!
+```
+
+Logging is asynchronous: a backend thread formats the messages and writes them, so a log call costs the calling thread
+a few nanoseconds and detailed logging can stay in your fastest code paths.
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Low Frontend Latency**<br>
-The calling thread only encodes and queues the log arguments. See the
-[latency benchmarks](https://quillcpp.readthedocs.io/en/latest/benchmarks_latency.html) for measured results and
-methodology.
+**Simple Setup**<br>
+`simple_logger()` starts the backend thread and returns a console logger, or a file logger when given a file name.
+Log a standard library type such as `std::vector` by including its `quill/std/` header, and a type of your own that
+has an `operator<<` by adding one line, `QUILL_LOGGABLE_DIRECT_FORMAT(Type)`.
 
 </td>
 <td width="50%" valign="top">
 
-**Deferred Formatting**<br>
-The backend worker does the expensive formatting, not the calling thread.
+**Easy to Adopt**<br>
+Format strings written for spdlog carry over, and
+[Migrating from spdlog](https://quillcpp.readthedocs.io/en/latest/migrating_from_spdlog.html) maps the rest of its API
+to Quill's. For debugging, `set_immediate_flush()` simulates synchronous logging: each call waits until its
+message is written.
 
 </td>
 </tr>
 <tr>
+<td width="50%" valign="top">
+
+**Low Frontend Latency**<br>
+The calling thread only encodes the log arguments into a lock-free queue of its own. See the
+[latency benchmarks](https://quillcpp.readthedocs.io/en/latest/benchmarks_latency.html) for measured results and
+methodology.
+
+</td>
 <td width="50%" valign="top">
 
 **High Backend Throughput**<br>
@@ -138,6 +172,8 @@ A single backend thread formats and writes millions of messages per second to fi
 the console and custom sinks. See the [throughput benchmarks](https://quillcpp.readthedocs.io/en/latest/benchmarks_throughput.html).
 
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 
 **Fast to Compile**<br>
@@ -145,6 +181,12 @@ Files that log include only `Logger.h` and `LogMacros.h`, two headers with minim
 with the same argument types share their code, and the backend is compiled in a single `.cpp` file of your own, not
 in the files that log. See the
 [compilation time benchmark](https://quillcpp.readthedocs.io/en/latest/benchmarks_compile_time.html).
+
+</td>
+<td width="50%" valign="top">
+
+**Production-Focused Testing**<br>
+Continuously tested across Linux, macOS, Windows, and BSD, with sanitizers and fuzzing.
 
 </td>
 </tr>
@@ -163,7 +205,7 @@ and tcpdump can open. See the [Use Cases](#-use-cases) for an example of each.
 </td>
 </tr>
 <tr>
-<td width="50%" valign="top">
+<td colspan="2" valign="top">
 
 **Highly Customizable**<br>
 Choose frontend queues and memory policy at compile time; set backend idle behaviour, CPU affinity, buffering,
@@ -172,12 +214,6 @@ per-sink filters. See
 [Frontend Options](https://quillcpp.readthedocs.io/en/latest/frontend_options.html),
 [Backend Options](https://quillcpp.readthedocs.io/en/latest/backend_options.html), and
 [Sinks](https://quillcpp.readthedocs.io/en/latest/sinks.html).
-
-</td>
-<td width="50%" valign="top">
-
-**Production-Focused Testing**<br>
-Continuously tested across Linux, macOS, Windows, and BSD, with sanitizers and fuzzing.
 
 </td>
 </tr>
@@ -231,36 +267,8 @@ Install Quill with the package manager of your choice:
 
 ### Setup
 
-#### Quickest Setup
-
-For the shortest path from zero to working logs, use `simple_logger()`:
-
-```c++
-#include "quill/SimpleSetup.h"
-#include "quill/LogMacros.h"
-
-int main()
-{
-  // log to the console
-  auto* logger = quill::simple_logger();
-  LOG_INFO(logger, "Hello from {}!", "Quill");
-
-  // log to a file
-  auto* logger2 = quill::simple_logger("test.log");
-  LOG_WARNING(logger2, "This message goes to a file");
-}
-```
-
-**Console output:**
-
-```
-20:07:18.423476231 [48917] main.cpp:8                    LOG_INFO      Hello from Quill!
-```
-
-<details>
-<summary><a name="detailed-setup"></a><b>Detailed Setup</b>: your own backend options, logger names, sinks and formatters</summary>
-
-Use the `Backend` and `Frontend` APIs directly:
+`simple_logger()`, shown in the [Introduction](#-introduction), sets up a console or file logger in one call. To choose
+the backend options, logger names, sinks and formatters, use the `Backend` and `Frontend` APIs directly:
 
 ```c++
 #include "quill/Backend.h"
@@ -284,10 +292,8 @@ int main()
 **Output:**
 
 ```
-20:07:18.423476231 [48917] main.cpp:15                   LOG_INFO      root         Hello from Quill!
+20:07:18.423476231 [48917] main.cpp:15                  LOG_INFO      root         Hello from Quill!
 ```
-
-</details>
 
 <details>
 <summary><b>Macro-Free Mode</b>: function calls instead of macros</summary>
