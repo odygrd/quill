@@ -131,7 +131,8 @@ public:
   }
 
   /**
-   * Set the log level of the logger
+   * Set the log level of the logger. With FrontendOptions::check_runtime_log_level enabled, None
+   * mutes both text and binary writes. get_log_level() reports the configured level in either mode.
    * @param new_log_level The new log level
    */
   void set_log_level(LogLevel new_log_level)

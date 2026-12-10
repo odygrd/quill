@@ -371,5 +371,11 @@ valid and immutable through backend consumption. :doc:`log_tagging` covers ``qui
 Binary Record Macro
 -------------------
 
-``LOG_BINARY(logger, data, size)`` writes raw bytes to the logger's sinks. It has no severity and bypasses
-runtime and compile-time level filtering. See :doc:`binary_protocols`.
+``LOG_BINARY(logger, data, size)`` evaluates the logger once. With ``FrontendOptions::check_runtime_log_level``
+enabled (the default), a logger at ``LogLevel::None`` skips both the ``data`` and ``size`` expressions. Otherwise the macro
+evaluates them once and submits the bytes to the logger.
+
+Define ``QUILL_DISABLE_LOG_BINARY`` before including ``quill/LogMacros.h`` to compile out
+``LOG_BINARY`` and ``QUILL_LOG_BINARY``, including evaluation of the logger, data and size arguments.
+The switch applies per translation unit. Direct ``Logger::log_binary()`` and ``BinaryWriter::write()``
+calls evaluate their arguments normally and return false when muted. See :doc:`binary_protocols`.

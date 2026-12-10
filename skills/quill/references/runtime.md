@@ -70,7 +70,7 @@ int main()
   `Quill INFO: Allocated a new SPSC queue with a capacity of 256 KiB (previously 128 KiB) from thread 4242`.
   The last one means that a larger `initial_queue_capacity` would avoid an allocation in a burst.
 - The other members (`unbounded_queue_max_capacity`, `blocking_queue_retry_interval_ns`,
-  `huge_pages_policy`, `enable_immediate_flush`, `clock_type`) are documented in
+  `huge_pages_policy`, `enable_immediate_flush`, `check_runtime_log_level`, `clock_type`) are documented in
   `quill/core/FrontendOptions.h` and in
   [Frontend Options](https://quillcpp.readthedocs.io/en/latest/frontend_options.html).
 

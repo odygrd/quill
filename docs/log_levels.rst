@@ -21,6 +21,8 @@ admits Info, Notice, Warning, Error and Critical.
    logger->set_log_level(quill::LogLevel::TraceL3);
 
 Change the threshold at any time, for example from command-line arguments, a configuration file or application code.
+With ``FrontendOptions::check_runtime_log_level`` enabled, the default, ``LogLevel::None`` suppresses text and
+binary writes on that logger. Every other level admits binary records.
 
 Setting the Log Level from the Environment
 -------------------------------------------
@@ -62,7 +64,23 @@ Interaction Between Runtime and Compile-Time Controls
 -----------------------------------------------------
 
 A runtime threshold can narrow the levels compiled in. Lowering it cannot restore an omitted macro.
-``LOG_DYNAMIC`` and :doc:`logging functions <macro_free_mode>` keep their runtime checks.
+
+To let the build control which named log macros run, set
+``static constexpr bool check_runtime_log_level = false;`` in your :doc:`frontend_options`.
+For text logging, this flag applies only to the severity macros that ``QUILL_COMPILE_ACTIVE_LOG_LEVEL``
+can compile out. With an ``INFO`` cutoff, ``LOG_DEBUG`` disappears and ``LOG_INFO`` can enqueue even
+when the logger is set to ``None``. On the same logger, ``quill::info()`` skips its record because all
+:doc:`macro-free functions <macro_free_mode>` check the logger's log level. Binary writes also skip
+the check when the option is ``false``. ``get_log_level()`` still returns the level set with
+``set_log_level()``, and ``should_log_statement()`` still compares against it.
+
+Two kinds of text macros always check the logger's log level.
+
+- ``LOG_DYNAMIC`` and the runtime-metadata macros compare the supplied severity with the
+  logger's level. They skip ``LogLevel::None`` and out-of-range severities.
+- ``LOG_BACKTRACE`` buffers records after ``init_backtrace()`` at every logger level except ``None``.
+
+Sink-level filters still apply on the backend.
 
 Available Log Levels
 --------------------

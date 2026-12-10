@@ -91,7 +91,10 @@ public:
 #endif
   }
 
-  /***/
+  /**
+   * @return the first valid logger that takes log statements, never the logger of a writer, see
+   * _is_writer_logger(). nullptr if there is none
+   */
   QUILL_NODISCARD LoggerBase* get_valid_logger(std::string_view exclude_logger_substr = {}) const
   {
     // Retrieves any valid logger without the need for constructing a vector
@@ -100,7 +103,7 @@ public:
     for (auto const& elem : _loggers)
     {
       // we can not add invalidated loggers as they can be removed at any time
-      if (elem->is_valid_logger())
+      if (elem->is_valid_logger() && !_is_writer_logger(*elem))
       {
         // Return the logger only if it does not match the exclude_logger_substr
         if (exclude_logger_substr.empty() ||
@@ -121,7 +124,7 @@ public:
     LockGuard const lock{_spinlock};
     for (auto const& elem : _loggers)
     {
-      if (elem->is_valid_logger())
+      if (elem->is_valid_logger() && !_is_writer_logger(*elem))
       {
         bool excluded = false;
         for (auto const& exclude_substr : exclude_logger_substrs)
@@ -150,7 +153,8 @@ public:
   }
 
   /**
-   * For backend use only
+   * For the backend and the signal handler only. Calls cb for every logger, invalidated ones
+   * included
    */
   template <typename TCallback>
   void for_each_logger(TCallback cb) const
@@ -159,8 +163,6 @@ public:
 
     for (auto const& elem : _loggers)
     {
-      // Here we do not check for valid_logger() like in get_all_loggers() because this
-      // function is only called by the backend
       if (cb(elem.get()))
       {
         // When the callback returns true stop the loop early
@@ -522,6 +524,16 @@ private:
                              "\" uses different FrontendOptions than the rest of the application. "
                              "Use one FrontendOptions specialization throughout the application."});
     }
+  }
+
+  /**
+   * @return true for the logger that a CsvWriter or a BinaryWriter created for its records. The
+   * writers start the names of their loggers with these prefixes
+   */
+  QUILL_NODISCARD static bool _is_writer_logger(LoggerBase const& logger) noexcept
+  {
+    std::string const& logger_name = logger.get_logger_name();
+    return (logger_name.rfind("__csv__", 0) == 0) || (logger_name.rfind("__binary__", 0) == 0);
   }
 
   /***/

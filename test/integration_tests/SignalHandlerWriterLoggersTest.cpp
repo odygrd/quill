@@ -38,6 +38,7 @@ TEST_CASE("signal_handler_writer_loggers")
   BackendOptions backend_options;
   backend_options.sink_min_flush_interval = std::chrono::hours{1};
 
+  // No logger is excluded by its name by default: the loggers of writers are never selected anyway
   SignalHandlerOptions signal_handler_options{};
   signal_handler_options.catchable_signals = std::vector<int>{SIGABRT};
   signal_handler_options.timeout_seconds = 40;
@@ -57,6 +58,9 @@ TEST_CASE("signal_handler_writer_loggers")
   // messages through them, which would end up in their files
   CsvWriter<SignalHandlerWriterLoggersCsvSchema, FrontendOptions> csv_writer{csv_filename};
   BinaryWriter binary_writer{binary_filename};
+
+  REQUIRE_EQ(Frontend::get_all_loggers().size(), 2u);
+  REQUIRE_EQ(Frontend::get_valid_logger(), nullptr);
 
   // Give the backend the time for its one flush, before there are records
   std::this_thread::sleep_for(std::chrono::milliseconds{300});

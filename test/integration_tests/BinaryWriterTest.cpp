@@ -4,7 +4,6 @@
 #include "quill/Backend.h"
 #include "quill/BinaryWriter.h"
 #include "quill/Frontend.h"
-#include "quill/LogMacros.h"
 #include "quill/Logger.h"
 #include "quill/backend/SignalHandler.h"
 #include "quill/core/FrontendOptions.h"
@@ -96,6 +95,7 @@ TEST_CASE("binary_writer")
 #if !defined(QUILL_NO_EXCEPTIONS)
     REQUIRE_THROWS_AS(writer.write(first_record.data(), first_record.size()), QuillError);
     REQUIRE_THROWS_AS(writer.flush(), QuillError);
+    REQUIRE_THROWS_AS(writer.disable(), QuillError);
 #endif
   }
 
@@ -170,18 +170,15 @@ TEST_CASE("binary_writer")
     // would be text in the middle of the records
     BinaryWriter writer{filename};
 
-    std::vector<std::string> const excluded_logger_substrings = SignalHandlerOptions{}.excluded_logger_substrings;
-    REQUIRE_EQ(detail::LoggerManager::instance().get_valid_logger(excluded_logger_substrings), nullptr);
+    REQUIRE(SignalHandlerOptions{}.excluded_logger_substrings.empty());
+    REQUIRE_EQ(detail::LoggerManager::instance().get_valid_logger(SignalHandlerOptions{}.excluded_logger_substrings),
+               nullptr);
 
-    // Nor does the logger of a writer write the log statements of an application that logs to
-    // every logger it finds: the file has the records and nothing else
-    for (Logger* logger : Frontend::get_all_loggers())
-    {
-      CHECK_EQ(logger->get_log_level(), LogLevel::None);
-      LOG_INFO(logger, "text that is not a record");
-      LOG_CRITICAL(logger, "text that is not a record");
-      logger->flush_log();
-    }
+    auto const loggers = Frontend::get_all_loggers();
+    REQUIRE_EQ(loggers.size(), 1u);
+    CHECK_EQ(loggers.front()->get_log_level(), LogLevel::Info);
+    writer.disable();
+    CHECK_EQ(loggers.front()->get_log_level(), LogLevel::None);
 
     writer.close();
   }

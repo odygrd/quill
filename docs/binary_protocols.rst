@@ -124,8 +124,10 @@ The same approach handles other protocols. This example formats several custom m
 Raw Binary File Writing
 -----------------------
 
-``LOG_BINARY(logger, data, size)`` copies ``size`` bytes into the caller's queue. The backend orders the record
-by timestamp and delivers it without formatting, newline, sanitization, severity checks or sink filters.
+``LOG_BINARY(logger, data, size)`` copies ``size`` bytes into the caller's queue. With
+``FrontendOptions::check_runtime_log_level`` enabled (the default), a logger set to ``LogLevel::None`` skips
+the data and size expressions. The backend orders
+accepted records by timestamp and delivers them without formatting, newline, sanitization or sink filters.
 Use it for network, sensor or market data feeds you want to replay.
 
 - ``FileSink`` and ``RotatingFileSink`` write the bytes verbatim by default. Rotation keeps a record in one file.
@@ -166,8 +168,19 @@ The writer also accepts ``RotatingFileSinkConfig`` or one or more supplied sinks
 own logger if a sink needs the source location of each log site.
 
 Writers for the same filename share its sink. Incompatible file headers or record framing throw ``QuillError``.
-The writer logger's level is ``None``, so regular messages, including those sent via ``Frontend::get_all_loggers()``,
-cannot interleave text with its data.
+The writer's logger starts at ``Info`` independently of ``QUILL_LOG_LEVEL``. Reserve it for binary
+writes. ``Frontend::get_all_loggers()`` also returns the loggers of binary, pcap and CSV writers, whose
+names start with ``__binary__`` or ``__csv__``. Skip them in a loop that logs text, or the text is
+interleaved with their data, and in a loop that sets log levels: ``LogLevel::None`` stops a writer, and any
+other level starts a disabled writer again. ``Frontend::get_valid_logger()`` never returns them.
+
+With ``FrontendOptions::check_runtime_log_level`` enabled (the default), call ``writer.disable()`` to set its
+logger to ``None``.
+Both ``write()`` overloads return false when disabled. It is safe to disable a writer while other
+threads write to it. A write that already passed the level check may finish, and queued records
+are still delivered. Calling ``disable()`` when ``check_runtime_log_level`` is ``false`` raises ``QuillError``.
+``PcapWriter`` and ``CsvWriter`` have the same ``disable()``.
+Finish concurrent calls before closing or destroying the writer.
 
 Framing Records
 ~~~~~~~~~~~~~~~
@@ -219,6 +232,7 @@ Writing pcap Files
 ``quill::PcapWriter`` (:cpp:class:`PcapWriterImpl`) starts each file, including rotations, with the 24-byte
 pcap header. ``write_packet(packet, size, timestamp_ns)`` builds a 16-byte timestamp and size header on the
 caller and enqueues it with the packet. The packet is copied once and rotates with its header.
+Its logger follows the same rules as the logger of a ``BinaryWriter``, ``disable()`` included.
 
 This capture starts a new file every hour.
 

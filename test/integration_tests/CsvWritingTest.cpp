@@ -63,6 +63,10 @@ TEST_CASE("csv_writing")
     csv_writter.append_row(13212123, "AAPL", 100, 210.32321, "BUY");
     csv_writter.append_row(132121123, "META", 300, 478.32321, "SELL");
     csv_writter.append_row(14212123, "AAPL", 120, 210.42321, "BUY");
+
+    // Rows after disable() are skipped
+    csv_writter.disable();
+    csv_writter.append_row(15212123, "AAPL", 130, 210.52321, "BUY");
     csv_writter.close();
   }
 
@@ -237,6 +241,7 @@ TEST_CASE("csv_writing")
     // Read file and check
     std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
     REQUIRE_EQ(file_contents.size(), 4);
+    REQUIRE_FALSE(quill::testing::file_contains(file_contents, "15212123"));
 
     REQUIRE(quill::testing::file_contains(file_contents, "order_id,symbol,quantity,price,side"));
     REQUIRE(quill::testing::file_contains(file_contents, "13212123,AAPL,100,210.32,BUY"));

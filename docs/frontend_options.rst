@@ -31,6 +31,10 @@ their requests.
 Override only the values you need. Types without a ``FrontendOptions`` base fail to compile. Use the derived
 type consistently with :cpp:class:`FrontendImpl` and :cpp:class:`LoggerImpl` throughout the application.
 
+Set ``check_runtime_log_level = false`` to remove the logger's log level check (``set_log_level()``) from
+binary writes and from the text macros that ``QUILL_COMPILE_ACTIVE_LOG_LEVEL`` can compile out. Macro-free
+functions always check it. See :doc:`log_levels`.
+
 .. warning::
 
    Mixing specializations is unsupported. Creating a logger with option values that differ from existing

@@ -588,6 +588,9 @@ public:
    * @brief Retrieves all registered valid loggers.
    * @note If `remove_logger()` is called from this or another thread, the return value
    *       of this function will become invalid.
+   * @note The loggers that CsvWriter, BinaryWriter and PcapWriter create for their records are
+   *       included. Their names start with `__csv__` or `__binary__`: do not log text to them, and
+   *       skip them when setting the level of every logger.
    * @return A vector containing all registered loggers.
    */
   QUILL_NODISCARD static std::vector<logger_t*> get_all_loggers()
@@ -608,7 +611,10 @@ public:
    * Returns the first valid logger that is found. This is useful when you do not want to use the
    * std::vector<logger_t*> return value of get_all_loggers.
    *
-   * @return A pointer to the first valid logger, or nullptr if no valid logger is found.
+   * It is a logger for log statements: the loggers that CsvWriter, BinaryWriter and PcapWriter
+   * create for their records, whose names start with "__csv__" or "__binary__", are never returned.
+   *
+   * @return A pointer to the first valid logger, or nullptr if no such logger is found.
    * @throws QuillError if the logger was created with other FrontendOptions
    */
   QUILL_NODISCARD static logger_t* get_valid_logger()

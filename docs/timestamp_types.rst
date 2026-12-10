@@ -136,6 +136,9 @@ message, use these three frontend options together.
   queue. If a log record cannot fit, the caller drops it immediately without waiting for the backend
   or growing the queue.
 
+If the build decides which named severity macros run, also set ``check_runtime_log_level = false``
+to remove the logger's log level check from those calls. See :doc:`log_levels`.
+
 .. literalinclude:: snippets/quill_docs_custom_tsc_clock.cpp
    :language: cpp
    :start-at: struct TscClock

@@ -110,9 +110,25 @@ TEST_CASE("log_binary_sink")
   LOG_BINARY(logger, bytes.data(), bytes.size());
   bytes.assign("changed");
   LOG_INFO(logger, "below the level of the capturing sink");
-  LOG_BINARY(logger, bytes.data(), bytes.size());
 
-  // Nor does the log level of the logger apply to them
+  unsigned logger_reads{0};
+  unsigned data_reads{0};
+  unsigned size_reads{0};
+  auto get_data = [&]()
+  {
+    ++data_reads;
+    logger->set_log_level(LogLevel::None);
+    return bytes.data();
+  };
+
+  // The first call has passed the gate when get_data() mutes the logger. The next skips both arguments.
+  QUILL_LOG_BINARY((++logger_reads, logger), get_data(), (++size_reads, bytes.size()));
+  LOG_BINARY((++logger_reads, logger), get_data(), (++size_reads, bytes.size()));
+  CHECK_EQ(logger_reads, 2u);
+  CHECK_EQ(data_reads, 1u);
+  CHECK_EQ(size_reads, 1u);
+
+  // Every logger threshold other than None admits binary records.
   logger->set_log_level(LogLevel::Critical);
   LOG_WARNING(logger, "below the level of the logger");
 
@@ -120,6 +136,12 @@ TEST_CASE("log_binary_sink")
   static constexpr MacroMetadata macro_metadata{
     "feed_handler.cpp:42", "on_packet", "", nullptr, LogLevel::None, MacroMetadata::Event::Binary};
 
+  logger->set_log_level(LogLevel::None);
+  LOG_BINARY(logger, "muted", 5);
+  CHECK_FALSE(logger->log_binary(&macro_metadata, "muted", 5));
+  CHECK_FALSE(logger->log_binary(&macro_metadata, "head", 4, "muted", 5));
+
+  logger->set_log_level(LogLevel::Critical);
   REQUIRE(logger->log_binary(&macro_metadata, "last", 4));
 
   // A header and data are one record: the bytes of the header followed by the data
@@ -140,6 +162,8 @@ TEST_CASE("log_binary_sink")
 #if !defined(QUILL_NO_EXCEPTIONS)
   // The length of a record is encoded in 32 bits. A larger one is rejected, not cut short
   size_t const too_large = Logger::max_binary_record_size + 1u;
+  auto log_oversized = [&] { LOG_BINARY(logger, "x", too_large); };
+  REQUIRE_THROWS_AS(log_oversized(), QuillError);
   REQUIRE_THROWS_AS(logger->log_binary(&macro_metadata, "x", too_large), QuillError);
   REQUIRE_THROWS_AS(logger->log_binary(&macro_metadata, header.data(), header.size(), "x",
                                        Logger::max_binary_record_size - 1u),

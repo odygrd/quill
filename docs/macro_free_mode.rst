@@ -42,7 +42,8 @@ The functions also differ from the macros in these ways:
    call also checks the logger for null and, with some compilers, builds its format string object before it checks
    the log level, so even with cheap arguments a disabled call costs a few more instructions than a disabled macro.
 2. **No compile-time removal:** ``QUILL_COMPILE_ACTIVE_LOG_LEVEL_<LEVEL>`` cannot compile the functions out, as it
-   does the macros.
+   does the macros. Every function checks the logger's runtime level, also with
+   ``check_runtime_log_level = false``, which the functions ignore. See :doc:`log_levels`.
 3. **Null-logger check:** a null logger makes the call a no-op, useful when a logger may be uninitialized. (Macros
    become no-ops in other ways, e.g. with the log level set to ``None``.)
 
