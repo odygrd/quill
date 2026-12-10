@@ -20,7 +20,7 @@
     <span>&nbsp;·&nbsp;</span>
     <a href="https://quillcpp.readthedocs.io/en/latest/faq.html" title="Frequently asked questions"><b>FAQ</b></a>
     <span>&nbsp;·&nbsp;</span>
-    <a href="https://godbolt.org/z/7f1v9Yrqh" title="Try Quill live on Compiler Explorer"><b>Try It Online</b></a>
+    <a href="https://godbolt.org/z/6d8YofMoc" title="Try Quill live on Compiler Explorer"><b>Try It Online</b></a>
   </p>
 
   <p>
