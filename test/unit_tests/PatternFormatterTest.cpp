@@ -578,12 +578,14 @@ TEST_CASE("pattern_formatter_source_location_prefix")
 
   // Find the parent directory that contains the "test" directory
   fs::path repo_root = __FILE__;
-  while (repo_root.has_parent_path() && !fs::exists(repo_root / "test"))
+  while (repo_root.has_parent_path() && repo_root != repo_root.parent_path() &&
+         repo_root.filename() != "test")
   {
     // Extract the repository name (e.g., "quill", "quill-10.0.0") dynamically from the path
     // This ensures the correct prefix stripping regardless of the repository's actual name
     repo_root = repo_root.parent_path();
   }
+  repo_root = repo_root.parent_path();
 
   {
     po.source_location_path_strip_prefix = repo_root.filename().string();
