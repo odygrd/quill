@@ -111,6 +111,8 @@ as two separate jobs: first identify the upstream delta, then port the Quill-spe
   official current release to understand upstream changes.
 - Replace the vendored fmt files from the official target release, then run:
   `python3 scripts/rename_libfmt.py include/quill/bundled/fmt FMTQUILL fmtquill`
+- Refresh `include/quill/bundled/fmt/LICENSE.txt` from the notice in the target release's `format.h`, including its
+  optional exception.
 - Preserve upstream formatting in bundled fmt files. Do not run clang-format or broad formatting tools over vendored fmt;
   port Quill patches as the smallest necessary edits.
 - Reapply and re-check Quill-local changes that still apply to the target fmt version:
