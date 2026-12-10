@@ -20,6 +20,8 @@ struct TscClock : quill::UserClockSource
 struct TscFrontendOptions : quill::FrontendOptions
 {
   using clock_type = TscClock;
+  static constexpr bool enable_immediate_flush = false;
+  static constexpr quill::QueueType queue_type = quill::QueueType::BoundedDropping;
 };
 
 using TscFrontend = quill::FrontendImpl<TscFrontendOptions>;
