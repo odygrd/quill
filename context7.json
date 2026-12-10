@@ -1,0 +1,39 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Quill C++ Logging",
+  "description": "Asynchronous low-latency C++17 logging library. Logging threads write to per-thread lock-free queues and a backend thread formats messages with {fmt} syntax and writes them to console, file, rotating file and JSON sinks.",
+  "folders": [
+    "docs",
+    "skills/quill"
+  ],
+  "excludeFolders": [
+    "docs/_ext",
+    "docs/_static",
+    "docs/_templates",
+    "docs/benchmark_results",
+    "docs/benchmark_tables",
+    "docs/traces"
+  ],
+  "excludeFiles": [
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "CMakeLists.txt",
+    "LICENSE",
+    "benchmarks.rst",
+    "benchmarks_compile_time.rst",
+    "benchmarks_latency.rst",
+    "benchmarks_library_notes.rst",
+    "benchmarks_throughput.rst",
+    "requirements.txt",
+    "users-api.rst"
+  ],
+  "rules": [
+    "Files that only log need just quill/Logger.h and quill/LogMacros.h",
+    "To log standard library types such as std::vector or std::map, include the matching header from quill/std/, for example quill/std/Vector.h",
+    "Use the v14 API: quill::Backend::start(), quill::Frontend::create_or_get_sink<T>(), and quill::Frontend::create_or_get_logger(). Do not use removed APIs such as quill::start(), quill::get_logger(), quill::Config, or handlers.",
+    "Call quill::Backend::start() once per process before logging; no records are written until the backend is running.",
+    "For user-defined types, specialize fmtquill::formatter<T> (not fmt::formatter or std::formatter) or define format_as(T), and specialize quill::Codec<T> with DeferredFormatCodec<T> (owning) or DirectFormatCodec<T> (non-owning).",
+    "Include quill/Backend.h, quill/Frontend.h, and quill/sinks/*.h only in a single setup translation unit or static library, never in headers included across the project.",
+    "create_or_get_logger and create_or_get_sink return existing instances unchanged; call Frontend::remove_logger_blocking(logger) before recreating. Use LOG_WARNING, LOG_TRACE_L1, and LOG_CRITICAL (not LOG_WARN, LOG_TRACE, or LOG_FATAL)."
+  ]
+}
