@@ -102,7 +102,7 @@ Levels
    * - ``logger->set_level(level)``, ``logger->level()``
      - ``logger->set_log_level(level)``, ``logger->get_log_level()``
    * - ``spdlog::set_level(level)``
-     - ``set_log_level(level)`` on each logger of ``quill::Frontend::get_all_loggers()``, and on each logger created later
+     - ``set_log_level(level)`` on each logger of ``quill::Frontend::get_all_loggers()`` except the loggers of CSV, binary and pcap writers (see :doc:`binary_protocols`), and on each logger created later
    * - ``sink->set_level(level)``
      - ``sink->set_log_level_filter(level)``
    * - ``SPDLOG_LEVEL=debug`` with ``spdlog::cfg::load_env_levels()``

@@ -17,6 +17,11 @@ struct BoundedDroppingFrontendOptions : FrontendOptions
   static constexpr QueueType queue_type = QueueType::BoundedDropping;
 };
 
+struct UnfilteredFrontendOptions : FrontendOptions
+{
+  static constexpr bool check_runtime_log_level = false;
+};
+
 // The values of FrontendOptions, so that its loggers can be created next to the default ones
 struct RenamedFrontendOptions : FrontendOptions
 {
@@ -40,6 +45,7 @@ TEST_CASE("frontend_options_queue_mismatch")
   REQUIRE_THROWS_AS(
     BoundedFrontend::create_or_get_logger("frontend_options_queue_mismatch_logger", sink), QuillError);
   REQUIRE_THROWS_AS(BoundedFrontend::preallocate(), QuillError);
+  REQUIRE_THROWS_AS(FrontendImpl<UnfilteredFrontendOptions>::preallocate(), QuillError);
 
   // The signal handler logs with the FrontendOptions given to Backend::start()
   REQUIRE_THROWS_AS(

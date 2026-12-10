@@ -42,7 +42,7 @@ logger existed and the Quill pointer is still null.
 |---|---|
 | `trace`, `debug`, `info`, `warn`, `err`, `critical`, `off` | `LogLevel::TraceL1`, `Debug`, `Info`, `Warning`, `Error`, `Critical`, `None` (Quill adds `TraceL2`, `TraceL3`, `Notice`) |
 | `logger->set_level(level)`, `logger->level()` | `logger->set_log_level(level)`, `logger->get_log_level()` |
-| `spdlog::set_level(level)` | `for (quill::Logger* l : quill::Frontend::get_all_loggers()) { l->set_log_level(level); }`, and that level on each logger created later |
+| `spdlog::set_level(level)` | `for (quill::Logger* l : quill::Frontend::get_all_loggers()) { l->set_log_level(level); }`, skipping the writers' loggers (names starting with `__csv__` or `__binary__`), and that level on each logger created later |
 | `sink->set_level(level)` | `sink->set_log_level_filter(level)` |
 | `spdlog::level::from_str(text)` | `quill::log_level_from_string(text)`: accepts `warn` and `err`; map `trace` to `tracel1` and `off` to `none` first, it throws otherwise |
 | `spdlog::cfg::load_env_levels()` with `SPDLOG_LEVEL=debug` | built in: `QUILL_LOG_LEVEL=debug`, one level for all loggers |
@@ -66,7 +66,7 @@ which it keeps; or accept that those statements can now be enabled at run time.
 | `spdlog::default_logger()`, `spdlog::set_default_logger(l)` | the project's own pointer |
 | `logger->clone("other")` | `Frontend::create_or_get_logger("other", logger)`: same sinks, pattern and clock; copy the level with `set_log_level(logger->get_log_level())` |
 | `logger->name()` | `logger->get_logger_name()` |
-| `spdlog::apply_all(fn)` | a loop over `quill::Frontend::get_all_loggers()` |
+| `spdlog::apply_all(fn)` | a loop over `quill::Frontend::get_all_loggers()`, skipping the writers' loggers (names starting with `__csv__` or `__binary__`) |
 | `spdlog::drop("name")`, `spdlog::drop_all()` | `quill::Frontend::remove_logger(logger)`; no thread may use the pointer afterwards |
 | `logger->sinks().push_back(sink)` | not possible: create the logger with all its sinks, or remove and recreate it |
 

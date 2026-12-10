@@ -282,6 +282,49 @@ TEST_CASE("get_valid_logger_with_exclusions")
   REQUIRE_EQ(lm.get_valid_logger(exclusions), nullptr);
 }
 
+/***/
+TEST_CASE("get_valid_logger_skips_writer_loggers")
+{
+  std::shared_ptr<ConsoleSink> sink = std::make_unique<ConsoleSink>();
+
+  LoggerManager& lm = LoggerManager::instance();
+
+  // The names that a BinaryWriter and a CsvWriter give their loggers
+  LoggerBase* binary_writer_logger =
+    lm.create_or_get_logger<Logger>("__binary__records.bin_0", std::vector<std::shared_ptr<Sink>>{sink},
+                                    PatternFormatterOptions{}, ClockSourceType::Tsc, nullptr);
+
+  LoggerBase* csv_writer_logger =
+    lm.create_or_get_logger<Logger>("__csv__rows.csv_1", std::vector<std::shared_ptr<Sink>>{sink},
+                                    PatternFormatterOptions{}, ClockSourceType::Tsc, nullptr);
+
+  // With writers only there is no logger for log statements
+  REQUIRE_EQ(lm.get_all_loggers().size(), 2);
+  REQUIRE_EQ(lm.get_valid_logger(), nullptr);
+  REQUIRE_EQ(lm.get_valid_logger(std::vector<std::string>{}), nullptr);
+
+  // A logger of the application is returned, although the loggers of the writers sort before it
+  LoggerBase* text_logger = lm.create_or_get_logger<Logger>(
+    "root", std::vector<std::shared_ptr<Sink>>{sink}, PatternFormatterOptions{}, ClockSourceType::Tsc, nullptr);
+
+  REQUIRE_EQ(lm.get_all_loggers().size(), 3);
+  REQUIRE_EQ(lm.get_all_loggers()[0], binary_writer_logger);
+  REQUIRE_EQ(lm.get_all_loggers()[1], csv_writer_logger);
+  REQUIRE_EQ(lm.get_valid_logger(), text_logger);
+  REQUIRE_EQ(lm.get_valid_logger(std::vector<std::string>{}), text_logger);
+  REQUIRE_EQ(lm.get_valid_logger("root"), nullptr);
+
+  lm.remove_logger(binary_writer_logger);
+  lm.remove_logger(csv_writer_logger);
+  lm.remove_logger(text_logger);
+
+  std::vector<std::string> removed_loggers;
+  lm.cleanup_invalidated_loggers([](LoggerBase const*) { return true; }, removed_loggers);
+
+  REQUIRE_EQ(removed_loggers.size(), 3);
+  REQUIRE_EQ(lm.get_number_of_loggers(), 0);
+}
+
 void set_env(char const* name, char const* value)
 {
 #if defined(_WIN32)

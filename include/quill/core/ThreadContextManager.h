@@ -304,7 +304,8 @@ struct FrontendOptionsValues
                                  TFrontendOptions::blocking_queue_retry_interval_ns,
                                  TFrontendOptions::queue_type,
                                  TFrontendOptions::huge_pages_policy,
-                                 TFrontendOptions::enable_immediate_flush};
+                                 TFrontendOptions::enable_immediate_flush,
+                                 TFrontendOptions::check_runtime_log_level};
   }
 
   QUILL_NODISCARD bool operator==(FrontendOptionsValues const& other) const noexcept
@@ -313,7 +314,8 @@ struct FrontendOptionsValues
       (unbounded_queue_max_capacity == other.unbounded_queue_max_capacity) &&
       (blocking_queue_retry_interval_ns == other.blocking_queue_retry_interval_ns) &&
       (queue_type == other.queue_type) && (huge_pages_policy == other.huge_pages_policy) &&
-      (enable_immediate_flush == other.enable_immediate_flush);
+      (enable_immediate_flush == other.enable_immediate_flush) &&
+      (check_runtime_log_level == other.check_runtime_log_level);
   }
 
   size_t initial_queue_capacity;
@@ -322,6 +324,7 @@ struct FrontendOptionsValues
   QueueType queue_type;
   HugePagesPolicy huge_pages_policy;
   bool enable_immediate_flush;
+  bool check_runtime_log_level;
 };
 
 class ThreadContextManager

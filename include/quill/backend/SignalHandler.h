@@ -84,7 +84,8 @@ struct SignalHandlerOptions
    * created by your application using Frontend::create_or_get_logger(...).
    * If this parameter is left empty, the signal handler will automatically select the first
    * valid logger it finds, excluding any loggers whose names contain substrings specified
-   * in excluded_logger_substrings.
+   * in excluded_logger_substrings. The loggers of CsvWriter, BinaryWriter and PcapWriter are
+   * never selected.
    * If a logger name is specified but not found, the signal handler will fall back to the
    * automatic selection behavior described above.
    */
@@ -94,13 +95,12 @@ struct SignalHandlerOptions
    * List of substrings used to exclude loggers during automatic logger selection.
    * This option is only used when logger_name is empty or when the specified logger is not found.
    * The signal handler will skip any logger whose name contains any of these substrings.
-   * This is useful to avoid selecting specialized loggers that write to CSV files, binary files,
-   * or other non-standard formats that may not be suitable for crash reporting.
-   * Default: {"__csv__", "__binary__"} to exclude the loggers of CsvWriter, BinaryWriter and
-   * PcapWriter, whose files a message of the signal handler would corrupt. When every logger is
-   * excluded, the signal handler logs nothing and still flushes the sinks.
+   * This is useful to keep crash messages out of application loggers that are not suitable for
+   * crash reporting. The loggers of CsvWriter, BinaryWriter and PcapWriter are never selected,
+   * without being listed here. When every logger is excluded, the signal handler logs nothing
+   * and still flushes the sinks.
    */
-  std::vector<std::string> excluded_logger_substrings{"__csv__", "__binary__"};
+  std::vector<std::string> excluded_logger_substrings{};
 };
 
 QUILL_END_EXPORT
@@ -323,7 +323,19 @@ private:
 template <typename TFrontendOptions>
 bool flush_without_logging()
 {
-  LoggerBase* const logger_base = LoggerManager::instance().get_valid_logger();
+  // Any valid logger, a writer's included. Iterating in place does not allocate in the handler
+  LoggerBase* logger_base{nullptr};
+  LoggerManager::instance().for_each_logger(
+    [&logger_base](LoggerBase* logger)
+    {
+      if (logger->is_valid_logger())
+      {
+        logger_base = logger;
+        return true;
+      }
+
+      return false;
+    });
 
   if (!logger_base)
   {

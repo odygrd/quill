@@ -52,9 +52,11 @@ quill::Logger* create_app_logger()
 }
 ```
 
-- A statement passes three checks: `QUILL_COMPILE_ACTIVE_LOG_LEVEL` (compile time), the logger's
-  level (calling thread), then the level and filters of each sink (backend thread, so the record
-  was queued).
+- A named text macro passes the compile-time cutoff, the logger's runtime level and then each
+  sink's backend filters. Declare `static constexpr bool check_runtime_log_level = false;` in custom
+  frontend options to skip the logger's log level check for text macros governed by
+  `QUILL_COMPILE_ACTIVE_LOG_LEVEL` and for binary writes. Macro-free functions, dynamic macros
+  and backtrace macros always honor the logger's level.
 - A sink has no setter for its pattern: set it on the config before creating the sink.
 - Directories of a file path are created. A file sink has a 256 KiB write buffer and is
   flushed when the backend is idle, at most every `BackendOptions::sink_min_flush_interval` (200 ms).

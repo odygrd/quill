@@ -23,6 +23,7 @@
   #include <string_view>
   #include <type_traits>
   #include <utility>
+  #include <vector>
 #endif
 
 QUILL_BEGIN_NAMESPACE
@@ -164,9 +165,9 @@ public:
   CsvWriter(std::string const& unique_name, std::shared_ptr<Sink> sink,
             bool should_write_header = true, clock_source_t clock = ClockSource::tsc())
   {
-    _logger = frontend_t::create_or_get_logger(
-      _make_logger_name(unique_name), std::move(sink),
-      PatternFormatterOptions{"%(message)", "", Timezone::GmtTime}, clock);
+    std::vector<std::shared_ptr<Sink>> sinks;
+    sinks.push_back(std::move(sink));
+    _create_logger(unique_name, std::move(sinks), clock);
 
     if (should_write_header)
     {
@@ -185,8 +186,7 @@ public:
   CsvWriter(std::string const& unique_name, std::vector<std::shared_ptr<Sink>> sinks,
             bool should_write_header = true, clock_source_t clock = ClockSource::tsc())
   {
-    _logger = frontend_t::create_or_get_logger(
-      _make_logger_name(unique_name), sinks, PatternFormatterOptions{"%(message)", "", Timezone::GmtTime}, clock);
+    _create_logger(unique_name, std::move(sinks), clock);
 
     if (should_write_header)
     {
@@ -215,6 +215,15 @@ public:
   void append_row(Args&&... fields)
   {
     _throw_if_closed("append_row()");
+
+    if constexpr (TFrontendOptions::check_runtime_log_level)
+    {
+      if (_logger->get_log_level() == LogLevel::None)
+      {
+        return;
+      }
+    }
+
     _logger->log_statement(&_line_metadata, static_cast<Args&&>(fields)...);
   }
 
@@ -269,6 +278,26 @@ public:
   }
 
   /**
+   * Sets this writer's logger level to None, so that append_row() skips later rows. Thread-safe
+   * with concurrent append_row() calls. Rows that already passed the level check may finish.
+   * Queued rows are still delivered.
+   * @throws QuillError if the writer is closed or FrontendOptions::check_runtime_log_level is false.
+   */
+  void disable()
+  {
+    _throw_if_closed("disable()");
+    if constexpr (!TFrontendOptions::check_runtime_log_level)
+    {
+      QUILL_THROW(QuillError{
+        "CsvWriter::disable() requires FrontendOptions::check_runtime_log_level = true"});
+    }
+    else
+    {
+      _logger->set_log_level(LogLevel::None);
+    }
+  }
+
+  /**
    * @brief Blocks the calling thread until the rows it has written so far are flushed to the file.
    * @note Without a running backend it returns at once, and the rows stay queued until a backend
    * runs.
@@ -316,9 +345,9 @@ private:
         detail::file_sink_name_string(filename)});
     }
 
-    _logger = frontend_t::create_or_get_logger(
-      _make_logger_name(detail::file_sink_name_string(filename)), std::move(sink),
-      PatternFormatterOptions{"%(message)", "", Timezone::GmtTime}, clock);
+    std::vector<std::shared_ptr<Sink>> sinks;
+    sinks.push_back(std::move(sink));
+    _create_logger(detail::file_sink_name_string(filename), std::move(sinks), clock);
   }
 
   /**
@@ -352,15 +381,22 @@ private:
   static constexpr MacroMetadata _line_metadata{
     "", "", TCsvSchema::format, nullptr, LogLevel::Info, MacroMetadata::Event::Log};
 
-  static std::string _make_logger_name(std::string const& base_name)
+  void _create_logger(std::string const& base_name, std::vector<std::shared_ptr<Sink>> sinks, clock_source_t clock)
   {
     // Every CsvWriter specialization, in every shared library of the application, draws its id
     // from one counter, so writers with different schemas on the same file get different logger
     // names and closing one cannot remove the logger of another.
     // The prefix is a literal: a static std::string member of a class template is not yet
-    // initialised when a writer at namespace scope is constructed.
-    uint64_t const logger_id = detail::LoggerManager::instance().next_unique_logger_id();
-    return "__csv__" + base_name + "_" + std::to_string(logger_id);
+    // initialised when a writer at namespace scope is constructed. By this prefix the logger is
+    // never the one that get_valid_logger() returns.
+    // Each writer starts enabled, independently of the application's QUILL_LOG_LEVEL.
+    auto& logger_manager = detail::LoggerManager::instance();
+    uint64_t const logger_id = logger_manager.next_unique_logger_id();
+    _logger =
+      static_cast<typename frontend_t::logger_t*>(logger_manager.create_logger<typename frontend_t::logger_t>(
+        "__csv__" + base_name + "_" + std::to_string(logger_id), std::move(sinks),
+        PatternFormatterOptions{"%(message)", "", Timezone::GmtTime}, clock.source_type(),
+        clock.get(), LogLevel::Info));
   }
 
   LoggerImpl<TFrontendOptions>* _logger{nullptr};

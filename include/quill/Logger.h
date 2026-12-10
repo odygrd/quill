@@ -181,6 +181,12 @@ public:
   static_assert(std::is_base_of_v<FrontendOptions, frontend_options_t>,
                 "Custom frontend options must derive from quill::FrontendOptions");
 
+  /**
+   * @private Declared only. The log macros read the frontend options of a logger handle with
+   * decltype(logger->frontend_options_tag()), which needs its `operator->` and no `operator*`.
+   */
+  static frontend_options_t frontend_options_tag();
+
   using clock_type = typename frontend_options_t::clock_type;
 
   static constexpr bool using_runtime_clock = std::is_same_v<clock_type, ClockSource>;
@@ -310,9 +316,9 @@ public:
    * Push a binary record to the spsc queue to be written by the backend thread.
    *
    * The backend passes the bytes as they are to Sink::write_binary() of each sink of this logger.
-   * They are not formatted: the log level, the pattern formatter and the sink filters do not apply
-   * to a binary record, and it never triggers an immediate flush. It is ordered by timestamp with
-   * the other events.
+   * With FrontendOptions::check_runtime_log_level enabled, LogLevel::None suppresses binary writes.
+   * Other levels admit them. Binary records bypass formatting, sink filters and immediate flushing,
+   * and are ordered by timestamp with the other events.
    *
    * @note This function is thread-safe. The bytes are copied, so `data` may be changed or
    * destroyed after it returns.
@@ -323,10 +329,24 @@ public:
    * @param data the bytes to write
    * @param size the number of bytes, at most max_binary_record_size
    *
-   * @throws QuillError if the record is larger than max_binary_record_size
-   * @return true if the record is written to the queue, false if it is dropped
+   * @throws QuillError if an enabled record is larger than max_binary_record_size
+   * @return true if the record is written to the queue, false if it is disabled or dropped
    */
   QUILL_ATTRIBUTE_HOT bool log_binary(MacroMetadata const* macro_metadata, void const* data, size_t size)
+  {
+    if constexpr (frontend_options_t::check_runtime_log_level)
+    {
+      if (get_log_level() == LogLevel::None)
+      {
+        return false;
+      }
+    }
+
+    return enqueue_binary(macro_metadata, data, size);
+  }
+
+  /** @private Shared by LOG_BINARY and log_binary() after level filtering. */
+  QUILL_ATTRIBUTE_HOT bool enqueue_binary(MacroMetadata const* macro_metadata, void const* data, size_t size)
   {
     QUILL_ASSERT(macro_metadata->event() == MacroMetadata::Event::Binary,
                  "log_binary() should only be called with MacroMetadata::Event::Binary");
@@ -357,12 +377,20 @@ public:
    * @param size the number of bytes of the data. The two sizes add up to at most
    * max_binary_record_size
    *
-   * @throws QuillError if the record is larger than max_binary_record_size
-   * @return true if the record is written to the queue, false if it is dropped
+   * @throws QuillError if an enabled record is larger than max_binary_record_size
+   * @return true if the record is written to the queue, false if it is disabled or dropped
    */
   QUILL_ATTRIBUTE_HOT bool log_binary(MacroMetadata const* macro_metadata, void const* header,
                                       size_t header_size, void const* data, size_t size)
   {
+    if constexpr (frontend_options_t::check_runtime_log_level)
+    {
+      if (get_log_level() == LogLevel::None)
+      {
+        return false;
+      }
+    }
+
     QUILL_ASSERT(macro_metadata->event() == MacroMetadata::Event::Binary,
                  "log_binary() should only be called with MacroMetadata::Event::Binary");
 

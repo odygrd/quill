@@ -3,7 +3,6 @@
 #include "misc/TestUtilities.h"
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
-#include "quill/LogMacros.h"
 #include "quill/PcapWriter.h"
 #include "quill/sinks/FileSink.h"
 
@@ -269,26 +268,21 @@ TEST_CASE("pcap_writer")
   }
 
   {
-    // A log statement through the logger of the writer is not written to the capture: one of an
-    // application that logs to the first valid logger, which is the logger of the writer when
-    // there is no other, or to every logger it finds. Either can still flush with it
+    // PcapWriter uses a BinaryWriter internally. disable() suppresses new packets.
     PcapWriter writer{packets_only_filename};
     REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), first_timestamp));
     writer.flush();
 
     uintmax_t const file_size = fs::file_size(packets_only_filename);
 
-    Logger* const valid_logger = Frontend::get_valid_logger();
-    REQUIRE(valid_logger);
-    LOG_INFO(valid_logger, "text that is not a packet");
-    valid_logger->flush_log();
+    // Its logger is one of get_all_loggers() and never the one that get_valid_logger() returns
+    REQUIRE_EQ(Frontend::get_valid_logger(), nullptr);
+    std::vector<Logger*> const loggers = Frontend::get_all_loggers();
+    REQUIRE_EQ(loggers.size(), 1u);
 
-    for (Logger* logger : Frontend::get_all_loggers())
-    {
-      LOG_INFO(logger, "text that is not a packet");
-      LOG_CRITICAL(logger, "text that is not a packet");
-      logger->flush_log();
-    }
+    writer.disable();
+    CHECK_FALSE(writer.write_packet(second_packet.data(), second_packet.size(), second_timestamp));
+    writer.flush();
 
     REQUIRE_EQ(fs::file_size(packets_only_filename), file_size);
     writer.close();

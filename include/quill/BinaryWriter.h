@@ -36,7 +36,7 @@ QUILL_BEGIN_EXPORT
  *
  * The bytes of a record are copied to the queue of the calling thread, and the backend worker
  * thread writes them to the file as they are, see LOG_BINARY. The writer creates the file sink
- * and a logger of its own for it, so the file has the records and nothing else.
+ * and a logger of its own for it. Reserve this logger for binary records.
  *
  * The sink configuration has the options of the file: FileSinkConfig::set_file_header() sets
  * bytes that start every file, e.g. a magic number, and
@@ -45,6 +45,7 @@ QUILL_BEGIN_EXPORT
  *
  * Call close() before Backend::stop() when deterministic logger removal and file closure
  * are required. The destructor performs best-effort asynchronous cleanup and does not block.
+ * Finish concurrent writes and disable() calls before closing or destroying the writer.
  * A file whose sink is shared, e.g. by writers that are given the same file name, is closed when
  * the last owner of the sink releases it.
  *
@@ -155,7 +156,7 @@ public:
    * @param data the bytes of the record
    * @param size the number of bytes
    *
-   * @return true if the record is written to the queue, false if it is dropped
+   * @return true if the record is written to the queue, false if it is disabled or dropped
    */
   QUILL_ATTRIBUTE_HOT bool write(void const* data, size_t size)
   {
@@ -174,12 +175,31 @@ public:
    * @param data the bytes that follow the header
    * @param size the number of bytes of the data
    *
-   * @return true if the record is written to the queue, false if it is dropped
+   * @return true if the record is written to the queue, false if it is disabled or dropped
    */
   QUILL_ATTRIBUTE_HOT bool write(void const* header, size_t header_size, void const* data, size_t size)
   {
     _throw_if_closed("write()");
     return _logger->log_binary(&_record_metadata, header, header_size, data, size);
+  }
+
+  /**
+   * Sets this writer's logger level to None. Thread-safe with concurrent write() calls.
+   * Writes that already passed the level check may finish. Queued records are still delivered.
+   * @throws QuillError if the writer is closed or FrontendOptions::check_runtime_log_level is false.
+   */
+  void disable()
+  {
+    _throw_if_closed("disable()");
+    if constexpr (!TFrontendOptions::check_runtime_log_level)
+    {
+      QUILL_THROW(QuillError{
+        "BinaryWriter::disable() requires FrontendOptions::check_runtime_log_level = true"});
+    }
+    else
+    {
+      _logger->set_log_level(LogLevel::None);
+    }
   }
 
   /**
@@ -242,13 +262,14 @@ private:
 
   void _create_logger(std::string const& base_name, std::vector<std::shared_ptr<Sink>> sinks, clock_source_t clock)
   {
-    // Each writer owns its logger. Disable text logging before other threads can look it up.
+    // Each writer starts enabled, independently of the application's QUILL_LOG_LEVEL. By the
+    // prefix of its name the logger is never the one that get_valid_logger() returns.
     auto& logger_manager = detail::LoggerManager::instance();
     uint64_t const logger_id = logger_manager.next_unique_logger_id();
     _logger =
       static_cast<typename frontend_t::logger_t*>(logger_manager.create_logger<typename frontend_t::logger_t>(
         "__binary__" + base_name + "_" + std::to_string(logger_id), std::move(sinks),
-        PatternFormatterOptions{}, clock.source_type(), clock.get(), LogLevel::None));
+        PatternFormatterOptions{}, clock.source_type(), clock.get(), LogLevel::Info));
   }
 
   void _throw_if_closed(char const* api_name) const

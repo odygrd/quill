@@ -91,10 +91,10 @@ Configure the handler with these :cpp:struct:`SignalHandlerOptions` fields.
   available, ``SIGBUS``. After flushing, the handler re-raises the signal with its default disposition.
   ``Backend::stop()`` restores the previous signal handlers.
 - ``timeout_seconds`` limits time in the POSIX handler. The default is 20 seconds. Zero disables the alarm.
-- ``logger_name`` selects the crash logger. An empty name selects the first valid logger.
-- ``excluded_logger_substrings`` skips matching names during automatic selection. The defaults,
-  ``{"__csv__", "__binary__"}``, exclude CSV, binary and pcap writers. If none qualify, the handler still
-  flushes the sinks without writing a crash message.
+- ``logger_name`` selects the crash logger. An empty name selects the first valid logger, never the logger
+  of a CSV, binary or pcap writer.
+- ``excluded_logger_substrings`` skips matching names during automatic selection. It is empty by default.
+  If no logger qualifies, the handler still flushes the sinks without writing a crash message.
 
 **Windows.** ``Backend::start()`` installs structured exception handling and a process-wide console control
 handler. CRT signal handlers are thread-specific. Call ``quill::init_signal_handler<FrontendOptions>()`` on

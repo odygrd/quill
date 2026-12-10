@@ -38,14 +38,14 @@ int main()
 {
   quill::Backend::start();
 
-  // Raw records: no formatting, level or filters. LOG_BINARY(logger, data, size) does the same on
-  // a logger of your own, which should have a file sink to itself
+  // Raw records. Use LOG_BINARY(logger, data, size) with a dedicated logger and file sink.
   quill::FileSinkConfig binary_config;
   binary_config.set_open_mode('w');
   binary_config.set_binary_record_framing(quill::BinaryRecordFraming::TimestampAndSize); // or Size, None
   quill::BinaryWriter binary_writer{"ticks.bin", binary_config};
   uint64_t const tick{42};
   binary_writer.write(&tick, sizeof(tick));
+  binary_writer.disable(); // later writes return false; needs check_runtime_log_level (default true)
   binary_writer.close(); // waits until everything is written
 
   // A capture that Wireshark and tcpdump open; a RotatingFileSinkConfig starts a new one per interval
@@ -70,6 +70,13 @@ int main()
 }
 ```
 
+- CSV, binary and pcap writers start at `Info`. Use their loggers only for binary records. With
+  `check_runtime_log_level` enabled (the default), setting a logger to `None` mutes binary writes and
+  `LOG_BINARY` skips its data and size expressions. `BinaryWriter`, `PcapWriter` and `CsvWriter` have
+  `disable()` for this.
+- `Frontend::get_all_loggers()` also returns the loggers of the writers, named `__binary__...` and
+  `__csv__...`: skip them in a loop that logs text or sets levels. `Frontend::get_valid_logger()`
+  never returns them.
 - `ConsoleSink` and the JSON sinks ignore binary records. A dropping queue loses them like log
   records.
 - With custom `FrontendOptions` the types are `quill::BinaryWriterImpl<Options>`,

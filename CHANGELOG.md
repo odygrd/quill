@@ -1,3 +1,4 @@
+- [Unreleased](#unreleased)
 - [v14.1.0](#v1410)
 - [v14.0.0](#v1400)
 - [v13.1.0](#v1310)
@@ -104,6 +105,30 @@
 - [v1.2.0](#v120)
 - [v1.1.0](#v110)
 - [v1.0.0](#v100)
+
+## Unreleased
+
+### API and Behaviour Changes
+
+- Setting a logger to `LogLevel::None` now also stops its binary records and CSV rows, and `LOG_BINARY` then
+  skips evaluating its data and size arguments. This applies with `FrontendOptions::check_runtime_log_level`
+  enabled, the default.
+- The loggers of `BinaryWriter` and `PcapWriter` are no longer created at `LogLevel::None`, and the logger of a
+  `CsvWriter` now starts at `LogLevel::Info` whatever `QUILL_LOG_LEVEL` sets. Code that logs text to, or sets the
+  level of, every logger returned by `Frontend::get_all_loggers()` must skip them (their names start with
+  `__binary__` or `__csv__`), or the text is written into the data file and `LogLevel::None` stops the writer.
+- `Frontend::get_valid_logger()` and the signal handler no longer pick the logger of a `CsvWriter`,
+  `BinaryWriter` or `PcapWriter`, so a crash message cannot end up in a data file.
+
+### New Features
+
+- Set `FrontendOptions::check_runtime_log_level` to `false` when `QUILL_COMPILE_ACTIVE_LOG_LEVEL` alone decides
+  which log statements run: `LOG_INFO`, `LOG_DEBUG` and the other named macros, and binary writes, then skip the
+  logger's log level check. `LOG_DYNAMIC`, `LOG_BACKTRACE` and the functions of `quill/LogFunctions.h` still
+  check it.
+- Define `QUILL_DISABLE_LOG_BINARY` to compile out `LOG_BINARY` calls, including their arguments.
+- Added `disable()` to `BinaryWriter`, `PcapWriter` and `CsvWriter` to stop a writer at runtime, also while other
+  threads write to it. It requires `FrontendOptions::check_runtime_log_level` enabled, the default.
 
 ## v14.1.0
 

@@ -63,7 +63,7 @@ void on_tick(int id) { APP_LOG_INFO("tick {}", id); }
 - `remove_logger(logger)` is asynchronous. `remove_logger_blocking(logger)` waits, with one calling
   thread per logger; without a running backend it only requests the removal. After either, no
   thread may use the pointer. A file closes when no logger and no `shared_ptr` holds its sink.
-- `QUILL_LOG_LEVEL=debug ./app` sets the initial level of every logger created afterwards.
+- `QUILL_LOG_LEVEL=debug ./app` sets the initial level of application loggers created afterwards.
   `quill::log_level_from_string("warning")` converts a configuration value in any letter case
   (`tracel3` or `trace_l3`, ..., `tracel1`, `debug`, `info`, `notice`, `warning` or `warn`, `error`
   or `err`, `critical`, `backtrace`, `none`) and throws `QuillError` for anything else, `"trace"`
@@ -71,13 +71,15 @@ void on_tick(int id) { APP_LOG_INFO("tick {}", id); }
 
 ## Compile definitions
 
-Define them for the whole program: `target_compile_definitions(app_log PUBLIC ...)` passes them to
-every target that links the setup library. All but the first are also Quill CMake options of the
-same name, set `ON` before adding Quill. The first two may also be set for single files.
+Use `target_compile_definitions(app_log PUBLIC ...)` to pass definitions to every target that links
+the setup library. The first three definitions can also be set before including `LogMacros.h` in
+individual files. From `QUILL_DISABLE_NON_PREFIXED_MACROS` onward, the rows are also Quill CMake
+options of the same name.
 
 | Definition | Effect |
 |---|---|
 | `QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_<LEVEL>` | removes the `LOG_<LEVEL>` macros below `<LEVEL>` and their arguments from the binary; `LOG_DYNAMIC` and `quill::info()` calls stay |
+| `QUILL_DISABLE_LOG_BINARY` | removes both binary logging macros and their arguments; explicit `BinaryWriter::write()` and `Logger::log_binary()` calls stay |
 | `QUILL_DISABLE_NON_PREFIXED_MACROS` | only `QUILL_LOG_*` names exist; needed next to `<syslog.h>` (included by `SyslogSink.h` and `SystemdSink.h`) or a library that defines `LOG_INFO` |
 | `QUILL_NO_EXCEPTIONS` | for `-fno-exceptions` (MSVC: `/EHs-c- /D_HAS_EXCEPTIONS=0` in place of `/EHsc`): what would throw `QuillError` prints and aborts, an invalid format string included; an I/O error of a sink on the backend thread goes to `error_notifier` and the backend continues |
 | `QUILL_DISABLE_FUNCTION_NAME`, `QUILL_DISABLE_FILE_INFO` | no function names, no file names and line numbers in the binary |
