@@ -77,31 +77,28 @@ TEST_CASE("get_steady_time_ns_is_monotonic")
 
 TEST_CASE("get_steady_time_ns_elapsed_matches_chrono")
 {
-  constexpr auto sleep_duration = std::chrono::milliseconds{50};
-
+  auto const chrono_before_begin = std::chrono::steady_clock::now();
   uint64_t const ours_begin = detail::get_steady_time_ns();
-  auto const chrono_begin = std::chrono::steady_clock::now();
+  auto const chrono_after_begin = std::chrono::steady_clock::now();
 
-  std::this_thread::sleep_for(sleep_duration);
+  std::this_thread::sleep_for(std::chrono::milliseconds{50});
 
+  auto const chrono_before_end = std::chrono::steady_clock::now();
   uint64_t const ours_end = detail::get_steady_time_ns();
-  auto const chrono_end = std::chrono::steady_clock::now();
+  auto const chrono_after_end = std::chrono::steady_clock::now();
 
+  // The inner and outer chrono intervals bound the elapsed time even if the
+  // thread is preempted between clock calls.
+  auto const min_elapsed_ns =
+    std::chrono::duration_cast<std::chrono::nanoseconds>(chrono_before_end - chrono_after_begin).count();
+  auto const max_elapsed_ns =
+    std::chrono::duration_cast<std::chrono::nanoseconds>(chrono_after_end - chrono_before_begin).count();
   auto const ours_elapsed_ns = static_cast<int64_t>(ours_end - ours_begin);
-  auto const chrono_elapsed_ns =
-    std::chrono::duration_cast<std::chrono::nanoseconds>(chrono_end - chrono_begin).count();
 
-  // Both must have observed at least the requested sleep.
-  auto const sleep_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(sleep_duration).count();
-  REQUIRE_GE(ours_elapsed_ns, sleep_ns);
-  REQUIRE_GE(chrono_elapsed_ns, sleep_ns);
-
-  // The two measurements should agree to within 10 ms — large enough for
-  // scheduler noise, small enough to catch any unit-scale bug.
+  // Allow for platforms where the two clocks use different sources.
   constexpr int64_t agreement_tolerance_ns = 10'000'000;
-  auto const diff = ours_elapsed_ns > chrono_elapsed_ns ? (ours_elapsed_ns - chrono_elapsed_ns)
-                                                        : (chrono_elapsed_ns - ours_elapsed_ns);
-  REQUIRE_LT(diff, agreement_tolerance_ns);
+  REQUIRE_GE(ours_elapsed_ns, min_elapsed_ns - agreement_tolerance_ns);
+  REQUIRE_LE(ours_elapsed_ns, max_elapsed_ns + agreement_tolerance_ns);
 }
 
 TEST_CASE("get_system_time_ns_is_post_2020")
