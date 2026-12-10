@@ -121,8 +121,20 @@ The same factory expression works with virtual or direct dispatch.
    :language: cpp
    :linenos:
 
-If every logger uses TSC, this clock eliminates runtime selection. It uses the default TSC logger's inline
-read and queue encoder and can save frontend instructions, depending on compiler and build options.
+TSC for latency-sensitive logging
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When every logger uses TSC and minimizing log-call latency takes priority over delivering every
+message, use these three frontend options together.
+
+- Set ``clock_type`` to the concrete ``TscClock`` below to remove the runtime clock-selection branch.
+  Its ``now()`` reads the same counter as ``ClockSource::tsc()``. Returning ``TimestampType::TscTicks``
+  preserves the default backend conversion and timestamp ordering.
+- Set ``enable_immediate_flush`` to ``false`` to compile out the per-log-call flush threshold check.
+  Explicit ``flush_log()`` calls still work.
+- Set ``queue_type`` to ``QueueType::BoundedDropping``. Each producer thread uses a fixed-capacity
+  queue. If a log record cannot fit, the caller drops it immediately without waiting for the backend
+  or growing the queue.
 
 .. literalinclude:: snippets/quill_docs_custom_tsc_clock.cpp
    :language: cpp

@@ -101,10 +101,10 @@ TEST_CASE("timestamp_at_commit")
   std::string const oversized(StepClockOptions::initial_queue_capacity, 'x');
   LOG_INFO(logger, "{}", oversized);
 
-  // The inlined path of log_statement()
+  // A record that fits takes the inline path with a fixed clock.
   LOG_INFO(logger, "encoded at step {}", EncodeStep{});
 
-  // log_statement_runtime_metadata()
+  // The macro-free API observes the same encode-then-timestamp order.
   quill::info(logger, "encoded at step {}", EncodeStep{});
 
   quill::Backend::start();
