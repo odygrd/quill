@@ -11,6 +11,7 @@
 
 #ifndef QUILL_MODULE
   #include <string>
+  #include <string_view>
 #endif
 
 QUILL_BEGIN_NAMESPACE

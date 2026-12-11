@@ -7,21 +7,29 @@
 #pragma once
 
 #include "quill/Logger.h"
-#include "quill/UserClockSource.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/ClockSource.h"
 #include "quill/core/Common.h"
+#include "quill/core/Filesystem.h"
 #include "quill/core/FrontendOptions.h"
+#include "quill/core/LogLevel.h"
+#include "quill/core/LoggerBase.h"
 #include "quill/core/LoggerManager.h"
+#include "quill/core/MacroMetadata.h"
+#include "quill/core/Metric.h"
 #include "quill/core/MetricManager.h"
 #include "quill/core/PatternFormatterOptions.h"
 #include "quill/core/QuillError.h"
 #include "quill/core/SinkManager.h"
 #include "quill/core/ThreadContextManager.h"
+#include "quill/core/ThreadPrimitives.h"
 #include "quill/sinks/Sink.h"
 
 #ifndef QUILL_MODULE
   #include <atomic>
   #include <cstddef>
+  #include <cstdint>
+  #include <filesystem>
   #include <initializer_list>
   #include <memory>
   #include <string>

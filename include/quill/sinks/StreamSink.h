@@ -7,9 +7,12 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
+#include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
-#include "quill/core/LogLevel.h"
+#include "quill/core/PatternFormatterOptions.h"
 #include "quill/core/QuillError.h"
+#include "quill/sinks/BinaryRecord.h"
+#include "quill/sinks/LogRecord.h"
 #include "quill/sinks/Sink.h"
 
 #ifndef QUILL_MODULE
@@ -18,13 +21,12 @@
   #include <cstdint>
   #include <cstdio>
   #include <cstring>
+  #include <filesystem>
   #include <functional>
   #include <optional>
   #include <string>
   #include <string_view>
-  #include <system_error>
   #include <utility>
-  #include <vector>
 #endif
 
 #if defined(_WIN32)

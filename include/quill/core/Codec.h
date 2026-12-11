@@ -9,6 +9,7 @@
 #include "quill/bundled/fmt/base.h"
 
 #include "quill/core/Attributes.h"
+#include "quill/core/Common.h"
 #include "quill/core/DynamicFormatArgStore.h"
 #include "quill/core/InlinedVector.h"
 

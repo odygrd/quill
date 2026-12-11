@@ -6,8 +6,12 @@
 
 #pragma once
 
+#include "quill/core/Common.h"
 #include "quill/core/Metric.h"
+#include "quill/core/QuillError.h"
 #include "quill/core/Spinlock.h"
+#include "quill/sinks/LogRecord.h"
+#include "quill/sinks/MetricRecord.h"
 #include "quill/sinks/Sink.h"
 
 #include <prometheus/check_names.h>

@@ -22,7 +22,7 @@
 #else
   #ifndef QUILL_MODULE
     #include <cerrno>
-    #include <cstring>
+    #include <cstdint>
   #endif
   #include <fcntl.h>
   #include <sys/file.h>

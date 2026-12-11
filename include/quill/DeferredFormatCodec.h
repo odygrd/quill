@@ -6,10 +6,12 @@
 
 #pragma once
 
+#include "quill/bundled/fmt/base.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/Codec.h"
 #include "quill/core/DynamicFormatArgStore.h"
 #include "quill/core/InlinedVector.h"
+#include "quill/core/QuillError.h"
 
 #ifndef QUILL_MODULE
   #include <cstddef>

@@ -9,10 +9,12 @@
 #include "quill/DeferredFormatCodec.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/Codec.h"
+#include "quill/core/Common.h"
 #include "quill/core/DynamicFormatArgStore.h"
 #include "quill/core/InlinedVector.h"
 #include "quill/core/QuillError.h"
 
+#include "quill/bundled/fmt/base.h"
 #include "quill/bundled/fmt/format.h"
 #include "quill/bundled/fmt/std.h"
 

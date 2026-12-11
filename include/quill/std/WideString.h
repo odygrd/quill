@@ -9,6 +9,7 @@
 #if defined(_WIN32)
   #include "quill/core/Attributes.h"
   #include "quill/core/Codec.h"
+  #include "quill/core/Common.h"
   #include "quill/core/DynamicFormatArgStore.h"
   #include "quill/core/InlinedVector.h"
 
@@ -17,6 +18,7 @@
   #ifndef QUILL_MODULE
     #include <cstddef>
     #include <cstdint>
+    #include <cstring>
     #include <cwchar>
     #include <limits>
     #include <string>

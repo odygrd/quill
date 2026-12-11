@@ -19,6 +19,7 @@
 #include "quill/core/Codec.h"
 #include "quill/core/Common.h"
 #include "quill/core/DynamicFormatArgStore.h"
+#include "quill/core/InlinedVector.h"
 #include "quill/core/Rdtsc.h"
 
 #include "quill/bundled/fmt/format.h"

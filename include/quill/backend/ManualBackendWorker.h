@@ -8,9 +8,12 @@
 
 #include "quill/backend/BackendOptions.h"
 #include "quill/backend/BackendWorker.h"
+#include "quill/backend/ThreadUtilities.h"
+#include "quill/core/Attributes.h"
+#include "quill/core/Common.h"
 #ifndef QUILL_MODULE
+  #include <atomic>
   #include <chrono>
-  #include <limits>
 #endif
 
 QUILL_BEGIN_NAMESPACE

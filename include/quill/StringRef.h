@@ -8,6 +8,7 @@
 
 #ifndef QUILL_MODULE
   #include <cstddef>
+  #include <cstdint>
   #include <cstring>
   #include <string>
   #include <string_view>
@@ -15,7 +16,9 @@
 
 #include "quill/core/Attributes.h"
 #include "quill/core/Codec.h"
+#include "quill/core/Common.h"
 #include "quill/core/DynamicFormatArgStore.h"
+#include "quill/core/InlinedVector.h"
 
 QUILL_BEGIN_NAMESPACE
 

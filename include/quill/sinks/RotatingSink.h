@@ -9,10 +9,11 @@
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
-#include "quill/core/LogLevel.h"
 #include "quill/core/QuillError.h"
 #include "quill/core/TimeUtilities.h"
+#include "quill/sinks/BinaryRecord.h"
 #include "quill/sinks/FileSink.h"
+#include "quill/sinks/LogRecord.h"
 #include "quill/sinks/StreamSink.h"
 
 #ifndef QUILL_MODULE
@@ -20,6 +21,7 @@
   #include <chrono>
   #include <cstdint>
   #include <ctime>
+  #include <filesystem>
   #include <limits>
   #include <string>
   #include <string_view>

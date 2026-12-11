@@ -7,16 +7,18 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
+#include "quill/core/Common.h"
 #include "quill/core/LogLevel.h"
+#include "quill/sinks/LogRecord.h"
 #include "quill/sinks/Sink.h"
 
 #include <array>
-#include <cstdint>
+#include <cstddef>
 #include <limits>
 #include <string>
 #include <string_view>
 #include <syslog.h>
-#include <vector>
+#include <utility>
 
 QUILL_BEGIN_NAMESPACE
 

@@ -10,6 +10,7 @@
 #include "quill/core/QuillError.h"
 
 #ifndef QUILL_MODULE
+  #include <cstddef>
   #include <filesystem>
   #include <string>
   #include <system_error>

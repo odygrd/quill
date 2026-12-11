@@ -9,12 +9,16 @@
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
+#include "quill/core/PatternFormatterOptions.h"
 #include "quill/core/QuillError.h"
 #include "quill/core/ThreadPrimitives.h"
 #include "quill/core/TimeUtilities.h"
+#include "quill/sinks/BinaryRecord.h"
+#include "quill/sinks/LogRecord.h"
 #include "quill/sinks/StreamSink.h"
 
 #ifndef QUILL_MODULE
+  #include <algorithm>
   #include <cerrno>
   #include <chrono>
   #include <cstddef>
@@ -22,9 +26,13 @@
   #include <cstdio>
   #include <cstring>
   #include <ctime>
+  #include <filesystem>
+  #include <functional>
   #include <memory>
+  #include <optional>
   #include <string>
   #include <string_view>
+  #include <system_error>
   #include <utility>
 #endif
 
@@ -43,6 +51,7 @@
   #include <windows.h>
 #else
   #include <fcntl.h>
+  #include <stdio.h>
   #include <sys/stat.h>
   #include <unistd.h>
 #endif

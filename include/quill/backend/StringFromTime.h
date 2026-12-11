@@ -6,10 +6,10 @@
 
 #pragma once
 
+#include "quill/bundled/fmt/base.h"
 #include "quill/bundled/fmt/format.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
-#include "quill/core/QuillError.h"
 #include "quill/core/TimeUtilities.h"
 
 #ifndef QUILL_MODULE
@@ -21,6 +21,7 @@
   #include <map>
   #include <string>
   #include <string_view>
+  #include <type_traits>
   #include <utility>
   #include <vector>
 #endif
@@ -410,11 +411,11 @@ protected:
 
     if (_time_zone == Timezone::LocalTime)
     {
-      localtime_rs(reinterpret_cast<time_t const*>(std::addressof(_cached_timestamp)), std::addressof(time_info));
+      localtime_rs(&_cached_timestamp, &time_info);
     }
     else if (_time_zone == Timezone::GmtTime)
     {
-      gmtime_rs(reinterpret_cast<time_t const*>(std::addressof(_cached_timestamp)), std::addressof(time_info));
+      gmtime_rs(&_cached_timestamp, &time_info);
     }
 
     // also cache the seconds
@@ -535,11 +536,11 @@ protected:
     tm time_info;
     if (timezone == Timezone::LocalTime)
     {
-      localtime_rs(reinterpret_cast<time_t const*>(std::addressof(timestamp)), std::addressof(time_info));
+      localtime_rs(&timestamp, &time_info);
     }
     else if (timezone == Timezone::GmtTime)
     {
-      gmtime_rs(reinterpret_cast<time_t const*>(std::addressof(timestamp)), std::addressof(time_info));
+      gmtime_rs(&timestamp, &time_info);
     }
 
     return format_strftime(format_string, time_info, timezone);

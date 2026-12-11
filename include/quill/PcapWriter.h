@@ -10,19 +10,24 @@
 #include "quill/Frontend.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/ChronoTimeUtils.h"
+#include "quill/core/ClockSource.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/FrontendOptions.h"
 #include "quill/core/QuillError.h"
 #include "quill/sinks/FileSink.h"
 #include "quill/sinks/RotatingFileSink.h"
+#include "quill/sinks/RotatingSink.h"
 #include "quill/sinks/Sink.h"
+#include "quill/sinks/StreamSink.h"
 
 #ifndef QUILL_MODULE
   #include <cstddef>
   #include <cstdint>
   #include <cstdio>
   #include <cstring>
+  #include <filesystem>
   #include <fstream>
+  #include <ios>
   #include <memory>
   #include <string>
   #include <string_view>

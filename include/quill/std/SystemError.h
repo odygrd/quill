@@ -11,8 +11,11 @@
 #include "quill/core/DynamicFormatArgStore.h"
 #include "quill/core/InlinedVector.h"
 
+#include "quill/bundled/fmt/base.h"
 #include "quill/bundled/fmt/format.h"
-#include "quill/bundled/fmt/std.h"
+
+// Formats std::error_code members in user formatters
+#include "quill/bundled/fmt/std.h" // IWYU pragma: keep
 
 #ifndef QUILL_MODULE
   #include <cstddef>

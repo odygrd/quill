@@ -11,12 +11,14 @@
 #include "quill/core/DynamicFormatArgStore.h"
 #include "quill/core/InlinedVector.h"
 
+#include "quill/bundled/fmt/base.h"
 #include "quill/bundled/fmt/format.h"
 #include "quill/bundled/fmt/ranges.h"
 
 #ifndef QUILL_MODULE
   #include <cstddef>
   #include <cstdint>
+  #include <cstring>
   #include <memory>
   #include <type_traits>
   #include <utility>

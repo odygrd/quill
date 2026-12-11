@@ -8,7 +8,9 @@
 
 #include "quill/UserClockSource.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/BoundedSPSCQueue.h"
 #include "quill/core/ChronoTimeUtils.h"
+#include "quill/core/ClockSource.h"
 #include "quill/core/Codec.h"
 #include "quill/core/Common.h"
 #include "quill/core/FrontendOptions.h"
@@ -16,8 +18,12 @@
 #include "quill/core/LoggerBase.h"
 #include "quill/core/MacroMetadata.h"
 #include "quill/core/Metric.h"
+#include "quill/core/PatternFormatterOptions.h"
+#include "quill/core/QuillError.h"
 #include "quill/core/Rdtsc.h"
+#include "quill/core/ThreadContextManager.h"
 #include "quill/core/ThreadPrimitives.h"
+#include "quill/core/UnboundedSPSCQueue.h"
 
 #ifndef QUILL_MODULE
   #include <atomic>

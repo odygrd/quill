@@ -16,6 +16,7 @@
 
 #ifndef QUILL_MODULE
   #include <atomic>
+  #include <cstddef>
   #include <cstdint>
   #include <memory>
   #include <new>

@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "quill/core/Attributes.h"
 #include "quill/sinks/JsonSink.h"
 #include "quill/sinks/RotatingSink.h"
 

@@ -18,7 +18,7 @@
 #ifndef QUILL_MODULE
   #include <cstddef>
   #include <cstdint>
-  #include <string>
+  #include <filesystem>
   #include <string_view>
 #endif
 #if defined(_WIN32)

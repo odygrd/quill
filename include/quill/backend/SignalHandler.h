@@ -21,9 +21,9 @@
   #include <csignal>
   #include <cstdint>
   #include <cstdlib>
-  #include <cstring>
   #include <mutex>
   #include <string>
+  #include <utility>
   #include <vector>
 #endif
 
@@ -39,6 +39,7 @@
 
   #include <windows.h>
 #else
+  #include <signal.h>
   // The POSIX header of nanosleep(), not <ctime>: a module build with QUILL_IMPORT_STD has no C++
   // standard header before the module purview, where this include is
   #include <time.h>

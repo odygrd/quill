@@ -10,7 +10,9 @@
 #include "quill/core/Common.h"
 
 #include "quill/bundled/fmt/base.h"
-#include "quill/bundled/fmt/format.h" // for assert_fail
+
+// Defines fmtquill::assert_fail(), which buffer<char> calls
+#include "quill/bundled/fmt/format.h" // IWYU pragma: keep
 
 #ifndef QUILL_MODULE
   #include <cstddef>
