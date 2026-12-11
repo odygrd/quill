@@ -8,7 +8,7 @@
 #ifndef FMTQUILL_OS_H_
 #define FMTQUILL_OS_H_
 
-#include "format.h"
+#include "format.h"  // IWYU pragma: export
 
 #ifndef FMTQUILL_MODULE
 #  include <cerrno>

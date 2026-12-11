@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "quill/backend/BackendOptions.h"
+#include "quill/backend/BackendOptions.h" // IWYU pragma: export
 #include "quill/backend/BackendWorker.h"
 #include "quill/backend/ThreadUtilities.h"
 #include "quill/core/Attributes.h"

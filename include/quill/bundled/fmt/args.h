@@ -14,7 +14,7 @@
 #  include <vector>
 #endif
 
-#include "format.h"  // std_string_view
+#include "format.h"  // IWYU pragma: export (std_string_view)
 
 FMTQUILL_BEGIN_NAMESPACE
 namespace detail {

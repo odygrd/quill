@@ -53,7 +53,6 @@
 #include "quill/sinks/MetricRecord.h"
 #include "quill/sinks/Sink.h"
 
-#include "quill/bundled/fmt/base.h"
 #include "quill/bundled/fmt/format.h"
 
 #ifndef QUILL_MODULE

@@ -3,7 +3,6 @@
 #include "quill/HelperMacros.h"
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
-#include "quill/bundled/fmt/ostream.h"
 #include "quill/bundled/fmt/ranges.h"
 #include "quill/sinks/ConsoleSink.h"
 

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "quill/core/Attributes.h"
+#include "quill/core/Attributes.h" // IWYU pragma: export
 
-#include "quill/Logger.h"
+#include "quill/Logger.h" // IWYU pragma: export
 #include <string>
 
 QUILL_EXPORT void setup_quill();

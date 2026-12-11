@@ -9,9 +9,9 @@
 #include "quill/Frontend.h"
 #include "quill/Logger.h"
 #include "quill/core/Attributes.h"
-#include "quill/core/ClockSource.h"
+#include "quill/core/ClockSource.h" // IWYU pragma: export
 #include "quill/core/Filesystem.h"
-#include "quill/core/FrontendOptions.h"
+#include "quill/core/FrontendOptions.h" // IWYU pragma: export
 #include "quill/core/LogLevel.h"
 #include "quill/core/LoggerManager.h"
 #include "quill/core/MacroMetadata.h"
@@ -19,7 +19,7 @@
 #include "quill/core/QuillError.h"
 #include "quill/sinks/FileSink.h"
 #include "quill/sinks/RotatingFileSink.h"
-#include "quill/sinks/RotatingSink.h"
+#include "quill/sinks/RotatingSink.h" // IWYU pragma: export
 #include "quill/sinks/Sink.h"
 
 #ifndef QUILL_MODULE

@@ -20,7 +20,7 @@
 #  include <io.h>
 #endif
 
-#include "chrono.h"  // formatbuf
+#include "chrono.h"  // IWYU pragma: export (formatbuf)
 
 #ifdef _MSVC_STL_UPDATE
 #  define FMTQUILL_MSVC_STL_UPDATE _MSVC_STL_UPDATE

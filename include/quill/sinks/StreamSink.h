@@ -8,12 +8,12 @@
 
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
-#include "quill/core/Filesystem.h"
+#include "quill/core/Filesystem.h" // IWYU pragma: export
 #include "quill/core/PatternFormatterOptions.h"
 #include "quill/core/QuillError.h"
 #include "quill/sinks/BinaryRecord.h"
 #include "quill/sinks/LogRecord.h"
-#include "quill/sinks/Sink.h"
+#include "quill/sinks/Sink.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <algorithm>

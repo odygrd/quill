@@ -8,10 +8,10 @@
 #ifndef FMTQUILL_XCHAR_H_
 #define FMTQUILL_XCHAR_H_
 
-#include "color.h"
-#include "format.h"
-#include "ostream.h"
-#include "ranges.h"
+#include "color.h"  // IWYU pragma: export
+#include "format.h"  // IWYU pragma: export
+#include "ostream.h"  // IWYU pragma: export
+#include "ranges.h"  // IWYU pragma: export
 
 #ifndef FMTQUILL_MODULE
 #  include <cwchar>

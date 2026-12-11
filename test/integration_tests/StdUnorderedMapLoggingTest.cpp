@@ -4,6 +4,7 @@
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
+#include "quill/core/Codec.h"
 #include "quill/sinks/FileSink.h"
 #include "quill/std/SystemError.h"
 #include "quill/std/UnorderedMap.h"

@@ -5,6 +5,7 @@ QUILL_DEFINE_SEQUENTIAL_THREAD_ID
 #include "doctest/doctest.h"
 
 #include "quill/backend/ThreadUtilities.h"
+#include "quill/core/Attributes.h"
 
 #include <cstdint>
 

@@ -7,12 +7,12 @@
 #pragma once
 
 #include "quill/core/Common.h"
-#include "quill/core/Metric.h"
+#include "quill/core/Metric.h" // IWYU pragma: export
 #include "quill/core/QuillError.h"
 #include "quill/core/Spinlock.h"
 #include "quill/sinks/LogRecord.h"
 #include "quill/sinks/MetricRecord.h"
-#include "quill/sinks/Sink.h"
+#include "quill/sinks/Sink.h" // IWYU pragma: export
 
 #include <prometheus/check_names.h>
 #include <prometheus/counter.h>

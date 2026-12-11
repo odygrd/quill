@@ -8,7 +8,7 @@
 #ifndef FMTQUILL_COLOR_H_
 #define FMTQUILL_COLOR_H_
 
-#include "format.h"
+#include "format.h"  // IWYU pragma: export
 
 FMTQUILL_BEGIN_NAMESPACE
 FMTQUILL_BEGIN_EXPORT

@@ -8,6 +8,7 @@
 
 #include "quill/backend/BackendManager.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/QuillError.h" // IWYU pragma: export
 #include "quill/core/Rdtsc.h"
 
 #ifndef QUILL_MODULE

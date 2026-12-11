@@ -1,7 +1,7 @@
 #include "quill/Backend.h"
 #include "quill/CsvWriter.h"
+#include "quill/Frontend.h"
 #include "quill/LogMacros.h"
-#include "quill/core/FrontendOptions.h"
 #include "quill/sinks/ConsoleSink.h"
 
 struct OrderCsvSchema

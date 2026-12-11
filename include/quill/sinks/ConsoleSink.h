@@ -12,7 +12,7 @@
 #include "quill/core/QuillError.h"
 #include "quill/sinks/BinaryRecord.h"
 #include "quill/sinks/LogRecord.h"
-#include "quill/sinks/StreamSink.h"
+#include "quill/sinks/StreamSink.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <array>

@@ -7,15 +7,15 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/core/Common.h"
-#include "quill/core/LogLevel.h"
-#include "quill/core/PatternFormatterOptions.h"
-#include "quill/core/QuillError.h"
+#include "quill/core/Common.h"                  // IWYU pragma: export
+#include "quill/core/LogLevel.h"                // IWYU pragma: export
+#include "quill/core/PatternFormatterOptions.h" // IWYU pragma: export
+#include "quill/core/QuillError.h"              // IWYU pragma: export
 #include "quill/core/Spinlock.h"
-#include "quill/filters/Filter.h"
-#include "quill/sinks/BinaryRecord.h"
-#include "quill/sinks/LogRecord.h"
-#include "quill/sinks/MetricRecord.h"
+#include "quill/filters/Filter.h"     // IWYU pragma: export
+#include "quill/sinks/BinaryRecord.h" // IWYU pragma: export
+#include "quill/sinks/LogRecord.h"    // IWYU pragma: export
+#include "quill/sinks/MetricRecord.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <algorithm>

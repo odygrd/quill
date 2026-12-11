@@ -6,6 +6,9 @@
 #include "quill/LogFunctions.h"
 #include "quill/LogMacros.h"
 #include "quill/StringRef.h"
+#include "quill/bundled/fmt/format.h"
+#include "quill/core/Attributes.h"
+#include "quill/core/LoggerBase.h"
 #include "quill/sinks/Sink.h"
 #include "quill/std/Vector.h"
 

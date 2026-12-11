@@ -10,7 +10,7 @@
   #include "quill/core/Attributes.h"
   #include "quill/core/ChronoTimeUtils.h"
   #include "quill/core/Common.h"
-  #include "quill/core/LogLevel.h"
+  #include "quill/core/LogLevel.h" // IWYU pragma: export
   #include "quill/core/MacroMetadata.h"
 #else
   // Modules do not export macros, so provide the required helpers here.

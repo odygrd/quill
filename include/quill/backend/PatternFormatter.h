@@ -7,16 +7,15 @@
 #pragma once
 
 #include "quill/backend/TimestampFormatter.h"
-#include "quill/bundled/fmt/base.h"
 #include "quill/bundled/fmt/format.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/BufferUtilities.h"
 #include "quill/core/ByteScan.h"
 #include "quill/core/Common.h"
-#include "quill/core/MacroMetadata.h"
-#include "quill/core/PatternFormatterOptions.h"
-#include "quill/core/QuillError.h"
-#include "quill/sinks/LogRecord.h"
+#include "quill/core/MacroMetadata.h"           // IWYU pragma: export
+#include "quill/core/PatternFormatterOptions.h" // IWYU pragma: export
+#include "quill/core/QuillError.h"              // IWYU pragma: export
+#include "quill/sinks/LogRecord.h"              // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <array>

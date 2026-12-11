@@ -23,6 +23,7 @@
 #include "quill/std/Pair.h"
 #include "quill/std/Tuple.h"
 
+#include "quill/bundled/fmt/format.h"
 #include "quill/std/Map.h"
 #include "quill/std/Set.h"
 #include "quill/std/UnorderedMap.h"

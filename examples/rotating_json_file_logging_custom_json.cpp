@@ -2,6 +2,7 @@
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
+#include "quill/bundled/fmt/format.h"
 #include "quill/sinks/RotatingJsonFileSink.h"
 
 #include <ctime>

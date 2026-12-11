@@ -13,7 +13,7 @@
 #  include <limits>     // std::numeric_limits
 #endif
 
-#include "format.h"
+#include "format.h"  // IWYU pragma: export
 
 FMTQUILL_BEGIN_NAMESPACE
 FMTQUILL_BEGIN_EXPORT

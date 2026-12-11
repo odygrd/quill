@@ -5,10 +5,11 @@
 //
 // For the license information refer to format.h.
 
+// IWYU pragma: always_keep
 #ifndef FMTQUILL_STD_H_
 #define FMTQUILL_STD_H_
 
-#include "format.h"
+#include "format.h"  // IWYU pragma: export
 #include "ostream.h"
 
 #ifndef FMTQUILL_MODULE

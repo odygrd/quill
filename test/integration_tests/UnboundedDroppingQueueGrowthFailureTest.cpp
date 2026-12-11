@@ -5,6 +5,7 @@
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
+#include "quill/core/Attributes.h"
 #include "quill/sinks/FileSink.h"
 
 #include <chrono>

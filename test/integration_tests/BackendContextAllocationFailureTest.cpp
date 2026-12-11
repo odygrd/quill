@@ -3,6 +3,7 @@
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
+#include "quill/core/Attributes.h"
 #include "quill/sinks/Sink.h"
 
 #include <cstddef>

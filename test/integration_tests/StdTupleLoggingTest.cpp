@@ -7,6 +7,7 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
+#include "quill/bundled/fmt/format.h"
 #include "quill/std/Array.h"
 #include "quill/std/Tuple.h"
 

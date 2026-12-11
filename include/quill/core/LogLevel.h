@@ -7,7 +7,7 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/core/QuillError.h"
+#include "quill/core/QuillError.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <cstddef>
