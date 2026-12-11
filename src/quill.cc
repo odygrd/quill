@@ -38,6 +38,7 @@ module;
   #include <fstream>
   #include <functional>
   #include <initializer_list>
+  #include <ios>
   #include <iostream>
   #include <iterator>
   #include <limits>

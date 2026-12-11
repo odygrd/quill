@@ -7,6 +7,7 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
+#include "quill/core/Codec.h"
 #include "quill/std/detail/SequenceCodec.h"
 
 #ifndef QUILL_MODULE

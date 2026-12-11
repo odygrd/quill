@@ -6,11 +6,13 @@
 
 #pragma once
 
-#include "quill/core/Common.h"
+#include "quill/core/Attributes.h"
+#include "quill/core/LogLevel.h"
 #include "quill/core/MacroMetadata.h"
 
 #ifndef QUILL_MODULE
   #include <string>
+  #include <utility>
   #include <vector>
 #endif
 

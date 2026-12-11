@@ -7,17 +7,25 @@
 #pragma once
 
 #include "quill/Frontend.h"
+#include "quill/Logger.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/ClockSource.h"
+#include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
+#include "quill/core/LogLevel.h"
+#include "quill/core/LoggerManager.h"
+#include "quill/core/MacroMetadata.h"
+#include "quill/core/PatternFormatterOptions.h"
 #include "quill/core/QuillError.h"
 #include "quill/sinks/FileSink.h"
 #include "quill/sinks/RotatingFileSink.h"
+#include "quill/sinks/RotatingSink.h"
 #include "quill/sinks/Sink.h"
 #include "quill/sinks/StreamSink.h"
 
 #ifndef QUILL_MODULE
   #include <cstdint>
-  #include <cstdio>
+  #include <filesystem>
   #include <memory>
   #include <string>
   #include <string_view>

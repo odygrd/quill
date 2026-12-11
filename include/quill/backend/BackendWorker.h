@@ -16,7 +16,9 @@
 #include "quill/backend/BackendUtilities.h"
 #include "quill/backend/BackendWorkerLock.h"
 #include "quill/backend/BacktraceStorage.h"
+#include "quill/backend/FrontendDefinitions.h"
 #include "quill/backend/NamedArgsFormat.h"
+#include "quill/backend/NamedArgsTemplate.h"
 #include "quill/backend/NamedArgsTemplateCache.h"
 #include "quill/backend/PatternFormatter.h"
 #include "quill/backend/RdtscClock.h"
@@ -39,18 +41,24 @@
 #include "quill/core/MathUtilities.h"
 #include "quill/core/Metric.h"
 #include "quill/core/MetricManager.h"
+#include "quill/core/PatternFormatterOptions.h"
 #include "quill/core/QuillError.h"
 #include "quill/core/SinkManager.h"
 #include "quill/core/ThreadContextManager.h"
 #include "quill/core/ThreadPrimitives.h"
 #include "quill/core/TimeUtilities.h"
 #include "quill/core/UnboundedSPSCQueue.h"
+#include "quill/sinks/BinaryRecord.h"
+#include "quill/sinks/LogRecord.h"
+#include "quill/sinks/MetricRecord.h"
 #include "quill/sinks/Sink.h"
 
 #include "quill/bundled/fmt/base.h"
+#include "quill/bundled/fmt/format.h"
 
 #ifndef QUILL_MODULE
   #include <algorithm>
+  #include <array>
   #include <atomic>
   #include <chrono>
   #include <condition_variable>
@@ -64,11 +72,11 @@
   #include <limits>
   #include <memory>
   #include <mutex>
-  #include <new>
   #include <optional>
   #include <string>
   #include <string_view>
   #include <thread>
+  #include <type_traits>
   #include <unordered_map>
   #include <utility>
   #include <vector>

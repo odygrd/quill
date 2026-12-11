@@ -12,12 +12,14 @@
 
 #ifndef QUILL_MODULE
   #include <cerrno>
-  #include <cstdint>
-  #include <cstdlib>
   #include <cstring>
   #include <ctime>
   #include <string>
   #include <string_view>
+#endif
+
+#if !defined(_WIN32)
+  #include <time.h>
 #endif
 
 QUILL_BEGIN_NAMESPACE

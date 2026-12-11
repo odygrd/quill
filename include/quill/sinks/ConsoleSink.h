@@ -8,6 +8,10 @@
 
 #include "quill/core/Attributes.h"
 #include "quill/core/LogLevel.h"
+#include "quill/core/PatternFormatterOptions.h"
+#include "quill/core/QuillError.h"
+#include "quill/sinks/BinaryRecord.h"
+#include "quill/sinks/LogRecord.h"
 #include "quill/sinks/StreamSink.h"
 
 #ifndef QUILL_MODULE
@@ -16,10 +20,12 @@
   #include <cstdio>
   #include <cstdlib>
   #include <cstring>
+  #include <filesystem>
+  #include <functional>
+  #include <optional>
   #include <string>
   #include <string_view>
   #include <utility>
-  #include <vector>
 #endif
 
 #if defined(_WIN32)
@@ -35,6 +41,7 @@
   #include <io.h>
   #include <windows.h>
 #else
+  #include <stdio.h>
   #include <unistd.h>
 #endif
 

@@ -7,14 +7,16 @@
 #pragma once
 
 #include "quill/backend/TimestampFormatter.h"
-#include "quill/bundled/fmt/base.h"
+#include "quill/bundled/fmt/format.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/BufferUtilities.h"
 #include "quill/core/ByteScan.h"
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/MacroMetadata.h"
+#include "quill/sinks/BinaryRecord.h"
 #include "quill/sinks/FileSink.h"
+#include "quill/sinks/LogRecord.h"
 #include "quill/sinks/StreamSink.h"
 
 #ifndef QUILL_MODULE
@@ -23,6 +25,7 @@
   #include <cstddef>
   #include <cstdint>
   #include <cstring>
+  #include <filesystem>
   #include <string>
   #include <string_view>
   #include <utility>

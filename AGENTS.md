@@ -92,6 +92,9 @@ Respect the library layering:
 - For normal user-side logging, the intended lightweight include surface is `quill/Logger.h` and `quill/LogMacros.h`. Be
   very careful with every include reachable from those headers, including standard library headers. Any extra `#include`
   there propagates into user translation units and increases compile-time cost and header pollution.
+- Nothing reachable from `quill/LogMacros.h` includes `<utility>`: write `static_cast<T&&>(x)` there instead of
+  `std::move` or `std::forward`. Other headers, including those reachable only from `quill/Logger.h` (which already
+  includes `<utility>`), use `std::move` and `std::forward` and include `<utility>`.
 
 ## Updating Bundled libfmt
 

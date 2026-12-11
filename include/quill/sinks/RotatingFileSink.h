@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "quill/core/Attributes.h"
+#include "quill/sinks/FileSink.h"
 #include "quill/sinks/RotatingSink.h"
 
 QUILL_BEGIN_NAMESPACE

@@ -8,7 +8,10 @@
 
 #include "quill/backend/BackendManager.h"
 #include "quill/backend/BackendOptions.h"
+#include "quill/backend/BackendWorker.h"
+#include "quill/backend/ManualBackendWorker.h"
 #include "quill/backend/SignalHandler.h"
+#include "quill/backend/ThreadUtilities.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/MetricManager.h"
 #include "quill/core/QuillError.h"
@@ -16,10 +19,15 @@
 
 #ifndef QUILL_MODULE
   #include <atomic>
-  #include <csignal>
   #include <cstdint>
   #include <cstdlib>
   #include <mutex>
+  #include <string>
+  #include <vector>
+#endif
+
+#if !defined(_WIN32)
+  #include <signal.h>
 #endif
 
 QUILL_BEGIN_NAMESPACE

@@ -7,17 +7,15 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/core/Codec.h"
+#include "quill/core/Common.h"
 #include "quill/core/LogLevel.h"
 #include "quill/core/MacroMetadata.h"
-
-#include "quill/bundled/fmt/format.h"
 
 #ifndef QUILL_MODULE
   #include <atomic>
   #include <charconv>
+  #include <cstddef>
   #include <cstdint>
-  #include <cstring>
   #include <limits>
   #include <memory>
   #include <string>

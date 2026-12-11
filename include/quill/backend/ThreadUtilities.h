@@ -7,10 +7,11 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
+#include "quill/core/ThreadContextManager.h"
 
 // Defines the other frontend functions that quill/core leaves to the backend. A program that logs
 // links get_thread_name() from a file with this header, so it finds them there too
-#include "quill/backend/FrontendDefinitions.h"
+#include "quill/backend/FrontendDefinitions.h" // IWYU pragma: keep
 
 #ifndef QUILL_MODULE
   #include <atomic>

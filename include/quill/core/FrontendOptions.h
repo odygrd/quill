@@ -11,6 +11,7 @@
 #include "quill/core/Common.h"
 
 #ifndef QUILL_MODULE
+  #include <cstddef>
   #include <cstdint>
 #endif
 

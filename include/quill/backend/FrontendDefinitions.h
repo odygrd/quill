@@ -7,6 +7,7 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
+#include "quill/core/Common.h"
 #include "quill/core/ThreadContextManager.h"
 
 #ifndef QUILL_MODULE

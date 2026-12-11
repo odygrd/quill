@@ -15,6 +15,7 @@
 #ifndef QUILL_MODULE
   #include <algorithm>
   #include <cstdint>
+  #include <filesystem>
   #include <memory>
   #include <string>
   #include <type_traits>
