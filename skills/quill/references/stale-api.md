@@ -68,6 +68,7 @@ that introduced the right-hand form.
 | `void flush_sink() override` | v14 | `void flush_sink(quill::SinkFlushReason) override` |
 | `bool filter(MacroMetadata const*, uint64_t, ...) noexcept` | v14 | `bool filter(quill::LogRecord const& record) noexcept override` |
 | `write_metric(MetricMetadata const*, ...)` | v14 | `void write_metric(quill::MetricRecord const& record) override` |
+| `std::initializer_list<std::pair<std::string_view, std::string_view>>` passed as `publish_dynamic_metric` labels | v14.2 | `std::initializer_list<quill::MetricLabelView>`; inline `{{"method", method}}` is unchanged |
 | `generate_json_message(...)` with many parameters | v14 | `generate_json_message(quill::LogRecord const& record, char const* message_format)` |
 | `struct MyOptions { /* every member */ };` | v14 | `struct MyOptions : quill::FrontendOptions { /* only what changes */ };` |
 | `quill::loglevel_from_string("info")` | v14 | `quill::log_level_from_string("info")` |

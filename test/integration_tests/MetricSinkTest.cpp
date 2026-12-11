@@ -123,8 +123,9 @@ TEST_CASE("metric_sink")
     DYNAMIC_METRIC(logger, "metric_sink_test_dynamic", labels, 2.0);
     std::swap(labels[0], labels[1]);
     labels[1].value = "200";
-    QUILL_DYNAMIC_METRIC(logger, "metric_sink_test_dynamic",
-                         {{"method", labels[0].value}, {"status", labels[1].value}}, 3.0);
+    std::initializer_list<MetricLabelView> const label_views{{"method", labels[0].value},
+                                                             {"status", labels[1].value}};
+    QUILL_DYNAMIC_METRIC(logger, "metric_sink_test_dynamic", label_views, 3.0);
 
     // Smaller records reuse storage without including stale labels from earlier samples.
     DYNAMIC_METRIC(logger, "metric_sink_test_dynamic", {}, 4.0);

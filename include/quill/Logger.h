@@ -35,7 +35,6 @@
   #include <string>
   #include <string_view>
   #include <type_traits>
-  #include <utility>
   #include <vector>
 #endif
 
@@ -512,8 +511,7 @@ public:
    * @return true if queued, false if dropped by the configured queue policy
    */
   bool publish_dynamic_metric(std::string_view metric_name,
-                              std::initializer_list<std::pair<std::string_view, std::string_view>> labels,
-                              double value)
+                              std::initializer_list<MetricLabelView> labels, double value)
   {
     return _publish_dynamic_metric(metric_name, labels, value);
   }
@@ -1357,23 +1355,6 @@ private:
     return true;
   }
 
-  QUILL_NODISCARD static std::string_view _label_key(MetricLabel const& label) noexcept
-  {
-    return label.key;
-  }
-  QUILL_NODISCARD static std::string_view _label_value(MetricLabel const& label) noexcept
-  {
-    return label.value;
-  }
-  QUILL_NODISCARD static std::string_view _label_key(std::pair<std::string_view, std::string_view> const& label) noexcept
-  {
-    return label.first;
-  }
-  QUILL_NODISCARD static std::string_view _label_value(std::pair<std::string_view, std::string_view> const& label) noexcept
-  {
-    return label.second;
-  }
-
   /** Encodes the metric name, label count and each label's key and value after the header. */
   template <typename TLabels>
   bool _publish_dynamic_metric(std::string_view metric_name, TLabels const& labels, double value)
@@ -1404,7 +1385,7 @@ private:
     for (auto const& label : labels)
     {
       total_size += detail::compute_encoded_size_and_cache_string_lengths(
-        size_cache, _label_key(label), _label_value(label));
+        size_cache, std::string_view{label.key}, std::string_view{label.value});
     }
 
     queue_t& queue = thread_context->get_spsc_queue<frontend_options_t::queue_type>();
@@ -1422,7 +1403,7 @@ private:
 
     for (auto const& label : labels)
     {
-      detail::encode(write_buffer, size_cache, _label_key(label), _label_value(label));
+      detail::encode(write_buffer, size_cache, std::string_view{label.key}, std::string_view{label.value});
     }
 
     uint64_t value_bits;

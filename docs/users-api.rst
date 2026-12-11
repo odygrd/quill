@@ -83,6 +83,13 @@ MetricLabel Struct
 .. doxygenstruct:: MetricLabel
    :members:
 
+MetricLabelView Struct
+----------------------
+
+.. doxygenstruct:: MetricLabelView
+   :members:
+   :undoc-members:
+
 MetricMetadata Class
 --------------------
 

@@ -119,6 +119,10 @@
   `__binary__` or `__csv__`), or the text is written into the data file and `LogLevel::None` stops the writer.
 - `Frontend::get_valid_logger()` and the signal handler no longer pick the logger of a `CsvWriter`,
   `BinaryWriter` or `PcapWriter`, so a crash message cannot end up in a data file.
+- `Logger::publish_dynamic_metric()` takes inline labels as `std::initializer_list<MetricLabelView>` instead of
+  `std::initializer_list<std::pair<std::string_view, std::string_view>>`, so `quill/Logger.h` no longer includes
+  `<utility>`. Labels written as `{{"method", method}}` compile unchanged; code that names the list type uses
+  `MetricLabelView`.
 
 ### New Features
 
