@@ -81,8 +81,8 @@ Dynamic Labels
 --------------
 
 ``Logger::publish_dynamic_metric(name, labels, value)`` and ``DYNAMIC_METRIC(...)`` copy the name and labels
-on every call. Pass labels inline as ``{{key, value}, ...}`` without allocating a label container, or use a
-``std::vector<MetricLabel>``. Prefer cached metadata on latency-sensitive paths.
+on every call. Pass labels inline as ``{{key, value}, ...}``, a ``std::initializer_list<MetricLabelView>``,
+without allocating a label container, or use a ``std::vector<MetricLabel>``. Prefer cached metadata on latency-sensitive paths.
 
 .. code-block:: cpp
 

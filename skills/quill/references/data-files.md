@@ -65,7 +65,8 @@ int main()
   quill::MetricMetadata const* requests_total =
     quill::Frontend::create_metric("requests_post_200", "requests_total", {{"method", "POST"}, {"status", "200"}});
   METRIC(metrics, requests_total, 1.0);
-  DYNAMIC_METRIC(metrics, "requests_total", {{"method", "GET"}, {"status", "500"}}, 1.0); // copies name and labels
+  // Inline labels are a std::initializer_list<quill::MetricLabelView>; the call copies name and labels
+  DYNAMIC_METRIC(metrics, "requests_total", {{"method", "GET"}, {"status", "500"}}, 1.0);
   metrics->flush_log(); // before the drain at exit, in which MinGW's first printf("%f") hangs
 }
 ```

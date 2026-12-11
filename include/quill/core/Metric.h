@@ -12,7 +12,7 @@
 
 #ifndef QUILL_MODULE
   #include <string>
-  #include <utility>
+  #include <string_view>
   #include <vector>
 #endif
 
@@ -23,10 +23,25 @@ QUILL_BEGIN_EXPORT
 struct MetricLabel
 {
   MetricLabel() = default;
-  MetricLabel(std::string k, std::string v) : key(std::move(k)), value(std::move(v)) {}
+  MetricLabel(std::string k, std::string v)
+    : key(static_cast<std::string&&>(k)), value(static_cast<std::string&&>(v))
+  {
+  }
 
   std::string key;
   std::string value;
+};
+
+/**
+ * A label given inline to Logger::publish_dynamic_metric(), e.g. {"method", method}. The strings
+ * only need to stay valid until the call returns.
+ */
+struct MetricLabelView
+{
+  constexpr MetricLabelView(std::string_view k, std::string_view v) noexcept : key(k), value(v) {}
+
+  std::string_view key;
+  std::string_view value;
 };
 
 /**
@@ -41,9 +56,9 @@ class MetricMetadata final : public MacroMetadata
 public:
   MetricMetadata(std::string metric_key, std::string metric_name, std::vector<MetricLabel> labels = {})
     : MacroMetadata("", "", "", nullptr, LogLevel::None, MacroMetadata::Event::Metric),
-      _metric_key(std::move(metric_key)),
-      _metric_name(std::move(metric_name)),
-      _labels(std::move(labels))
+      _metric_key(static_cast<std::string&&>(metric_key)),
+      _metric_name(static_cast<std::string&&>(metric_name)),
+      _labels(static_cast<std::vector<MetricLabel>&&>(labels))
   {
   }
 
