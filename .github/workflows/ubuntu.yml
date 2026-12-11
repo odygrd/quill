@@ -101,14 +101,16 @@ jobs:
             install: sudo apt -o Acquire::Retries=5 install g++-10 valgrind
 
             # Build and test address sanitizers with the oldest clang, in C++17: clang 14 cannot
-            # compile the C++20 headers of GCC 14's libstdc++, which this runner has
+            # compile the C++20 headers of GCC 14's libstdc++, which this runner has. Also checks the
+            # includes of the examples with clang-tidy 18
           - cxx: clang++-14
             build_type: Release
             std: 17
             os: ubuntu-24.04
             with_tests: ON
             cmake_options: -DQUILL_SANITIZE_ADDRESS=ON
-            install: sudo apt -o Acquire::Retries=5 install clang-14
+            clang_tidy: 18
+            install: sudo apt -o Acquire::Retries=5 install clang-14 clang-tidy-18
 
             # Build and test thread sanitizers with the oldest clang
           - cxx: clang++-14
@@ -119,19 +121,21 @@ jobs:
             cmake_options: -DQUILL_SANITIZE_THREAD=ON
             install: sudo apt -o Acquire::Retries=5 install clang-14
 
-            # Build with the newest clang and ASAN/UBSAN (Release), also builds the benchmarks
+            # Build with the newest clang and ASAN/UBSAN (Release), also builds the benchmarks and checks
+            # the includes of the examples with clang-tidy 23
           - cxx: clang++-23
             build_type: Release
             std: 23
             os: ubuntu-26.04
             with_tests: ON
             cmake_options: -DQUILL_SANITIZE_ADDRESS=ON -DQUILL_BUILD_BENCHMARKS=ON
+            clang_tidy: 23
             install: |
               wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc
               sudo add-apt-repository "deb http://apt.llvm.org/resolute/ llvm-toolchain-resolute-23 main"
               sudo apt-get update
               for i in {1..3}; do
-                sudo apt-get -o Acquire::Retries=3 install -y clang-23 && break || sleep 15
+                sudo apt-get -o Acquire::Retries=3 install -y clang-23 clang-tidy-23 && break || sleep 15
               done
 
             # Build and test with the newest clang, libc++ with its extensive checks and C++26, also builds
@@ -168,13 +172,33 @@ jobs:
         run: |
           cmake -DCMAKE_BUILD_TYPE=${{matrix.build_type}} ${{matrix.cmake_options}} -DCMAKE_CXX_FLAGS_DEBUG=-g1 \
                 -DCMAKE_CXX_STANDARD=${{matrix.std}} -DQUILL_BUILD_TESTS=${{matrix.with_tests}} \
-                -DQUILL_BUILD_EXAMPLES=ON -DQUILL_VERBOSE_MAKEFILE=ON $GITHUB_WORKSPACE
+                -DQUILL_BUILD_EXAMPLES=ON -DQUILL_VERBOSE_MAKEFILE=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+                $GITHUB_WORKSPACE
 
       - name: Build
         working-directory: ${{github.workspace}}/../build
         run: |
           threads=`nproc`
           cmake --build . --config ${{matrix.build_type}} --parallel $threads
+
+      # Fails when an example or docs snippet uses a Quill or fmt name that no header it includes provides,
+      # directly or through an `// IWYU pragma: export`, or includes a Quill header that provides none of
+      # the names it uses, so that clang-tidy's misc-include-cleaner and include-what-you-use accept the
+      # Quill includes of user code. With clang-tidy 19 or later, the integration tests are also checked
+      # for missing includes, which cover more of the public API. Standard and system headers are not
+      # checked
+      - name: Check includes
+        if: matrix.clang_tidy
+        working-directory: ${{github.workspace}}/../build
+        run: |
+          tidy="run-clang-tidy-${{matrix.clang_tidy}} -clang-tidy-binary clang-tidy-${{matrix.clang_tidy}} -quiet -j `nproc` -p ."
+          options="misc-include-cleaner.IgnoreHeaders: '<.*>;/usr/.*'"
+          $tidy -config="{Checks: '-*,misc-include-cleaner', WarningsAsErrors: '*', CheckOptions: {$options}}" \
+            "$GITHUB_WORKSPACE/(examples|docs/snippets)/"
+          if [ ${{matrix.clang_tidy}} -ge 19 ]; then
+            $tidy -config="{Checks: '-*,misc-include-cleaner', WarningsAsErrors: '*', CheckOptions: {$options, misc-include-cleaner.UnusedIncludes: false}}" \
+              "$GITHUB_WORKSPACE/test/integration_tests/"
+          fi
 
       - name: Test
         working-directory: ${{github.workspace}}/../build

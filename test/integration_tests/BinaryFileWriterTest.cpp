@@ -5,6 +5,7 @@
 #include "quill/BinaryDataDeferredFormatCodec.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
+#include "quill/bundled/fmt/format.h"
 #include "quill/sinks/FileSink.h"
 
 #include <array>

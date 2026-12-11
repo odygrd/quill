@@ -129,6 +129,11 @@
 - Define `QUILL_DISABLE_LOG_BINARY` to compile out `LOG_BINARY` calls, including their arguments.
 - Added `disable()` to `BinaryWriter`, `PcapWriter` and `CsvWriter` to stop a writer at runtime, also while other
   threads write to it. It requires `FrontendOptions::check_runtime_log_level` enabled, the default.
+- clang-tidy's `misc-include-cleaner` and include-what-you-use no longer ask code that uses e.g.
+  `quill::BackendOptions` through `quill/Backend.h` to include Quill's internal headers, ask code that
+  includes `quill/bundled/fmt/format.h` to include `base.h` for `fmtquill::format_to`, or report
+  `quill/std/*.h` and `quill/bundled/fmt/ranges.h` includes as unused.
+  ([#1063](https://github.com/odygrd/quill/issues/1063))
 
 ### Bug Fixes
 

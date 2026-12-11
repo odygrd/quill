@@ -17,8 +17,8 @@
  */
 #define QUILL_DISABLE_NON_PREFIXED_MACROS
 
-#include "quill/LogMacros.h"
-#include "quill/Logger.h"
+#include "quill/LogMacros.h" // IWYU pragma: export
+#include "quill/Logger.h"    // IWYU pragma: export
 
 // The logger exposed by the wrapper library example.
 extern quill::Logger* global_logger_a;

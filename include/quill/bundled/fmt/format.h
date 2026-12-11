@@ -38,7 +38,7 @@
 #  define FMTQUILL_REMOVE_TRANSITIVE_INCLUDES
 #endif
 
-#include "base.h"
+#include "base.h"  // IWYU pragma: export
 
 FMTQUILL_MSC_WARNING(push)
 FMTQUILL_MSC_WARNING(disable : 4127) // conditional expression is constant

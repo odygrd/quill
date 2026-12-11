@@ -13,10 +13,10 @@
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/LogLevel.h"
-#include "quill/core/MacroMetadata.h"
+#include "quill/core/MacroMetadata.h" // IWYU pragma: export
 #include "quill/core/QuillError.h"
 #include "quill/sinks/BinaryRecord.h"
-#include "quill/sinks/FileSink.h"
+#include "quill/sinks/FileSink.h" // IWYU pragma: export
 #include "quill/sinks/LogRecord.h"
 #include "quill/sinks/StreamSink.h"
 

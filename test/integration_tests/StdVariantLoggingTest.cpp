@@ -8,6 +8,7 @@
 #include "quill/MemberwiseCodec.h"
 #include "quill/sinks/FileSink.h"
 
+#include "quill/bundled/fmt/format.h"
 #include "quill/std/Array.h"
 #include "quill/std/Map.h"
 #include "quill/std/Set.h"

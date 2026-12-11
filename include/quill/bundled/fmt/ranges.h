@@ -5,6 +5,7 @@
 //
 // For the license information refer to format.h.
 
+// IWYU pragma: always_keep
 #ifndef FMTQUILL_RANGES_H_
 #define FMTQUILL_RANGES_H_
 
@@ -16,7 +17,7 @@
 #  include <utility>
 #endif
 
-#include "format.h"
+#include "format.h"  // IWYU pragma: export
 
 // A function-like macro named check, e.g. from Unreal Engine or Apple's <AssertMacros.h>, would
 // break the check() members below

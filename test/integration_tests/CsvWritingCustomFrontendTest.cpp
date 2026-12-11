@@ -3,6 +3,7 @@
 #include "misc/TestUtilities.h"
 #include "quill/Backend.h"
 #include "quill/CsvWriter.h"
+#include "quill/Frontend.h"
 #include "quill/core/FrontendOptions.h"
 #include "quill/sinks/NullSink.h"
 

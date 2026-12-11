@@ -3,7 +3,7 @@
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
-#include "quill/Utility.h"
+#include "quill/bundled/fmt/format.h"
 #include "quill/sinks/ConsoleSink.h"
 
 #include <array>
@@ -12,7 +12,9 @@
 #include <utility>
 
 #include "sample/CancelOrder.h"
+#include "sample/MessageHeader.h"
 #include "sample/NewOrder.h"
+#include "sample/Side.h"
 
 /**
  * @brief Efficient binary data logging with deferred formatting
@@ -69,7 +71,7 @@ struct fmtquill::formatter<TradingProtocolData>
   auto format(::TradingProtocolData const& bin_data, format_context& ctx) const
   {
     // Option 1: Convert binary data to hexadecimal representation
-    // Useful when you don't need to parse the structure
+    // Useful when you don't need to parse the structure. Needs quill/Utility.h
     // return fmtquill::format_to(ctx.out(), "{}", quill::utility::to_hex(bin_data.data(), bin_data.size()));
 
     // Option 2: Parse the binary data into a meaningful representation

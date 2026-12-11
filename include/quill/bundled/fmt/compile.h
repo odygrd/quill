@@ -12,7 +12,7 @@
 #  include <iterator>  // std::back_inserter
 #endif
 
-#include "format.h"
+#include "format.h"  // IWYU pragma: export
 
 FMTQUILL_BEGIN_NAMESPACE
 FMTQUILL_BEGIN_EXPORT

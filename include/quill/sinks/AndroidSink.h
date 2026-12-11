@@ -10,7 +10,7 @@
 #include "quill/core/Common.h"
 #include "quill/core/LogLevel.h"
 #include "quill/sinks/LogRecord.h"
-#include "quill/sinks/Sink.h"
+#include "quill/sinks/Sink.h" // IWYU pragma: export
 
 #include <array>
 #include <limits>

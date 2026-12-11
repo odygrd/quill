@@ -7,7 +7,7 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/sinks/LogRecord.h"
+#include "quill/sinks/LogRecord.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <string>

@@ -7,9 +7,9 @@
 #pragma once
 
 #include "quill/core/Attributes.h"
-#include "quill/core/LogLevel.h"
+#include "quill/core/LogLevel.h" // IWYU pragma: export
 #include "quill/core/MacroMetadata.h"
-#include "quill/core/SourceLocation.h"
+#include "quill/core/SourceLocation.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <cstdint>

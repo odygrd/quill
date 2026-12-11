@@ -5,6 +5,7 @@
 //
 // For the license information refer to format.h.
 
+// IWYU pragma: always_keep
 #ifndef FMTQUILL_CHRONO_H_
 #define FMTQUILL_CHRONO_H_
 
@@ -20,7 +21,7 @@
 #  include <type_traits>
 #endif
 
-#include "format.h"
+#include "format.h"  // IWYU pragma: export
 
 FMTQUILL_BEGIN_NAMESPACE
 

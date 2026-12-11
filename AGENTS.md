@@ -95,6 +95,11 @@ Respect the library layering:
 - Nothing reachable from `quill/LogMacros.h` includes `<utility>`: write `static_cast<T&&>(x)` there instead of
   `std::move` or `std::forward`. Other headers, including those reachable only from `quill/Logger.h` (which already
   includes `<utility>`), use `std::move` and `std::forward` and include `<utility>`.
+- Each header includes the Quill and standard headers whose names it uses. A public header marks with
+  `// IWYU pragma: export` the Quill headers that user code needs through it, such as the types in its signatures,
+  so a file that includes only that header passes clang-tidy's `misc-include-cleaner` and include-what-you-use.
+  The `Check includes` step of `ubuntu.yml` checks every example and docs snippet, and the integration tests for
+  missing includes, new files included, but not `include/` itself or the unit tests.
 
 ## Updating Bundled libfmt
 
@@ -143,6 +148,12 @@ as two separate jobs: first identify the upstream delta, then port the Quill-spe
   - In `format.h`, retain only the warning suppressions still needed by supported compilers, such as GCC/Clang
     `-Wfloat-equal`, `-Wsign-conversion` (the BSD `FILE` buffer code in `format-inl.h`) and GCC
     `-Wstringop-overflow` false positives.
+  - Keep the IWYU pragmas: `format.h` exports `base.h`; `ranges.h`, `std.h` and `chrono.h` export `format.h` and
+    start with `// IWYU pragma: always_keep`; `ostream.h` exports `chrono.h`; `args.h`, `color.h`, `compile.h`,
+    `os.h` and `printf.h` export `format.h`; `xchar.h` exports `color.h`, `format.h`, `ostream.h` and `ranges.h`.
+    Bundled fmt is header-only, so `format_to` needs `format.h` (its `vformat_to` is defined in `format-inl.h`), and
+    clang-tidy's `misc-include-cleaner` must accept `format.h` for `base.h` names. Upstream declined the pragmas
+    (fmtlib/fmt#5071) because there `base.h` is a complete, cheaper provider. Find them with `grep -n IWYU`.
   - Keep `is_fast_float<T>::value` in places where supported compilers require the type-trait form; if upstream changes
     this code, confirm with a targeted compile instead of applying a blind search-and-replace.
   - Search the previous local diff for any other Quill-specific compiler workarounds, diagnostics, ABI/header-only

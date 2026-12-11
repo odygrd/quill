@@ -6,6 +6,7 @@
 #include "quill/core/Codec.h"
 #include "quill/core/DynamicFormatArgStore.h"
 #include "quill/core/InlinedVector.h"
+#include "quill/core/LoggerBase.h"
 #include "quill/sinks/NullSink.h"
 
 #include <cstddef>

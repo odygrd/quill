@@ -1,6 +1,7 @@
 #include "doctest/doctest.h"
 
 #include "quill/Backend.h"
+#include "quill/core/Attributes.h"
 
 #include <csignal>
 #include <cstdlib>

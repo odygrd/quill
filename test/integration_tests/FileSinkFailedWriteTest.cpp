@@ -1,6 +1,7 @@
 #include "doctest/doctest.h"
 
 #include "misc/TestUtilities.h"
+#include "quill/core/Attributes.h"
 #include "quill/sinks/FileSink.h"
 #include "quill/sinks/RotatingFileSink.h"
 

@@ -23,6 +23,7 @@
 #include "quill/std/Tuple.h"
 
 #include "quill/HelperMacros.h"
+#include "quill/bundled/fmt/ranges.h"
 #include "quill/std/Map.h"
 #include "quill/std/Set.h"
 #include "quill/std/UnorderedMap.h"

@@ -4,8 +4,10 @@
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
+#include "quill/core/Codec.h"
 #include "quill/sinks/FileSink.h"
 
+#include "quill/bundled/fmt/format.h"
 #include "quill/std/Map.h"
 #include "quill/std/Set.h"
 #include "quill/std/SystemError.h"

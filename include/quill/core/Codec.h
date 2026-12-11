@@ -10,8 +10,8 @@
 
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
-#include "quill/core/DynamicFormatArgStore.h"
-#include "quill/core/InlinedVector.h"
+#include "quill/core/DynamicFormatArgStore.h" // IWYU pragma: export
+#include "quill/core/InlinedVector.h"         // IWYU pragma: export
 
 #ifndef QUILL_MODULE
   #include <cstddef>

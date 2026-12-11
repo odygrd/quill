@@ -2,7 +2,6 @@
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
-#include "quill/Utility.h"
 #include "quill/sinks/ConsoleSink.h"
 
 #include <cstdint>
