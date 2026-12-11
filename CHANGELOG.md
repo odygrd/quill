@@ -130,6 +130,11 @@
 - Added `disable()` to `BinaryWriter`, `PcapWriter` and `CsvWriter` to stop a writer at runtime, also while other
   threads write to it. It requires `FrontendOptions::check_runtime_log_level` enabled, the default.
 
+### Bug Fixes
+
+- On NetBSD, creating a `RotatingFileSink` could throw "Cannot list the directory of the rotating sink" with
+  "Invalid argument" when another process created or removed a file in the log directory at the same time.
+
 ## v14.1.0
 
 ### API and Behaviour Changes

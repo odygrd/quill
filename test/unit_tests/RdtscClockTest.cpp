@@ -231,7 +231,11 @@ TEST_CASE("failed_idle_resync_does_not_lengthen_resync_interval")
   return;
 #else
   RdtscClockMock tsc_clock{std::chrono::milliseconds{500}};
-  int64_t const interval = tsc_clock.resync_interval_ticks();
+
+  // A busy VM can stall the resyncs of the constructor, and each failed one doubles the interval,
+  // so the test starts from the configured interval
+  int64_t const interval = tsc_clock.resync_interval_original();
+  tsc_clock.resync_interval_ticks() = interval;
 
   // A zero lag budget can never be met, so every attempt fails
   REQUIRE_FALSE(tsc_clock.try_resync(0));
@@ -241,19 +245,16 @@ TEST_CASE("failed_idle_resync_does_not_lengthen_resync_interval")
   REQUIRE_FALSE(tsc_clock.resync(0));
   REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
 
-  // The idle resync never changes the logging path's interval, whether it fails or succeeds.
-  // Retry briefly in case a VM stalls the system clock read past the lag budget.
-  bool idle_resynced = false;
-  for (size_t attempt = 0; (attempt < 64) && !idle_resynced; ++attempt)
-  {
-    idle_resynced = tsc_clock.resync_when_idle();
-    REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
-    if (!idle_resynced)
-    {
-      std::this_thread::sleep_for(std::chrono::milliseconds{1});
-    }
-  }
-  REQUIRE(idle_resynced);
+  // The idle resync never changes the logging path's interval, whether it fails or succeeds. At
+  // this rate both of its lag budgets are zero ticks, so the first call fails
+  double const ns_per_tick = tsc_clock.ns_per_tick();
+  tsc_clock.ns_per_tick() = 32'000.0;
+  REQUIRE_FALSE(tsc_clock.resync_when_idle());
+  REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
+
+  tsc_clock.ns_per_tick() = ns_per_tick;
+  (void)tsc_clock.resync_when_idle();
+  REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
 
   // A successful logging-path resync restores the configured interval
   REQUIRE(tsc_clock.resync(std::numeric_limits<uint32_t>::max()));
@@ -269,52 +270,42 @@ TEST_CASE("time_since_epoch_uses_resynced_slot")
   tsc_clock.resync_interval_ticks() = 0;
   tsc_clock.resync_interval_original() = 0;
 
-  bool observed_resync = false;
+  // At this rate the lag budget of the resync is 1.6e9 ticks, so a system clock read that a busy
+  // VM stalls cannot make the resync fail
+  tsc_clock.ns_per_tick() = 1e-5;
 
-  for (size_t attempt = 0; attempt < 16; ++attempt)
-  {
-    uint32_t const version_before = tsc_clock.version().load(std::memory_order_relaxed);
-    size_t const old_index = version_before & (tsc_clock.base().size() - 1);
+  uint32_t const version_before = tsc_clock.version().load(std::memory_order_relaxed);
+  size_t const old_index = version_before & (tsc_clock.base().size() - 1);
 
-    uint64_t const rdtsc_value = quill::detail::rdtsc();
+  uint64_t const rdtsc_value = quill::detail::rdtsc();
 
-    // Make the currently active slot a stale sentinel before forcing resync. If time_since_epoch()
-    // accidentally keeps using this old slot after resync, the result will be near 42 instead of
-    // the real wall-clock timestamp from the new slot.
-    constexpr int64_t stale_base_time = 42;
-    tsc_clock.base()[old_index].base_time = stale_base_time;
-    tsc_clock.base()[old_index].base_tsc = rdtsc_value - 1;
+  // Make the currently active slot a stale sentinel before forcing resync. If time_since_epoch()
+  // accidentally keeps using this old slot after resync, the result will be near 42 instead of
+  // the real wall-clock timestamp from the new slot.
+  constexpr int64_t stale_base_time = 42;
+  tsc_clock.base()[old_index].base_time = stale_base_time;
+  tsc_clock.base()[old_index].base_tsc = rdtsc_value - 1;
 
-    uint64_t const result = tsc_clock.time_since_epoch(rdtsc_value);
+  uint64_t const result = tsc_clock.time_since_epoch(rdtsc_value);
 
-    uint32_t const version_after = tsc_clock.version().load(std::memory_order_relaxed);
-    if (version_after == version_before)
-    {
-      std::this_thread::sleep_for(std::chrono::milliseconds{1});
-      continue;
-    }
+  uint32_t const version_after = tsc_clock.version().load(std::memory_order_relaxed);
+  REQUIRE_NE(version_after, version_before);
 
-    observed_resync = true;
+  size_t const new_index = version_after & (tsc_clock.base().size() - 1);
+  REQUIRE_NE(new_index, old_index);
 
-    size_t const new_index = version_after & (tsc_clock.base().size() - 1);
-    REQUIRE_NE(new_index, old_index);
+  auto const diff_new = static_cast<int64_t>(rdtsc_value - tsc_clock.base()[new_index].base_tsc);
+  uint64_t const expected_new = static_cast<uint64_t>(
+    tsc_clock.base()[new_index].base_time +
+    static_cast<int64_t>(static_cast<double>(diff_new) * tsc_clock.base()[new_index].ns_per_tick.load()));
 
-    auto const diff_new = static_cast<int64_t>(rdtsc_value - tsc_clock.base()[new_index].base_tsc);
-    uint64_t const expected_new = static_cast<uint64_t>(
-      tsc_clock.base()[new_index].base_time +
-      static_cast<int64_t>(static_cast<double>(diff_new) * tsc_clock.base()[new_index].ns_per_tick.load()));
+  auto const diff_stale = static_cast<int64_t>(rdtsc_value - tsc_clock.base()[old_index].base_tsc);
+  uint64_t const expected_from_stale_slot = static_cast<uint64_t>(
+    tsc_clock.base()[old_index].base_time +
+    static_cast<int64_t>(static_cast<double>(diff_stale) * tsc_clock.base()[old_index].ns_per_tick.load()));
 
-    auto const diff_stale = static_cast<int64_t>(rdtsc_value - tsc_clock.base()[old_index].base_tsc);
-    uint64_t const expected_from_stale_slot = static_cast<uint64_t>(
-      tsc_clock.base()[old_index].base_time +
-      static_cast<int64_t>(static_cast<double>(diff_stale) * tsc_clock.base()[old_index].ns_per_tick.load()));
-
-    REQUIRE_EQ(result, expected_new);
-    REQUIRE_NE(result, expected_from_stale_slot);
-    break;
-  }
-
-  REQUIRE(observed_resync);
+  REQUIRE_EQ(result, expected_new);
+  REQUIRE_NE(result, expected_from_stale_slot);
 }
 
 TEST_SUITE_END();

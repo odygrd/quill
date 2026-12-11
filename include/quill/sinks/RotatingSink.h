@@ -1026,22 +1026,43 @@ private:
   QUILL_ATTRIBUTE_COLD void _for_each_backup_name(fs::path const& parent_dir,
                                                   fs::path const& filename, TFunction fn) const
   {
-    // Iterate with the non-throwing overloads: under QUILL_NO_EXCEPTIONS a filesystem_error
-    // thrown from construction or increment would be uncatchable and terminate at startup
+    // A listing can fail when another process creates or removes files in the directory at the
+    // same time, e.g. NetBSD's readdir() returns EINVAL. The listing is then restarted, and fn
+    // runs only for a complete one
+    std::vector<std::pair<fs::directory_entry, ParsedRotatedFileInfo>> backups;
     std::error_code dir_ec;
-    for (fs::directory_iterator dir_it{parent_dir, dir_ec}, dir_end; !dir_ec && (dir_it != dir_end);
-         dir_it.increment(dir_ec))
+
+    for (uint32_t attempt = 0; attempt < 3; ++attempt)
     {
-      ParsedRotatedFileInfo parsed_file_info;
-      if (_try_parse_rotated_file(filename, dir_it->path(), parsed_file_info))
+      backups.clear();
+      dir_ec.clear();
+
+      // Iterate with the non-throwing overloads: under QUILL_NO_EXCEPTIONS a filesystem_error
+      // thrown from construction or increment would be uncatchable and terminate at startup
+      for (fs::directory_iterator dir_it{parent_dir, dir_ec}, dir_end;
+           !dir_ec && (dir_it != dir_end); dir_it.increment(dir_ec))
       {
-        fn(*dir_it, parsed_file_info);
+        ParsedRotatedFileInfo parsed_file_info;
+        if (_try_parse_rotated_file(filename, dir_it->path(), parsed_file_info))
+        {
+          backups.emplace_back(*dir_it, std::move(parsed_file_info));
+        }
+      }
+
+      if (!dir_ec)
+      {
+        break;
       }
     }
 
     if (dir_ec)
     {
       _throw_directory_not_listed(parent_dir, dir_ec);
+    }
+
+    for (auto const& [entry, parsed_file_info] : backups)
+    {
+      fn(entry, parsed_file_info);
     }
   }
 
