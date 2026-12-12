@@ -117,12 +117,10 @@
   `CsvWriter` now starts at `LogLevel::Info` whatever `QUILL_LOG_LEVEL` sets. Code that logs text to, or sets the
   level of, every logger returned by `Frontend::get_all_loggers()` must skip them (their names start with
   `__binary__` or `__csv__`), or the text is written into the data file and `LogLevel::None` stops the writer.
-- `Frontend::get_valid_logger()` and the signal handler no longer pick the logger of a `CsvWriter`,
-  `BinaryWriter` or `PcapWriter`, so a crash message cannot end up in a data file.
+- `Frontend::get_valid_logger()` no longer picks the logger of a `CsvWriter`, `BinaryWriter` or `PcapWriter`.
 - `Logger::publish_dynamic_metric()` takes inline labels as `std::initializer_list<MetricLabelView>` instead of
   `std::initializer_list<std::pair<std::string_view, std::string_view>>`, so `quill/Logger.h` no longer includes
-  `<utility>`. Labels written as `{{"method", method}}` compile unchanged; code that names the list type uses
-  `MetricLabelView`.
+  `<utility>`.
 
 ### New Features
 
