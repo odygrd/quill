@@ -276,7 +276,8 @@ public:
    * @param file_event_notifier file event notifier
    * @param start_time start time
    * @throws QuillError if the directory of the file cannot be listed. The sink finds the backups
-   * of previous runs there, and without them a rotation could overwrite one.
+   * of previous runs there, and without them a rotation could overwrite one. Also if rotation is
+   * configured and the file name of `filename` is a symbolic link.
    */
   QUILL_ATTRIBUTE_COLD RotatingSink(fs::path const& filename, RotatingFileSinkConfig const& config,
                                     FileEventNotifier file_event_notifier = FileEventNotifier{},
@@ -365,6 +366,23 @@ protected:
   }
 
 private:
+  QUILL_ATTRIBUTE_COLD void _check_rotation_path() const
+  {
+    bool const rotates = (_config.rotation_max_file_size() != 0) ||
+      (_config.rotation_frequency() != RotatingFileSinkConfig::RotationFrequency::Disabled) ||
+      _config.rotation_on_creation();
+
+    std::error_code ec;
+    if (rotates && !this->is_null() && fs::is_symlink(fs::symlink_status(this->_filename, ec)))
+    {
+      // A rotation renames the link and not its file, which the sink registry knows the sink by.
+      // Requesting the same sink again would then open a second sink on the path
+      QUILL_THROW(QuillError{"A rotating sink cannot rotate the symbolic link \"" +
+                             detail::file_sink_path_string(this->_filename) +
+                             "\". Use the path of the file it points to"});
+    }
+  }
+
   /** Opens the file of a new sink, after rotating or recovering the files of earlier runs */
   QUILL_ATTRIBUTE_COLD void _open_first_file(std::chrono::system_clock::time_point start_time)
   {
@@ -376,6 +394,8 @@ private:
       return;
     }
 #endif
+
+    _check_rotation_path();
 
     uint64_t const start_time_ns = static_cast<uint64_t>(
       std::chrono::duration_cast<std::chrono::nanoseconds>(start_time.time_since_epoch()).count());

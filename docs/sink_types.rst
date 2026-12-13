@@ -83,6 +83,10 @@ RotatingFileSink
 - If cleanup or recovery requires a scan and the directory cannot be listed (even if writable), the sink
   throws ``QuillError`` and leaves the files intact to avoid overwriting an undiscovered backup. Open mode
   ``w`` with ``set_remove_old_files(false)`` skips the scan.
+- With rotation configured, creating the sink with a path whose file name is a symbolic link throws
+  ``QuillError``: a rotation would rename the link and not its file. Use the path of the file. A symbolic link to
+  a directory of the path is fine. This applies to every rotating sink, e.g. ``RotatingJsonFileSink`` and
+  ``RotatingSink<LogfmtFileSink>``.
 
 .. literalinclude:: ../examples/rotating_file_logging.cpp
    :language: cpp
