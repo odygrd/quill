@@ -199,6 +199,9 @@
   pointer first. Before, the settings of that metric applied to them.
 - A `BackendOptions::mdc_format_pattern` that ends in a multibyte UTF-8 character, such as `" «{}={}, »"`, wrote
   invalid UTF-8 in `%(mdc)`: only the last byte of that character closed the block.
+- `PatternFormatter::format()` no longer reads `LogRecord::log_metadata` when the pattern uses none of the log
+  statement's attributes, such as `%(file_name)`, so a record built outside the backend, e.g. in a sink test,
+  can leave it unset.
 
 ## v14.1.0
 

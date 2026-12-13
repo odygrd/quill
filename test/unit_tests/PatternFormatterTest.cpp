@@ -1769,4 +1769,18 @@ TEST_CASE("pattern_starting_with_time_and_ending_with_message")
              "21:42:41.000023000 **test_logger** " + long_message + long_message + "\n");
 }
 
+TEST_CASE("format_record_without_metadata")
+{
+  // A record built outside the backend, e.g. in a sink test, has no metadata. A pattern without
+  // the attributes of the log statement does not read it
+  PatternFormatter pattern_formatter{PatternFormatterOptions{"%(logger) %(log_level) %(message)"}};
+
+  LogRecord record;
+  record.logger_name = "app";
+  record.log_level_description = "INFO";
+  record.log_message = "ready";
+
+  REQUIRE_EQ(std::string{pattern_formatter.format(record)}, std::string{"app INFO ready\n"});
+}
+
 TEST_SUITE_END();
