@@ -10,8 +10,9 @@ Send structured JSON to a file or the console. Attach both a JSON sink and a tex
 to see each event in both formats. The :ref:`logfmt sinks <sink_types:logfmtfilesink/logfmtconsolesink>` write the
 same named arguments as ``key=value`` lines.
 
-Name fields with ``{name}`` in ``LOG_*``, or let ``LOGJ_*`` name up to 26 l-values automatically. See
-:ref:`logging_macros:named placeholders` for positional matching and the difference from ``fmt::arg()``.
+Name fields with ``{name}`` in ``LOG_*``, or let ``LOGJ_*`` name up to 26 variables or members automatically, see
+:ref:`logging_macros:json logging macros (logj)`. See :ref:`logging_macros:named placeholders` for positional
+matching and the difference from ``fmt::arg()``.
 
 The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``line``, ``thread_id``, ``logger``,
 ``log_level`` and ``message``, are reserved. A colliding argument name gets the first of ``_1``, ``_2`` and so on that

@@ -20,6 +20,9 @@ LOGJ_INFO(logger, "request done", method, status); // the names are the argument
 - `fmtquill::arg("name", value)` is not loggable.
 - `LOGV_` and `LOGJ_` take up to 26 arguments and name each after its source text, so pass plain
   variables. Both have `_LIMIT`, `_LIMIT_AT`, `_LIMIT_EVERY_N`, `_TAGS` and `_DYNAMIC` forms.
+- `LOGJ_` with `config::port`, `*ptr` or `(x)` can make an invalid format string (a formatting
+  error, fatal with `QUILL_NO_EXCEPTIONS`); write `LOG_INFO(logger, "port {port}", config::port)`.
+  Members such as `request.id` work.
 
 ## Levels, rate limits, tags
 

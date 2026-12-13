@@ -262,6 +262,11 @@ These macros simplify JSON logging by embedding the name of each passed variable
 format string. Each macro can handle up to 26 arguments. The format string is concatenated at compile time, so
 these macros have no runtime overhead.
 
+The source text of each argument becomes its placeholder, so pass variables and members such as
+``request.id``. Other expressions, such as ``config::port``, ``*ptr`` or ``(value)``, can make an invalid format
+string, which the backend reports as a formatting error, fatal in ``QUILL_NO_EXCEPTIONS`` builds. Name such a value
+with an explicit placeholder instead: ``LOG_INFO(logger, "Listening {port}", config::port)``.
+
 - ``LOGJ_<LEVEL>(logger, message, ...)``
 - ``LOGJ_<LEVEL>_LIMIT(min_interval, logger, message, ...)`` logs at most once every ``min_interval`` from
   its call site on each thread.
