@@ -49,6 +49,8 @@ int main()
     quill::PatternFormatterOptions{
       "%(time) [%(thread_id)] %(short_source_location) %(log_level) %(message)", "%H:%M:%S.%Qns",
       quill::Timezone::LocalTime, false});
+  // Measure enabled logging regardless of the application environment.
+  logger->set_log_level(quill::LogLevel::Info);
 
   quill::info(logger, "preallocate");
   logger->flush_log(0);

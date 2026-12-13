@@ -68,6 +68,8 @@ int main()
     quill::FileEventNotifier{});
 
   quill::Logger* logger = quill::Frontend::create_or_get_logger("bench_logger", std::move(file_sink));
+  // Measure enabled logging regardless of the application environment.
+  logger->set_log_level(quill::LogLevel::Info);
 
   AddOrder const preallocate{};
   LOG_BINARY(logger, &preallocate, sizeof(preallocate));

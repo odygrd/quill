@@ -50,6 +50,8 @@ int main()
   // The default pattern, which pads some of its attributes, as most applications use it
   quill::Logger* logger = quill::Frontend::create_or_get_logger(
     "bench_logger", std::move(file_sink), quill::PatternFormatterOptions{});
+  // Measure enabled logging regardless of the application environment.
+  logger->set_log_level(quill::LogLevel::Info);
 
   LOG_INFO(logger, "preallocate");
   logger->flush_log(0);

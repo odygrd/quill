@@ -9,7 +9,6 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
-
 static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
 /**
@@ -59,6 +58,9 @@ int main()
     quill::PatternFormatterOptions{
       "%(time) [%(thread_id)] %(short_source_location) %(log_level) %(message)", "%H:%M:%S.%Qns",
       quill::Timezone::LocalTime, false});
+
+  // Measure enabled logging regardless of the application environment.
+  logger->set_log_level(quill::LogLevel::Info);
 
   static char const* const symbols[8] = {"AAPL", "MSFT", "ES", "NQ", "CL", "ZN", "GC", "EURUSD"};
 
