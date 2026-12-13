@@ -202,6 +202,8 @@
 - `PatternFormatter::format()` no longer reads `LogRecord::log_metadata` when the pattern uses none of the log
   statement's attributes, such as `%(file_name)`, so a record built outside the backend, e.g. in a sink test,
   can leave it unset.
+- Logging a `std::map` or `std::multimap` whose key type is a const string or other const non-arithmetic type,
+  such as `std::map<std::string const, int>`, failed to compile with "Missing Codec".
 
 ## v14.1.0
 
