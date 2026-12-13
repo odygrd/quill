@@ -96,6 +96,9 @@ Both APIs reach ``Sink::write_metric()``. A custom sink needs no Prometheus regi
 register the type by pointer or use ``register_*_family()`` without an initial pointer. Matching names and
 labels share a series. Unregistering it removes all aliases and stops its samples until a metric with its name and
 labels, or a family of its name, is registered.
+The first ``register_*_family()`` call for a name sets how the series of new runtime labels are created, e.g. the
+update mode of a gauge or the buckets of a histogram, also after a metric of that name was registered by pointer.
+Later calls, and the series that exist, keep their settings.
 
 Writing a Metric Sink
 ---------------------

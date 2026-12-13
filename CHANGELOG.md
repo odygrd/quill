@@ -194,6 +194,9 @@
 - A `StreamSink` given a line-buffered stream, or a `FileSink` with `set_write_buffer_size(0)` whose
   `FileEventNotifier::after_open` makes its stream line-buffered, reports a write that fails at the end of a line,
   e.g. at a disk quota, through `BackendOptions::error_notifier`. Before, the record was lost without an error.
+- `PrometheusSink::register_gauge_family()` and the other `register_*_family()` functions set the update mode,
+  buckets or quantiles of the new runtime labels of a family also when a metric of that name was registered by
+  pointer first. Before, the settings of that metric applied to them.
 
 ## v14.1.0
 

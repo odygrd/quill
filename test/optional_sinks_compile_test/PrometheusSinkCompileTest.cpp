@@ -312,6 +312,14 @@ int main()
   prometheus_sink->register_gauge(connections_closed, "Connections", GaugeUpdateMode::Sub);
   prometheus_sink->register_gauge_family("queue_depth", "Queue depth", GaugeUpdateMode::Add);
 
+  // A family registered after a metric of its name sets the update mode of its runtime labels,
+  // and a later family registration keeps it
+  quill::MetricMetadata const* pool_size =
+    quill::Frontend::create_metric("pool_size_static", "pool_size", {{"pool", "static"}});
+  prometheus_sink->register_gauge(pool_size, "Pool size", GaugeUpdateMode::Set);
+  prometheus_sink->register_gauge_family("pool_size", "Pool size", GaugeUpdateMode::Add);
+  prometheus_sink->register_gauge_family("pool_size", "Pool size", GaugeUpdateMode::Set);
+
   // Every registration below is invalid and must throw
   quill::MetricMetadata const* rejected_total =
     quill::Frontend::create_metric("rejected_total", "rejected_total", {{"method", "GET"}});
@@ -373,6 +381,8 @@ int main()
     logger->publish_metric(connections_open, value);
     logger->publish_metric(connections_closed, value);
     logger->publish_dynamic_metric("queue_depth", {{"queue", "a"}}, value);
+    logger->publish_metric(pool_size, value);
+    logger->publish_dynamic_metric("pool_size", {{"pool", "dynamic"}}, value);
   }
 
   logger->flush_log();
@@ -411,10 +421,10 @@ int main()
     double value;
   };
 
-  ExpectedGauge const expected_gauges[] = {{"temperature_celsius", "room", "a", 30.0},
-                                           {"connections", "state", "open", 5.0},
-                                           {"connections", "state", "closed", -5.0},
-                                           {"queue_depth", "queue", "a", 5.0}};
+  ExpectedGauge const expected_gauges[] = {
+    {"temperature_celsius", "room", "a", 30.0}, {"connections", "state", "open", 5.0},
+    {"connections", "state", "closed", -5.0},   {"queue_depth", "queue", "a", 5.0},
+    {"pool_size", "pool", "static", 3.0},       {"pool_size", "pool", "dynamic", 5.0}};
 
   size_t wrong_gauges{0};
   for (ExpectedGauge const& expected : expected_gauges)
