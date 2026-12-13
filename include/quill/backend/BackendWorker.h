@@ -996,8 +996,8 @@ private:
       // there are cached events to process
       if ((cached_transit_events_count < _options.transit_events_soft_limit) && (_batch_state == BatchState::Idle))
       {
-        // process a single transit event, then give priority to reading the frontend queues again
-        _process_lowest_timestamp_transit_event();
+        // Process a single event, then give priority to reading the frontend queues again.
+        _process_lowest_timestamp_transit_event<false>();
       }
       else
       {
@@ -1331,6 +1331,10 @@ private:
    */
   QUILL_ATTRIBUTE_COLD void _write_marked_records()
   {
+    // The records are read without the grace period, so none waits for a cutoff of an earlier
+    // read. Selecting as a batch does: it never looks past the marks for a hidden record
+    _batch_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
+
     while (true)
     {
       // A thread with nothing cached can have the oldest record in its queue, so it is read first
@@ -1374,7 +1378,7 @@ private:
 
       while (_thread_contexts_with_cached_transit_events.size() == threads_with_cached_events)
       {
-        _process_lowest_timestamp_transit_event();
+        _process_lowest_timestamp_transit_event<true>();
       }
     }
   }
@@ -1404,9 +1408,9 @@ private:
 
       if (!read_pos)
       {
-        // The reader moved to the next node of an unbounded queue, which is empty after the
-        // queue was shrunk twice. The marked records are in the node after it
-        continue;
+        // Not before the mark: the records before it are published, and the reader of an
+        // unbounded queue skips its empty nodes
+        break;
       }
 
       std::byte const* const read_begin = read_pos;
@@ -1561,9 +1565,9 @@ private:
   {
     auto const [ts_now, steady_ts_now] = _grace_period_cutoffs(apply_grace_period);
 
-    bool const stalled = _batch_state == BatchState::Stalled;
     size_t total_cached_transit_events_count{0};
     _thread_contexts_with_cached_transit_events.clear();
+    _read_limit.reset();
 
     for (ThreadContext* thread_context : _active_thread_contexts_cache)
     {
@@ -1572,30 +1576,14 @@ private:
 
       size_t cached_transit_events_count{0};
 
-      // A record that waits here is newer than every cached one, so only a batch needs to know,
-      // see _batch_timestamp_limit
+      // Only a batch needs to distinguish a deferred head from a failed read.
       bool head_deferred{false};
 
       if (thread_context->has_unbounded_queue_type())
       {
-        auto& queue = thread_context->get_spsc_queue_union().unbounded_spsc_queue;
         cached_transit_events_count =
-          _read_and_decode_frontend_queue(queue, thread_context, ts_now, steady_ts_now, head_deferred);
-
-        if (QUILL_UNLIKELY(stalled && (_batch_state == BatchState::Pending)))
-        {
-          // Repeated growth or shrinking can hide an older record on every scan. After a
-          // stalled batch, find this queue's head using the same grace cutoffs. Stop at
-          // the current writes so that ongoing MDC updates cannot keep this poll busy.
-          size_t const target = queue.bytes_written();
-          while ((cached_transit_events_count == 0) && !head_deferred && !_has_reached(queue.bytes_read(), target))
-          {
-            cached_transit_events_count =
-              _read_and_decode_frontend_queue(queue, thread_context, ts_now, steady_ts_now, head_deferred);
-          }
-
-          _batch_state = BatchState::Stalled;
-        }
+          _read_and_decode_frontend_queue(thread_context->get_spsc_queue_union().unbounded_spsc_queue,
+                                          thread_context, ts_now, steady_ts_now, head_deferred);
       }
       else if (thread_context->has_bounded_queue_type())
       {
@@ -1612,6 +1600,35 @@ private:
     }
 
     return total_cached_transit_events_count;
+  }
+
+  /**
+   * Look for an earlier event after an unbounded queue spent a whole read on MDC updates.
+   * When the clocks agree, stop once an update's _mdc_read_bound() reaches the candidate.
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _recheck_frontend_queues(bool apply_grace_period,
+                                                                    TransitEvent const* candidate = nullptr)
+  {
+    _update_active_thread_contexts_cache();
+    auto const [ts_now, steady_ts_now] = _grace_period_cutoffs(apply_grace_period);
+    _read_limit.reset();
+
+    for (ThreadContext* thread_context : _active_thread_contexts_cache)
+    {
+      if (!thread_context->has_unbounded_queue_type() || !thread_context->_transit_event_buffer->empty())
+      {
+        continue;
+      }
+
+      bool head_deferred{false};
+      size_t const cached = _read_and_decode_frontend_queue<true>(
+        thread_context->get_spsc_queue_union().unbounded_spsc_queue, thread_context, ts_now,
+        steady_ts_now, head_deferred, candidate);
+      if (cached != 0)
+      {
+        _add_thread_context_with_cached_events(*thread_context);
+      }
+    }
   }
 
   /**
@@ -1640,29 +1657,32 @@ private:
 
   /**
    * Deserialize messages from the raw SPSC queue
+   * @tparam Recheck read at most one event up to the current write position
+   * @tparam TFrontendQueue the queue type
    * @param frontend_queue queue
    * @param thread_context thread context
    * @param ts_now timestamp now
    * @param steady_ts_now steady-clock cutoff shared by this scan
    * @param head_deferred set to true when the reading stops at a record that waits for the grace
    * period, which is newer than ts_now
+   * @param candidate on a recheck, stop at an MDC update that the candidate can precede
    * @return size of the transit_event_buffer
    */
-  template <typename TFrontendQueue>
+  template <bool Recheck = false, typename TFrontendQueue>
   QUILL_ATTRIBUTE_HOT size_t _read_and_decode_frontend_queue(TFrontendQueue& frontend_queue,
                                                              ThreadContext* thread_context, uint64_t ts_now,
-                                                             uint64_t steady_ts_now, bool& head_deferred)
+                                                             uint64_t steady_ts_now, bool& head_deferred,
+                                                             QUILL_MAYBE_UNUSED TransitEvent const* candidate = nullptr)
   {
-    // Note: The producer commits only complete messages to the queue.
-    // Therefore, if even a single byte is present in the queue, it signifies a full message.
-    size_t const queue_capacity = frontend_queue.capacity();
+    // A normal read takes at most one queue capacity or the transit buffer's hard limit.
+    // On a recheck a pending record can be several nodes away. The producer publishes
+    // complete records, so the current byte count bounds the search even as it logs more.
+    size_t const byte_limit = Recheck ? frontend_queue.bytes_written() - frontend_queue.bytes_read()
+                                      : frontend_queue.capacity();
+    size_t const event_limit = Recheck ? 1u : _options.transit_events_hard_limit;
     size_t total_bytes_read{0};
 
-    // Reads a maximum of one full frontend queue or up to the transit events' hard limit to
-    // prevent getting stuck on the same producer. The buffer size is checked before each read so
-    // that a buffer already at the hard limit does not accept another event and expand past it
-    while ((total_bytes_read < queue_capacity) &&
-           (thread_context->_transit_event_buffer->size() < _options.transit_events_hard_limit))
+    while ((total_bytes_read < byte_limit) && (thread_context->_transit_event_buffer->size() < event_limit))
     {
       std::byte* read_pos;
 
@@ -1696,20 +1716,28 @@ private:
 
       auto const bytes_read = static_cast<size_t>(read_pos - read_begin);
       frontend_queue.finish_read(bytes_read);
-      total_bytes_read += bytes_read;
+      // The queue positions include the padding at the end of each record.
+      total_bytes_read += Recheck ? align_queue_record_size(bytes_read) : bytes_read;
+
+      if constexpr (Recheck)
+      {
+        auto const& buffer = *thread_context->_transit_event_buffer;
+        if ((total_bytes_read < byte_limit) && _recheck_reached_candidate(buffer, candidate))
+        {
+          // Keep this bound in case another queue reveals an earlier record on a different clock.
+          _limit_poll_to(buffer.uncommitted_event());
+          break;
+        }
+      }
     }
+
+    size_t const cached_transit_events_count = thread_context->_transit_event_buffer->size();
 
     if (total_bytes_read != 0)
     {
-      if constexpr (std::is_same_v<TFrontendQueue, UnboundedSPSCQueue>)
+      if constexpr (!Recheck && std::is_same_v<TFrontendQueue, UnboundedSPSCQueue>)
       {
-        // An MDC update can exhaust the read budget without caching the next log record.
-        // Let the batch check the remaining nodes before selecting another thread's record.
-        if (QUILL_UNLIKELY(total_bytes_read >= queue_capacity) &&
-            thread_context->_transit_event_buffer->empty() && !frontend_queue.empty())
-        {
-          _batch_state = BatchState::Pending;
-        }
+        _check_mdc_read_limit(frontend_queue, thread_context, total_bytes_read, byte_limit);
       }
 
       // If we read something from the queue, we commit all the reads together at the end.
@@ -1718,7 +1746,95 @@ private:
       frontend_queue.commit_read();
     }
 
-    return thread_context->_transit_event_buffer->size();
+    return cached_transit_events_count;
+  }
+
+  /**
+   * The earliest timestamp of the records behind an MDC update, on the clock of the update. The
+   * next record of the thread can use another wall clock, e.g. the system clock after an update
+   * through a TSC logger, so a wall-clock update allows one grace period for the difference.
+   */
+  QUILL_NODISCARD uint64_t _mdc_read_bound(TransitEvent const& update) const noexcept
+  {
+    if (_has_custom_epoch_clock(update))
+    {
+      return update.timestamp;
+    }
+
+    uint64_t const grace_ns =
+      static_cast<uint64_t>(_options.log_timestamp_ordering_grace_period.count()) * 1'000u;
+    return (update.timestamp > grace_ns) ? (update.timestamp - grace_ns) : 0;
+  }
+
+  /** Stop searching a backlog of MDC updates once the candidate can precede them on its own clock. */
+  QUILL_NODISCARD bool _recheck_reached_candidate(TransitEventBuffer const& buffer,
+                                                  TransitEvent const* candidate) const noexcept
+  {
+    if (!candidate || !buffer.empty())
+    {
+      return false;
+    }
+
+    auto const& update = buffer.uncommitted_event();
+    LoggerBase const& candidate_logger = *candidate->logger_base;
+    return _same_clock(*update.logger_base, candidate_logger._clock_source, candidate_logger._user_clock) &&
+      (_mdc_read_bound(update) >= candidate->timestamp);
+  }
+
+  /** A full read of only MDC updates can leave more records in an unbounded queue. */
+  void _check_mdc_read_limit(UnboundedSPSCQueue& queue, ThreadContext* thread_context,
+                             size_t bytes_read, size_t byte_limit)
+  {
+    if (QUILL_UNLIKELY((bytes_read >= byte_limit) && thread_context->_transit_event_buffer->empty()))
+    {
+      // Check before publishing the read, skipping empty nodes as in the read loop.
+      std::byte const* const next_record = _read_unbounded_frontend_queue(queue, thread_context);
+      if (next_record)
+      {
+        _limit_poll_to(thread_context->_transit_event_buffer->uncommitted_event());
+      }
+    }
+  }
+
+  /** The latest timestamp a single-event poll may write without looking for more records. */
+  struct ReadLimit
+  {
+    UserClockSource const* user_clock;
+    uint64_t timestamp;
+    ClockSourceType clock_source;
+    bool mixed_clocks{false};
+  };
+
+  /**
+   * A record bounds the search for an earlier one only on the clock of its logger. Clocks that
+   * follow wall time can still differ, e.g. a device clock ahead of the system clock.
+   */
+  QUILL_NODISCARD static bool _same_clock(LoggerBase const& logger, ClockSourceType clock_source,
+                                          UserClockSource const* user_clock) noexcept
+  {
+    return (logger._clock_source == clock_source) && (logger._user_clock == user_clock);
+  }
+
+  /**
+   * A thread can set MDC with a system logger and then log on a replay clock. A record
+   * on the same clock as the update can go first if it is no newer than _mdc_read_bound().
+   * Different clocks need a recheck of the queues before selecting a record.
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _limit_poll_to(TransitEvent const& update) noexcept
+  {
+    LoggerBase const& logger = *update.logger_base;
+    if (!_read_limit)
+    {
+      _read_limit = ReadLimit{logger._user_clock, _mdc_read_bound(update), logger._clock_source};
+    }
+    else if (_same_clock(logger, _read_limit->clock_source, _read_limit->user_clock))
+    {
+      _read_limit->timestamp = (std::min)(_read_limit->timestamp, _mdc_read_bound(update));
+    }
+    else
+    {
+      _read_limit->mixed_clocks = true;
+    }
   }
 
   /**
@@ -2152,7 +2268,7 @@ private:
   enum class BatchState : uint8_t
   {
     Idle,    // The soft limit decides whether to start a batch.
-    Pending, // A queue or batch still has records to consider before the next write.
+    Pending, // The last batch stopped at its budget with events left to write.
     Stalled  // A batch ended without writing anything.
   };
 
@@ -2176,7 +2292,7 @@ private:
     if (QUILL_UNLIKELY(_batch_state == BatchState::Stalled))
     {
       _batch_state = BatchState::Idle;
-      _process_lowest_timestamp_transit_event();
+      _process_lowest_timestamp_transit_event<false>();
       return;
     }
 
@@ -2191,7 +2307,7 @@ private:
     // be missed.
     while ((processed_events < max_events) &&
            !has_pending_events_for_caching_when_transit_event_buffer_empty(apply_grace_period) &&
-           _process_lowest_timestamp_transit_event(_batch_timestamp_limit))
+           _process_lowest_timestamp_transit_event<true>())
     {
       ++processed_events;
     }
@@ -2456,14 +2572,13 @@ private:
   }
 
   /**
-   * Processes the cached transit event with the minimum timestamp
-   * @param max_timestamp the newest timestamp that can be processed, see _batch_timestamp_limit.
-   * The events of custom clocks of epoch time are processed past it
-   * @return false when there is no cached event, or when the oldest is newer than max_timestamp
-   * and none is of a custom clock of epoch time
+   * Processes the cached transit event with the minimum timestamp.
+   * @tparam InBatch A batch rechecks queues without cached events and observes the grace cutoff.
+   * A single-event poll observes the limit from unfinished reads instead.
+   * @return false when there is no eligible cached event
    */
-  QUILL_ATTRIBUTE_HOT bool _process_lowest_timestamp_transit_event(
-    uint64_t max_timestamp = (std::numeric_limits<uint64_t>::max)())
+  template <bool InBatch>
+  QUILL_ATTRIBUTE_HOT bool _process_lowest_timestamp_transit_event()
   {
     if (_thread_contexts_with_cached_transit_events.empty())
     {
@@ -2489,13 +2604,15 @@ private:
       min_ts = (timestamp < min_ts) ? timestamp : min_ts;
     }
 
-    if (QUILL_UNLIKELY(min_ts > max_timestamp))
+    if constexpr (InBatch)
     {
-      oldest = _find_oldest_custom_epoch_clock_event();
-
-      if (!oldest)
+      if (QUILL_UNLIKELY(min_ts > _batch_timestamp_limit))
       {
-        return false;
+        oldest = _find_oldest_custom_epoch_clock_event();
+        if (!oldest)
+        {
+          return false;
+        }
       }
     }
 
@@ -2505,6 +2622,24 @@ private:
       transit_event,
       "transit_event is nullptr in BackendWorker::_process_lowest_timestamp_transit_event() for a "
       "thread context of _thread_contexts_with_cached_transit_events");
+
+    if constexpr (!InBatch)
+    {
+      if (QUILL_UNLIKELY(_read_limit.has_value()))
+      {
+        bool const comparable = !_read_limit->mixed_clocks &&
+          _same_clock(*transit_event->logger_base, _read_limit->clock_source, _read_limit->user_clock);
+        if (!comparable || (transit_event->timestamp > _read_limit->timestamp))
+        {
+          // After a clock step each poll could otherwise wait behind another worker's MDC.
+          // On the same clock a recheck can stop once _mdc_read_bound() reaches the candidate. It
+          // can only need a further recheck if selection changes clocks, which clears the limit
+          // unconditionally.
+          _recheck_frontend_queues(true, comparable ? transit_event : nullptr);
+          return _process_lowest_timestamp_transit_event<false>();
+        }
+      }
+    }
 
     // The event that follows is usually processed next. Its named arguments, its MDC and the
     // metadata of a macro-free record are in allocations of their own, anywhere in memory, and
@@ -3054,36 +3189,45 @@ private:
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::byte* _read_unbounded_frontend_queue(UnboundedSPSCQueue& frontend_queue,
                                                                                 ThreadContext* thread_context)
   {
-    auto const read_result = frontend_queue.prepare_read();
-
-    if (read_result.allocation)
+    // The reader can switch to an empty node, e.g. one of shrink_thread_local_queue() that the
+    // next record did not fit, while a later node holds the records. They are read now, as they
+    // can be older than the events of other threads
+    for (;;)
     {
-      if ((read_result.new_capacity < read_result.previous_capacity) && thread_context->_transit_event_buffer)
+      auto const read_result = frontend_queue.prepare_read();
+
+      if (!read_result.allocation)
       {
-        // The user explicitly requested to shrink the queue, indicating a preference for low memory
-        // usage. To align with this intent, we also request shrinking the backend buffer.
-        thread_context->_transit_event_buffer->request_shrink();
+        return read_result.read_pos;
       }
 
-      // Two shrinks can leave an empty node in front of an already published record.
-      if (!read_result.read_pos && !frontend_queue.empty())
-      {
-        _batch_state = BatchState::Pending;
-      }
+      _on_queue_switch(read_result, *thread_context);
 
-      if (_options.error_notifier)
+      if (read_result.read_pos)
       {
-        // we switched to a new here, and we also notify the user of the allocation via the
-        // error_notifier
-        _notify_error(
-          fmtquill::format("{} Quill INFO: Allocated a new SPSC queue with a capacity of {} KiB "
-                           "(previously {} KiB) from thread {}",
-                           _get_local_time_str(), (read_result.new_capacity / 1024),
-                           (read_result.previous_capacity / 1024), thread_context->thread_id()));
+        return read_result.read_pos;
       }
     }
+  }
 
-    return read_result.read_pos;
+  /** Keep the allocation notice and shrink handling off the path of every queue read. */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _on_queue_switch(UnboundedSPSCQueue::ReadResult const& read_result,
+                                                            ThreadContext& thread_context)
+  {
+    if (read_result.new_capacity < read_result.previous_capacity)
+    {
+      // An explicit queue shrink also requests a smaller transit buffer.
+      thread_context._transit_event_buffer->request_shrink();
+    }
+
+    if (_options.error_notifier)
+    {
+      _notify_error(
+        fmtquill::format("{} Quill INFO: Allocated a new SPSC queue with a capacity of {} KiB "
+                         "(previously {} KiB) from thread {}",
+                         _get_local_time_str(), (read_result.new_capacity / 1024),
+                         (read_result.previous_capacity / 1024), thread_context.thread_id()));
+    }
   }
 
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT bool _check_frontend_queues_and_cached_transit_events_empty()
@@ -4194,9 +4338,7 @@ private:
   std::vector<ThreadContext*> _batch_idle_thread_contexts; /** Valid threads with nothing cached or queued, looked at before each batch event */
   std::vector<ThreadContext*> _new_thread_contexts; /** Threads whose transit buffer was created since the last batch check */
   ThreadContext* _batch_drained_thread_context{nullptr}; /** Thread whose cached events ran out in the last batch event */
-  // _batch_timestamp_limit is used only while a batch writes a backlog, when at least
-  // transit_events_soft_limit events are cached or the last batch did not finish. A normal poll
-  // writes one event and does not use it.
+  std::optional<ReadLimit> _read_limit; /** Reset before each scan of all the queues, see _limit_poll_to() */
   // While a batch writes a backlog it also reads the queues again. When such a read leaves a record
   // waiting for its grace period, the batch writes nothing newer than that read's cutoff, since the
   // waiting record could be older. The limit is reset when the next batch starts. A normal poll

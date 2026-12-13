@@ -73,6 +73,15 @@ TEST_CASE("unbounded_queue_shrink")
 
   REQUIRE_EQ(buffer.bytes_written(), 5 * CHUNK);
   REQUIRE_EQ(buffer.bytes_read(), 5 * CHUNK);
+
+  // Both requests round to one byte, so the reader should switch nodes only once.
+  buffer.shrink(0);
+  buffer.shrink(0);
+
+  auto const result = buffer.prepare_read();
+  REQUIRE(result.allocation);
+  REQUIRE_EQ(result.new_capacity, 1u);
+  REQUIRE(buffer.empty());
 }
 
 TEST_CASE("unbounded_queue_allocation_within_limit")

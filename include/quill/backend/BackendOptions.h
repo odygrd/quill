@@ -167,8 +167,9 @@ struct BackendOptions
    * If repeated MDC updates prevent a batch from writing anything, the backend writes one
    * event after the next complete scan of the queues.
    *
-   * Each read takes up to a full frontend queue from each thread, so the buffered transit events
-   * can be many more than transit_events_soft_limit.
+   * An ordinary scan reads up to one queue capacity per thread, finishing the last record.
+   * The number of buffered events can therefore exceed transit_events_soft_limit. After a read
+   * of only MDC updates, a recheck can span several queue nodes to find the first event.
    *
    * @note This number represents a limit across the messages received from ALL frontend threads.
    *       It does not need to be a power of two. A value of zero is normalized to one.
