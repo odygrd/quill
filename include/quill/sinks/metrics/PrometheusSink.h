@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
 #include "quill/core/Metric.h" // IWYU pragma: export
 #include "quill/core/QuillError.h"
@@ -15,6 +16,7 @@
 #include "quill/sinks/Sink.h" // IWYU pragma: export
 
 #include <prometheus/check_names.h>
+#include <prometheus/collectable.h>
 #include <prometheus/counter.h>
 #include <prometheus/exposer.h>
 #include <prometheus/family.h>
@@ -34,7 +36,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <unordered_map>

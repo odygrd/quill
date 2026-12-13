@@ -21,6 +21,7 @@
 #ifndef QUILL_MODULE
   #include <cstddef>
   #include <cstdint>
+  #include <functional>
   #include <iterator>
   #include <string>
   #include <string_view>

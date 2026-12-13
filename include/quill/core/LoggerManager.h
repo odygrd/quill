@@ -551,7 +551,7 @@ private:
                                       [](std::unique_ptr<LoggerBase> const& a, std::string const& b)
                                       { return a->get_logger_name() < b; });
 
-    return (search_it != std::end(_loggers) && search_it->get()->get_logger_name() == target)
+    return (search_it != _loggers.end() && search_it->get()->get_logger_name() == target)
       ? search_it->get()
       : nullptr;
   }

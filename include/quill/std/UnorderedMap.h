@@ -20,6 +20,7 @@
 #ifndef QUILL_MODULE
   #include <cstddef>
   #include <cstdint>
+  #include <functional>
   #include <memory>
   #include <type_traits>
   #include <unordered_map>

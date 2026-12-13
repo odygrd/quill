@@ -26,9 +26,10 @@ QUILL_BEGIN_NAMESPACE
  * @brief Provides codec functionality for serializing complex user-defined types into strings.
  *
  * This codec is particularly useful for logging user-defined types, it converts an object into a
- * string representation using the `fmt::formatter`on the hot path.
+ * string representation using the `fmtquill::formatter` on the hot path.
  *
- * When using this codec, a `fmt::formatter` specialization must exist for the user-defined type.
+ * When using this codec, a `fmtquill::formatter` specialization must exist for the user-defined
+ * type.
  *
  * It eliminates the need to explicitly write more verbose code, such as:
  *
