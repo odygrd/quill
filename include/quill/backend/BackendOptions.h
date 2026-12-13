@@ -436,7 +436,8 @@ struct BackendOptions
    * - prefix: everything before the first "{}"
    * - key-value separator: between the first and second "{}"
    * - field separator: between the second "{}" and the last character
-   * - suffix: the last character
+   * - suffix: the last character, with all of its bytes when it is a multibyte UTF-8 character,
+   *   otherwise the last byte
    *
    * For example, the default " [{}: {}, ]" renders:
    *   " [request_id: 42, user: alice]"

@@ -197,6 +197,8 @@
 - `PrometheusSink::register_gauge_family()` and the other `register_*_family()` functions set the update mode,
   buckets or quantiles of the new runtime labels of a family also when a metric of that name was registered by
   pointer first. Before, the settings of that metric applied to them.
+- A `BackendOptions::mdc_format_pattern` that ends in a multibyte UTF-8 character, such as `" «{}={}, »"`, wrote
+  invalid UTF-8 in `%(mdc)`: only the last byte of that character closed the block.
 
 ## v14.1.0
 
