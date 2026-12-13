@@ -86,7 +86,7 @@ std::string read_file_bytes(fs::path const& filename)
   return std::string{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
 }
 
-void write_log_statement(FileSink& file_sink, std::string_view log_statement)
+void write_log_statement(StreamSink& file_sink, std::string_view log_statement)
 {
   file_sink.write_log(LogRecord{nullptr,
                                 0,
@@ -1616,6 +1616,46 @@ TEST_CASE("stream_sink_reports_persistent_write_errors")
 
   std::fclose(stream);
   REQUIRE(error_reported);
+#endif
+}
+
+/***/
+TEST_CASE("stream_sink_reports_a_failed_line_buffered_write")
+{
+#if !defined(__linux__) || defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  // Every write to this device fails. A line-buffered stream writes at the end of each line, and
+  // after a failure glibc's fwrite returns the full count of the next record, so only the flush can
+  // report that one
+  FILE* stream = std::fopen("/dev/full", "w");
+  REQUIRE_NE(stream, nullptr);
+  REQUIRE_EQ(std::setvbuf(stream, nullptr, _IOLBF, BUFSIZ), 0);
+
+  size_t errors_reported{0};
+
+  {
+    StreamSink sink{"stream_sink_reports_a_failed_line_buffered_write", stream};
+
+    for (std::string_view const record : {"first\n", "second\n"})
+    {
+      try
+      {
+        write_log_statement(sink, record);
+        sink.flush_sink(SinkFlushReason::Explicit);
+      }
+      catch (QuillError const&)
+      {
+        ++errors_reported;
+      }
+    }
+  }
+
+  bool const error_cleared = std::ferror(stream) == 0;
+  std::fclose(stream);
+
+  REQUIRE_EQ(errors_reported, 2u);
+  REQUIRE(error_cleared);
 #endif
 }
 

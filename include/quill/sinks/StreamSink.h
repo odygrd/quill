@@ -418,6 +418,24 @@ protected:
                                   false);
     }
 
+#if defined(_WIN32)
+    // The standard streams are written with WriteFile, so their error indicator can only be set
+    // by other writers, e.g. in a process without a console
+    bool const check_error_indicator = (_file != stdout) && (_file != stderr);
+#else
+    bool const check_error_indicator = true;
+#endif
+
+    if (QUILL_UNLIKELY(check_error_indicator && (std::ferror(_file) != 0)))
+    {
+      // A line-buffered stream writes at the end of each line, and fwrite can still return the
+      // full count when that write fails. The bytes are gone, so fflush succeeds, and errno can
+      // belong to a later call. Another writer of the stream can also have set the indicator
+      std::clearerr(_file);
+      QUILL_THROW_OR_RETURN_VALUE(
+        QuillError{"The stream reported a write error, the output may be incomplete"}, false);
+    }
+
     _write_occurred = false;
     return true;
   }
