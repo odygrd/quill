@@ -173,8 +173,9 @@
 
 - On NetBSD, creating a `RotatingFileSink` could throw "Cannot list the directory of the rotating sink" with
   "Invalid argument" when another process created or removed a file in the log directory at the same time.
-- With a low `BackendOptions::transit_events_soft_limit`, continuous MDC updates on other threads could
-  keep a log record, `Logger::flush_log()` or `Frontend::remove_logger_blocking()` waiting indefinitely.
+- With a low `BackendOptions::transit_events_soft_limit` or a backlog of records, continuous MDC updates on other
+  threads could keep a log record, `Logger::flush_log()` or `Frontend::remove_logger_blocking()` waiting
+  indefinitely, e.g. threads that set large MDC fields and shrink their queues between jobs.
 - On Windows, the handlers of `quill::init_signal_handler()` did not flush the logs after `Backend::start()` without
   `SignalHandlerOptions`.
 - Fixed the backend writing a newer record from another thread first after a large `Logger::set_mdc()`

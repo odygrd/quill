@@ -66,7 +66,30 @@ public:
  */
 TEST_CASE("backend_order_after_mdc_read_limit")
 {
+  static constexpr size_t batch_size{16};
+  static constexpr size_t initial_requests{7};
+  size_t requests{0};
+  auto const enqueue_request = [&](MdcReadLimitLogger* job_logger)
+  {
+    // Two large requests followed by two smaller ones. Each needs a new queue node.
+    size_t const length = ((requests % 4) < 2) ? 1300u : 1100u;
+    ++requests;
+    job_logger->set_mdc("request", std::string(length, 'g'));
+    job_logger->clear_mdc();
+    MdcReadLimitFrontend::shrink_thread_local_queue(1024);
+  };
+  MdcReadLimitLogger* refill_logger{nullptr};
+
   BackendOptions backend_options;
+  backend_options.transit_events_soft_limit = batch_size;
+  backend_options.error_notifier = [&](std::string const& message)
+  {
+    // Replace each job as the manual worker switches to its larger queue node.
+    if (refill_logger && (message.find("previously 1 KiB") != std::string::npos))
+    {
+      enqueue_request(refill_logger);
+    }
+  };
   backend_options.log_timestamp_ordering_grace_period = std::chrono::microseconds{0};
   backend_options.sleep_duration = std::chrono::nanoseconds{0};
 
@@ -175,6 +198,30 @@ TEST_CASE("backend_order_after_mdc_read_limit")
   manual_backend_worker->poll_one();
   size_t const records_after_first_poll = sink->records.size();
 
+  // At the soft limit one worker has only MDC updates, and another has more of them
+  // behind the first record of the batch. Neither should interrupt the batch.
+  manual_backend_worker->poll();
+  size_t const records_before_batch = sink->records.size();
+  clock.set_timestamp(85);
+  std::thread first_in_batch{[&]()
+                             {
+                               LOG_INFO(logger, "first in batch");
+                               update_mdc(logger);
+                             }};
+  first_in_batch.join();
+
+  clock.set_timestamp(90);
+  for (size_t i = 1; i < batch_size; ++i)
+  {
+    LOG_INFO(logger, "batch");
+  }
+
+  clock.set_timestamp(100);
+  std::thread batch_job{update_mdc, logger};
+  batch_job.join();
+  manual_backend_worker->poll_one();
+  size_t const records_in_batch = sink->records.size() - records_before_batch;
+
   // After a replay seeks back, another job can leave a clear with an earlier timestamp
   // on every poll. An update without a log record must not block the pre-seek record.
   manual_backend_worker->poll();
@@ -186,6 +233,59 @@ TEST_CASE("backend_order_after_mdc_read_limit")
   after_seek.join();
   manual_backend_worker->poll_one();
   size_t const records_after_seek = sink->records.size();
+
+  // A backlog of MDC updates spans more than two batches' read budgets. The first
+  // batch stops at its budget. The next poll can write an older cached record without
+  // having to clear the backlog first.
+  manual_backend_worker->poll();
+  size_t const before_backlog = sink->records.size();
+  clock.set_timestamp(120);
+  for (size_t i = 0; i < batch_size; ++i)
+  {
+    LOG_INFO(logger, "pending");
+  }
+
+  clock.set_timestamp(130);
+  std::thread busy{[&]()
+                   {
+                     for (size_t i = 0; i < 4 * batch_size; ++i)
+                     {
+                       update_mdc(logger);
+                     }
+                   }};
+  busy.join();
+  manual_backend_worker->poll_one();
+  size_t const after_budget = sink->records.size();
+  manual_backend_worker->poll_one();
+  size_t const after_retry = sink->records.size();
+
+  // A worker replaces smaller jobs with larger ones on every batch read, although
+  // the number of pending jobs stays the same. With one more record than the soft
+  // limit, the next two polls must both make progress while the refills continue.
+  manual_backend_worker->poll();
+  size_t const before_refills = sink->records.size();
+  clock.set_timestamp(140);
+  std::thread pending{[logger]()
+                      {
+                        for (size_t i = 0; i < batch_size + 1; ++i)
+                        {
+                          LOG_INFO(logger, "waiting");
+                        }
+                      }};
+  pending.join();
+
+  clock.set_timestamp(150);
+  for (size_t i = 0; i < initial_requests; ++i)
+  {
+    enqueue_request(logger);
+  }
+  refill_logger = logger;
+  manual_backend_worker->poll_one();
+  manual_backend_worker->poll_one();
+  size_t const after_first_retry = sink->records.size();
+  manual_backend_worker->poll_one();
+  refill_logger = nullptr;
+  size_t const after_second_retry = sink->records.size();
 
   // A device logger sets the thread's MDC on a wall clock ahead of the clock of the records.
   // Its time does not show that "device later" can go before the record behind the update.
@@ -238,10 +338,21 @@ TEST_CASE("backend_order_after_mdc_read_limit")
   REQUIRE_EQ(sink->records[records_before_replay + 1u], "replay later");
 
   REQUIRE_EQ(records_after_first_poll, records_before_job + 1u);
-  REQUIRE_EQ(records_before_seek, records_after_first_poll);
+  REQUIRE_EQ(records_before_batch, records_after_first_poll);
   REQUIRE_EQ(sink->records[records_before_job], "replay ready");
+  CHECK_EQ(records_in_batch, batch_size);
+  REQUIRE_EQ(records_before_seek, records_before_batch + batch_size);
+  CHECK_EQ(sink->records[records_before_batch], "first in batch");
   REQUIRE_EQ(records_after_seek, records_before_seek + 1u);
   CHECK_EQ(sink->records[records_before_seek], "before seek");
+
+  CHECK_EQ(after_budget, before_backlog);
+  CHECK_EQ(after_retry, before_backlog + 1u);
+  CHECK_EQ(before_refills, before_backlog + batch_size);
+  CHECK_GT(requests, initial_requests);
+  CHECK_GT(after_first_retry, before_refills);
+  CHECK_GT(after_second_retry, after_first_retry);
+  CHECK_EQ(records_before_device, before_refills + batch_size + 1u);
 
   REQUIRE_EQ(sink->records.size(), records_before_device + 2u);
   CHECK_EQ(sink->records[records_before_device], "device early");

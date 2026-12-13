@@ -614,7 +614,8 @@ public:
         }
 #endif
 
-        // All okay, set the backend worker thread running flag
+        // Only the automatic worker can be stopped by another thread during a poll.
+        _interrupt_mdc_reads_on_stop = !_options.wait_for_queues_to_empty_before_exit;
         _is_worker_running.store(true);
 
         // Running
@@ -744,7 +745,8 @@ private:
     _release_memory(_batch_idle_thread_contexts);
     _release_memory(_new_thread_contexts);
     _batch_drained_thread_context = nullptr;
-    _batch_state = BatchState::Idle;
+    _batch_interrupted = false;
+    _interrupt_mdc_reads_on_stop = false;
     _release_memory(_active_sinks_cache);
     _active_sinks_cache_generation = 0;
     _named_arg_value_buffer = fmtquill::memory_buffer{};
@@ -955,6 +957,11 @@ private:
 #endif
   }
 
+  QUILL_NODISCARD bool _stopping_without_drain() const noexcept
+  {
+    return _interrupt_mdc_reads_on_stop && !_is_worker_running.load(std::memory_order_relaxed);
+  }
+
   /**
    * Backend worker thread main function
    */
@@ -994,15 +1001,28 @@ private:
     bool idle = (cached_transit_events_count == 0);
     if (!idle)
     {
-      if ((cached_transit_events_count < _options.transit_events_soft_limit) && (_batch_state == BatchState::Idle))
+      // After a batch runs out of reads, sees a refill or stops for the grace period, try one
+      // event first. Otherwise another refill after each scan can prevent the first write of
+      // every batch, and after the wall clock steps back a deferred head can hold them all.
+      bool const single_event = _batch_interrupted
+        ? (_batch_reads_left == 0)
+        : (cached_transit_events_count < _options.transit_events_soft_limit);
+      if (single_event)
       {
-        // A cached record can still be waiting behind an earlier deferred queue head.
         idle = !_process_lowest_timestamp_transit_event<false>();
+
+        // While an MDC read still limits selection, a new batch can spend a full read on MDC
+        // updates without writing the next cached record. While the grace period holds the event,
+        // a batch would stop again.
+        if (_batch_interrupted &&
+            ((!idle && !_read_limit) || _thread_contexts_with_cached_transit_events.empty()))
+        {
+          _batch_interrupted = false;
+        }
       }
       else
       {
-        // Process a batch, including a batch that continues below the soft limit.
-        idle = !_process_transit_events_batch(cached_transit_events_count, true);
+        _process_transit_events_batch(cached_transit_events_count, true);
       }
     }
 
@@ -1283,8 +1303,12 @@ private:
     _mark_logged_records();
 
     // Guarded: a record that cannot be read, e.g. without memory for it, does not keep the
-    // handlers waiting
+    // handlers waiting. A stop without draining does not end it at an MDC update: the marks
+    // bound the drain, and the handlers expect every record before them to be written
+    bool const interrupt_mdc_reads_on_stop = _interrupt_mdc_reads_on_stop;
+    _interrupt_mdc_reads_on_stop = false;
     _run_guarded([this]() { _write_marked_records(); });
+    _interrupt_mdc_reads_on_stop = interrupt_mdc_reads_on_stop;
 
     if (messages.any())
     {
@@ -1330,8 +1354,10 @@ private:
   QUILL_ATTRIBUTE_COLD void _write_marked_records()
   {
     // Read without the grace period: no record waits for the cutoff of an earlier read. Selected
-    // as in a batch, which does not read past the marks to look for a hidden record
+    // as in a batch, which does not read past the marks to look for a hidden record. An
+    // interrupted batch does not go on after this: its records are written here
     _grace_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
+    _batch_interrupted = false;
 
     while (true)
     {
@@ -1605,11 +1631,10 @@ private:
    * Look for an earlier event after an unbounded queue spent a whole read on MDC updates.
    * When the clocks agree, stop once an update's _mdc_read_bound() reaches the candidate.
    */
-  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _recheck_frontend_queues(bool apply_grace_period,
-                                                                    TransitEvent const* candidate = nullptr)
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _recheck_frontend_queues(TransitEvent const* candidate)
   {
     _update_active_thread_contexts_cache();
-    auto const [ts_now, steady_ts_now] = _grace_period_cutoffs(apply_grace_period);
+    auto const [ts_now, steady_ts_now] = _grace_period_cutoffs(true);
     _read_limit.reset();
     _grace_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
 
@@ -2097,6 +2122,13 @@ private:
 
       if (is_mdc_event)
       {
+        // An MDC-only backlog can span many queue nodes. Leave this update and
+        // its arguments in the queue for the next start.
+        if (QUILL_UNLIKELY(_stopping_without_drain()))
+        {
+          return false;
+        }
+
         _apply_mdc_event(*thread_context, event, format_args_decoder, read_pos);
       }
       else
@@ -2270,13 +2302,6 @@ private:
     return true;
   }
 
-  enum class BatchState : uint8_t
-  {
-    Idle,    // The soft limit decides whether to start a batch.
-    Pending, // The last batch stopped at its budget with events left to write.
-    Stalled  // A batch ended without writing anything.
-  };
-
   /**
    * Writes the cached events in timestamp order, and reads on the way the queues that can hold an
    * older record, see has_pending_events_for_caching_when_transit_event_buffer_empty()
@@ -2289,18 +2314,9 @@ private:
    * It is also the most queue reads that take records in the batch, as such a read formats them
    * @param apply_grace_period false to read the records that are still within
    * log_timestamp_ordering_grace_period as well
-   * @return false if the batch could not write its first event because of the grace period
    */
-  QUILL_ATTRIBUTE_HOT bool _process_transit_events_batch(size_t max_events, bool apply_grace_period)
+  QUILL_ATTRIBUTE_HOT void _process_transit_events_batch(size_t max_events, bool apply_grace_period)
   {
-    // A stalled batch has just had a fresh scan through every queue head. Write one event
-    // before starting more refills, which continuous MDC updates could exhaust again.
-    if (QUILL_UNLIKELY(_batch_state == BatchState::Stalled))
-    {
-      _batch_state = BatchState::Idle;
-      return _process_lowest_timestamp_transit_event<false>();
-    }
-
     _batch_full_check_needed = true;
     _grace_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
     _batch_reads_left = max_events;
@@ -2310,32 +2326,25 @@ private:
     // not yet been cached in the transit event buffer. Logging only the cached messages can
     // result in out-of-order log entries, as messages with lower timestamps in the queue might
     // be missed.
-    bool waiting_for_grace_period{false};
     while ((processed_events < max_events) &&
            !has_pending_events_for_caching_when_transit_event_buffer_empty(apply_grace_period))
     {
       if (!_process_lowest_timestamp_transit_event<true>())
       {
-        waiting_for_grace_period = true;
+        // A batch holds every record newer than a deferred head, which after the wall clock
+        // steps back can be all of them. The next poll tries one event, which can release them
+        _batch_reads_left = 0;
         break;
       }
       ++processed_events;
     }
 
-    if (processed_events == 0)
-    {
-      _batch_state = BatchState::Stalled;
-    }
-    else
-    {
-      // Continue a backlog below the soft limit too. Returning to one write per poll would
-      // cost a scan of every queue for each remaining event.
-      bool const interrupted = ((processed_events == max_events) || (_batch_reads_left == 0)) &&
-        !_thread_contexts_with_cached_transit_events.empty();
-      _batch_state = interrupted ? BatchState::Pending : BatchState::Idle;
-    }
-
-    return (processed_events != 0) || !waiting_for_grace_period;
+    // With reads left, a batch that wrote its event budget continues below the soft
+    // limit to avoid scanning every queue per event. With no reads left, including after a
+    // refill or a stop for the grace period, _poll() tries one event at a time until one is
+    // written without an MDC read limit or no cached record is left.
+    _batch_interrupted = ((processed_events == max_events) || (_batch_reads_left == 0)) &&
+      !_thread_contexts_with_cached_transit_events.empty();
   }
 
   /**
@@ -2382,7 +2391,8 @@ private:
    * @param apply_grace_period false to read the records that are still within
    * log_timestamp_ordering_grace_period as well
    * @return true to end the batch, when a queue keeps a record that could not be read, e.g. after
-   * an allocation failure, or when the batch has no reads left
+   * an allocation failure, when a queue grows during a full read of MDC updates, or when
+   * the batch has no reads left
    */
   QUILL_ATTRIBUTE_HOT bool has_pending_events_for_caching_when_transit_event_buffer_empty(bool apply_grace_period)
   {
@@ -2472,11 +2482,51 @@ private:
   }
 
   /**
+   * Read the queue once for this batch. Even a read of only MDC updates costs one read.
+   * @param consumed set to true if the read took any records from the queue
+   * @return true if the thread now has a cached event or a head waiting for the grace period
+   */
+  QUILL_NODISCARD bool _batch_read_frontend_queue(ThreadContext& thread_context,
+                                                  BatchReads const& reads, bool& consumed)
+  {
+    bool head_deferred{false};
+    size_t const bytes_read_before = _queue_bytes_read(thread_context);
+
+    size_t const cached_transit_events_count = thread_context.has_unbounded_queue_type()
+      ? _read_and_decode_frontend_queue(thread_context.get_spsc_queue_union().unbounded_spsc_queue,
+                                        &thread_context, reads.ts_now, reads.steady_ts_now, head_deferred)
+      : _read_and_decode_frontend_queue(thread_context.get_spsc_queue_union().bounded_spsc_queue,
+                                        &thread_context, reads.ts_now, reads.steady_ts_now, head_deferred);
+
+    // Reaching a deferred head before taking any records leaves the read budget intact.
+    consumed = _queue_bytes_read(thread_context) != bytes_read_before;
+    if (consumed)
+    {
+      --_batch_reads_left;
+    }
+
+    if (head_deferred)
+    {
+      // The records left in its queue are newer than the cutoff, also when the read cached some
+      // before them, so the events up to the cutoff are written first
+      _grace_timestamp_limit = (std::min)(_grace_timestamp_limit, reads.ts_now);
+    }
+
+    if (cached_transit_events_count != 0)
+    {
+      _add_thread_context_with_cached_events(thread_context);
+    }
+
+    // A deferred head stays in the queue until the next poll.
+    return (cached_transit_events_count != 0) || head_deferred;
+  }
+
+  /**
    * Accounts for a thread context in the current batch. A thread with cached events is skipped,
    * one with records in its queue is read, and a valid one with an empty queue is watched. An
    * exited thread with an empty queue cannot get records any more.
-   * @return false when its queue keeps a record that could not be read, or that the batch has no
-   * reads left for
+   * @return false if the queue still has data after a failed read, a refill during a read
+   * of only MDC updates, or the last read allowed in the batch
    */
   QUILL_NODISCARD bool _batch_add_thread_context(ThreadContext& thread_context, BatchReads& reads)
   {
@@ -2494,13 +2544,6 @@ private:
 
     if (!_is_queue_empty(thread_context))
     {
-      if (_batch_reads_left == 0)
-      {
-        // Its records can be older than the next event, which is written after the next poll
-        // reads them
-        return false;
-      }
-
       if (!reads.cutoffs_sampled)
       {
         auto const [ts_now, steady_ts_now] = _grace_period_cutoffs(reads.apply_grace_period);
@@ -2510,46 +2553,42 @@ private:
       }
 
       reads.look_again = true;
-      bool head_deferred{false};
-      size_t const bytes_read_before = _queue_bytes_read(thread_context);
 
-      size_t const cached_transit_events_count = thread_context.has_unbounded_queue_type()
-        ? _read_and_decode_frontend_queue(thread_context.get_spsc_queue_union().unbounded_spsc_queue,
-                                          &thread_context, reads.ts_now, reads.steady_ts_now, head_deferred)
-        : _read_and_decode_frontend_queue(thread_context.get_spsc_queue_union().bounded_spsc_queue,
-                                          &thread_context, reads.ts_now, reads.steady_ts_now, head_deferred);
-
-      // A read that takes records formats them, also MDC events, which are not cached. A record
-      // that waits for the grace period at once stays in the queue, and the read is not counted
-      if (_queue_bytes_read(thread_context) != bytes_read_before)
+      // MDC updates may span several reads. Only keep reading this queue while
+      // its producer has not added work since the start of the check.
+      size_t const published = is_valid ? _queue_bytes_written(thread_context) : 0;
+      for (;;)
       {
-        --_batch_reads_left;
-      }
+        if (_batch_reads_left == 0)
+        {
+          // A remaining record may be older than the next cached event.
+          return false;
+        }
 
-      if (head_deferred)
-      {
-        // The records left in its queue are newer than the cutoff, also when the read cached some
-        // before them, so the events up to the cutoff are written first
-        _grace_timestamp_limit = (std::min)(_grace_timestamp_limit, reads.ts_now);
-      }
+        bool consumed{false};
+        if (_batch_read_frontend_queue(thread_context, reads, consumed))
+        {
+          return true;
+        }
 
-      if (cached_transit_events_count != 0)
-      {
-        _add_thread_context_with_cached_events(thread_context);
-        return true;
-      }
+        if (_is_queue_empty(thread_context))
+        {
+          break;
+        }
 
-      if (head_deferred)
-      {
-        // Not watched, as its queue is not empty. The next poll reads it again
-        return true;
-      }
+        // End the batch on a failed read or a refill. Otherwise stop() can wait
+        // for a busy producer to use up the batch's entire read budget.
+        if (!consumed)
+        {
+          return false;
+        }
 
-      // Nothing was cached. Unless the queue held only MDC events, its first record failed to be
-      // read
-      if (!_is_queue_empty(thread_context))
-      {
-        return false;
+        if (is_valid && (_queue_bytes_written(thread_context) != published))
+        {
+          // Give the next poll the same chance to write as after exhausting the budget.
+          _batch_reads_left = 0;
+          return false;
+        }
       }
     }
 
@@ -2573,6 +2612,14 @@ private:
     return thread_context.has_unbounded_queue_type()
       ? thread_context.get_spsc_queue_union().unbounded_spsc_queue.empty()
       : thread_context.get_spsc_queue_union().bounded_spsc_queue.empty();
+  }
+
+  /** @return the bytes published to the thread's queue so far, a count that wraps */
+  QUILL_NODISCARD static size_t _queue_bytes_written(ThreadContext const& thread_context) noexcept
+  {
+    return thread_context.has_unbounded_queue_type()
+      ? thread_context.get_spsc_queue_union().unbounded_spsc_queue.bytes_written()
+      : thread_context.get_spsc_queue_union().bounded_spsc_queue.bytes_written();
   }
 
   /** @return the bytes that were read from the queue of the thread so far, a count that wraps */
@@ -2651,6 +2698,12 @@ private:
 
     if constexpr (!InBatch)
     {
+      // A scan or recheck interrupted at an MDC update can still hide an earlier record.
+      if (QUILL_UNLIKELY(_stopping_without_drain()))
+      {
+        return false;
+      }
+
       if (QUILL_UNLIKELY(_read_limit.has_value()))
       {
         bool const comparable = !_read_limit->mixed_clocks &&
@@ -2661,7 +2714,7 @@ private:
           // On the same clock a recheck can stop once _mdc_read_bound() reaches the candidate. It
           // can only need a further recheck if selection changes clocks, which clears the limit
           // unconditionally.
-          _recheck_frontend_queues(true, comparable ? transit_event : nullptr);
+          _recheck_frontend_queues(comparable ? transit_event : nullptr);
           return _process_lowest_timestamp_transit_event<false>();
         }
       }
@@ -3595,9 +3648,7 @@ private:
 
     for (ThreadContext* thread_context : _active_thread_contexts_cache)
     {
-      thread_context->_marked_records_target = thread_context->has_unbounded_queue_type()
-        ? thread_context->get_spsc_queue_union().unbounded_spsc_queue.bytes_written()
-        : thread_context->get_spsc_queue_union().bounded_spsc_queue.bytes_written();
+      thread_context->_marked_records_target = _queue_bytes_written(*thread_context);
     }
 
     _marked_records_in_queues = true;
@@ -4371,8 +4422,9 @@ private:
   // Custom epoch clocks have their own timeline and do not wait for the grace period.
   uint64_t _grace_timestamp_limit{(std::numeric_limits<uint64_t>::max)()};
   size_t _batch_reads_left{0}; /** The queue reads that the current batch can still take records with */
+  bool _interrupt_mdc_reads_on_stop{false};
   bool _batch_full_check_needed{true};
-  BatchState _batch_state{BatchState::Idle};
+  bool _batch_interrupted{false}; /** The last batch ended on a refill, the grace period or its budget with events left to write */
   std::vector<ActiveSink> _active_sinks_cache; /** The sinks of the loggers, see _update_active_sinks_cache() **/
   std::vector<std::pair<std::string, std::string>> _mdc_fields; /** MDC set scratch storage */
   std::vector<std::string> _mdc_keys;                           /** MDC erase scratch storage */

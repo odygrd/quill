@@ -45,8 +45,8 @@ TEST_CASE("backend_mdc_queue_growth_order")
   auto* logger = AppFrontend::create_or_get_logger("backend_mdc_queue_growth_order_logger", sink,
                                                    PatternFormatterOptions{}, ClockSource::system());
 
-  // The first scan and its refill both run out of bytes on MDC alone. Even after that
-  // stalled batch the third update must not hide the earlier record on the next scan.
+  // Each of several reads in a row can take only MDC updates. None of them may hide the
+  // earlier record.
   std::thread first{[logger]()
                     {
                       logger->set_mdc("request", std::string(5000, 'x'));
