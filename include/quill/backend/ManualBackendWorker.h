@@ -120,8 +120,8 @@ public:
   }
 
   /**
-   * Polls all thread-local SPSC queues and caches the log statements, processing and
-   * writing the log statement with the minimum timestamp to the corresponding output sinks.
+   * Runs one backend poll, scanning all thread-local queues for the earliest eligible event.
+   * A poll can write a batch or leave all records pending for a later poll.
    *
    * This function should be called periodically by the thread to process and dispatch log entries.
    * It assumes that the `init()` function has been called first to properly configure the backend worker.
@@ -164,8 +164,8 @@ public:
   }
 
   /**
-   * This function behaves like `poll()` but will stop polling if the specified timeout duration is reached before
-   * all queues are emptied. This can be useful when you want to limit the time spent processing log statements.
+   * Like `poll()`, but checks the timeout after each `poll_one()` call. A poll already in
+   * progress can run past the timeout. The next call resumes any unfinished work.
    */
   void poll(std::chrono::microseconds timeout)
   {

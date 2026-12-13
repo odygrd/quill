@@ -19,6 +19,10 @@ By default, one dedicated thread owns the worker from initialization through shu
 3. Call ``shutdown()`` on the same thread before it exits. It drains pending logs unless
    ``BackendOptions::wait_for_queues_to_empty_before_exit`` is false.
 
+``poll_one()`` runs one poll. It can write a batch or leave records pending. ``poll()`` drains the queues.
+``poll(timeout)`` checks the elapsed time after each poll. A slow sink or a long run of MDC updates
+can take the current poll past the timeout. The next call resumes the work.
+
 Example
 -------
 

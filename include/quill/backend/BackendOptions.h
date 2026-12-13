@@ -164,8 +164,6 @@ struct BackendOptions
    * The backend normally writes one transit event before reading the frontend queues again.
    * Reaching this soft limit starts batch processing, so a busy frontend does not delay events
    * that are already buffered. A batch can continue on subsequent polls below the soft limit.
-   * If repeated MDC updates prevent a batch from writing anything, the backend writes one
-   * event after the next complete scan of the queues.
    *
    * An ordinary scan reads up to one queue capacity per thread, finishing the last record.
    * The number of buffered events can therefore exceed transit_events_soft_limit. After a read
@@ -210,10 +208,11 @@ struct BackendOptions
    *
    * When a poll finds nothing to write because the records in the queues wait for the grace
    * period, and no MDC read needs to continue, the backend thread sleeps for the grace period, or
-   * for `sleep_duration` if that is shorter, before it checks the queues again. With a
-   * `sleep_duration` of 0 it checks them again without a pause. A poll that finds older records
-   * writes them instead, so a record can wait in one queue while the backend writes a backlog from
-   * another.
+   * for `sleep_duration` if that is shorter, before it checks the queues again. When the grace
+   * period stops a batch, the next poll first tries a single event and sleeps only if that event
+   * waits as well. With a `sleep_duration` of 0 it checks them again without a pause. A poll that
+   * finds older records writes them instead, so a record can wait in one queue while the backend
+   * writes a backlog from another.
    *
    * The backend skips the grace period when draining for shutdown or a signal handler.
    * User clocks that return `TimestampType::EpochNanoseconds` keep their own timeline and
