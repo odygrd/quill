@@ -119,10 +119,31 @@ private:
         return false;
       }
 
+      // The suffix is the last character: all bytes of a UTF-8 sequence, e.g. a closing guillemet,
+      // and otherwise the last byte, e.g. of a pattern in another encoding
+      size_t suffix_pos{pattern.size() - 1u};
+      size_t lead_pos{suffix_pos};
+      while ((lead_pos > after_second) && ((pattern.size() - lead_pos) < 4u) &&
+             ((static_cast<unsigned char>(pattern[lead_pos]) & 0xC0u) == 0x80u))
+      {
+        --lead_pos;
+      }
+
+      // The lead byte of a sequence of 2, 3 or 4 bytes is 110xxxxx, 1110xxxx or 11110xxx
+      static constexpr unsigned char lead_masks[] = {0x00u, 0x00u, 0xE0u, 0xF0u, 0xF8u};
+      static constexpr unsigned char lead_bits[] = {0x00u, 0x00u, 0xC0u, 0xE0u, 0xF0u};
+      size_t const sequence_size{pattern.size() - lead_pos};
+      auto const lead = static_cast<unsigned char>(pattern[lead_pos]);
+
+      if ((sequence_size > 1u) && ((lead & lead_masks[sequence_size]) == lead_bits[sequence_size]))
+      {
+        suffix_pos = lead_pos;
+      }
+
       prefix.assign(pattern.data(), first);
       kv_sep.assign(pattern.data() + first + placeholder.size(), second - first - placeholder.size());
-      field_sep.assign(pattern.data() + after_second, pattern.size() - after_second - 1u);
-      suffix.assign(pattern.data() + pattern.size() - 1u, 1u);
+      field_sep.assign(pattern.data() + after_second, suffix_pos - after_second);
+      suffix.assign(pattern.data() + suffix_pos, pattern.size() - suffix_pos);
       return true;
     }
   };

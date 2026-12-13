@@ -28,6 +28,41 @@ struct FormatParts
   std::string suffix;
 };
 
+/** True when the bytes are one UTF-8 sequence: a lead byte announcing their count, then continuations */
+bool is_utf8_sequence(std::string_view bytes)
+{
+  auto const lead = static_cast<unsigned char>(bytes[0]);
+  size_t announced_size{0u};
+
+  if ((lead & 0xE0u) == 0xC0u)
+  {
+    announced_size = 2u;
+  }
+  else if ((lead & 0xF0u) == 0xE0u)
+  {
+    announced_size = 3u;
+  }
+  else if ((lead & 0xF8u) == 0xF0u)
+  {
+    announced_size = 4u;
+  }
+
+  if (announced_size != bytes.size())
+  {
+    return false;
+  }
+
+  for (size_t i = 1u; i < bytes.size(); ++i)
+  {
+    if ((static_cast<unsigned char>(bytes[i]) & 0xC0u) != 0x80u)
+    {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 bool try_parse_format_pattern(std::string_view pattern, FormatParts& format_parts)
 {
   static constexpr std::string_view placeholder{"{}"};
@@ -55,11 +90,27 @@ bool try_parse_format_pattern(std::string_view pattern, FormatParts& format_part
     return false;
   }
 
+  // The suffix is the last character: a whole UTF-8 sequence of 2 to 4 bytes after the second
+  // "{}", otherwise the last byte
+  size_t suffix_size{1u};
+  for (size_t sequence_size = 2u; sequence_size <= 4u; ++sequence_size)
+  {
+    if (pattern.size() - after_second >= sequence_size)
+    {
+      size_t const lead_pos = pattern.size() - sequence_size;
+      if (is_utf8_sequence(pattern.substr(lead_pos)))
+      {
+        suffix_size = sequence_size;
+      }
+    }
+  }
+
+  size_t const suffix_pos = pattern.size() - suffix_size;
   format_parts.prefix.assign(pattern.data(), first);
   format_parts.key_value_separator.assign(pattern.data() + first + placeholder.size(),
                                           second - first - placeholder.size());
-  format_parts.field_separator.assign(pattern.data() + after_second, pattern.size() - after_second - 1u);
-  format_parts.suffix.assign(pattern.data() + pattern.size() - 1u, 1u);
+  format_parts.field_separator.assign(pattern.data() + after_second, suffix_pos - after_second);
+  format_parts.suffix.assign(pattern.data() + suffix_pos, suffix_size);
   return true;
 }
 

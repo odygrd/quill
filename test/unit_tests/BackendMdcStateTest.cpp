@@ -130,6 +130,31 @@ TEST_CASE("backend_mdc_state_longer_field_separator")
   REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, "{a=1 | b=2}");
 }
 
+TEST_CASE("backend_mdc_state_multibyte_suffix")
+{
+  // The suffix is U+00BB, two bytes in UTF-8, after the field separator ", "
+  BackendMdcState mdc_state{" \xC2\xAB{}={}, \xC2\xBB"};
+
+  mdc_state.set("id", "42");
+  mdc_state.rebuild_formatted_mdc();
+  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, " \xC2\xABid=42\xC2\xBB");
+
+  mdc_state.set("user", "alex");
+  mdc_state.rebuild_formatted_mdc();
+  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, " \xC2\xABid=42, user=alex\xC2\xBB");
+}
+
+TEST_CASE("backend_mdc_state_single_byte_suffix")
+{
+  // The suffix is 0xBB, a closing guillemet in Windows-1252, which is not a UTF-8 sequence
+  BackendMdcState mdc_state{" \xAB{}={}, \xBB"};
+
+  mdc_state.set("id", "42");
+  mdc_state.set("user", "alex");
+  mdc_state.rebuild_formatted_mdc();
+  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, " \xABid=42, user=alex\xBB");
+}
+
 TEST_CASE("backend_mdc_state_invalid_pattern_throws")
 {
 #if !defined(QUILL_NO_EXCEPTIONS)
