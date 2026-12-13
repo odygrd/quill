@@ -189,6 +189,8 @@
   any Clang version when an executable and a shared library both link the module.
 - On Windows, a program that handles `SIGABRT` with `quill::init_signal_handler()` could hang at exit instead of
   terminating when the backend thread aborted while writing the last records, e.g. in a sink.
+- With `BackendOptions::log_timestamp_ordering_grace_period` enabled, the backend could write two closely
+  timed records from different threads out of order when the newer record reached its deadline first.
 - Calling `Frontend::shrink_thread_local_queue(0)` between jobs that logged nothing could allocate an empty
   queue for each job and delay other threads' records.
 - A `StreamSink` given a line-buffered stream, or a `FileSink` with `set_write_buffer_size(0)` whose

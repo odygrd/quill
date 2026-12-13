@@ -991,24 +991,23 @@ private:
     // Read all frontend queues and cache the log statements and the metadata as TransitEvents
     size_t const cached_transit_events_count = _populate_transit_events_from_frontend_queues(true);
 
-    if (cached_transit_events_count != 0)
+    bool idle = (cached_transit_events_count == 0);
+    if (!idle)
     {
-      // there are cached events to process
       if ((cached_transit_events_count < _options.transit_events_soft_limit) && (_batch_state == BatchState::Idle))
       {
-        // Process a single event, then give priority to reading the frontend queues again.
-        _process_lowest_timestamp_transit_event<false>();
+        // A cached record can still be waiting behind an earlier deferred queue head.
+        idle = !_process_lowest_timestamp_transit_event<false>();
       }
       else
       {
-        // we want to process a batch of events.
-        _process_transit_events_batch(cached_transit_events_count, true);
+        // Process a batch, including a batch that continues below the soft limit.
+        idle = !_process_transit_events_batch(cached_transit_events_count, true);
       }
     }
-    else
-    {
-      // No cached transit events to process, minimal thread workload.
 
+    if (idle)
+    {
       // force flush all remaining messages
       _flush_and_run_active_sinks(true, _options.sink_min_flush_interval, SinkFlushReason::Periodic);
 
@@ -1025,10 +1024,9 @@ private:
         _try_shrink_empty_transit_event_buffers();
       }
 
-      // No record was read, so a queue that is not empty holds a record that waits for its grace
-      // period. The backend sleeps until it can be written instead of polling without a pause,
-      // which a thread that logs at a steady rate would keep doing for as long as it logs
-      bool const waiting_for_grace_period = !queues_and_events_empty &&
+      // A cached record can be waiting behind a deferred head. Skip the sleep when
+      // a queue still has work after a full read of MDC updates.
+      bool const waiting_for_grace_period = !queues_and_events_empty && !_read_limit &&
         (_options.sleep_duration.count() != 0) &&
         (_options.log_timestamp_ordering_grace_period.count() != 0);
 
@@ -1331,9 +1329,9 @@ private:
    */
   QUILL_ATTRIBUTE_COLD void _write_marked_records()
   {
-    // The records are read without the grace period, so none waits for a cutoff of an earlier
-    // read. Selecting as a batch does: it never looks past the marks for a hidden record
-    _batch_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
+    // Read without the grace period: no record waits for the cutoff of an earlier read. Selected
+    // as in a batch, which does not read past the marks to look for a hidden record
+    _grace_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
 
     while (true)
     {
@@ -1568,6 +1566,7 @@ private:
     size_t total_cached_transit_events_count{0};
     _thread_contexts_with_cached_transit_events.clear();
     _read_limit.reset();
+    _grace_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
 
     for (ThreadContext* thread_context : _active_thread_contexts_cache)
     {
@@ -1612,6 +1611,7 @@ private:
     _update_active_thread_contexts_cache();
     auto const [ts_now, steady_ts_now] = _grace_period_cutoffs(apply_grace_period);
     _read_limit.reset();
+    _grace_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
 
     for (ThreadContext* thread_context : _active_thread_contexts_cache)
     {
@@ -2070,7 +2070,12 @@ private:
 
       if (QUILL_UNLIKELY(defer_timestamp))
       {
-        // Leave this record queued until the grace window expires.
+        // A newer record on another queue can reach its steady deadline first. Remember the
+        // earliest waiting timestamp of the threads that have no cached event to compare.
+        if (thread_context->_transit_event_buffer->empty())
+        {
+          _grace_timestamp_limit = (std::min)(_grace_timestamp_limit, transit_event->timestamp);
+        }
         head_deferred = true;
         return false;
       }
@@ -2277,27 +2282,27 @@ private:
    * older record, see has_pending_events_for_caching_when_transit_event_buffer_empty()
    *
    * A read that leaves a record waiting for the grace period limits the rest of the batch to the
-   * events up to its cutoff, see _batch_timestamp_limit
+   * events up to its cutoff, see _grace_timestamp_limit
    * @param max_events the most events the batch writes: the number cached when it starts. The
    * records read during the batch do not extend it, so that the threads that keep logging cannot
    * keep the backend from its other work, e.g. removing a logger, or from returning from a poll.
    * It is also the most queue reads that take records in the batch, as such a read formats them
    * @param apply_grace_period false to read the records that are still within
    * log_timestamp_ordering_grace_period as well
+   * @return false if the batch could not write its first event because of the grace period
    */
-  QUILL_ATTRIBUTE_HOT void _process_transit_events_batch(size_t max_events, bool apply_grace_period)
+  QUILL_ATTRIBUTE_HOT bool _process_transit_events_batch(size_t max_events, bool apply_grace_period)
   {
     // A stalled batch has just had a fresh scan through every queue head. Write one event
     // before starting more refills, which continuous MDC updates could exhaust again.
     if (QUILL_UNLIKELY(_batch_state == BatchState::Stalled))
     {
       _batch_state = BatchState::Idle;
-      _process_lowest_timestamp_transit_event<false>();
-      return;
+      return _process_lowest_timestamp_transit_event<false>();
     }
 
     _batch_full_check_needed = true;
-    _batch_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
+    _grace_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
     _batch_reads_left = max_events;
     size_t processed_events{0};
 
@@ -2305,10 +2310,15 @@ private:
     // not yet been cached in the transit event buffer. Logging only the cached messages can
     // result in out-of-order log entries, as messages with lower timestamps in the queue might
     // be missed.
+    bool waiting_for_grace_period{false};
     while ((processed_events < max_events) &&
-           !has_pending_events_for_caching_when_transit_event_buffer_empty(apply_grace_period) &&
-           _process_lowest_timestamp_transit_event<true>())
+           !has_pending_events_for_caching_when_transit_event_buffer_empty(apply_grace_period))
     {
+      if (!_process_lowest_timestamp_transit_event<true>())
+      {
+        waiting_for_grace_period = true;
+        break;
+      }
       ++processed_events;
     }
 
@@ -2324,6 +2334,8 @@ private:
         !_thread_contexts_with_cached_transit_events.empty();
       _batch_state = interrupted ? BatchState::Pending : BatchState::Idle;
     }
+
+    return (processed_events != 0) || !waiting_for_grace_period;
   }
 
   /**
@@ -2362,7 +2374,7 @@ private:
    *
    * The first record of a queue that waits for the grace period is newer than the cutoff of the
    * read, and the records after it are newer still. The batch then goes on with the events up to
-   * the lowest such cutoff, see _batch_timestamp_limit.
+   * the lowest such cutoff, see _grace_timestamp_limit.
    *
    * Threads that keep starting to log, each with a record or an MDC value that is slow to format,
    * could keep these reads going for as long as they do. A batch that has read as many queues as
@@ -2518,7 +2530,7 @@ private:
       {
         // The records left in its queue are newer than the cutoff, also when the read cached some
         // before them, so the events up to the cutoff are written first
-        _batch_timestamp_limit = (std::min)(_batch_timestamp_limit, reads.ts_now);
+        _grace_timestamp_limit = (std::min)(_grace_timestamp_limit, reads.ts_now);
       }
 
       if (cached_transit_events_count != 0)
@@ -2571,19 +2583,13 @@ private:
       : thread_context.get_spsc_queue_union().bounded_spsc_queue.bytes_read();
   }
 
-  /**
-   * Processes the cached transit event with the minimum timestamp.
-   * @tparam InBatch A batch rechecks queues without cached events and observes the grace cutoff.
-   * A single-event poll observes the limit from unfinished reads instead.
-   * @return false when there is no eligible cached event
-   */
+  /** Pick the thread with the earliest eligible event, respecting deferred queue heads. */
   template <bool InBatch>
-  QUILL_ATTRIBUTE_HOT bool _process_lowest_timestamp_transit_event()
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT CachedThreadContext* _select_next_thread() noexcept
   {
     if (_thread_contexts_with_cached_transit_events.empty())
     {
-      // all transit event buffers are empty
-      return false;
+      return nullptr;
     }
 
     // Get the lowest timestamp. Only the threads with cached events are compared, so that the
@@ -2604,16 +2610,36 @@ private:
       min_ts = (timestamp < min_ts) ? timestamp : min_ts;
     }
 
-    if constexpr (InBatch)
+    if (QUILL_UNLIKELY(min_ts > _grace_timestamp_limit))
     {
-      if (QUILL_UNLIKELY(min_ts > _batch_timestamp_limit))
+      // An ordinary poll holds back only records within a grace period of the waiting head.
+      // A larger gap puts the released record ahead of wall time, e.g. after a clock step.
+      // Waiting for the clock to catch up would defeat the steady deadline.
+      uint64_t const grace_ns =
+        static_cast<uint64_t>(_options.log_timestamp_ordering_grace_period.count()) * 1'000u;
+      bool const hold = InBatch || ((min_ts - _grace_timestamp_limit) <= grace_ns);
+      if (hold)
       {
-        oldest = _find_oldest_custom_epoch_clock_event();
-        if (!oldest)
-        {
-          return false;
-        }
+        return _find_oldest_custom_epoch_clock_event();
       }
+    }
+
+    return oldest;
+  }
+
+  /**
+   * Processes the cached transit event with the minimum timestamp.
+   * @tparam InBatch A batch rechecks queues without cached events and observes the grace cutoff.
+   * A single-event poll checks for earlier deferred records and unfinished reads.
+   * @return false when there is no eligible cached event
+   */
+  template <bool InBatch>
+  QUILL_ATTRIBUTE_HOT bool _process_lowest_timestamp_transit_event()
+  {
+    CachedThreadContext* const oldest = _select_next_thread<InBatch>();
+    if (!oldest)
+    {
+      return false;
     }
 
     ThreadContext* thread_context = oldest->thread_context;
@@ -2680,8 +2706,9 @@ private:
     // events to the buffer, so it is where it was
     if (QUILL_UNLIKELY(!next_event))
     {
+      auto const index = oldest - _thread_contexts_with_cached_transit_events.data();
       _thread_contexts_with_cached_transit_events.erase(
-        _thread_contexts_with_cached_transit_events.begin() + (oldest - first));
+        _thread_contexts_with_cached_transit_events.begin() + index);
 
       // Records still in its queue can be older than the next cached event
       _batch_drained_thread_context = thread_context;
@@ -2835,7 +2862,7 @@ private:
   /**
    * The events of a custom clock of epoch time, e.g. the time of a simulation, never wait for the
    * grace period, and their timestamps are not ordered with those of other clocks. A batch limited
-   * to the events up to a cutoff of system time, see _batch_timestamp_limit, still writes them: the
+   * to the events up to a cutoff of system time, see _grace_timestamp_limit, still writes them: the
    * oldest event of a thread is taken only, so the order of each thread is kept.
    * @return the thread with the oldest such event first in its cache, or nullptr
    */
@@ -4339,16 +4366,10 @@ private:
   std::vector<ThreadContext*> _new_thread_contexts; /** Threads whose transit buffer was created since the last batch check */
   ThreadContext* _batch_drained_thread_context{nullptr}; /** Thread whose cached events ran out in the last batch event */
   std::optional<ReadLimit> _read_limit; /** Reset before each scan of all the queues, see _limit_poll_to() */
-  // While a batch writes a backlog it also reads the queues again. When such a read leaves a record
-  // waiting for its grace period, the batch writes nothing newer than that read's cutoff, since the
-  // waiting record could be older. The limit is reset when the next batch starts. A normal poll
-  // needs no limit: with a normal clock, a record that is still waiting is newer than any record
-  // already read.
-  // When the clock jumps backwards, the records already written are newer than the ones that
-  // follow, so the order cannot be kept anyway, and custom epoch clocks keep their own time: their
-  // events are written past the limit. Keeping the limit across polls for them only made records
-  // wait as long as the clock jump.
-  uint64_t _batch_timestamp_limit{(std::numeric_limits<uint64_t>::max)()}; /** The newest timestamp that the current batch writes, see above */
+  // An ordinary scan remembers the oldest deferred head with no earlier cached event.
+  // A batch rechecks the queues and instead keeps the lowest wall cutoff of a deferred read.
+  // Custom epoch clocks have their own timeline and do not wait for the grace period.
+  uint64_t _grace_timestamp_limit{(std::numeric_limits<uint64_t>::max)()};
   size_t _batch_reads_left{0}; /** The queue reads that the current batch can still take records with */
   bool _batch_full_check_needed{true};
   BatchState _batch_state{BatchState::Idle};

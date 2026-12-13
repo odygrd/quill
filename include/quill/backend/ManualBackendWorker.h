@@ -204,10 +204,8 @@ private:
   }
 
   /**
-   * The backend only runs its idle work on a poll that finds no cached transit events: flushing
-   * the sinks and running their periodic tasks, reporting dropped messages, resyncing the rdtsc
-   * clock, and reclaiming removed loggers and retired thread contexts. Returning as soon as the
-   * queues drain never reaches that path, so poll once more with everything already drained.
+   * Polls once more after the queues drain, for the idle work of a poll that writes nothing,
+   * e.g. flushing the sinks and running their periodic tasks.
    */
   void _poll_idle()
   {

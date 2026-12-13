@@ -194,42 +194,34 @@ struct BackendOptions
   size_t transit_events_hard_limit = 16'384;
 
   /**
-   * The backend iterates through all frontend lock-free queues and pops all messages from each
-   * queue. It then buffers and logs the message with the lowest timestamp among them.
+   * The backend reads each thread's queue and selects the buffered record with the lowest
+   * timestamp. While it reads one queue, another thread can publish an earlier record to
+   * a queue the backend has already checked.
    *
-   * Each frontend lock-free queue corresponds to a thread, and when multiple frontend threads are
-   * pushing logs simultaneously, it is possible to read a timestamp from the last queue in the
-   * iteration but miss that timestamp when the first queue was read because it was not available at
-   * that time.
+   * With a nonzero grace period, the backend samples wall time before scanning the queues.
+   * It subtracts the grace period, in microseconds, to get a cutoff. Newer records wait in
+   * their queues to give earlier records time to arrive.
    *
-   * When this option is set to a non-zero value, the backend takes a timestamp (`now()`) before
-   * reading the queues. It uses that timestamp to ensure that each log message's timestamp from the
-   * frontend queues is less than or equal to the stored `now()` timestamp minus the specified grace
-   * period, reducing the chance of processing events out of timestamp order.
-   *
-   * Messages that fail the above check remain in the lock-free queue. They are checked again in the
-   * next iteration. The timestamp check is performed with microsecond precision. If a queue head
-   * stays ahead of the cutoff (for example after a backward wall-clock correction), the check
-   * stops deferring it once one grace period of steady time has elapsed since its first observation.
+   * The backend checks deferred records again on the next poll. If a queue head stays ahead
+   * of the cutoff, it becomes eligible after one grace period of steady time from its first
+   * observation. In a single-event poll, it still waits if the earliest deferred queue head
+   * precedes it by at most one grace period. A larger backward clock step can reorder
+   * closely timed records.
    *
    * When a poll finds nothing to write because the records in the queues wait for the grace
-   * period, the backend thread sleeps for the grace period, or for `sleep_duration` if that is
-   * shorter, before it checks the queues again. With a `sleep_duration` of 0 it checks them again
-   * without a pause. A poll that finds older records writes them instead, so a record can wait in
-   * one queue while the backend writes a backlog from another.
+   * period, and no MDC read needs to continue, the backend thread sleeps for the grace period, or
+   * for `sleep_duration` if that is shorter, before it checks the queues again. With a
+   * `sleep_duration` of 0 it checks them again without a pause. A poll that finds older records
+   * writes them instead, so a record can wait in one queue while the backend writes a backlog from
+   * another.
    *
    * The backend skips the grace period when draining for shutdown or a signal handler.
    * User clocks that return `TimestampType::EpochNanoseconds` keep their own timeline and
    * always bypass the grace period.
    *
    * The frontend timestamps a record after reserving queue space and encoding its arguments.
-   * If the frontend thread is preempted between that clock read and the queue commit, the
-   * backend may have already written newer records by the time the delayed record arrives.
-   *
-   * Setting this option to a non-zero value causes a minor delay in reading messages from the
-   * lock-free queues and protects timestamp ordering within the configured grace window. It does
-   * not guarantee ordering if a frontend thread is delayed longer than the grace period between
-   * reading the clock and committing the record.
+   * If the thread is preempted for longer than the grace period between that clock read and
+   * the queue commit, the backend may have already written newer records.
    *
    * If regular output records arrive out of timestamp order, `error_notifier` suggests a larger
    * grace period based on the observed difference. Another message is emitted only when the

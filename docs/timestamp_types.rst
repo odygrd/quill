@@ -18,8 +18,11 @@ copying the payload. Preemption between reading the clock and publishing can sti
 - :cpp:member:`BackendOptions::log_timestamp_ordering_grace_period` (default 5 µs) lets earlier timestamps
   arrive from other threads. If a queue head stays ahead of the wall-clock cutoff, one grace period of
   steady time from its first observation makes it eligible even after a backward clock adjustment.
-- The backend writes eligible records from other queues while waiting. If none are eligible, it waits the
-  shorter of the grace period and :cpp:member:`BackendOptions::sleep_duration`. A zero sleep polls immediately.
+  In a single-event poll, it still waits if the earliest deferred queue head precedes it by at most
+  one grace period. A larger backward clock step can reorder closely timed records.
+- The backend writes older eligible records from other queues while waiting. If none are eligible and no MDC read
+  needs to continue, it waits the shorter of the grace period and :cpp:member:`BackendOptions::sleep_duration`. A
+  zero sleep polls immediately.
 - Shutdown and signal-handler flushes drain without the grace period. User clocks returning
   ``TimestampType::EpochNanoseconds`` also bypass it.
 
