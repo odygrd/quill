@@ -49,6 +49,8 @@ int main()
   quill::Logger* logger = quill::Frontend::create_or_get_logger(
     "bench_logger", std::move(file_sink),
     quill::PatternFormatterOptions{"", "%H:%M:%S.%Qns", quill::Timezone::LocalTime, false});
+  // Measure enabled logging regardless of the application environment.
+  logger->set_log_level(quill::LogLevel::Info);
 
   LOG_INFO(logger, "preallocate {value}", 0);
   logger->flush_log(0);

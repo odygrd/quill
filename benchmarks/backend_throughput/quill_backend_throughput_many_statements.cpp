@@ -9,7 +9,6 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
-
 static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
 /**
@@ -56,6 +55,9 @@ int main()
   // The default pattern, as most applications use it
   quill::Logger* logger = quill::Frontend::create_or_get_logger(
     "bench_logger", std::move(file_sink), quill::PatternFormatterOptions{});
+
+  // Measure enabled logging regardless of the application environment.
+  logger->set_log_level(quill::LogLevel::Info);
 
   static char const* const symbols[8] = {"AAPL", "MSFT", "ES", "NQ", "CL", "ZN", "GC", "EURUSD"};
 

@@ -108,6 +108,9 @@ int main()
   quill::Logger* logger = quill::Frontend::create_or_get_logger(
     "bench_logger", std::move(file_sink), {pattern_options});
 
+  // Measure enabled logging regardless of the application environment.
+  logger->set_log_level(quill::LogLevel::Info);
+
   static char const* const symbols[8] = {{"AAPL", "MSFT", "ES", "NQ", "CL", "ZN", "GC", "EURUSD"}};
 
   // The order of the statements, chosen before the timing starts
