@@ -273,6 +273,10 @@ TEST_CASE("std_map_logging")
     std::map<int, std::string const> const_string_value_map = {{1, "one"}, {2, "two"}};
     LOG_INFO(logger, "const_string_value_map {}", const_string_value_map);
 
+    std::map<std::string const, int> const_string_key_map = {{"one", 1}, {"two", 2}};
+    LOG_INFO(logger, "const_string_key_map {}", const_string_key_map);
+    LOG_INFO(logger, "temp_const_string_key_map {}", std::map<std::string const, int>{{"three", 3}});
+
     RequestHeaders const request_headers{{"Authorization", "secret-token"}};
     LOG_INFO(logger, "request_headers {}", request_headers);
 
@@ -341,6 +345,12 @@ TEST_CASE("std_map_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       const_string_value_map {1: \"one\", 2: \"two\"}"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       const_string_key_map {\"one\": 1, \"two\": 2}"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       temp_const_string_key_map {\"three\": 3}"}));
 
   // The backend formats the map with the application's formatter, which writes no header value
   REQUIRE(quill::testing::file_contains(
