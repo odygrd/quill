@@ -143,6 +143,10 @@
 - `Logger::publish_dynamic_metric()` takes inline labels as `std::initializer_list<MetricLabelView>` instead of
   `std::initializer_list<std::pair<std::string_view, std::string_view>>`, so `quill/Logger.h` no longer includes
   `<utility>`.
+- A `RotatingFileSink`, `RotatingJsonFileSink` or other `RotatingSink` with rotation configured throws
+  `QuillError` when it is created with a path whose file name is a symbolic link. A rotation renamed the link
+  instead of the file, and creating the same sink again after a rotation could truncate the log in `'w'` mode or
+  open a second sink on it.
 
 ### New Features
 

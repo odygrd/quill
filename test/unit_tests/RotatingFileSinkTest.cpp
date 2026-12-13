@@ -7077,6 +7077,46 @@ TEST_CASE("rotating_sink_retries_only_the_original_external_target")
 }
 
 /***/
+TEST_CASE("rotating_sink_rejects_a_symbolic_link_to_its_file")
+{
+#if defined(_WIN32) || defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  fs::path const directory{"rotating_sink_rejects_a_symbolic_link_to_its_file"};
+  fs::path const target = directory / "target.log";
+  fs::path const alias = directory / "current.log";
+  fs::path const linked_directory{"rotating_sink_rejects_a_symbolic_link_to_its_file_dir"};
+  REQUIRE(fs::create_directory(directory));
+  testing::create_file(target, "initial\n");
+  fs::create_symlink(target.filename(), alias);
+  fs::create_directory_symlink(directory.filename(), linked_directory);
+
+  RotatingFileSinkConfig config;
+  config.set_open_mode('w');
+  config.set_rotation_max_file_size(512);
+
+  // A rotation would rename the link and not the file
+  REQUIRE_THROWS_AS(RotatingFileSink(alias, config), QuillError);
+  CHECK(fs::is_symlink(alias));
+  CHECK_EQ(read_file_bytes(target), "initial\n");
+
+  // A symbolic link to the directory of the file still rotates the file
+  {
+    RotatingFileSink sink{linked_directory / "app.log", config};
+    write_log_statement(sink, 1, std::string(399, 'a') + '\n');
+    write_log_statement(sink, 2, std::string(399, 'b') + '\n');
+    sink.flush_sink(SinkFlushReason::Explicit);
+  }
+
+  CHECK_EQ(read_file_bytes(directory / "app.1.log"), std::string(399, 'a') + '\n');
+  CHECK_EQ(read_file_bytes(directory / "app.log"), std::string(399, 'b') + '\n');
+
+  fs::remove(linked_directory);
+  fs::remove_all(directory);
+#endif
+}
+
+/***/
 TEST_CASE("rotating_sink_reopened_by_a_write_checks_rotation_against_the_new_file")
 {
 #if defined(_WIN32) || defined(QUILL_NO_EXCEPTIONS)
