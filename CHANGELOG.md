@@ -178,7 +178,8 @@
 - On Windows, the handlers of `quill::init_signal_handler()` did not flush the logs after `Backend::start()` without
   `SignalHandlerOptions`.
 - Fixed the backend writing a newer record from another thread first after a large `Logger::set_mdc()`
-  update grew a queue or two calls to `Frontend::shrink_thread_local_queue()` left an empty queue between records.
+  update grew a queue, or `Frontend::shrink_thread_local_queue()` left an empty queue between records, e.g. when
+  called twice or followed by a record larger than the new queue.
 - On Windows, if Ctrl+C or Ctrl+Break arrives while the backend is running and the last logger is
   being removed, Quill now flushes its records before passing the event to the next console handler.
 - Fixed MSVC error C1605 when a Windows application calls `quill::init_signal_handler()` after importing
@@ -188,6 +189,8 @@
   any Clang version when an executable and a shared library both link the module.
 - On Windows, a program that handles `SIGABRT` with `quill::init_signal_handler()` could hang at exit instead of
   terminating when the backend thread aborted while writing the last records, e.g. in a sink.
+- Calling `Frontend::shrink_thread_local_queue(0)` between jobs that logged nothing could allocate an empty
+  queue for each job and delay other threads' records.
 
 ## v14.1.0
 

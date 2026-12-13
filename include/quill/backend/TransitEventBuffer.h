@@ -207,6 +207,15 @@ public:
     return _message_arena.message();
   }
 
+  /**
+   * @return the event written to the current slot by back(), before push_back(). An MDC update
+   * leaves its timestamp and logger here without adding an event to the buffer.
+   */
+  QUILL_NODISCARD TransitEvent const& uncommitted_event() const noexcept
+  {
+    return _storage[_writer_pos & _mask];
+  }
+
   /** Adds back() to the buffer, with the formatted message that was written to back_message() */
   QUILL_ATTRIBUTE_HOT void push_back() noexcept
   {

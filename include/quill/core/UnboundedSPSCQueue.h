@@ -181,15 +181,15 @@ public:
   }
 
   /**
-   * Shrinks the queue if capacity is a valid smaller power of 2.
+   * Shrinks the queue if the rounded capacity is smaller than the current capacity.
    * @param capacity New target capacity.
    * @note: producer (frontend) is safe to call this - Do not call on the consumer (the backend worker)
    */
   void shrink(size_t capacity)
   {
-    if (capacity > (_producer->bounded_queue.capacity() >> 1))
+    capacity = next_power_of_two(capacity);
+    if (capacity >= _producer->bounded_queue.capacity())
     {
-      // We should only shrink if the new capacity is less or at least equal to the previous_power_of_2
       return;
     }
 
