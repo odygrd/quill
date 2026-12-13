@@ -216,10 +216,11 @@ TEST_CASE("unbounded_queue_cached_reservation_across_nodes")
   for (uint32_t i = 0; i < record_count; ++i)
   {
     write_record(i);
+    // Repeated counts include new writes to the last node and any nodes added after it.
+    REQUIRE_EQ(buffer.bytes_written(), (i + 1u) * record_size);
   }
 
   REQUIRE_EQ(buffer.producer_capacity(), 8 * initial_capacity);
-  REQUIRE_EQ(buffer.bytes_written(), record_count * record_size);
 
   for (uint32_t i = 0; i < record_count; ++i)
   {
@@ -298,6 +299,8 @@ TEST_CASE("unbounded_queue_read_write_multithreaded_plain_ints")
   producer_thread.join();
   consumer_thread.join();
   REQUIRE(buffer.empty());
+  // The consumer has already deleted earlier nodes before the first count.
+  REQUIRE_EQ(buffer.bytes_written(), buffer.bytes_read());
 }
 
 TEST_SUITE_END();

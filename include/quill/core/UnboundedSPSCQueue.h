@@ -268,14 +268,20 @@ public:
    */
   QUILL_NODISCARD size_t bytes_written() const noexcept
   {
-    size_t bytes{_bytes_read_from_previous_nodes};
-
-    for (Node const* node = _consumer; node != nullptr; node = node->next.load(std::memory_order_acquire))
+    // Once the producer publishes a successor, the old node's byte count is final.
+    // Keep the total up to the last node seen so repeated calls do not walk the whole queue.
+    for (;;)
     {
-      bytes += node->bounded_queue.bytes_written();
-    }
+      Node const* const next = _counted_node->next.load(std::memory_order_acquire);
+      size_t const bytes = _bytes_before_counted_node + _counted_node->bounded_queue.bytes_written();
+      if (!next)
+      {
+        return bytes;
+      }
 
-    return bytes;
+      _bytes_before_counted_node = bytes;
+      _counted_node = next;
+    }
   }
 
   /**
@@ -387,6 +393,14 @@ private:
     // switch to the new buffer, existing one is deleted
     auto const previous_capacity = _consumer->bounded_queue.capacity();
     _bytes_read_from_previous_nodes += _consumer->bounded_queue.bytes_read();
+
+    // The reader can pass the last node seen by bytes_written() between calls.
+    if (_counted_node == _consumer)
+    {
+      _counted_node = next_node;
+      _bytes_before_counted_node = _bytes_read_from_previous_nodes;
+    }
+
     delete _consumer;
 
     _consumer = next_node;
@@ -415,7 +429,9 @@ private:
   BoundedSPSCQueue::Writer _writer;
   size_t _max_capacity; /**< producer only, to grow */
   alignas(QUILL_CACHE_LINE_ALIGNED) Node* _consumer{nullptr};
-  size_t _bytes_read_from_previous_nodes{0}; /**< consumer only */
+  size_t _bytes_read_from_previous_nodes{0};    /**< consumer only */
+  mutable Node const* _counted_node{_consumer}; /**< consumer only, see bytes_written() */
+  mutable size_t _bytes_before_counted_node{0};
 };
 
 #if defined(_WIN32) && defined(_MSC_VER) && !defined(__GNUC__)
