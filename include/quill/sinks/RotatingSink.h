@@ -6,6 +6,10 @@
 
 #pragma once
 
+#if defined(_WIN32)
+  #include "quill/core/ThreadPrimitives.h"
+#endif
+
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
@@ -19,9 +23,11 @@
 #ifndef QUILL_MODULE
   #include <algorithm>
   #include <chrono>
+  #include <cstddef>
   #include <cstdint>
   #include <ctime>
   #include <filesystem>
+  #include <iterator>
   #include <limits>
   #include <string>
   #include <string_view>

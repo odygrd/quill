@@ -693,7 +693,7 @@ private:
     for (auto search_it =
            std::lower_bound(_sinks.begin(), _sinks.end(), sink_id,
                             [](SinkInfo const& elem, SinkId const& b) { return elem.sink_id < b; });
-         (search_it != std::end(_sinks)) && (search_it->sink_id == sink_id); ++search_it)
+         (search_it != _sinks.end()) && (search_it->sink_id == sink_id); ++search_it)
     {
       if (file_sinks_only && !search_it->file_sink_id)
       {

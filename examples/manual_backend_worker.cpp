@@ -7,6 +7,7 @@
 #include <atomic>
 #include <chrono>
 #include <thread>
+#include <utility>
 
 /**
  * This example shows how to run Quill's backend worker on your own thread using
