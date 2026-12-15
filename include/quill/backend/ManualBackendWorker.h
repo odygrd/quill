@@ -84,17 +84,8 @@ public:
     options.sleep_duration = std::chrono::nanoseconds{0};
     options.enable_yield_when_idle = false;
     options.spin_wait_duration = std::chrono::nanoseconds{0};
-    _backend_worker->_init(options);
+    _backend_worker->_init(options, allow_thread_migration);
     _allow_thread_migration = allow_thread_migration;
-
-    if (_allow_thread_migration)
-    {
-      // Migratable mode has no persistent backend-thread identity. This also ensures that the
-      // thread that called init() is treated as an ordinary producer after init() returns.
-      _backend_worker->_clear_backend_thread_flag();
-      _backend_worker->_worker_thread_id.store(0);
-    }
-
     _started = true;
   }
 

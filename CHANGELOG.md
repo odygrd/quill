@@ -118,6 +118,28 @@
   level of, every logger returned by `Frontend::get_all_loggers()` must skip them (their names start with
   `__binary__` or `__csv__`), or the text is written into the data file and `LogLevel::None` stops the writer.
 - `Frontend::get_valid_logger()` no longer picks the logger of a `CsvWriter`, `BinaryWriter` or `PcapWriter`.
+- With `SignalHandlerOptions`, the backend now writes queued records and then the signal message, even if
+  the receiving thread never logged or its queue was destroyed during exit. The backend timestamps the
+  message, omits MDC and includes the thread name only while the thread's context is available.
+  ([#1042](https://github.com/odygrd/quill/issues/1042))
+- `Backend::start(BackendOptions, SignalHandlerOptions)` and, on Windows, `init_signal_handler()` no longer take
+  the `FrontendOptions` type as a template argument: remove `<quill::FrontendOptions>` from these calls.
+- `SignalHandlerOptions::logger_name` and `excluded_logger_substrings` moved to
+  `BackendOptions::signal_handler_logger_name` and `signal_handler_excluded_logger_substrings`, so they also select
+  the logger of the messages that an application's own signal handler asks for. The list now defaults to empty, as
+  the loggers of `CsvWriter`, `BinaryWriter` and `PcapWriter` are always skipped; a name that matches no logger is
+  now reported through `BackendOptions::error_notifier`.
+- On Windows with `SignalHandlerOptions`, Ctrl+C and Ctrl+Break now exit with status 0 only when the backend has a
+  logger for the signal handler messages, and otherwise pass the event to the next console handler after the flush.
+- On POSIX, every `Backend::start()` now blocks the signals of the new `BackendOptions::blocked_signals` on the
+  backend thread, and processes it starts inherit them, so an application's own `SIGTERM` handler runs on a thread
+  that can wait for the backend; an empty list keeps the previous behaviour of a start without
+  `SignalHandlerOptions`. The default blocks every signal except `SIGSEGV`, `SIGBUS`, `SIGFPE`, `SIGILL`, `SIGTRAP`,
+  `SIGSYS`, `SIGPIPE`, `SIGXFSZ` and `SIGPROF`, so a crash handler also sees a crash on the backend thread, and with
+  `SignalHandlerOptions` a sink writing to a closed pipe or past the file size limit now ends the program by
+  `SIGPIPE` or `SIGXFSZ` unless the application ignores them.
+- `quill/Backend.h` no longer includes `quill/Logger.h` or `quill/core/FrontendOptions.h`. Code that uses
+  `quill::Logger` or `quill::FrontendOptions` must include `quill/Logger.h` or `quill/Frontend.h`.
 - `Logger::publish_dynamic_metric()` takes inline labels as `std::initializer_list<MetricLabelView>` instead of
   `std::initializer_list<std::pair<std::string_view, std::string_view>>`, so `quill/Logger.h` no longer includes
   `<utility>`.
@@ -131,6 +153,12 @@
 - Define `QUILL_DISABLE_LOG_BINARY` to compile out `LOG_BINARY` calls, including their arguments.
 - Added `disable()` to `BinaryWriter`, `PcapWriter` and `CsvWriter` to stop a writer at runtime, also while other
   threads write to it. It requires `FrontendOptions::check_runtime_log_level` enabled, the default.
+- Added `Backend::flush_from_signal_handler()` for an application's own signal handler. It waits until the
+  backend thread has written the records logged before the call and flushed the sinks, without logging or using
+  the queue of the calling thread. Pass the signal number to also write the crash message of the built-in handler.
+- On Windows, added `Backend::flush_from_exception_filter()` and `Backend::flush_from_console_handler()` for an
+  application's own unhandled exception filter and console control handler, which also write the messages of
+  Quill's.
 - clang-tidy's `misc-include-cleaner` and include-what-you-use no longer ask code that uses e.g.
   `quill::BackendOptions` through `quill/Backend.h` to include Quill's internal headers, ask code that
   includes `quill/bundled/fmt/format.h` to include `base.h` for `fmtquill::format_to`, or report
@@ -141,6 +169,14 @@
 
 - On NetBSD, creating a `RotatingFileSink` could throw "Cannot list the directory of the rotating sink" with
   "Invalid argument" when another process created or removed a file in the log directory at the same time.
+- With a low `BackendOptions::transit_events_soft_limit`, continuous MDC updates on other threads could
+  keep a log record, `Logger::flush_log()` or `Frontend::remove_logger_blocking()` waiting indefinitely.
+- On Windows, the handlers of `quill::init_signal_handler()` did not flush the logs after `Backend::start()` without
+  `SignalHandlerOptions`.
+- Fixed the backend writing a newer record from another thread first after a large `Logger::set_mdc()`
+  update grew a queue or two calls to `Frontend::shrink_thread_local_queue()` left an empty queue between records.
+- On Windows, if Ctrl+C or Ctrl+Break arrives while the backend is running and the last logger is
+  being removed, Quill now flushes its records before passing the event to the next console handler.
 
 ## v14.1.0
 

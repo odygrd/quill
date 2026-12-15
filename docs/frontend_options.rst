@@ -38,9 +38,7 @@ functions always check it. See :doc:`log_levels`.
 .. warning::
 
    Mixing specializations is unsupported. Creating a logger with option values that differ from existing
-   loggers throws ``QuillError``. The same check applies to ``Backend::start<TFrontendOptions>()`` with
-   ``SignalHandlerOptions`` and, on Windows, each ``quill::init_signal_handler<TFrontendOptions>()`` call.
-   The handler logs through that frontend type.
+   loggers throws ``QuillError``.
 
 Error Notifications
 -------------------

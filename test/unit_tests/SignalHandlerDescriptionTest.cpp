@@ -1,6 +1,6 @@
 #include "doctest/doctest.h"
 
-#include "quill/backend/SignalHandler.h"
+#include "quill/backend/BackendWorker.h"
 
 #include <csignal>
 #include <string>

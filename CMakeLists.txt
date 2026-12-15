@@ -238,6 +238,7 @@ set(HEADER_FILES
         include/quill/backend/PatternFormatter.h
         include/quill/backend/RdtscClock.h
         include/quill/backend/SignalHandler.h
+        include/quill/backend/SignalHandlerFlush.h
         include/quill/backend/StringFromTime.h
         include/quill/backend/ThreadUtilities.h
         include/quill/backend/TimestampFormatter.h

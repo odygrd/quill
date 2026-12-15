@@ -20,8 +20,8 @@ copying the payload. Preemption between reading the clock and publishing can sti
   steady time from its first observation makes it eligible even after a backward clock adjustment.
 - The backend writes eligible records from other queues while waiting. If none are eligible, it waits the
   shorter of the grace period and :cpp:member:`BackendOptions::sleep_duration`. A zero sleep polls immediately.
-- ``Backend::stop()`` drains without the grace period. User clocks returning ``TimestampType::EpochNanoseconds``
-  also bypass it.
+- Shutdown and signal-handler flushes drain without the grace period. User clocks returning
+  ``TimestampType::EpochNanoseconds`` also bypass it.
 
 Timestamps in one queue should normally be non-decreasing. :cpp:member:`BackendOptions::ensure_monotonic_output_timestamps`
 corrects sink-visible times for regular log, metric and binary records if a clock moves backward.
@@ -113,7 +113,7 @@ An exception can strand a deferred argument in it.
 
 With a concrete clock type, the instance must have that type or derive from it. A different type, a built-in
 source or a missing clock argument fails at compile time. Use consistent :doc:`frontend_options` across the
-application, shared libraries and typed signal handlers.
+application and shared libraries.
 
 The same factory expression works with virtual or direct dispatch.
 

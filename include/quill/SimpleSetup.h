@@ -125,7 +125,7 @@ inline Logger* simple_logger_with_signal_handler(std::string const& output = "st
 
   if (detail::should_start_backend())
   {
-    Backend::start<FrontendOptions>(BackendOptions{}, signal_handler_options);
+    Backend::start(BackendOptions{}, signal_handler_options);
   }
 
   return logger;

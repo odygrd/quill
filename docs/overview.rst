@@ -77,28 +77,81 @@ For best-effort crash reporting, pass :cpp:struct:`SignalHandlerOptions` to :cpp
 
 .. code-block:: cpp
 
-   // With custom FrontendOptions, pass that type instead
-   quill::Backend::start<quill::FrontendOptions>(quill::BackendOptions{}, quill::SignalHandlerOptions{});
+   quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
 
-**POSIX.** Before a thread can run the built-in handler, it must have logged once or called
-:cpp:func:`FrontendImpl::preallocate`. Otherwise block the handled signals on that thread. Keep a custom
-handler minimal. Use general logging or flush calls in signal context only if validated for that platform
-and process state.
+The built-in handler waits for the backend thread to write the queued records, then the crash message,
+and flush the sinks. The receiving thread needs no preparation. The message has no MDC and carries the
+thread name only if the receiving thread still has a live logging context.
+
+The backend timestamps the message when it sees the request, using system time even for a logger with a
+custom clock. If the latest tracked wall-clock timestamp is later, the backend uses that timestamp.
+It tracks wall-clock timestamps when ``log_timestamp_ordering_grace_period`` is nonzero or
+``ensure_monotonic_output_timestamps`` is enabled.
+
+In your own signal handler, call :cpp:func:`Backend::flush_from_signal_handler` to request the same flush,
+with or without ``SignalHandlerOptions``. Pass it the signal number to also write the crash message of the
+built-in handler. On Windows, your own unhandled exception filter can call
+``Backend::flush_from_exception_filter()`` with the exception code, and your own console control handler
+``Backend::flush_from_console_handler()``, for the messages of Quill's handlers. They return ``false`` without a
+running backend, on the backend thread, or if the backend stops before it serves the call. A manual worker must
+poll on another thread with migration disabled. A sleeping backend serves the call when its ``sleep_duration``
+ends. The call has **no timeout**. It can wait indefinitely if the interrupted thread holds a lock the backend
+needs, such as the lock of ``stdout``. Avoid general logging and ``flush_log()`` in signal handlers.
+
+.. md-tab-set::
+   :class: quill-tabs
+
+   .. md-tab-item:: Linux
+
+      .. literalinclude:: snippets/quill_docs_custom_signal_handler_linux.cpp
+         :language: cpp
+         :linenos:
+
+   .. md-tab-item:: Windows
+
+      .. literalinclude:: snippets/quill_docs_custom_signal_handler_windows.cpp
+         :language: cpp
+         :linenos:
+
+``BackendOptions::signal_handler_logger_name`` selects the logger of these messages, for the built-in handler
+and for your own. An empty name selects the first valid logger by name, never the logger of a CSV, binary or
+pcap writer, and skips names that contain any of ``signal_handler_excluded_logger_substrings``. A named logger
+that does not exist is reported through ``error_notifier``, and the first valid logger is used instead. If no
+logger qualifies, the handler still flushes the sinks without writing a message.
+
+On POSIX the backend thread blocks the signals of ``BackendOptions::blocked_signals``. The default is every signal
+except ``SIGSEGV``, ``SIGBUS``, ``SIGFPE``, ``SIGILL``, ``SIGTRAP`` and ``SIGSYS``, whose handlers run on the
+thread that causes them, ``SIGPIPE`` and ``SIGXFSZ``, which a sink writing to a closed pipe or past the file size
+limit raises, and ``SIGPROF``, with which profilers sample it. A signal sent to the process, such as ``SIGTERM``,
+then runs its handler on another thread, which can wait for the backend. A fault on the backend thread, such as a
+crash in a custom sink, runs its handler there, where nothing more can be written: the built-in handler takes the
+default action of the signal at once. Processes started from the backend thread, such as by a ``FileEventNotifier``
+callback, inherit the blocked signals. An empty list leaves the backend thread with the signals blocked on the
+thread that starts it.
 
 Configure the handler with these :cpp:struct:`SignalHandlerOptions` fields.
 
-- ``catchable_signals`` defaults to ``SIGTERM``, ``SIGINT``, ``SIGABRT``, ``SIGFPE``, ``SIGILL``, ``SIGSEGV`` and, where
-  available, ``SIGBUS``. After flushing, the handler re-raises the signal with its default disposition.
+- On POSIX, ``catchable_signals`` defaults to ``SIGTERM``, ``SIGINT``, ``SIGABRT``, ``SIGFPE``, ``SIGILL``,
+  ``SIGSEGV`` and, where available, ``SIGBUS``. After flushing, the handler re-raises the signal with its
+  default disposition.
   ``Backend::stop()`` restores the previous signal handlers.
 - ``timeout_seconds`` limits time in the POSIX handler. The default is 20 seconds. Zero disables the alarm.
-- ``logger_name`` selects the crash logger. An empty name selects the first valid logger, never the logger
-  of a CSV, binary or pcap writer.
-- ``excluded_logger_substrings`` skips matching names during automatic selection. It is empty by default.
-  If no logger qualifies, the handler still flushes the sinks without writing a crash message.
 
-**Windows.** ``Backend::start()`` installs structured exception handling and a process-wide console control
-handler. CRT signal handlers are thread-specific. Call ``quill::init_signal_handler<FrontendOptions>()`` on
-each frontend thread needing CRT handling. Keep the backend worker free of CRT signal handlers.
+**Windows.** With ``SignalHandlerOptions``, ``Backend::start()`` installs structured exception handling and a
+process-wide console control handler. It ignores ``catchable_signals``. While the backend is running,
+Ctrl+C and Ctrl+Break flush and exit with status 0 when the backend has a logger for the messages, as selected
+above. Otherwise Quill passes the event to the next console handler once the backend has flushed.
+
+During ``Backend::stop()``, new console events can pass straight to the next handler. If it terminates the
+process before the final flush finishes, buffered records can be lost.
+
+Install CRT handlers separately with ``quill::init_signal_handler()``, with either ``Backend::start()``. In the
+MSVC CRT, ``SIGABRT``, ``SIGINT`` and ``SIGTERM`` are process-wide. Register ``SIGSEGV``, ``SIGFPE`` and ``SIGILL``
+on each application thread that needs them. Keep the backend worker free of CRT handlers. Quill exits with
+status 0 on ``SIGINT`` and ``SIGTERM``. A CRT ``SIGINT`` handler can run before Quill's console handler, and
+exits even without a logger for the messages: leave ``SIGINT`` out of ``init_signal_handler()`` to let the
+console handler decide. For thread-specific signals, ``Backend::stop()`` restores the first saved
+handlers on the thread calling it only.
 
 Serialize application exception-filter installation with ``Backend::start()`` and ``Backend::stop()``. If the
 application replaces Quill's filter while the backend runs, stopping and restarting preserves the replacement.

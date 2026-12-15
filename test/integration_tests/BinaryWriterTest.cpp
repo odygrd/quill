@@ -5,7 +5,6 @@
 #include "quill/BinaryWriter.h"
 #include "quill/Frontend.h"
 #include "quill/Logger.h"
-#include "quill/backend/SignalHandler.h"
 #include "quill/core/FrontendOptions.h"
 
 #include <cstddef>
@@ -170,8 +169,8 @@ TEST_CASE("binary_writer")
     // would be text in the middle of the records
     BinaryWriter writer{filename};
 
-    REQUIRE(SignalHandlerOptions{}.excluded_logger_substrings.empty());
-    REQUIRE_EQ(detail::LoggerManager::instance().get_valid_logger(SignalHandlerOptions{}.excluded_logger_substrings),
+    REQUIRE(BackendOptions{}.signal_handler_excluded_logger_substrings.empty());
+    REQUIRE_EQ(detail::LoggerManager::instance().get_valid_logger(BackendOptions{}.signal_handler_excluded_logger_substrings),
                nullptr);
 
     auto const loggers = Frontend::get_all_loggers();

@@ -29,7 +29,7 @@ TEST_CASE("signal_handler_sigterm_without_logger")
     signal_handler_options.catchable_signals = {SIGTERM};
     signal_handler_options.timeout_seconds = 0;
 
-    Backend::start<FrontendOptions>(BackendOptions{}, signal_handler_options);
+    Backend::start(BackendOptions{}, signal_handler_options);
     std::raise(SIGTERM);
     std::_Exit(EXIT_FAILURE);
   }
