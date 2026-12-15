@@ -56,7 +56,7 @@ TEST_CASE("signal_handler_pid_namespace_init")
         signal_handler_options.catchable_signals = {SIGTERM};
         signal_handler_options.timeout_seconds = through_alarm ? 1u : 0u;
 
-        Backend::start<FrontendOptions>(BackendOptions{}, signal_handler_options);
+        Backend::start(BackendOptions{}, signal_handler_options);
 
         if (through_alarm)
         {

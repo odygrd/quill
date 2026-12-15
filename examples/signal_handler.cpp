@@ -43,15 +43,15 @@ void illegal_instruction(quill::Logger* logger)
 int main()
 {
 #if defined(_WIN32)
-  // NOTE: On Windows a CRT signal handler must be installed on each frontend/user thread
-  // that needs CRT signal handling. Do not install it on the backend worker thread.
-  quill::init_signal_handler<quill::FrontendOptions>();
+  // Install the CRT handlers, including the process-wide handlers for SIGABRT, SIGINT and
+  // SIGTERM in the MSVC CRT. Do not call this on the backend worker thread.
+  quill::init_signal_handler();
 #endif
 
   // Start the logging backend thread with a signal handler
   // On Linux/Macos one signal handler is set to handle POSIX style signals
   // On Windows an exception handler and a Ctrl-C handler is set.
-  quill::Backend::start<quill::FrontendOptions>(quill::BackendOptions{}, quill::SignalHandlerOptions{});
+  quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
 
   auto console_sink = quill::Frontend::create_or_get_sink<quill::ConsoleSink>("sink_id_1");
   quill::Logger* logger = quill::Frontend::create_or_get_logger("root", std::move(console_sink));
@@ -64,8 +64,8 @@ int main()
       [logger]()
       {
 #if defined(_WIN32)
-        // NOTE: On Windows the CRT signal handler must be installed on each frontend/user thread.
-        quill::init_signal_handler<quill::FrontendOptions>();
+        // The MSVC CRT keeps the handlers of these signals on each thread.
+        quill::init_signal_handler({SIGSEGV, SIGFPE, SIGILL});
 #endif
         // sleep for 1 second so all threads are ready
         std::this_thread::sleep_for(std::chrono::seconds{1});

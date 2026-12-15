@@ -25,7 +25,7 @@ that those headers have it. `LOG_BINARY`, `BinaryWriter`, `PcapWriter`, `Memberw
 |---|---|
 | `#include "quill/Quill.h"`, linking `libquill` | `quill/Backend.h`, `quill/Frontend.h`, `quill/sinks/*.h` in the setup file, `quill/Logger.h` and `quill/LogMacros.h` where logging; header-only target `quill::quill` |
 | `quill::start();` | `quill::Backend::start();` |
-| `quill::start(true);` (signal handler) | `quill::Backend::start<quill::FrontendOptions>(quill::BackendOptions{}, quill::SignalHandlerOptions{});` |
+| `quill::start(true);` (signal handler) | `quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});` |
 | `quill::Config cfg; quill::configure(cfg);` | `quill::BackendOptions` passed to `Backend::start()`; queue settings in a `FrontendOptions` type |
 | `cfg.backend_thread_sleep_duration`, `cfg.backend_thread_cpu_affinity`, `cfg.backend_thread_name` | `BackendOptions::sleep_duration`, `cpu_affinity` (a `std::vector<uint16_t>`), `thread_name` |
 | `cfg.default_handlers`, `quill::set_default_logger_handler(h)` | no default logger: pass sinks to `Frontend::create_or_get_logger` |
@@ -62,7 +62,9 @@ that introduced the right-hand form.
 | `..., pattern_options, quill::ClockSourceType::System)` | v14 | `..., pattern_options, quill::ClockSource::system())` |
 | `..., pattern_options, quill::ClockSourceType::User, &clock)` | v14 | `..., pattern_options, quill::ClockSource::custom(clock)` |
 | `uint64_t now() const override` in a user clock | v14 | `uint64_t now() const noexcept override` |
-| `quill::Backend::start_with_signal_handler<quill::FrontendOptions>()` | v7.3 | `quill::Backend::start<quill::FrontendOptions>(backend_options, quill::SignalHandlerOptions{})` |
+| `quill::Backend::start_with_signal_handler<quill::FrontendOptions>()`, `quill::Backend::start<quill::FrontendOptions>(backend_options, signal_handler_options)` | v14.2 | `quill::Backend::start(backend_options, quill::SignalHandlerOptions{})`; v7.3 to v14.1 need the `<quill::FrontendOptions>` form |
+| `quill::init_signal_handler<quill::FrontendOptions>()` on Windows | v14.2 | `quill::init_signal_handler()` |
+| `quill::SignalHandlerOptions::logger_name`, `excluded_logger_substrings` | v14.2 | `quill::BackendOptions::signal_handler_logger_name`, `signal_handler_excluded_logger_substrings` |
 | `std::static_pointer_cast<quill::FileSink>(Frontend::create_or_get_sink<quill::FileSink>(...))` | v14 | no cast: `create_or_get_sink<T>` returns `std::shared_ptr<T>` |
 | `void write_log(MacroMetadata const*, uint64_t, std::string_view, ...)` or `write_log_message(...)` in a sink | v14 | `void write_log(quill::LogRecord const& record) override` |
 | `void flush_sink() override` | v14 | `void flush_sink(quill::SinkFlushReason) override` |

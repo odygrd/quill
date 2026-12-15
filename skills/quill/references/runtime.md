@@ -60,10 +60,8 @@ int main()
   allocates on every call, and so does a `DirectFormatCodec` text over 500 bytes.
 - Mixing options throws
   `QuillError: "<name>" uses different FrontendOptions than the rest of the application`. The
-  options type is also a template argument of the signal-handler start,
-  `Backend::start<AppFrontendOptions>(backend_options, signal_handler_options)`, and of
-  `quill::CsvWriter<Schema, AppFrontendOptions>`, `quill::BinaryWriterImpl<AppFrontendOptions>` and
-  `quill::PcapWriterImpl<AppFrontendOptions>`.
+  options type is also a template argument of `quill::CsvWriter<Schema, AppFrontendOptions>`,
+  `quill::BinaryWriterImpl<AppFrontendOptions>` and `quill::PcapWriterImpl<AppFrontendOptions>`.
 - The backend reports on stderr, through `BackendOptions::error_notifier`:
   `Quill INFO: Dropped 12 events from thread 4242`,
   `Quill INFO: Experienced 3 blocking occurrences on thread 4242` and
@@ -144,17 +142,33 @@ A `LOG_*` call checks the level, copies each argument into the queue and reads t
 ```cpp
 // POSIX: SIGTERM, SIGINT, SIGABRT, SIGFPE, SIGILL, SIGSEGV, SIGBUS: logs the signal, flushes, re-raises it.
 // It replaces the application's handlers for these signals.
-quill::Backend::start<quill::FrontendOptions>(quill::BackendOptions{}, quill::SignalHandlerOptions{});
+quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
 ```
 
-- On POSIX every thread that can receive the signal must have logged once or called
-  `Frontend::preallocate()`.
-- On Windows it flushes on a crash or uncaught exception, which then ends with its exception code,
-  and on Ctrl+C or Ctrl+Break, which exit with 0. It ignores `catchable_signals`: for the CRT
-  signals call `quill::init_signal_handler<quill::FrontendOptions>()` (`quill/Backend.h`) from a
-  setup-library function, once for `abort()`, `SIGINT` and `SIGTERM`, and on each thread for
-  `SIGSEGV`, `SIGFPE` and `SIGILL`. Then an uncaught exception, and a crash on a thread that called
-  it, exit with 3. With MinGW an uncaught exception is an `abort()`.
+- In your own signal handler, `quill::Backend::flush_from_signal_handler()` (v14.2) waits for
+  the backend to write and flush queued records; `flush_from_signal_handler(signal_number)` also
+  writes the built-in handler's crash message. On Windows, an own unhandled exception filter calls
+  `flush_from_exception_filter(exception_code)` and an own console control handler
+  `flush_from_console_handler()` (v14.2) for the messages of Quill's. They return `false` on the
+  backend thread, with thread migration enabled, without a running backend or if the backend
+  stops before serving it. A manual worker must poll. A lock held by the interrupted thread can
+  block the backend indefinitely. Avoid logging and `flush_log()` in the handler.
+- `BackendOptions::signal_handler_logger_name` and `signal_handler_excluded_logger_substrings`
+  (v14.2) choose the logger of these messages, for the built-in handler and your own; a name that
+  matches no logger goes to `error_notifier`. On POSIX the backend thread blocks
+  `BackendOptions::blocked_signals` (v14.2), by default every signal except `SIGSEGV`, `SIGBUS`,
+  `SIGFPE`, `SIGILL`, `SIGTRAP`, `SIGSYS`, `SIGPIPE`, `SIGXFSZ` and `SIGPROF`, so a `SIGTERM`
+  handler runs on a thread that can wait for it; processes it starts inherit them, and an empty
+  list leaves the mask it inherits.
+- On Windows the built-in handler ignores `catchable_signals`. It flushes on an unhandled
+  exception before the process ends with its exception code. While the backend runs, Ctrl+C
+  and Ctrl+Break flush and exit with status 0 if the backend has a logger for the messages;
+  otherwise Quill passes the event on after the flush. During `Backend::stop()`, console events
+  can pass through before the final flush finishes.
+- For the MSVC CRT, call `quill::init_signal_handler()` (`quill/Backend.h`) once for `abort()`,
+  `SIGINT` and `SIGTERM`, and on each application thread for `SIGSEGV`, `SIGFPE` and `SIGILL`.
+  Quill exits with 0 on `SIGINT` and `SIGTERM`. With these handlers, an uncaught exception or
+  a crash on a registered thread exits with 3. With MinGW an uncaught exception is an `abort()`.
 - `fork()`: start the backend after the fork, in each process that logs, with different files. In
   a child forked while the backend runs there is no backend thread, yet `Backend::is_running()` is
   `true` and `Backend::start()` does nothing: its records are never written.

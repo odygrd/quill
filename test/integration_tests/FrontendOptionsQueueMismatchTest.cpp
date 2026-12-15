@@ -48,16 +48,6 @@ TEST_CASE("frontend_options_queue_mismatch")
   REQUIRE_THROWS_AS(BoundedFrontend::preallocate(), QuillError);
   REQUIRE_THROWS_AS(FrontendImpl<UnfilteredFrontendOptions>::preallocate(), QuillError);
 
-  // The signal handler logs with the FrontendOptions given to Backend::start()
-  REQUIRE_THROWS_AS(
-    Backend::start<BoundedDroppingFrontendOptions>(BackendOptions{}, SignalHandlerOptions{}), QuillError);
-  REQUIRE_FALSE(Backend::is_running());
-
-  #if defined(_WIN32)
-  // So does the per-thread CRT signal handler
-  REQUIRE_THROWS_AS(init_signal_handler<BoundedDroppingFrontendOptions>({SIGTERM}), QuillError);
-  #endif
-
   #if QUILL_USE_RTTI
   // A logger is not returned as the logger type of another frontend
   using RenamedFrontend = FrontendImpl<RenamedFrontendOptions>;

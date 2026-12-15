@@ -25,6 +25,10 @@
   #endif
 #endif
 
+#if !defined(_WIN32)
+  #include <signal.h>
+#endif
+
 QUILL_BEGIN_NAMESPACE
 
 namespace detail
@@ -42,6 +46,58 @@ inline void backend_options_default_error_notifier(std::string const& error_mess
 inline bool backend_options_default_check_printable_char(char c) noexcept
 {
   return (c >= ' ' && c <= '~') || (c == '\n') || (c == '\t') || (c == '\r');
+}
+
+/**
+ * Every signal except those that the thread causes itself, e.g. SIGSEGV or SIGPIPE, and SIGPROF,
+ * see BackendOptions::blocked_signals
+ */
+inline std::vector<int> backend_options_default_blocked_signals()
+{
+  std::vector<int> blocked_signals;
+
+#if !defined(_WIN32)
+  sigset_t signals;
+  sigfillset(&signals);
+  sigdelset(&signals, SIGSEGV);
+  sigdelset(&signals, SIGFPE);
+  sigdelset(&signals, SIGILL);
+  #if defined(SIGBUS)
+  sigdelset(&signals, SIGBUS);
+  #endif
+  #if defined(SIGTRAP)
+  sigdelset(&signals, SIGTRAP);
+  #endif
+  #if defined(SIGSYS)
+  sigdelset(&signals, SIGSYS);
+  #endif
+  sigdelset(&signals, SIGPIPE);
+  #if defined(SIGXFSZ)
+  sigdelset(&signals, SIGXFSZ);
+  #endif
+  #if defined(SIGPROF)
+  sigdelset(&signals, SIGPROF);
+  #endif
+
+  int max_signal{NSIG - 1};
+  #if defined(SIGRTMAX)
+  // NSIG leaves out the real-time signals on some platforms, e.g. FreeBSD
+  if (SIGRTMAX > max_signal)
+  {
+    max_signal = SIGRTMAX;
+  }
+  #endif
+
+  for (int signal_number = 1; signal_number <= max_signal; ++signal_number)
+  {
+    if (sigismember(&signals, signal_number) == 1)
+    {
+      blocked_signals.push_back(signal_number);
+    }
+  }
+#endif
+
+  return blocked_signals;
 }
 } // namespace detail
 
@@ -108,6 +164,8 @@ struct BackendOptions
    * The backend normally writes one transit event before reading the frontend queues again.
    * Reaching this soft limit starts batch processing, so a busy frontend does not delay events
    * that are already buffered. A batch can continue on subsequent polls below the soft limit.
+   * If repeated MDC updates prevent a batch from writing anything, the backend writes one
+   * event after the next complete scan of the queues.
    *
    * Each read takes up to a full frontend queue from each thread, so the buffered transit events
    * can be many more than transit_events_soft_limit.
@@ -159,8 +217,9 @@ struct BackendOptions
    * without a pause. A poll that finds older records writes them instead, so a record can wait in
    * one queue while the backend writes a backlog from another.
    *
-   * The grace period is not applied while `Backend::stop()` drains the queues, nor to the records
-   * of user clocks that return `TimestampType::EpochNanoseconds`, which keep their own timeline.
+   * The backend skips the grace period when draining for shutdown or a signal handler.
+   * User clocks that return `TimestampType::EpochNanoseconds` keep their own timeline and
+   * always bypass the grace period.
    *
    * The frontend timestamps a record after reserving queue space and encoding its arguments.
    * If the frontend thread is preempted between that clock read and the queue commit, the
@@ -387,6 +446,42 @@ struct BackendOptions
    * Restarting the backend applies the supplied pattern to existing MDC fields as well.
    */
   std::string mdc_format_pattern = " [{}: {}, ]";
+
+  /**
+   * The logger whose sinks receive the messages of signal handlers, e.g. "Received signal:
+   * SIGTERM": the messages of the built-in handler, and of Backend::flush_from_signal_handler(),
+   * Backend::flush_from_exception_filter() and Backend::flush_from_console_handler(), which an
+   * application handler can call. If the name is empty, the backend selects the first valid logger
+   * that passes signal_handler_excluded_logger_substrings. If the named logger does not exist or is
+   * being removed, it reports that through error_notifier and selects the first valid logger.
+   */
+  std::string signal_handler_logger_name{};
+
+  /**
+   * Automatic selection of the logger of the signal handler messages skips loggers whose names
+   * contain any of these substrings. It always skips the loggers of CsvWriter, BinaryWriter and
+   * PcapWriter. If no logger qualifies, the backend still flushes the sinks without writing the
+   * messages.
+   */
+  std::vector<std::string> signal_handler_excluded_logger_substrings{};
+
+  /**
+   * POSIX only. The signals that the backend thread blocks, in addition to those blocked on the
+   * thread that calls Backend::start(), which it inherits.
+   *
+   * The default blocks every signal except SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGTRAP and SIGSYS,
+   * whose handlers run on the thread that causes them, SIGPIPE and SIGXFSZ, which a sink writing to
+   * a closed pipe or past the file size limit raises on the backend thread, and SIGPROF, with which
+   * profilers sample it. A signal sent to the process, e.g. SIGTERM, then runs its handler on
+   * another thread, which can wait for the backend, see Backend::flush_from_signal_handler().
+   *
+   * Processes started from the backend thread, e.g. by a FileEventNotifier callback, inherit these
+   * signals as blocked. An empty list leaves the backend thread with the signals it inherits.
+   * Ignored on Windows, which has no signal masks, and by ManualBackendWorker, which runs on a
+   * thread of the application.
+   */
+  // Not a braced initializer, which the nvcc of CUDA 12.0 rejects
+  std::vector<int> blocked_signals = detail::backend_options_default_blocked_signals();
 
   /**
    * Enables a runtime check to detect multiple instances of the backend singleton.

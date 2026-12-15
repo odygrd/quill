@@ -133,6 +133,7 @@ module;
   #include <sched.h>
   #include <sys/file.h>
   #include <sys/mman.h>
+  #include <sys/select.h>
   #include <sys/stat.h>
   #include <unistd.h>
   #if QUILL_HAS_INCLUDE(<sys/syscall.h>)

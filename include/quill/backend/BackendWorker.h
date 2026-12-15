@@ -22,6 +22,7 @@
 #include "quill/backend/NamedArgsTemplateCache.h"
 #include "quill/backend/PatternFormatter.h"
 #include "quill/backend/RdtscClock.h"
+#include "quill/backend/SignalHandlerFlush.h"
 #include "quill/backend/ThreadUtilities.h"
 #include "quill/backend/TransitEvent.h"
 #include "quill/backend/TransitEventBuffer.h"
@@ -61,6 +62,7 @@
   #include <atomic>
   #include <chrono>
   #include <condition_variable>
+  #include <csignal>
   #include <cstddef>
   #include <cstdint>
   #include <cstring>
@@ -81,6 +83,21 @@
   #include <vector>
 #endif
 
+#if defined(_WIN32)
+  #if !defined(WIN32_LEAN_AND_MEAN)
+    #define WIN32_LEAN_AND_MEAN
+  #endif
+
+  #if !defined(NOMINMAX)
+    // Mingw already defines this, so no need to redefine
+    #define NOMINMAX
+  #endif
+
+  #include <windows.h>
+#else
+  #include <signal.h>
+#endif
+
 QUILL_BEGIN_NAMESPACE
 
 QUILL_BEGIN_EXPORT
@@ -89,6 +106,289 @@ QUILL_END_EXPORT
 
 namespace detail
 {
+/***/
+QUILL_NODISCARD inline char const* get_signal_description(int32_t signal_number) noexcept
+{
+  switch (signal_number)
+  {
+  case SIGABRT:
+    return "SIGABRT";
+  case SIGFPE:
+    return "SIGFPE";
+  case SIGILL:
+    return "SIGILL";
+  case SIGINT:
+    return "SIGINT";
+  case SIGSEGV:
+    return "SIGSEGV";
+  case SIGTERM:
+    return "SIGTERM";
+#if defined(SIGBUS)
+  case SIGBUS:
+    return "SIGBUS";
+#endif
+#if defined(SIGHUP)
+  case SIGHUP:
+    return "SIGHUP";
+#endif
+#if defined(SIGQUIT)
+  case SIGQUIT:
+    return "SIGQUIT";
+#endif
+#if defined(SIGTRAP)
+  case SIGTRAP:
+    return "SIGTRAP";
+#endif
+#if defined(SIGPIPE)
+  case SIGPIPE:
+    return "SIGPIPE";
+#endif
+#if defined(SIGALRM)
+  case SIGALRM:
+    return "SIGALRM";
+#endif
+#if defined(SIGUSR1)
+  case SIGUSR1:
+    return "SIGUSR1";
+#endif
+#if defined(SIGUSR2)
+  case SIGUSR2:
+    return "SIGUSR2";
+#endif
+#if defined(SIGXCPU)
+  case SIGXCPU:
+    return "SIGXCPU";
+#endif
+#if defined(SIGXFSZ)
+  case SIGXFSZ:
+    return "SIGXFSZ";
+#endif
+#if defined(SIGVTALRM)
+  case SIGVTALRM:
+    return "SIGVTALRM";
+#endif
+#if defined(SIGPROF)
+  case SIGPROF:
+    return "SIGPROF";
+#endif
+  default:
+    return "UNKNOWN";
+  }
+}
+
+#if defined(_WIN32)
+/***/
+inline char const* get_error_message(DWORD ex_code)
+{
+  switch (ex_code)
+  {
+  case EXCEPTION_ACCESS_VIOLATION:
+    return "EXCEPTION_ACCESS_VIOLATION";
+  case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:
+    return "EXCEPTION_ARRAY_BOUNDS_EXCEEDED";
+  case EXCEPTION_BREAKPOINT:
+    return "EXCEPTION_BREAKPOINT";
+  case EXCEPTION_DATATYPE_MISALIGNMENT:
+    return "EXCEPTION_DATATYPE_MISALIGNMENT";
+  case EXCEPTION_FLT_DENORMAL_OPERAND:
+    return "EXCEPTION_FLT_DENORMAL_OPERAND";
+  case EXCEPTION_FLT_DIVIDE_BY_ZERO:
+    return "EXCEPTION_FLT_DIVIDE_BY_ZERO";
+  case EXCEPTION_FLT_INEXACT_RESULT:
+    return "EXCEPTION_FLT_INEXACT_RESULT";
+  case EXCEPTION_FLT_INVALID_OPERATION:
+    return "EXCEPTION_FLT_INVALID_OPERATION";
+  case EXCEPTION_FLT_OVERFLOW:
+    return "EXCEPTION_FLT_OVERFLOW";
+  case EXCEPTION_FLT_STACK_CHECK:
+    return "EXCEPTION_FLT_STACK_CHECK";
+  case EXCEPTION_FLT_UNDERFLOW:
+    return "EXCEPTION_FLT_UNDERFLOW";
+  case EXCEPTION_ILLEGAL_INSTRUCTION:
+    return "EXCEPTION_ILLEGAL_INSTRUCTION";
+  case EXCEPTION_IN_PAGE_ERROR:
+    return "EXCEPTION_IN_PAGE_ERROR";
+  case EXCEPTION_INT_DIVIDE_BY_ZERO:
+    return "EXCEPTION_INT_DIVIDE_BY_ZERO";
+  case EXCEPTION_INT_OVERFLOW:
+    return "EXCEPTION_INT_OVERFLOW";
+  case EXCEPTION_INVALID_DISPOSITION:
+    return "EXCEPTION_INVALID_DISPOSITION";
+  case EXCEPTION_NONCONTINUABLE_EXCEPTION:
+    return "EXCEPTION_NONCONTINUABLE_EXCEPTION";
+  case EXCEPTION_PRIV_INSTRUCTION:
+    return "EXCEPTION_PRIV_INSTRUCTION";
+  case EXCEPTION_SINGLE_STEP:
+    return "EXCEPTION_SINGLE_STEP";
+  case EXCEPTION_STACK_OVERFLOW:
+    return "EXCEPTION_STACK_OVERFLOW";
+  default:
+    return "Unrecognized Exception";
+  }
+}
+#endif
+
+/** @return the metadata of a message that the backend thread writes for a handler */
+QUILL_NODISCARD constexpr MacroMetadata signal_handler_message(char const* format, LogLevel level) noexcept
+{
+  return MacroMetadata{"SignalHandler:~", "", format, nullptr, level, MacroMetadata::Event::Log};
+}
+
+/** The messages that handlers wait for the backend thread to write, see flush_through_backend() */
+struct SignalHandlerMessages
+{
+  QUILL_NODISCARD bool any() const noexcept
+  {
+    bool any_message{false};
+
+    for (uint64_t const signal : signals)
+    {
+      any_message = any_message || (signal != 0);
+    }
+
+#if defined(_WIN32)
+    for (uint64_t const exception : exceptions)
+    {
+      any_message = any_message || (exception != 0);
+    }
+
+    any_message = any_message || (console_signal != 0);
+#endif
+
+    return any_message;
+  }
+
+  std::array<uint64_t, 4> signals{};
+#if defined(_WIN32)
+  uint64_t console_signal{0};
+  std::array<uint64_t, 4> exceptions{};
+#endif
+};
+
+/**
+ * @return the messages that handlers wait for. A handler stores its message before it requests
+ * the flush, after the records of its thread. The backend thread writes this copy: the handler
+ * can stop waiting, e.g. when the backend stops, and another one store its own message
+ */
+inline SignalHandlerMessages pending_signal_handler_messages() noexcept
+{
+  SignalHandlerFlushContext const& ctx = SignalHandlerFlushContext::instance();
+
+  SignalHandlerMessages messages;
+  for (size_t i = 0; i < messages.signals.size(); ++i)
+  {
+    messages.signals[i] = ctx.signal_messages[i].load(std::memory_order_acquire);
+  }
+
+#if defined(_WIN32)
+  messages.console_signal = ctx.console_signal_message.load(std::memory_order_acquire);
+  for (size_t i = 0; i < messages.exceptions.size(); ++i)
+  {
+    messages.exceptions[i] = ctx.exception_messages[i].load(std::memory_order_acquire);
+  }
+#endif
+
+  return messages;
+}
+
+/** Called once `messages` are written, which frees their entries */
+inline void clear_signal_handler_messages(SignalHandlerMessages const& messages) noexcept
+{
+  SignalHandlerFlushContext& ctx = SignalHandlerFlushContext::instance();
+
+  for (size_t i = 0; i < messages.signals.size(); ++i)
+  {
+    clear_signal_handler_message(ctx.signal_messages[i], messages.signals[i]);
+  }
+
+#if defined(_WIN32)
+  clear_signal_handler_message(ctx.console_signal_message, messages.console_signal);
+  for (size_t i = 0; i < messages.exceptions.size(); ++i)
+  {
+    clear_signal_handler_message(ctx.exception_messages[i], messages.exceptions[i]);
+  }
+#endif
+}
+
+/**
+ * Called on the backend thread while handlers wait in flush_through_backend(): passes each of
+ * `messages` to `write`, with its metadata, the id of the thread that runs the handler and the
+ * arguments of its format. The handlers themselves do not log.
+ */
+template <typename TWrite>
+void write_signal_handler_messages(SignalHandlerMessages const& messages, TWrite&& write)
+{
+  for (uint64_t const signal_message : messages.signals)
+  {
+    if (signal_message != 0)
+    {
+      static constexpr MacroMetadata received_signal{
+        signal_handler_message("Received signal: {} (signum: {})", LogLevel::Info)};
+
+      static constexpr MacroMetadata terminated_by_signal{signal_handler_message(
+        "Program terminated unexpectedly due to signal: {} (signum: {})", LogLevel::Critical)};
+
+      // See make_signal_message()
+      int32_t const signal_number = static_cast<int32_t>((signal_message >> 32) & 0x7FFF'FFFFu);
+      bool const terminates = (signal_message >> 63) != 0;
+      uint32_t const thread_id = static_cast<uint32_t>(signal_message);
+      char const* const signal_desc = get_signal_description(signal_number);
+
+      write(received_signal, thread_id, signal_desc, signal_number);
+
+      // SIGINT and SIGTERM request a shutdown, they are not a crash
+      if (terminates && !(signal_number == SIGINT || signal_number == SIGTERM))
+      {
+        write(terminated_by_signal, thread_id, signal_desc, signal_number);
+      }
+    }
+  }
+
+#if defined(_WIN32)
+  if (messages.console_signal != 0)
+  {
+    static constexpr MacroMetadata interrupted{
+      signal_handler_message("Program interrupted by {} signal", LogLevel::Info)};
+
+    write(interrupted, static_cast<uint32_t>(messages.console_signal), "Ctrl+C or Ctrl+Break");
+  }
+
+  for (uint64_t const exception : messages.exceptions)
+  {
+    if (exception != 0)
+    {
+      static constexpr MacroMetadata received_exception{
+        signal_handler_message("Received exception: {} (Code: {})", LogLevel::Info)};
+
+      static constexpr MacroMetadata terminated_by_exception{signal_handler_message(
+        "Program terminated unexpectedly due to exception: {} (Code: {})", LogLevel::Critical)};
+
+      // See flush_with_exception_message()
+      DWORD const exception_code = static_cast<DWORD>(exception >> 32);
+      uint32_t const thread_id = static_cast<uint32_t>(exception);
+
+      write(received_exception, thread_id, get_error_message(exception_code), exception_code);
+      write(terminated_by_exception, thread_id, get_error_message(exception_code), exception_code);
+    }
+  }
+#endif
+}
+
+#if !defined(_WIN32)
+/** Blocks `signals` on the calling thread, in addition to the signals it already blocks */
+inline void block_signals(std::vector<int> const& signals) noexcept
+{
+  sigset_t signal_set;
+  sigemptyset(&signal_set);
+
+  for (int const signal_number : signals)
+  {
+    sigaddset(&signal_set, signal_number);
+  }
+
+  pthread_sigmask(SIG_BLOCK, &signal_set, nullptr);
+}
+#endif
 
 #if defined(_WIN32) && defined(_MSC_VER) && !defined(__GNUC__)
   #pragma warning(push)
@@ -254,6 +554,12 @@ public:
     std::thread worker(
       [this, options]()
       {
+#if !defined(_WIN32)
+        // A signal sent to the process runs its handler on another thread, which can wait for
+        // this one to write the queued records, see BackendOptions::blocked_signals
+        block_signals(options.blocked_signals);
+#endif
+
         // Initialization can invoke callbacks before the worker is published as running.
         LoggerBase::set_current_thread_is_backend_thread(true);
         QUILL_TRY { _init(options); }
@@ -432,13 +738,13 @@ private:
 
     _release_memory(_removed_loggers);
     _release_memory(_loggers_pending_removal);
-    _logger_removal_reads_queues = false;
+    _marked_records_in_queues = false;
     _release_memory(_active_thread_contexts_cache);
     _release_memory(_thread_contexts_with_cached_transit_events);
     _release_memory(_batch_idle_thread_contexts);
     _release_memory(_new_thread_contexts);
     _batch_drained_thread_context = nullptr;
-    _batch_interrupted = false;
+    _batch_state = BatchState::Idle;
     _release_memory(_active_sinks_cache);
     _active_sinks_cache_generation = 0;
     _named_arg_value_buffer = fmtquill::memory_buffer{};
@@ -676,13 +982,19 @@ private:
     _cleanup_invalidated_thread_contexts();
     _cleanup_invalidated_loggers();
 
+    if (QUILL_UNLIKELY(_signal_handler_flush_context.flush_requests.load(std::memory_order_relaxed) !=
+                       _signal_handler_flush_context.flush_requests_served.load(std::memory_order_relaxed)))
+    {
+      _flush_for_signal_handler();
+    }
+
     // Read all frontend queues and cache the log statements and the metadata as TransitEvents
     size_t const cached_transit_events_count = _populate_transit_events_from_frontend_queues(true);
 
     if (cached_transit_events_count != 0)
     {
       // there are cached events to process
-      if ((cached_transit_events_count < _options.transit_events_soft_limit) && !_batch_interrupted)
+      if ((cached_transit_events_count < _options.transit_events_soft_limit) && (_batch_state == BatchState::Idle))
       {
         // process a single transit event, then give priority to reading the frontend queues again
         _process_lowest_timestamp_transit_event();
@@ -783,7 +1095,7 @@ private:
   /**
    * Logging thread init function
    */
-  QUILL_ATTRIBUTE_COLD void _init(BackendOptions const& options)
+  QUILL_ATTRIBUTE_COLD void _init(BackendOptions const& options, bool allow_thread_migration = false)
   {
     _options = options;
     _process_id = std::to_string(get_process_id());
@@ -864,11 +1176,11 @@ private:
       }
     }
 
-    // Cache this thread's id only after initialization has succeeded. ManualBackendWorker::init()
-    // calls this function on the caller thread and can propagate validation errors.
+    // Publish the final identity only after initialization succeeds and before a handler
+    // can see a running worker. A migratable manual worker has no permanent owner.
     uint32_t const worker_thread_id = get_thread_id();
-    _worker_thread_id.store(worker_thread_id);
-    LoggerBase::set_current_thread_is_backend_thread(true);
+    _worker_thread_id.store(allow_thread_migration ? 0u : worker_thread_id);
+    LoggerBase::set_current_thread_is_backend_thread(!allow_thread_migration);
     LoggerBase::set_backend_running(true);
   }
 
@@ -938,6 +1250,309 @@ private:
   }
 
   /**
+   * Serves the handlers that wait in flush_through_backend(): writes the records that the threads
+   * logged before the handlers asked, then the messages of the handlers, and flushes the sinks.
+   *
+   * These are the records that are in the queues now, see _mark_logged_records(), whatever their
+   * timestamps: the clock of a logger can be ahead of the system time, or be the time of a
+   * simulation. The threads can keep logging, and what they log from here on is not read, so it
+   * does not keep the handlers waiting.
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _flush_for_signal_handler()
+  {
+    // A request made from here on is served by the next poll
+    uint64_t const requests = _signal_handler_flush_context.flush_requests.load(std::memory_order_acquire);
+
+    // Read after the requests: a handler stores its message before it makes its request
+    SignalHandlerMessages const messages = pending_signal_handler_messages();
+
+    // If this throws, e.g. when discovering new queues fails, the requests wait for the next poll
+    _drain_for_signal_handler(messages);
+
+    clear_signal_handler_messages(messages);
+    _signal_handler_flush_context.flush_requests_served.store(requests, std::memory_order_release);
+  }
+
+  /** Drains the marked records, writes any signal messages and flushes the sinks. */
+  QUILL_ATTRIBUTE_COLD void _drain_for_signal_handler(SignalHandlerMessages const& messages)
+  {
+    // The time of the messages of the handlers. The records that the threads log from here on
+    // are written after the messages
+    uint64_t const request_time = detail::get_system_time_ns();
+
+    // A removal of loggers that waits for its own mark goes on with this later one, which also
+    // covers its records
+    _mark_logged_records();
+
+    // Guarded: a record that cannot be read, e.g. without memory for it, does not keep the
+    // handlers waiting
+    _run_guarded([this]() { _write_marked_records(); });
+
+    if (messages.any())
+    {
+      bool has_logger{false};
+
+      _run_guarded(
+        [&]()
+        {
+          // Flushed before the messages too: finding their logger waits for the lock of the
+          // loggers, which the thread in the handler can hold, and the records are then flushed
+          // already
+          _flush_and_run_active_sinks(false, std::chrono::milliseconds{0}, SinkFlushReason::Explicit, true);
+          has_logger = _write_signal_handler_messages(messages, request_time);
+        });
+
+#if defined(_WIN32)
+      if (messages.console_signal != 0)
+      {
+        // Also stored, as false, when the lambda throws. Published by the served count, see
+        // on_console_signal()
+        _signal_handler_flush_context.console_message_has_logger.store(has_logger, std::memory_order_relaxed);
+      }
+#endif
+    }
+
+    // Guarded on its own, so that the handlers are released also when it fails
+    _run_guarded(
+      [&]()
+      {
+        _flush_and_run_active_sinks(false, std::chrono::milliseconds{0}, SinkFlushReason::Explicit, true);
+      });
+  }
+
+  /**
+   * Writes the records before the marks of _mark_logged_records(), and the events that are cached,
+   * in the order of their timestamps.
+   *
+   * Each queue is read up to its mark and no further. So what is written is known when this
+   * starts, and it ends also while threads keep logging, e.g. with the clock of a replay, whose
+   * records are older than every record of the system clock and would be written before it for
+   * as long as they come.
+   */
+  QUILL_ATTRIBUTE_COLD void _write_marked_records()
+  {
+    while (true)
+    {
+      // A thread with nothing cached can have the oldest record in its queue, so it is read first
+      _thread_contexts_with_cached_transit_events.clear();
+
+      for (ThreadContext* thread_context : _active_thread_contexts_cache)
+      {
+        if (thread_context->_transit_event_buffer->empty())
+        {
+          if (thread_context->has_unbounded_queue_type())
+          {
+            _read_marked_records(thread_context->get_spsc_queue_union().unbounded_spsc_queue, *thread_context);
+          }
+          else
+          {
+            _read_marked_records(thread_context->get_spsc_queue_union().bounded_spsc_queue, *thread_context);
+          }
+        }
+
+        if (!thread_context->_transit_event_buffer->empty())
+        {
+          _add_thread_context_with_cached_events(*thread_context);
+        }
+      }
+
+      if (_thread_contexts_with_cached_transit_events.empty())
+      {
+        if (!_loggers_pending_removal.empty())
+        {
+          // The drain also finished the pending removal's records. Mark the empty buffers
+          // before normal polling refills them, or repeated flushes can keep extending the
+          // removal to records logged through other loggers.
+          _mark_cached_records();
+        }
+
+        return;
+      }
+
+      // Until the events of a thread run out. That thread is then read again
+      size_t const threads_with_cached_events = _thread_contexts_with_cached_transit_events.size();
+
+      while (_thread_contexts_with_cached_transit_events.size() == threads_with_cached_events)
+      {
+        _process_lowest_timestamp_transit_event();
+      }
+    }
+  }
+
+  /**
+   * Reads the records of a thread that are before its mark, until its buffer has
+   * transit_events_hard_limit events. MDC events are applied on the way and add no event
+   */
+  template <typename TFrontendQueue>
+  QUILL_ATTRIBUTE_COLD void _read_marked_records(TFrontendQueue& frontend_queue, ThreadContext& thread_context)
+  {
+    bool has_read{false};
+
+    while (!_has_reached(frontend_queue.bytes_read(), thread_context._marked_records_target) &&
+           (thread_context._transit_event_buffer->size() < _options.transit_events_hard_limit))
+    {
+      std::byte* read_pos;
+
+      if constexpr (std::is_same_v<TFrontendQueue, UnboundedSPSCQueue>)
+      {
+        read_pos = _read_unbounded_frontend_queue(frontend_queue, &thread_context);
+      }
+      else
+      {
+        read_pos = frontend_queue.prepare_read();
+      }
+
+      if (!read_pos)
+      {
+        // The reader moved to the next node of an unbounded queue, which is empty after the
+        // queue was shrunk twice. The marked records are in the node after it
+        continue;
+      }
+
+      std::byte const* const read_begin = read_pos;
+      bool head_deferred{false};
+
+      if (!_populate_transit_event_from_frontend_queue(
+            read_pos, &thread_context, (std::numeric_limits<uint64_t>::max)(), 0, head_deferred))
+      {
+        // The buffer of the thread could not grow. Writing its events makes room
+        break;
+      }
+
+      frontend_queue.finish_read(static_cast<size_t>(read_pos - read_begin));
+      has_read = true;
+    }
+
+    if (has_read)
+    {
+      frontend_queue.commit_read();
+
+      // A poll can have left the first of these records waiting for the grace period. Its
+      // deadline is not the deadline of the record that the thread logs next
+      thread_context._timestamp_ordering_grace_deadline = 0;
+    }
+  }
+
+  /**
+   * Writes the messages that the handlers wait for. The handlers do not log: the backend thread
+   * writes their messages to the sinks of the logger of BackendOptions::signal_handler_logger_name,
+   * or of the first logger that is not excluded, after reporting a named logger it cannot find.
+   *
+   * Nothing is written when no logger can take them, e.g. the application has only the loggers of
+   * csv, binary or pcap writers, which are not selected unless signal_handler_logger_name names
+   * one, so that a message does not end up in their files.
+   * @param messages the messages to write, see pending_signal_handler_messages()
+   * @param request_time the system time at which the backend thread started to serve them
+   * @return true if it found a logger for the messages
+   */
+  bool _write_signal_handler_messages(SignalHandlerMessages const& messages, uint64_t request_time)
+  {
+    LoggerBase* logger{nullptr};
+
+    if (!_options.signal_handler_logger_name.empty())
+    {
+      logger = _logger_manager.get_logger(_options.signal_handler_logger_name);
+
+      if (!logger)
+      {
+        _notify_error(_get_local_time_str() + " Quill WARNING: The logger \"" + _options.signal_handler_logger_name +
+                      "\" of BackendOptions::signal_handler_logger_name is not available, trying "
+                      "the first valid logger for the signal handler messages");
+      }
+    }
+
+    if (!logger)
+    {
+      logger = _logger_manager.get_valid_logger(_options.signal_handler_excluded_logger_substrings);
+    }
+
+    if (!logger)
+    {
+      return false;
+    }
+
+    write_signal_handler_messages(
+      messages,
+      [this, logger, request_time](MacroMetadata const& macro_metadata, uint32_t thread_id, auto const&... args)
+      { _write_signal_handler_message(*logger, macro_metadata, thread_id, request_time, args...); });
+
+    return true;
+  }
+
+  /** A retired thread can still have queued records when the OS reuses its id. */
+  QUILL_NODISCARD ThreadContext const* _find_thread_context(std::string const& thread_id) const
+  {
+    for (ThreadContext const* thread_context : _active_thread_contexts_cache)
+    {
+      if ((thread_context->_thread_id == thread_id) && thread_context->is_valid())
+      {
+        return thread_context;
+      }
+    }
+
+    return nullptr;
+  }
+
+  /**
+   * Formats a message of a signal handler and writes it to the sinks of `logger`, for the thread
+   * with id `thread_id`, which waits in the handler
+   * @param request_time see _write_signal_handler_messages()
+   */
+  template <typename... TArgs>
+  void _write_signal_handler_message(LoggerBase& logger, MacroMetadata const& macro_metadata,
+                                     uint32_t thread_id, uint64_t request_time, TArgs const&... args)
+  {
+    // As for a record that a thread logs, the level of the logger decides
+    if (!logger.should_log_statement(macro_metadata.log_level()))
+    {
+      return;
+    }
+
+    fmtquill::memory_buffer message;
+    fmtquill::vformat_to(
+      fmtquill::appender{message},
+      fmtquill::string_view{macro_metadata.message_format(), macro_metadata.message_format_size()},
+      fmtquill::make_format_args(args...));
+
+    if (_options.check_printable_char)
+    {
+      // As for a record with a string argument, which each of these messages has
+      (void)sanitize_non_printable_chars(message, _printable_chars);
+    }
+
+    TransitEvent transit_event;
+    transit_event.macro_metadata = &macro_metadata;
+    transit_event.logger_base = &logger;
+    transit_event.formatted_msg = std::string_view{message.data(), message.size()};
+
+    // Not before the newest record that was written, whose clock can be ahead of the system
+    // time. That record is known only while the order of the timestamps is checked, see
+    // _check_output_timestamp_order()
+    transit_event.timestamp = (std::max)(request_time, _last_output_timestamp);
+
+    // The clock of a logger runs on the threads that log, so a custom clock of epoch time is not
+    // asked for the time here, and the system time of the message is not compared with its time
+    if (!_has_custom_epoch_clock(transit_event))
+    {
+      _check_output_timestamp_order(transit_event);
+    }
+
+    std::string const thread_id_text = std::to_string(thread_id);
+    ThreadContext const* const thread_context = _find_thread_context(thread_id_text);
+    _dispatch_transit_event_to_sinks(transit_event, thread_id_text,
+                                     thread_context ? thread_context->_thread_name : std::string{});
+
+    // As for a record that a thread logs, a message of this level writes the backtrace
+    if ((transit_event.log_level() >= logger._backtrace_flush_level.load(std::memory_order_relaxed)) &&
+        logger._backtrace_storage)
+    {
+      logger._backtrace_storage->process(
+        [this](TransitEvent const& te, std::string const& te_thread_id, std::string const& te_thread_name)
+        { _dispatch_transit_event_to_sinks(te, te_thread_id, te_thread_name); });
+    }
+  }
+
+  /**
    * Populates the local transit event buffer
    * @param apply_grace_period false to read the records that are still within
    * log_timestamp_ordering_grace_period as well
@@ -946,6 +1561,7 @@ private:
   {
     auto const [ts_now, steady_ts_now] = _grace_period_cutoffs(apply_grace_period);
 
+    bool const stalled = _batch_state == BatchState::Stalled;
     size_t total_cached_transit_events_count{0};
     _thread_contexts_with_cached_transit_events.clear();
 
@@ -962,9 +1578,24 @@ private:
 
       if (thread_context->has_unbounded_queue_type())
       {
+        auto& queue = thread_context->get_spsc_queue_union().unbounded_spsc_queue;
         cached_transit_events_count =
-          _read_and_decode_frontend_queue(thread_context->get_spsc_queue_union().unbounded_spsc_queue,
-                                          thread_context, ts_now, steady_ts_now, head_deferred);
+          _read_and_decode_frontend_queue(queue, thread_context, ts_now, steady_ts_now, head_deferred);
+
+        if (QUILL_UNLIKELY(stalled && (_batch_state == BatchState::Pending)))
+        {
+          // Repeated growth or shrinking can hide an older record on every scan. After a
+          // stalled batch, find this queue's head using the same grace cutoffs. Stop at
+          // the current writes so that ongoing MDC updates cannot keep this poll busy.
+          size_t const target = queue.bytes_written();
+          while ((cached_transit_events_count == 0) && !head_deferred && !_has_reached(queue.bytes_read(), target))
+          {
+            cached_transit_events_count =
+              _read_and_decode_frontend_queue(queue, thread_context, ts_now, steady_ts_now, head_deferred);
+          }
+
+          _batch_state = BatchState::Stalled;
+        }
       }
       else if (thread_context->has_bounded_queue_type())
       {
@@ -1070,6 +1701,17 @@ private:
 
     if (total_bytes_read != 0)
     {
+      if constexpr (std::is_same_v<TFrontendQueue, UnboundedSPSCQueue>)
+      {
+        // An MDC update can exhaust the read budget without caching the next log record.
+        // Let the batch check the remaining nodes before selecting another thread's record.
+        if (QUILL_UNLIKELY(total_bytes_read >= queue_capacity) &&
+            thread_context->_transit_event_buffer->empty() && !frontend_queue.empty())
+        {
+          _batch_state = BatchState::Pending;
+        }
+      }
+
       // If we read something from the queue, we commit all the reads together at the end.
       // This strategy enhances cache coherence performance by updating the shared atomic flag
       // only once.
@@ -1507,6 +2149,13 @@ private:
     return true;
   }
 
+  enum class BatchState : uint8_t
+  {
+    Idle,    // The soft limit decides whether to start a batch.
+    Pending, // A queue or batch still has records to consider before the next write.
+    Stalled  // A batch ended without writing anything.
+  };
+
   /**
    * Writes the cached events in timestamp order, and reads on the way the queues that can hold an
    * older record, see has_pending_events_for_caching_when_transit_event_buffer_empty()
@@ -1522,6 +2171,15 @@ private:
    */
   QUILL_ATTRIBUTE_HOT void _process_transit_events_batch(size_t max_events, bool apply_grace_period)
   {
+    // A stalled batch has just had a fresh scan through every queue head. Write one event
+    // before starting more refills, which continuous MDC updates could exhaust again.
+    if (QUILL_UNLIKELY(_batch_state == BatchState::Stalled))
+    {
+      _batch_state = BatchState::Idle;
+      _process_lowest_timestamp_transit_event();
+      return;
+    }
+
     _batch_full_check_needed = true;
     _batch_timestamp_limit = (std::numeric_limits<uint64_t>::max)();
     _batch_reads_left = max_events;
@@ -1538,11 +2196,18 @@ private:
       ++processed_events;
     }
 
-    // A batch that ran out of its budget goes on at the next poll, also with fewer events cached
-    // than transit_events_soft_limit. Writing one event per poll instead costs a read of every
-    // queue for each event, which does not keep up with a backlog of many threads
-    _batch_interrupted = ((processed_events == max_events) || (_batch_reads_left == 0)) &&
-      !_thread_contexts_with_cached_transit_events.empty();
+    if (processed_events == 0)
+    {
+      _batch_state = BatchState::Stalled;
+    }
+    else
+    {
+      // Continue a backlog below the soft limit too. Returning to one write per poll would
+      // cost a scan of every queue for each remaining event.
+      bool const interrupted = ((processed_events == max_events) || (_batch_reads_left == 0)) &&
+        !_thread_contexts_with_cached_transit_events.empty();
+      _batch_state = interrupted ? BatchState::Pending : BatchState::Idle;
+    }
   }
 
   /**
@@ -2400,7 +3065,12 @@ private:
         thread_context->_transit_event_buffer->request_shrink();
       }
 
-      // When allocation_info has a value it means that the queue has re-allocated
+      // Two shrinks can leave an empty node in front of an already published record.
+      if (!read_result.read_pos && !frontend_queue.empty())
+      {
+        _batch_state = BatchState::Pending;
+      }
+
       if (_options.error_notifier)
       {
         // we switched to a new here, and we also notify the user of the allocation via the
@@ -2735,51 +3405,73 @@ private:
     std::sort(loggers_pending_removal.begin(), loggers_pending_removal.end());
 
     // After the loggers were looked at, for the queue of a thread that has just started
-    _update_active_thread_contexts_cache();
+    _mark_logged_records();
 
-    for (ThreadContext* thread_context : _active_thread_contexts_cache)
-    {
-      thread_context->_logger_removal_target = thread_context->has_unbounded_queue_type()
-        ? thread_context->get_spsc_queue_union().unbounded_spsc_queue.bytes_written()
-        : thread_context->get_spsc_queue_union().bounded_spsc_queue.bytes_written();
-    }
-
-    _logger_removal_reads_queues = true;
     _loggers_pending_removal.swap(loggers_pending_removal);
   }
 
   /**
-   * @return true when the records that were logged before _start_logger_removal() are processed:
+   * Marks the end of the queue of each thread: the records before it are the ones that the threads
+   * have logged so far. Removing loggers waits until they are processed, see
+   * _has_processed_marked_records(), and answering a signal handler writes them, see
+   * _write_marked_records(). Neither waits for empty queues: the threads can keep logging in the
+   * meantime, which never leaves every queue empty at the same moment
+   */
+  QUILL_ATTRIBUTE_COLD void _mark_logged_records()
+  {
+    // For the queue of a thread that has just started
+    _update_active_thread_contexts_cache();
+
+    for (ThreadContext* thread_context : _active_thread_contexts_cache)
+    {
+      thread_context->_marked_records_target = thread_context->has_unbounded_queue_type()
+        ? thread_context->get_spsc_queue_union().unbounded_spsc_queue.bytes_written()
+        : thread_context->get_spsc_queue_union().bounded_spsc_queue.bytes_written();
+    }
+
+    _marked_records_in_queues = true;
+  }
+
+  /** @return true when a count that wraps around is not behind `target` */
+  QUILL_NODISCARD static bool _has_reached(size_t count, size_t target) noexcept
+  {
+    return static_cast<std::ptrdiff_t>(count - target) >= 0;
+  }
+
+  /** The queues have reached their marks. Wait only for the events cached so far. */
+  QUILL_ATTRIBUTE_COLD void _mark_cached_records() noexcept
+  {
+    for (ThreadContext* thread_context : _active_thread_contexts_cache)
+    {
+      thread_context->_marked_records_target = thread_context->_transit_event_buffer->popped_events() +
+        thread_context->_transit_event_buffer->size();
+    }
+
+    _marked_records_in_queues = false;
+  }
+
+  /**
+   * @return true when the records that were logged before _mark_logged_records() are processed:
    * first they are read from the queues, and then the events that are cached by then are processed
    */
-  QUILL_NODISCARD QUILL_ATTRIBUTE_COLD bool _has_processed_records_before_logger_removal() noexcept
+  QUILL_NODISCARD QUILL_ATTRIBUTE_COLD bool _has_processed_marked_records() noexcept
   {
-    // The counts wrap around, and a count has reached its target when it is not behind it
-    auto const has_reached = [](size_t count, size_t target)
-    { return static_cast<std::ptrdiff_t>(count - target) >= 0; };
-
-    if (_logger_removal_reads_queues)
+    if (_marked_records_in_queues)
     {
       for (ThreadContext const* thread_context : _active_thread_contexts_cache)
       {
-        if (!has_reached(_queue_bytes_read(*thread_context), thread_context->_logger_removal_target))
+        if (!_has_reached(_queue_bytes_read(*thread_context), thread_context->_marked_records_target))
         {
           return false;
         }
       }
 
-      for (ThreadContext* thread_context : _active_thread_contexts_cache)
-      {
-        thread_context->_logger_removal_target = thread_context->_transit_event_buffer->popped_events() +
-          thread_context->_transit_event_buffer->size();
-      }
-
-      _logger_removal_reads_queues = false;
+      _mark_cached_records();
     }
 
     for (ThreadContext const* thread_context : _active_thread_contexts_cache)
     {
-      if (!has_reached(thread_context->_transit_event_buffer->popped_events(), thread_context->_logger_removal_target))
+      if (!_has_reached(thread_context->_transit_event_buffer->popped_events(), thread_context->_marked_records_target))
       {
         return false;
       }
@@ -2806,7 +3498,7 @@ private:
         _start_logger_removal();
       }
 
-      if (!_has_processed_records_before_logger_removal())
+      if (!_has_processed_marked_records())
       {
         // A record may still refer to the logger
         return false;
@@ -3479,6 +4171,7 @@ private:
   ThreadContextManager& _thread_context_manager = ThreadContextManager::instance();
   SinkManager& _sink_manager = SinkManager::instance();
   LoggerManager& _logger_manager = LoggerManager::instance();
+  SignalHandlerFlushContext& _signal_handler_flush_context = SignalHandlerFlushContext::instance();
   BackendOptions _options;
   PrintableChars _printable_chars; /**< check_printable_char() result per byte value */
   uint64_t _last_output_timestamp{0}; /**< Newest timestamp written, see _check_output_timestamp_order() */
@@ -3516,7 +4209,7 @@ private:
   uint64_t _batch_timestamp_limit{(std::numeric_limits<uint64_t>::max)()}; /** The newest timestamp that the current batch writes, see above */
   size_t _batch_reads_left{0}; /** The queue reads that the current batch can still take records with */
   bool _batch_full_check_needed{true};
-  bool _batch_interrupted{false}; /** The last batch ran out of its budget with events left to write */
+  BatchState _batch_state{BatchState::Idle};
   std::vector<ActiveSink> _active_sinks_cache; /** The sinks of the loggers, see _update_active_sinks_cache() **/
   std::vector<std::pair<std::string, std::string>> _mdc_fields; /** MDC set scratch storage */
   std::vector<std::string> _mdc_keys;                           /** MDC erase scratch storage */
@@ -3533,7 +4226,7 @@ private:
   std::atomic<bool> _is_rdtsc_clock_config_valid{true}; /** Cached for concurrent clock conversions. */
   bool _thread_context_cache_refresh_pending{false};
   bool _draining_shutdown_diagnostics{false};
-  bool _logger_removal_reads_queues{false}; /** See _has_processed_records_before_logger_removal() */
+  bool _marked_records_in_queues{false}; /** See _has_processed_marked_records() */
 
   alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<RdtscClock*> _rdtsc_clock{
     nullptr}; /** rdtsc clock if enabled, can be accessed by any thread **/

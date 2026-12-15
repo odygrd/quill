@@ -4,11 +4,10 @@
 #include "quill/backend/SignalHandler.h"
 
 #include <csignal>
-#include <limits>
 #include <mutex>
 
 #if !defined(_WIN32)
-  #include <pthread.h>
+  #include <signal.h>
 #endif
 
 using namespace quill;
@@ -49,14 +48,12 @@ struct SignalStateRestorer
   {
     REQUIRE_EQ(sigaction(SIGTERM, nullptr, &original_sigterm_action), 0);
     REQUIRE_EQ(sigaction(SIGALRM, nullptr, &original_sigalrm_action), 0);
-    REQUIRE_EQ(pthread_sigmask(SIG_SETMASK, nullptr, &original_mask), 0);
   }
 
   ~SignalStateRestorer()
   {
     sigaction(SIGTERM, &original_sigterm_action, nullptr);
     sigaction(SIGALRM, &original_sigalrm_action, nullptr);
-    pthread_sigmask(SIG_SETMASK, &original_mask, nullptr);
 
     auto& ctx = detail::SignalHandlerContext::instance();
     std::lock_guard<std::mutex> const lock{ctx.signal_handlers_mutex};
@@ -69,7 +66,6 @@ struct SignalStateRestorer
   struct sigaction original_sigalrm_action
   {
   };
-  sigset_t original_mask{};
 };
   #endif // !defined(_WIN32)
 #endif   // !defined(QUILL_NO_EXCEPTIONS)
@@ -87,19 +83,13 @@ TEST_CASE("backend_start_signal_registration_failure_restores_caller_signal_stat
 
   std::vector<int> const catchable_signals{SIGTERM, 9999};
 
-  REQUIRE_THROWS_AS(init_signal_handler<FrontendOptions>(catchable_signals), QuillError);
+  REQUIRE_THROWS_AS(init_signal_handler(catchable_signals), QuillError);
 
   auto const current_sigterm_handler = std::signal(SIGTERM, test_sigterm_handler);
   CHECK_EQ(reinterpret_cast<void*>(current_sigterm_handler), reinterpret_cast<void*>(test_sigterm_handler));
 
   std::signal(SIGTERM, previous_sigterm_handler);
   #else
-  sigset_t baseline_mask = restore_state.original_mask;
-  REQUIRE_EQ(sigdelset(&baseline_mask, SIGTERM), 0);
-  REQUIRE_EQ(sigdelset(&baseline_mask, SIGINT), 0);
-  REQUIRE_EQ(sigdelset(&baseline_mask, SIGABRT), 0);
-  REQUIRE_EQ(pthread_sigmask(SIG_SETMASK, &baseline_mask, nullptr), 0);
-
   auto const previous_sigterm_handler = std::signal(SIGTERM, test_sigterm_handler);
   REQUIRE_NE(previous_sigterm_handler, SIG_ERR);
 
@@ -107,14 +97,7 @@ TEST_CASE("backend_start_signal_registration_failure_restores_caller_signal_stat
   signal_handler_options.catchable_signals = {SIGTERM, SIGALRM};
 
   // Backend::start() propagates signal-registration failures to the caller.
-  REQUIRE_THROWS_AS(Backend::start<FrontendOptions>(BackendOptions{}, signal_handler_options), QuillError);
-
-  sigset_t current_mask;
-  REQUIRE_EQ(pthread_sigmask(SIG_SETMASK, nullptr, &current_mask), 0);
-
-  CHECK_EQ(sigismember(&current_mask, SIGTERM), 0);
-  CHECK_EQ(sigismember(&current_mask, SIGINT), 0);
-  CHECK_EQ(sigismember(&current_mask, SIGABRT), 0);
+  REQUIRE_THROWS_AS(Backend::start(BackendOptions{}, signal_handler_options), QuillError);
 
   auto const current_sigterm_handler = std::signal(SIGTERM, test_sigterm_handler);
   CHECK_EQ(reinterpret_cast<void*>(current_sigterm_handler), reinterpret_cast<void*>(test_sigterm_handler));

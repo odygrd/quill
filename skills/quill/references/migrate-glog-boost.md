@@ -34,7 +34,7 @@ glog also asserts (`CHECK`) and terminates (`FATAL`). Quill does neither.
 | `FLAGS_colorlogtostderr`, `FLAGS_log_prefix = false` | `ConsoleSinkConfig::set_colour_mode`, the pattern `"%(message)"` |
 | `google::InitGoogleLogging(argv[0]);` | `quill::Backend::start();` and the loggers, in the setup |
 | `google::ShutdownGoogleLogging();`, `google::FlushLogFiles(google::INFO);` | nothing (before a library that logs is unloaded: [setup.md](setup.md#shared-libraries-and-dlls)); `logger->flush_log();` on each thread that logged, or `Backend::stop()` once they have stopped |
-| `google::InstallFailureSignalHandler();` | `quill::Backend::start<quill::FrontendOptions>(backend_options, quill::SignalHandlerOptions{});`, which flushes on fatal signals but prints no stack trace |
+| `google::InstallFailureSignalHandler();` | `quill::Backend::start(backend_options, quill::SignalHandlerOptions{});`, which flushes on fatal signals but prints no stack trace |
 | `google::AddLogSink(&sink)` with a `google::LogSink` | a class derived from `quill::Sink` given to the logger |
 
 glog's line `I20250131 10:15:00.123456 12345 file.cc:42] message` is the pattern

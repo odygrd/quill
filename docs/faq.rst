@@ -37,8 +37,8 @@ Can I mix multiple ``FrontendOptions`` specializations in one binary?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 No. Choose one ``FrontendOptions`` specialization per application and use its ``FrontendImpl<T>`` and
-``LoggerImpl<T>`` types consistently. Each thread has one frontend context, and the built-in signal handler
-assumes one frontend type. See :ref:`frontend_options` for type and configuration checks.
+``LoggerImpl<T>`` types consistently. Each thread has one frontend context, which all its loggers share.
+See :ref:`frontend_options` for type and configuration checks.
 
 Core Concepts & Behavior
 -------------------------
@@ -207,8 +207,8 @@ How do I ensure logs aren't lost on application crash?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Enable the built-in handler with ``SignalHandlerOptions`` at startup. Preservation is best effort. Follow
-:ref:`overview:handling application crashes` for POSIX per-thread preparation, Windows CRT setup, supported
-signals and custom-handler constraints.
+:ref:`overview:handling application crashes` for Windows CRT setup, supported signals and custom-handler
+constraints.
 
 How can I use different queue behaviors for production vs simulation/debug?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

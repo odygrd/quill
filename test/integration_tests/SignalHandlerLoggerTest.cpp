@@ -16,7 +16,8 @@
 using namespace quill;
 
 /**
- * Redirect the signal handler error to specific Logger
+ * Redirect the signal handler error to specific Logger. Its message is checked with
+ * BackendOptions::check_printable_char, like a record with a string argument
  */
 TEST_CASE("signal_handler_logger")
 {
@@ -29,17 +30,22 @@ TEST_CASE("signal_handler_logger")
   static std::string const logger_name_b = "b_logger";
   static constexpr size_t number_of_messages = 10;
 
+  // The application keeps the colon out of its messages, e.g. to separate fields with it
+  BackendOptions backend_options;
+  backend_options.check_printable_char = [](char c)
+  { return (c >= ' ') && (c <= '~') && (c != ':'); };
+  backend_options.signal_handler_logger_name = logger_name_b;
+
   // Start the logging backend thread, we expect the signal handler to catch the signal,
   // flush the log and raise the signal back
-  Backend::start<FrontendOptions>(
-    BackendOptions{}, SignalHandlerOptions{std::vector<int>{SIGABRT}, 40, logger_name_b});
+  Backend::start(backend_options, SignalHandlerOptions{std::vector<int>{SIGABRT}, 40});
 
   // For testing purposes we want to keep the application running, we do not reraise the signal
   detail::SignalHandlerContext::instance().should_reraise_signal.store(false);
 
 #if defined(_WIN32)
   // NOTE: On windows the signal handler must be installed on each new thread
-  quill::init_signal_handler<quill::FrontendOptions>();
+  quill::init_signal_handler();
 #endif
 
   Logger* logger_a = Frontend::create_or_get_logger(logger_name_a,
@@ -55,20 +61,17 @@ TEST_CASE("signal_handler_logger")
                                                       FileEventNotifier{}));
 
   // Create the logger for the signal handler to find it
-  Logger* logger_b = Frontend::create_or_get_logger(logger_name_b,
-                                                    Frontend::create_or_get_sink<FileSink>(
-                                                      filename_b,
-                                                      []()
-                                                      {
-                                                        FileSinkConfig cfg;
-                                                        cfg.set_open_mode('w');
-                                                        cfg.set_fsync_enabled(true);
-                                                        return cfg;
-                                                      }(),
-                                                      FileEventNotifier{}));
-
-  // Signal messages also honor the selected logger's immediate-flush policy.
-  logger_b->set_immediate_flush(1);
+  Frontend::create_or_get_logger(logger_name_b,
+                                 Frontend::create_or_get_sink<FileSink>(
+                                   filename_b,
+                                   []()
+                                   {
+                                     FileSinkConfig cfg;
+                                     cfg.set_open_mode('w');
+                                     cfg.set_fsync_enabled(true);
+                                     return cfg;
+                                   }(),
+                                   FileEventNotifier{}));
 
   for (size_t i = 0; i < number_of_messages; ++i)
   {
@@ -85,8 +88,10 @@ TEST_CASE("signal_handler_logger")
     // Except the log and the signal handler in the logger_b
     std::vector<std::string> const file_contents_b = quill::testing::file_contents(filename_b);
 
-    REQUIRE(quill::testing::file_contains(
-      file_contents_b, "Received signal: SIGABRT (signum: " + std::to_string(SIGABRT) + ")"));
+    std::string const expected_signal_message =
+      "Received signal\\x3A SIGABRT (signum\\x3A " + std::to_string(SIGABRT) + ")";
+
+    REQUIRE(quill::testing::file_contains(file_contents_b, expected_signal_message));
   }
 
   // Wait until the backend thread stops for test stability

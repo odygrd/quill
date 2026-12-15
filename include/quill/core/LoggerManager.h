@@ -152,10 +152,7 @@ public:
     return _loggers.size();
   }
 
-  /**
-   * For the backend and the signal handler only. Calls cb for every logger, invalidated ones
-   * included
-   */
+  /** For the backend only. Calls cb for every logger, invalidated ones included */
   template <typename TCallback>
   void for_each_logger(TCallback cb) const
   {

@@ -6,14 +6,14 @@
 
 #pragma once
 
+#if defined(_WIN32)
+  #include "quill/core/LoggerBase.h"
+#endif
+
+#include "quill/backend/SignalHandlerFlush.h"
 #include "quill/backend/ThreadUtilities.h"
 
-#include "quill/Logger.h"
 #include "quill/core/Attributes.h"
-#include "quill/core/LogLevel.h"
-#include "quill/core/LoggerBase.h"
-#include "quill/core/LoggerManager.h"
-#include "quill/core/MacroMetadata.h"
 #include "quill/core/QuillError.h"
 
 #ifndef QUILL_MODULE
@@ -23,7 +23,6 @@
   #include <cstdlib>
   #include <mutex>
   #include <string>
-  #include <utility>
   #include <vector>
 #endif
 
@@ -40,9 +39,6 @@
   #include <windows.h>
 #else
   #include <signal.h>
-  // The POSIX header of nanosleep(), not <ctime>: a module build with QUILL_IMPORT_STD has no C++
-  // standard header before the module purview, where this include is
-  #include <time.h>
   #include <unistd.h>
 #endif
 
@@ -56,10 +52,9 @@ QUILL_BEGIN_EXPORT
 struct SignalHandlerOptions
 {
   /**
-   * List of signals that the backend should catch if with_signal_handler is enabled.
-   * Enabling the built-in signal handler overrides the process handlers for these signals.
-   * On Windows, Backend::start() does not consume this list; pass the desired signals to
-   * init_signal_handler<TFrontendOptions>() on each thread that needs CRT signal handling.
+   * POSIX signals whose process handlers the built-in handler replaces.
+   * On Windows, Backend::start() ignores this list. Pass the desired CRT signals to
+   * init_signal_handler().
    */
   std::vector<int> catchable_signals
   {
@@ -78,30 +73,6 @@ struct SignalHandlerOptions
    * process from hanging indefinitely in case the signal handler encounters an issue.
    */
   uint32_t timeout_seconds = 20u;
-
-  /**
-   * The name of the logger instance that the signal handler will use to log errors when
-   * the application crashes. The logger is accessed by the signal handler and must be
-   * created by your application using Frontend::create_or_get_logger(...).
-   * If this parameter is left empty, the signal handler will automatically select the first
-   * valid logger it finds, excluding any loggers whose names contain substrings specified
-   * in excluded_logger_substrings. The loggers of CsvWriter, BinaryWriter and PcapWriter are
-   * never selected.
-   * If a logger name is specified but not found, the signal handler will fall back to the
-   * automatic selection behavior described above.
-   */
-  std::string logger_name;
-
-  /**
-   * List of substrings used to exclude loggers during automatic logger selection.
-   * This option is only used when logger_name is empty or when the specified logger is not found.
-   * The signal handler will skip any logger whose name contains any of these substrings.
-   * This is useful to keep crash messages out of application loggers that are not suitable for
-   * crash reporting. The loggers of CsvWriter, BinaryWriter and PcapWriter are never selected,
-   * without being listed here. When every logger is excluded, the signal handler logs nothing
-   * and still flushes the sinks.
-   */
-  std::vector<std::string> excluded_logger_substrings{};
 };
 
 QUILL_END_EXPORT
@@ -174,76 +145,6 @@ QUILL_NODISCARD inline bool is_synchronous_fault_signal(int signal_number) noexc
 }
 
 /***/
-QUILL_NODISCARD inline char const* get_signal_description(int32_t signal_number) noexcept
-{
-  switch (signal_number)
-  {
-  case SIGABRT:
-    return "SIGABRT";
-  case SIGFPE:
-    return "SIGFPE";
-  case SIGILL:
-    return "SIGILL";
-  case SIGINT:
-    return "SIGINT";
-  case SIGSEGV:
-    return "SIGSEGV";
-  case SIGTERM:
-    return "SIGTERM";
-#if defined(SIGBUS)
-  case SIGBUS:
-    return "SIGBUS";
-#endif
-#if defined(SIGHUP)
-  case SIGHUP:
-    return "SIGHUP";
-#endif
-#if defined(SIGQUIT)
-  case SIGQUIT:
-    return "SIGQUIT";
-#endif
-#if defined(SIGTRAP)
-  case SIGTRAP:
-    return "SIGTRAP";
-#endif
-#if defined(SIGPIPE)
-  case SIGPIPE:
-    return "SIGPIPE";
-#endif
-#if defined(SIGALRM)
-  case SIGALRM:
-    return "SIGALRM";
-#endif
-#if defined(SIGUSR1)
-  case SIGUSR1:
-    return "SIGUSR1";
-#endif
-#if defined(SIGUSR2)
-  case SIGUSR2:
-    return "SIGUSR2";
-#endif
-#if defined(SIGXCPU)
-  case SIGXCPU:
-    return "SIGXCPU";
-#endif
-#if defined(SIGXFSZ)
-  case SIGXFSZ:
-    return "SIGXFSZ";
-#endif
-#if defined(SIGVTALRM)
-  case SIGVTALRM:
-    return "SIGVTALRM";
-#endif
-#if defined(SIGPROF)
-  case SIGPROF:
-    return "SIGPROF";
-#endif
-  default:
-    return "UNKNOWN";
-  }
-}
-
-/***/
 class SignalHandlerContext
 {
 public:
@@ -257,30 +158,10 @@ public:
     return instance;
   }
 
-  /***/
-  QUILL_NODISCARD static LoggerBase* get_logger() noexcept
-  {
-    LoggerBase* logger_base{nullptr};
-
-    if (!instance().logger_name.empty())
-    {
-      logger_base = LoggerManager::instance().get_logger(instance().logger_name);
-    }
-
-    // This also checks if the logger was found above
-    if (!logger_base || !logger_base->is_valid_logger())
-    {
-      logger_base = LoggerManager::instance().get_valid_logger(instance().excluded_logger_substrings);
-    }
-
-    return logger_base;
-  }
-
-  std::vector<std::string> excluded_logger_substrings{};
-  std::string logger_name{};
   std::atomic<int32_t> signal_number{0};
   // The thread id of the thread running the handler, 0 when no thread runs it. A single word lets
-  // a second signal on that thread tell, at any point, that it interrupted the handler
+  // a second signal on that thread tell, at any point, that it interrupted the handler. See
+  // lock_signal_handler()
   std::atomic<uint32_t> lock{0};
   std::atomic<uint32_t> backend_thread_id{0};
   std::atomic<uint32_t> signal_handler_timeout_seconds{20};
@@ -290,8 +171,8 @@ public:
 #if defined(_WIN32)
   // Atomic because on_exception() reads it without the mutex, e.g. while stop() restores it
   std::atomic<LPTOP_LEVEL_EXCEPTION_FILTER> previous_exception_filter{nullptr};
+  // Set while on_exception() and on_console_signal() are installed, see init_exception_handler()
   void (*exception_handler_deinit_callback)() = nullptr;
-  bool console_ctrl_handler_installed{false};
   // An application filter replaced Quill's before stop() and stays installed
   bool exception_filter_replaced{false};
 #endif
@@ -301,50 +182,28 @@ private:
   ~SignalHandlerContext() = default;
 };
 
-#define QUILL_SIGNAL_HANDLER_LOG(logger, log_level, fmt, ...)                                      \
-  do                                                                                               \
-  {                                                                                                \
-    if (logger->template should_log_statement<log_level>())                                        \
-    {                                                                                              \
-      static constexpr quill::MacroMetadata macro_metadata{                                        \
-        "SignalHandler:~", "", fmt, nullptr, log_level, quill::MacroMetadata::Event::Log};         \
-                                                                                                   \
-      logger->log_statement(&macro_metadata, __VA_ARGS__);                                         \
-    }                                                                                              \
-  } while (0)
-
 /**
- * Flushes the sinks when no logger can take the messages of the handler, e.g. the application
- * has only the loggers of csv, binary or pcap writers, which are excluded so that a message does
- * not end up in their files. The records of those files must not be lost with the process
- * either: a flush goes through a logger without writing anything to its sinks, and flushes every
- * sink.
- * @return false if there is no valid logger to flush with
+ * Lets one thread at a time run on_signal(), which uses `signal_number` and the alarm: waits while
+ * another thread runs it.
+ * @param thread_id the id of the calling thread
+ * @return false when the calling thread runs it already, which the signal of this call interrupted
  */
-template <typename TFrontendOptions>
-bool flush_without_logging()
+inline bool lock_signal_handler(uint32_t thread_id) noexcept
 {
-  // Any valid logger, a writer's included. Iterating in place does not allocate in the handler
-  LoggerBase* logger_base{nullptr};
-  LoggerManager::instance().for_each_logger(
-    [&logger_base](LoggerBase* logger)
-    {
-      if (logger->is_valid_logger())
-      {
-        logger_base = logger;
-        return true;
-      }
+  uint32_t const owner_id = (thread_id != 0) ? thread_id : 1;
+  uint32_t expected_lock{0};
 
-      return false;
-    });
-
-  if (!logger_base)
+  while (!SignalHandlerContext::instance().lock.compare_exchange_strong(expected_lock, owner_id))
   {
-    return false;
+    if (expected_lock == owner_id)
+    {
+      return false;
+    }
+
+    sleep_in_signal_handler(1'000'000);
+    expected_lock = 0;
   }
 
-  // Pass `0` to avoid sleeping while flushing
-  static_cast<LoggerImpl<TFrontendOptions>*>(logger_base)->flush_log(0);
   return true;
 }
 
@@ -367,39 +226,42 @@ inline void release_signal_handler() noexcept
 }
 
 /***/
-template <typename TFrontendOptions>
-void on_signal(int32_t signal_number)
+inline void on_signal(int32_t signal_number)
 {
   // This handler can be entered by multiple threads. Only one runs it at a time: the others wait
   // until it terminates the process, or until it returns and lets the next one in, e.g. after a
   // signal whose default action is to ignore it, such as SIGWINCH.
   uint32_t const thread_id = get_thread_id();
-  uint32_t const owner_id = (thread_id != 0) ? thread_id : 1;
+  uint32_t const backend_thread_id = SignalHandlerContext::instance().backend_thread_id.load();
 
-  uint32_t expected_lock{0};
-  while (!SignalHandlerContext::instance().lock.compare_exchange_strong(expected_lock, owner_id))
+  if ((backend_thread_id != 0) && (thread_id == backend_thread_id))
   {
-    if (expected_lock == owner_id)
+    // A fault on the backend thread, e.g. in a formatter or a sink, or abort(). Nothing can be
+    // written: this is the thread that writes, and a thread already in the handler can be waiting
+    // for it. Take the default action of the signal without waiting for the handler
+#if defined(_WIN32)
+    // A requested shutdown exits with 0, as on another thread
+    if ((signal_number == SIGINT) || (signal_number == SIGTERM))
     {
-      // A second signal on the thread that is already running the handler, such as a fault while
-      // logging, or the trap abort() executes when SIGABRT did not end the process. On Windows
-      // the CRT also runs the handler of a signal on the thread that raised it, e.g. abort() called
-      // by the handler. Waiting on this thread would hang the process. Restore the default action
-      // and return instead: a fault then terminates the process when it runs again, and the first
-      // signal is still handled.
-      std::signal(signal_number, SIG_DFL);
-      return;
+      std::_Exit(EXIT_SUCCESS);
     }
-
-#if !defined(_WIN32)
-    // nanosleep() is async-signal-safe
-    timespec const wait_time{0, 1'000'000};
-    nanosleep(&wait_time, nullptr);
-#else
-    detail::sleep_for_ns(1'000'000);
 #endif
 
-    expected_lock = 0;
+    std::signal(signal_number, SIG_DFL);
+    std::raise(signal_number);
+    return;
+  }
+
+  if (!lock_signal_handler(thread_id))
+  {
+    // A second signal on the thread that is already running the handler, such as a fault while
+    // logging, or the trap abort() executes when SIGABRT did not end the process. On Windows
+    // the CRT also runs the handler of a signal on the thread that raised it, e.g. abort() called
+    // by the handler. Waiting on this thread would hang the process. Restore the default action
+    // and return instead: a fault then terminates the process when it runs again, and the first
+    // signal is still handled.
+    std::signal(signal_number, SIG_DFL);
+    return;
   }
 
 #if defined(_WIN32)
@@ -417,38 +279,13 @@ void on_signal(int32_t signal_number)
   }
 #endif
 
-  // Get the id of this thread in the handler and make sure it is not the backend worker thread
-  uint32_t const backend_thread_id = SignalHandlerContext::instance().backend_thread_id.load();
   bool const should_reraise_signal = SignalHandlerContext::instance().should_reraise_signal.load();
 
-  // Logging and flushing need a running backend on another thread
-  if ((backend_thread_id != 0) && (thread_id != backend_thread_id))
+  // Logging and flushing need a running backend on another thread. On POSIX the alarm bounds the
+  // wait
+  if (backend_thread_id != 0)
   {
-    LoggerBase* logger_base = SignalHandlerContext::instance().get_logger();
-
-    if (logger_base)
-    {
-      char const* const signal_desc = get_signal_description(signal_number);
-
-      auto logger = static_cast<LoggerImpl<TFrontendOptions>*>(logger_base);
-      QUILL_SIGNAL_HANDLER_LOG(logger, LogLevel::Info, "Received signal: {} (signum: {})",
-                               signal_desc, signal_number);
-
-      // SIGINT and SIGTERM request a shutdown, they are not a crash
-      if (!(signal_number == SIGINT || signal_number == SIGTERM) && should_reraise_signal)
-      {
-        QUILL_SIGNAL_HANDLER_LOG(logger, LogLevel::Critical,
-                                 "Program terminated unexpectedly due to signal: {} (signum: {})",
-                                 signal_desc, signal_number);
-      }
-
-      // Flush the log statements above. Pass `0` to avoid sleeping while flushing
-      logger->flush_log(0);
-    }
-    else
-    {
-      flush_without_logging<TFrontendOptions>();
-    }
+    flush_with_signal_message(signal_number, thread_id, should_reraise_signal);
   }
 
 #if defined(_WIN32)
@@ -508,151 +345,70 @@ void on_signal(int32_t signal_number)
 /**
  * Setups a signal handler to handle fatal signals.
  *
- * @note The POSIX path calls std::signal/std::raise and takes a timed alarm. The handler itself
- *       also invokes LoggerManager lookups and frontend log_statement()/flush_log() calls, which
- *       are not strictly async-signal-safe. This is intentional: the built-in handler is a
- *       best-effort crash-preservation facility, not a universal async-signal-safe logging API.
- *       See the FAQ ("Why is the signal handler best-effort?") and overview.rst for the full list
- *       of caveats, in particular the requirement that any thread which may run the handler has
- *       either already logged once, called Frontend::preallocate(), or has the handled signals
- *       blocked on that thread.
+ * @note The handler does not log. It asks the backend thread to write its messages and to flush,
+ *       see flush_through_backend(), takes a timed alarm on POSIX and re-raises the signal. It is
+ *       still a best-effort crash-preservation facility: the backend thread cannot finish while
+ *       the thread in the handler holds something it needs, e.g. the lock of a stream that a sink
+ *       writes to. See "Handling Application Crashes" in overview.rst.
  */
 #if defined(_WIN32)
 namespace detail
 {
 /***/
-inline char const* get_error_message(DWORD ex_code)
+inline BOOL WINAPI on_console_signal(DWORD signal)
 {
-  switch (ex_code)
+  if ((signal != CTRL_C_EVENT) && (signal != CTRL_BREAK_EVENT))
   {
-  case EXCEPTION_ACCESS_VIOLATION:
-    return "EXCEPTION_ACCESS_VIOLATION";
-  case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:
-    return "EXCEPTION_ARRAY_BOUNDS_EXCEEDED";
-  case EXCEPTION_BREAKPOINT:
-    return "EXCEPTION_BREAKPOINT";
-  case EXCEPTION_DATATYPE_MISALIGNMENT:
-    return "EXCEPTION_DATATYPE_MISALIGNMENT";
-  case EXCEPTION_FLT_DENORMAL_OPERAND:
-    return "EXCEPTION_FLT_DENORMAL_OPERAND";
-  case EXCEPTION_FLT_DIVIDE_BY_ZERO:
-    return "EXCEPTION_FLT_DIVIDE_BY_ZERO";
-  case EXCEPTION_FLT_INEXACT_RESULT:
-    return "EXCEPTION_FLT_INEXACT_RESULT";
-  case EXCEPTION_FLT_INVALID_OPERATION:
-    return "EXCEPTION_FLT_INVALID_OPERATION";
-  case EXCEPTION_FLT_OVERFLOW:
-    return "EXCEPTION_FLT_OVERFLOW";
-  case EXCEPTION_FLT_STACK_CHECK:
-    return "EXCEPTION_FLT_STACK_CHECK";
-  case EXCEPTION_FLT_UNDERFLOW:
-    return "EXCEPTION_FLT_UNDERFLOW";
-  case EXCEPTION_ILLEGAL_INSTRUCTION:
-    return "EXCEPTION_ILLEGAL_INSTRUCTION";
-  case EXCEPTION_IN_PAGE_ERROR:
-    return "EXCEPTION_IN_PAGE_ERROR";
-  case EXCEPTION_INT_DIVIDE_BY_ZERO:
-    return "EXCEPTION_INT_DIVIDE_BY_ZERO";
-  case EXCEPTION_INT_OVERFLOW:
-    return "EXCEPTION_INT_OVERFLOW";
-  case EXCEPTION_INVALID_DISPOSITION:
-    return "EXCEPTION_INVALID_DISPOSITION";
-  case EXCEPTION_NONCONTINUABLE_EXCEPTION:
-    return "EXCEPTION_NONCONTINUABLE_EXCEPTION";
-  case EXCEPTION_PRIV_INSTRUCTION:
-    return "EXCEPTION_PRIV_INSTRUCTION";
-  case EXCEPTION_SINGLE_STEP:
-    return "EXCEPTION_SINGLE_STEP";
-  case EXCEPTION_STACK_OVERFLOW:
-    return "EXCEPTION_STACK_OVERFLOW";
-  default:
-    return "Unrecognized Exception";
+    return FALSE;
   }
-}
 
-/***/
-template <typename TFrontendOptions>
-BOOL WINAPI on_console_signal(DWORD signal)
-{
   uint32_t const backend_thread_id = SignalHandlerContext::instance().backend_thread_id.load();
   uint32_t const current_thread_id = get_thread_id();
-
-  // Check if the signal handler is running from a caller thread and if the signal is CTRL+C or CTRL+BREAK
-  if ((backend_thread_id != 0) && (current_thread_id != backend_thread_id) &&
-      (signal == CTRL_C_EVENT || signal == CTRL_BREAK_EVENT))
+  if ((backend_thread_id == 0) || (current_thread_id == backend_thread_id))
   {
-    // Log the interruption and flush log messages
-    LoggerBase* logger_base = SignalHandlerContext::instance().get_logger();
+    return FALSE;
+  }
 
-    if (logger_base)
-    {
-      auto logger = static_cast<LoggerImpl<TFrontendOptions>*>(logger_base);
-      QUILL_SIGNAL_HANDLER_LOG(logger, LogLevel::Info, "Program interrupted by {} signal",
-                               "Ctrl+C or Ctrl+Break");
+  // The backend thread writes the queued records, also those of loggers being removed, and the
+  // message to the logger it selects for the signal handler messages, as for any signal. Without
+  // such a logger, the next console handler takes the event
+  bool const flushed = flush_with_console_message(current_thread_id);
 
-      // Pass `0` to avoid calling std::this_thread::sleep_for()
-      logger->flush_log(0);
-      std::_Exit(EXIT_SUCCESS);
-    }
-
-    if (flush_without_logging<TFrontendOptions>())
-    {
-      std::_Exit(EXIT_SUCCESS);
-    }
+  if (flushed && SignalHandlerFlushContext::instance().console_message_has_logger.load(std::memory_order_relaxed))
+  {
+    std::_Exit(EXIT_SUCCESS);
   }
 
   return FALSE;
 }
 
 /***/
-template <typename TFrontendOptions>
-LONG WINAPI on_exception(EXCEPTION_POINTERS* exception_p)
+inline LONG WINAPI on_exception(EXCEPTION_POINTERS* exception_p)
 {
+  // Read first: Backend::stop() can restore the filters while this one waits for the backend thread
+  LPTOP_LEVEL_EXCEPTION_FILTER const previous_filter =
+    SignalHandlerContext::instance().previous_exception_filter.load();
   uint32_t const backend_thread_id = SignalHandlerContext::instance().backend_thread_id.load();
   uint32_t const current_thread_id = get_thread_id();
 
   // Log only when the exception is raised outside the backend thread
   if ((backend_thread_id != 0) && (current_thread_id != backend_thread_id))
   {
-    // Log the exception and flush log messages
-    LoggerBase* logger_base = SignalHandlerContext::instance().get_logger();
-
-    if (logger_base)
-    {
-      auto logger = static_cast<LoggerImpl<TFrontendOptions>*>(logger_base);
-
-      // Windows passes valid EXCEPTION_POINTERS to the installed top-level filter.
-      QUILL_SIGNAL_HANDLER_LOG(logger, LogLevel::Info, "Received exception: {} (Code: {})",
-                               get_error_message(exception_p->ExceptionRecord->ExceptionCode),
-                               exception_p->ExceptionRecord->ExceptionCode);
-
-      QUILL_SIGNAL_HANDLER_LOG(logger, LogLevel::Critical,
-                               "Program terminated unexpectedly due to exception: {} (Code: {})",
-                               get_error_message(exception_p->ExceptionRecord->ExceptionCode),
-                               exception_p->ExceptionRecord->ExceptionCode);
-
-      // Pass `0` to avoid calling std::this_thread::sleep_for()
-      logger->flush_log(0);
-    }
-    else
-    {
-      flush_without_logging<TFrontendOptions>();
-    }
+    // The backend thread logs the exception and flushes. Windows passes valid EXCEPTION_POINTERS
+    // to the installed top-level filter
+    flush_with_exception_message(static_cast<uint32_t>(exception_p->ExceptionRecord->ExceptionCode),
+                                 current_thread_id);
   }
 
   // Windows has a single top-level filter: chain to the one installed before Quill's, e.g. an
   // application crash reporter, so it still runs.
-  LPTOP_LEVEL_EXCEPTION_FILTER const previous_filter =
-    SignalHandlerContext::instance().previous_exception_filter.load();
-  if (previous_filter && (previous_filter != &on_exception<TFrontendOptions>))
+  if (previous_filter && (previous_filter != &on_exception))
   {
     return previous_filter(exception_p);
   }
 
-  // FATAL Exception: It doesn't necessarily stop here. we pass on continue search
-  // If nobody catches it, then it will exit anyhow.
-  // The risk here is if someone is catching this and returning "EXCEPTION_EXECUTE_HANDLER"
-  // but won't shut down then the app will be running with quill shutdown.
+  // The search goes on: a handler that catches the exception keeps the process, and the backend,
+  // running, otherwise the process ends
   return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -661,12 +417,11 @@ LONG WINAPI on_exception(EXCEPTION_POINTERS* exception_p)
  * only reached when an application filter forwards to it: installing it on top again could make
  * the two forward to each other.
  */
-template <typename TFrontendOptions>
-void install_exception_filter(SignalHandlerContext& ctx) noexcept
+inline void install_exception_filter(SignalHandlerContext& ctx) noexcept
 {
   if (!ctx.exception_filter_replaced)
   {
-    ctx.previous_exception_filter.store(::SetUnhandledExceptionFilter(on_exception<TFrontendOptions>));
+    ctx.previous_exception_filter.store(::SetUnhandledExceptionFilter(on_exception));
   }
 }
 
@@ -674,8 +429,7 @@ void install_exception_filter(SignalHandlerContext& ctx) noexcept
  * Restores Quill's predecessor. A filter the application installed after Quill's stays installed,
  * and Quill's filter keeps forwarding to its predecessor in case that filter forwards to it.
  */
-template <typename TFrontendOptions>
-void restore_exception_filter(SignalHandlerContext& ctx) noexcept
+inline void restore_exception_filter(SignalHandlerContext& ctx) noexcept
 {
   if (ctx.exception_filter_replaced)
   {
@@ -687,7 +441,7 @@ void restore_exception_filter(SignalHandlerContext& ctx) noexcept
   LPTOP_LEVEL_EXCEPTION_FILTER const previous = ctx.previous_exception_filter.load();
   LPTOP_LEVEL_EXCEPTION_FILTER const current = ::SetUnhandledExceptionFilter(previous);
 
-  if ((current == &on_exception<TFrontendOptions>) || (current == previous))
+  if ((current == &on_exception) || (current == previous))
   {
     ctx.previous_exception_filter.store(nullptr);
     return;
@@ -697,58 +451,53 @@ void restore_exception_filter(SignalHandlerContext& ctx) noexcept
   ctx.exception_filter_replaced = true;
 }
 
-/***/
-template <typename TFrontendOptions>
-void deinit_exception_handler()
+/** Removes what init_exception_handler() installed, if it did */
+inline void deinit_exception_handler()
 {
   auto& ctx = detail::SignalHandlerContext::instance();
   std::lock_guard<std::mutex> const lock{ctx.signal_handlers_mutex};
 
-  if (ctx.console_ctrl_handler_installed)
+  if (!ctx.exception_handler_deinit_callback)
   {
-    SetConsoleCtrlHandler(on_console_signal<TFrontendOptions>, FALSE);
-    ctx.console_ctrl_handler_installed = false;
+    return;
   }
 
-  restore_exception_filter<TFrontendOptions>(ctx);
+  SetConsoleCtrlHandler(on_console_signal, FALSE);
+  restore_exception_filter(ctx);
   ctx.exception_handler_deinit_callback = nullptr;
 }
 
 /***/
-template <typename TFrontendOptions>
-void init_exception_handler()
+inline void init_exception_handler()
 {
   auto& ctx = detail::SignalHandlerContext::instance();
   std::lock_guard<std::mutex> const lock{ctx.signal_handlers_mutex};
 
-  ctx.exception_handler_deinit_callback = nullptr;
-  install_exception_filter<TFrontendOptions>(ctx);
+  install_exception_filter(ctx);
 
-  if (!SetConsoleCtrlHandler(on_console_signal<TFrontendOptions>, TRUE))
+  if (!SetConsoleCtrlHandler(on_console_signal, TRUE))
   {
-    restore_exception_filter<TFrontendOptions>(ctx);
+    restore_exception_filter(ctx);
     QUILL_THROW(QuillError{"Failed to call SetConsoleCtrlHandler"});
   }
 
-  ctx.exception_handler_deinit_callback = &deinit_exception_handler<TFrontendOptions>;
-  ctx.console_ctrl_handler_installed = true;
+  // Backend::stop() calls this function, not its own copy: when a shared library started the
+  // backend, a copy in another module would not find the handlers by their addresses
+  ctx.exception_handler_deinit_callback = &deinit_exception_handler;
 }
 } // namespace detail
 
 QUILL_BEGIN_EXPORT
 
 /**
- * On windows, it has to be called on each thread
- * Do not call it from the backend worker thread; signal handling is intended for frontend/user
- * threads so the handler can safely flush through the backend.
- * @param catchable_signals the signals we are catching
+ * Installs the Windows CRT signal handlers. With the MSVC CRT, SIGTERM, SIGINT and SIGABRT
+ * are process-wide. Install SIGFPE, SIGILL and SIGSEGV on each application thread that needs
+ * them. Do not call this function from the backend worker thread.
+ * @param catchable_signals the CRT signals to handle
  */
-template <typename TFrontendOptions>
-void init_signal_handler(std::vector<int> const& catchable_signals = std::vector<int>{
-                           SIGTERM, SIGINT, SIGABRT, SIGFPE, SIGILL, SIGSEGV})
+inline void init_signal_handler(std::vector<int> const& catchable_signals = std::vector<int>{
+                                  SIGTERM, SIGINT, SIGABRT, SIGFPE, SIGILL, SIGSEGV})
 {
-  detail::check_frontend_options(detail::FrontendOptionsValues::of<TFrontendOptions>());
-
   auto& ctx = detail::SignalHandlerContext::instance();
   std::lock_guard<std::mutex> const lock{ctx.signal_handlers_mutex};
 
@@ -759,7 +508,7 @@ void init_signal_handler(std::vector<int> const& catchable_signals = std::vector
   {
     // setup a signal handler per signal in the array
     detail::SignalHandlerRestoreEntry previous{};
-    if (!detail::install_signal_handler(catchable_signal, detail::on_signal<TFrontendOptions>, previous))
+    if (!detail::install_signal_handler(catchable_signal, detail::on_signal, previous))
     {
       detail::restore_signal_handler_entries(installed_signal_handlers);
       QUILL_THROW(QuillError{"Failed to setup signal handler for signal: " + std::to_string(catchable_signal)});
@@ -810,8 +559,8 @@ inline void on_alarm(int32_t signal_number)
   std::_Exit(128 + original_signal);
 }
 
-template <typename TFrontendOptions>
-void init_signal_handler(std::vector<int> const& catchable_signals)
+/***/
+inline void init_signal_handler(std::vector<int> const& catchable_signals)
 {
   auto& ctx = SignalHandlerContext::instance();
   std::lock_guard<std::mutex> const lock{ctx.signal_handlers_mutex};
@@ -829,7 +578,7 @@ void init_signal_handler(std::vector<int> const& catchable_signals)
 
     // set up a signal handler per signal in the array
     SignalHandlerRestoreEntry previous{};
-    if (!install_signal_handler(catchable_signal, on_signal<TFrontendOptions>, previous))
+    if (!install_signal_handler(catchable_signal, on_signal, previous))
     {
       restore_signal_handler_entries(previous_signal_handlers);
       QUILL_THROW(QuillError{"Failed to setup signal handler for signal: " + std::to_string(catchable_signal)});
@@ -852,7 +601,7 @@ void init_signal_handler(std::vector<int> const& catchable_signals)
     previous_signal_handlers.push_back(previous_alarm);
   }
 
-  ctx.previous_signal_handlers = std::move(previous_signal_handlers);
+  ctx.previous_signal_handlers.swap(previous_signal_handlers);
 }
 
 } // namespace detail

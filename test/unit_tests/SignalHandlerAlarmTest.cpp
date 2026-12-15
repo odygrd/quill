@@ -57,7 +57,7 @@ TEST_CASE("signal_handler_without_timeout_keeps_application_alarm")
     // The handler returns after SIGWINCH, whose default action is to ignore it
     quill::detail::SignalHandlerContext::instance().signal_handler_timeout_seconds.store(0);
     alarm(100);
-    quill::detail::on_signal<quill::FrontendOptions>(SIGWINCH);
+    quill::detail::on_signal(SIGWINCH);
     std::_Exit(alarm(0) != 0 ? 0 : 1);
   }
 
@@ -83,7 +83,7 @@ TEST_CASE("signal_handler_return_cancels_alarm_and_releases_handler")
       auto& context = quill::detail::SignalHandlerContext::instance();
       context.signal_handler_timeout_seconds.store(100);
       context.should_reraise_signal.store(should_reraise_signal);
-      quill::detail::on_signal<quill::FrontendOptions>(SIGWINCH);
+      quill::detail::on_signal(SIGWINCH);
 
       bool const released =
         (alarm(0) == 0) && (context.lock.load() == 0) && (context.signal_number.load() == 0);
@@ -111,7 +111,7 @@ TEST_CASE("signal_alarm_after_a_handled_signal_takes_its_own_default_action")
     // arrives later is not the alarm of that handler, and ends the process as SIGALRM. Before, the
     // alarm handler raised SIGWINCH again, which was ignored, and exited with a status
     quill::detail::SignalHandlerContext::instance().signal_handler_timeout_seconds.store(100);
-    quill::detail::init_signal_handler<quill::FrontendOptions>({SIGWINCH});
+    quill::detail::init_signal_handler({SIGWINCH});
 
     std::raise(SIGWINCH);
     std::raise(SIGALRM);
@@ -142,7 +142,7 @@ TEST_CASE("signal_handler_lets_a_waiting_thread_in_when_it_returns")
     std::atomic<bool> returned{false};
     std::thread second_thread{[&returned]()
                               {
-                                quill::detail::on_signal<quill::FrontendOptions>(SIGWINCH);
+                                quill::detail::on_signal(SIGWINCH);
                                 returned.store(true);
                               }};
 
@@ -188,7 +188,7 @@ TEST_CASE("signal_handler_returns_for_a_second_signal_on_the_thread_running_it")
     context.signal_handler_timeout_seconds.store(0);
     context.lock.store(quill::detail::get_thread_id());
 
-    quill::detail::on_signal<quill::FrontendOptions>(SIGWINCH);
+    quill::detail::on_signal(SIGWINCH);
 
     std::_Exit((context.lock.load() == quill::detail::get_thread_id()) ? 0 : 1);
   }

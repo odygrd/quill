@@ -42,10 +42,10 @@ TEST_CASE("signal_handler_nested_signal")
     signal_handler_options.catchable_signals = {SIGUSR1, SIGINT};
     signal_handler_options.timeout_seconds = 0;
 
-    Backend::start<FrontendOptions>(BackendOptions{}, signal_handler_options);
+    Backend::start(BackendOptions{}, signal_handler_options);
 
-    // Holds the backend inside the write of the handler's first record, so the handler stays in
-    // flush_log() until the second signal has interrupted it
+    // Holds the backend inside the write of the handler's first message, so the handler keeps
+    // waiting for the backend until the second signal has interrupted it
     FileEventNotifier file_event_notifier;
     file_event_notifier.before_write = [](std::string_view message)
     {

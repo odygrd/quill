@@ -40,7 +40,7 @@ TEST_CASE("backend_stop_restores_signal_handlers_installed_before_start")
 {
 #if defined(_WIN32)
   auto const previous = ::SetUnhandledExceptionFilter(original_filter);
-  Backend::start<FrontendOptions>(BackendOptions{}, SignalHandlerOptions{});
+  Backend::start(BackendOptions{}, SignalHandlerOptions{});
   Backend::stop();
   CHECK_EQ(::SetUnhandledExceptionFilter(original_filter), &original_filter);
 
@@ -50,7 +50,7 @@ TEST_CASE("backend_stop_restores_signal_handlers_installed_before_start")
   exception_record.ExceptionCode = EXCEPTION_ACCESS_VIOLATION;
   EXCEPTION_POINTERS exception_pointers{&exception_record, nullptr};
 
-  Backend::start<FrontendOptions>(BackendOptions{}, SignalHandlerOptions{});
+  Backend::start(BackendOptions{}, SignalHandlerOptions{});
   filter_replaced_by_application = ::SetUnhandledExceptionFilter(application_filter);
   Backend::stop();
 
@@ -58,7 +58,7 @@ TEST_CASE("backend_stop_restores_signal_handlers_installed_before_start")
   CHECK_EQ(application_filter(&exception_pointers), EXCEPTION_CONTINUE_SEARCH);
   CHECK_EQ(original_filter_calls, 1);
 
-  Backend::start<FrontendOptions>(BackendOptions{}, SignalHandlerOptions{});
+  Backend::start(BackendOptions{}, SignalHandlerOptions{});
   CHECK_EQ(::SetUnhandledExceptionFilter(application_filter), &application_filter);
   CHECK_EQ(application_filter(&exception_pointers), EXCEPTION_CONTINUE_SEARCH);
   CHECK_EQ(original_filter_calls, 2);
@@ -94,7 +94,7 @@ TEST_CASE("backend_stop_restores_signal_handlers_installed_before_start")
   SignalHandlerOptions signal_handler_options;
   signal_handler_options.catchable_signals = std::vector<int>{SIGTERM};
   signal_handler_options.timeout_seconds = 0;
-  Backend::start<FrontendOptions>(BackendOptions{}, signal_handler_options);
+  Backend::start(BackendOptions{}, signal_handler_options);
 
   struct sigaction quill_action
   {

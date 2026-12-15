@@ -39,9 +39,9 @@ set(EXAMPLE_TARGETS
 
 # Snippets that need a platform API
 if (WIN32)
-    list(APPEND EXAMPLE_TARGETS quill_docs_wide_strings)
+    list(APPEND EXAMPLE_TARGETS quill_docs_custom_signal_handler_windows quill_docs_wide_strings)
 else ()
-    list(APPEND EXAMPLE_TARGETS quill_docs_fork quill_docs_syslog_sink)
+    list(APPEND EXAMPLE_TARGETS quill_docs_custom_signal_handler_linux quill_docs_fork quill_docs_syslog_sink)
 endif ()
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")

@@ -42,14 +42,14 @@ TEST_CASE("signal_handler_writer_loggers")
   SignalHandlerOptions signal_handler_options{};
   signal_handler_options.catchable_signals = std::vector<int>{SIGABRT};
   signal_handler_options.timeout_seconds = 40;
-  Backend::start<FrontendOptions>(backend_options, signal_handler_options);
+  Backend::start(backend_options, signal_handler_options);
 
   // For testing purposes we want to keep the application running, we do not reraise the signal
   detail::SignalHandlerContext::instance().should_reraise_signal.store(false);
 
 #if defined(_WIN32)
   // NOTE: On windows the signal handler must be installed on each new thread
-  quill::init_signal_handler<quill::FrontendOptions>();
+  quill::init_signal_handler();
 #endif
 
   Frontend::preallocate();

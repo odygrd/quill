@@ -90,9 +90,9 @@ or ``%(source_location)``.
 Use ``__PRETTY_FUNCTION__`` (GCC/Clang) or ``__FUNCSIG__`` (MSVC) for ``%(caller_function)``. See
 :ref:`formatters:advanced pattern formatter configuration` for ``PatternFormatterOptions::process_function_name``.
 
-**Immediate flush.** CSV and signal-handler messages follow their logger's flush policy. Internal control
-events never trigger it. The following example compiles out the check, making runtime ``set_immediate_flush()``
-calls ineffective. See :ref:`overview:synchronized logs for debugging` for runtime and explicit flushing.
+**Immediate flush.** CSV rows follow their logger's flush policy. Internal control events never trigger it.
+The following example compiles out the check, making runtime ``set_immediate_flush()`` calls ineffective. See
+:ref:`overview:synchronized logs for debugging` for runtime and explicit flushing.
 
 .. literalinclude:: snippets/quill_docs_immediate_flush.cpp
    :language: cpp
