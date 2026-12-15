@@ -182,6 +182,8 @@
 - Fixed `Logger::flush_log()` returning before the backend had written the records, and the signal handler not
   waiting for the backend, in programs that import the C++20 module: with Clang 17 and optimisations, and with
   any Clang version when an executable and a shared library both link the module.
+- On Windows, a program that handles `SIGABRT` with `quill::init_signal_handler()` could hang at exit instead of
+  terminating when the backend thread aborted while writing the last records, e.g. in a sink.
 
 ## v14.1.0
 

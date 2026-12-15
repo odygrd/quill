@@ -234,21 +234,28 @@ inline void on_signal(int32_t signal_number)
   uint32_t const thread_id = get_thread_id();
   uint32_t const backend_thread_id = SignalHandlerContext::instance().backend_thread_id.load();
 
-  if ((backend_thread_id != 0) && (thread_id == backend_thread_id))
+#if defined(_WIN32)
+  // Also during the final drain of Backend::stop(), which clears backend_thread_id first
+  bool const is_backend_thread = LoggerBase::is_current_thread_backend_thread();
+#else
+  bool const is_backend_thread = (backend_thread_id != 0) && (thread_id == backend_thread_id);
+#endif
+
+  if (is_backend_thread)
   {
     // A fault on the backend thread, e.g. in a formatter or a sink, or abort(). Nothing can be
     // written: this is the thread that writes, and a thread already in the handler can be waiting
     // for it. Take the default action of the signal without waiting for the handler
 #if defined(_WIN32)
-    // A requested shutdown exits with 0, as on another thread
-    if ((signal_number == SIGINT) || (signal_number == SIGTERM))
-    {
-      std::_Exit(EXIT_SUCCESS);
-    }
-#endif
-
+    // The default action exits through the C runtime, which waits for an exit() in progress on
+    // another thread, e.g. the one whose std::atexit callback, Backend::stop(), joins this thread.
+    // End the process with the exit code of the default action instead, or with 0 for a requested
+    // shutdown, as on another thread
+    TerminateProcess(GetCurrentProcess(), ((signal_number == SIGINT) || (signal_number == SIGTERM)) ? 0u : 3u);
+#else
     std::signal(signal_number, SIG_DFL);
     std::raise(signal_number);
+#endif
     return;
   }
 
