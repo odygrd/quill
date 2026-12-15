@@ -82,13 +82,12 @@ private:
   std::shared_ptr<ThreadContext> _thread_context;
 };
 
+// Inline definitions let an executable and a startup-linked shared library share the local
+// statics. MSVC cannot link an exported inline function with a class-type thread_local.
+
 /** Declared in quill/core/ThreadContextManager.h */
-QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED
-#ifndef QUILL_MODULE
-  inline
-#endif
-  ThreadContext*
-  get_scoped_thread_context_impl(FrontendOptionsValues const& frontend_options)
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE ThreadContext* get_scoped_thread_context_impl(
+  FrontendOptionsValues const& frontend_options)
 {
   thread_local ScopedThreadContext scoped_thread_context{frontend_options};
 
@@ -96,24 +95,14 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED
 }
 
 /** Declared in quill/core/ThreadContextManager.h */
-QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED
-#ifndef QUILL_MODULE
-  inline
-#endif
-  bool&
-  backend_thread_flag() noexcept
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE bool& backend_thread_flag() noexcept
 {
   static QUILL_THREAD_LOCAL bool is_backend_thread{false};
   return is_backend_thread;
 }
 
 /** Declared in quill/core/ThreadContextManager.h */
-QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED
-#ifndef QUILL_MODULE
-  inline
-#endif
-  std::atomic<bool>&
-  backend_running_flag() noexcept
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE std::atomic<bool>& backend_running_flag() noexcept
 {
   static std::atomic<bool> is_backend_running{false};
   return is_backend_running;

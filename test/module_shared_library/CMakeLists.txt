@@ -21,4 +21,4 @@ set_common_compile_options(quill_module_shared_thread_id_test)
 enable_testing()
 add_test(NAME quill_module_shared_thread_id_test COMMAND quill_module_shared_thread_id_test)
 set_tests_properties(quill_module_shared_thread_id_test PROPERTIES
-        PASS_REGULAR_EXPRESSION "caller 2, worker 1\nBackend stopped")
+        PASS_REGULAR_EXPRESSION "caller 2, worker 1\nFlushed\nBackend stopped")

@@ -54,9 +54,9 @@ jobs:
       - name: Build the module examples
         run: >-
           cmake --build build --target quill_docs_module
-          quill_example_console_logging_module --parallel 2
-      - name: Test logging and automatic shutdown
-        run: ctest --test-dir build -R '^quill_module_(logging|shutdown)_test$' --output-on-failure
+          quill_example_console_logging_module quill_module_flush_log_test --parallel 2
+      - name: Test logging, flushing and automatic shutdown
+        run: ctest --test-dir build -R '^quill_module_(logging|shutdown|flush_log)_test$' --output-on-failure
       - name: Configure the shared-library module test with sequential thread IDs
         if: matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
         run: >-
@@ -72,6 +72,31 @@ jobs:
         if: matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'
         run: >-
           ctest --test-dir build-sequential -R '^quill_module_(logging|shared_thread_id)_test$'
+          --output-on-failure --timeout 30
+
+  # Clang 17 copies the non-inline functions of a module, each with its static variables, into
+  # the optimised files that import it, which is why the module defines its shared state inline
+  linux-clang-17:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Clang 17
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-17 clang-tools-17 ninja-build
+      - name: Configure the module examples
+        run: >-
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER=clang-17 -DCMAKE_CXX_COMPILER=clang++-17 -DCMAKE_CXX_STANDARD=20
+          -DQUILL_BUILD_MODULE=ON -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_EXAMPLES=ON
+      - name: Build the module examples
+        run: >-
+          cmake --build build --target quill_docs_module
+          quill_example_console_logging_module quill_module_flush_log_test --parallel 2
+      - name: Test logging, flushing and automatic shutdown
+        run: >-
+          ctest --test-dir build -R '^quill_module_(logging|shutdown|flush_log)_test$'
           --output-on-failure --timeout 30
 
   windows-msvc:
@@ -113,10 +138,10 @@ jobs:
       - name: Build the module examples
         run: >-
           cmake --build build-module --target quill_docs_module
-          quill_example_console_logging_module --parallel 2
-      - name: Test logging and automatic shutdown
+          quill_example_console_logging_module quill_module_flush_log_test --parallel 2
+      - name: Test logging, flushing and automatic shutdown
         run: >-
-          ctest --test-dir build-module -R '^quill_module_(logging|shutdown)_test$'
+          ctest --test-dir build-module -R '^quill_module_(logging|shutdown|flush_log)_test$'
           --output-on-failure --timeout 30
       - name: Configure the module with sequential thread IDs
         if: matrix.build_type == 'Release' && matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF'

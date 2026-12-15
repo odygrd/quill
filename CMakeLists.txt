@@ -493,6 +493,10 @@ if (QUILL_BUILD_MODULE)
             target_compile_options(quill_module PUBLIC -fno-exceptions -fno-rtti)
         endif ()
     endif ()
+
+    if (QUILL_BUILD_TESTS AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test/module)
+        add_subdirectory(test/module)
+    endif ()
 endif ()
 
 if (QUILL_BUILD_EXAMPLES)
