@@ -6,64 +6,31 @@
 /**
  * The hot path latency of the macro-free functions (quill::info() etc.) with the default unbounded
  * queue. Built once per payload and scenario, see hot_path_bench_config.h and CMakeLists.txt.
+ * Setup in quill_hot_path_latency_setup.cpp.
  */
 
 #include "hot_path_bench.h"
 #include "quill_hot_path_frontend_options.h"
 
-#include "quill/Backend.h"
-#include "quill/Frontend.h"
 #include "quill/LogFunctions.h"
 #include "quill/Logger.h"
-#include "quill/sinks/FileSink.h"
 #include "quill/std/Vector.h"
 
-#include <cstdio>
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <vector>
 
-using frontend_t = quill::FrontendImpl<CustomFrontendOptions>;
 using logger_t = quill::LoggerImpl<CustomFrontendOptions>;
+
+// Starts the backend and creates the logger
+logger_t* bench_setup();
 
 /***/
 void quill_benchmark(std::vector<int32_t> const& thread_count_array, size_t num_iterations_per_thread)
 {
-  std::remove(BENCH_LOG_FILENAME);
-
-  // Setup
-  quill::BackendOptions backend_options;
-#if !defined(__APPLE__) || !defined(__aarch64__)
-  backend_options.cpu_affinity = {static_cast<uint16_t>(bench_cpu(5))};
-#endif
-  // The backend never sleeps, the most responsive setting
-  backend_options.sleep_duration = std::chrono::nanoseconds{0};
-  quill::Backend::start(backend_options);
-
-  // wait for the backend thread to start
-  std::this_thread::sleep_for(std::chrono::seconds(1));
-
-  // Frontend
-  auto file_sink = frontend_t::create_or_get_sink<quill::FileSink>(
-    BENCH_LOG_FILENAME,
-    []()
-    {
-      quill::FileSinkConfig cfg;
-      cfg.set_open_mode('w');
-      cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-      return cfg;
-    }(),
-    quill::FileEventNotifier{});
-
-  logger_t* logger = frontend_t::create_or_get_logger(
-    "root", std::move(file_sink),
-    quill::PatternFormatterOptions{"%(time) [%(thread_id)] %(short_source_location:<28) "
-                                   "LOG_%(log_level:<9) %(logger:<12) %(message)",
-                                   "%H:%M:%S.%Qns", quill::Timezone::GmtTime, false});
-
-  // Measure enabled logging regardless of the application environment.
-  logger->set_log_level(quill::LogLevel::Info);
+  logger_t* logger = bench_setup();
 
   // Define a logging lambda
 #ifdef BENCH_SCENARIO_DISABLED
