@@ -190,7 +190,7 @@
 #endif
 
 /**
- * Module export helpers
+ * Module helpers
  */
 #ifndef QUILL_BEGIN_EXPORT
   #if defined(QUILL_MODULE)
@@ -202,6 +202,15 @@
     #define QUILL_BEGIN_EXPORT
     #define QUILL_END_EXPORT
   #endif
+#endif
+
+// - Header builds     -> inline
+// - GCC/Clang modules -> inline
+// - MSVC modules      -> empty (one definition in the module object)
+#if defined(QUILL_MODULE) && defined(_MSC_VER) && !defined(__clang__)
+  #define QUILL_MODULE_INLINE
+#else
+  #define QUILL_MODULE_INLINE inline
 #endif
 
 /**

@@ -177,6 +177,11 @@
   update grew a queue or two calls to `Frontend::shrink_thread_local_queue()` left an empty queue between records.
 - On Windows, if Ctrl+C or Ctrl+Break arrives while the backend is running and the last logger is
   being removed, Quill now flushes its records before passing the event to the next console handler.
+- Fixed MSVC error C1605 when a Windows application calls `quill::init_signal_handler()` after importing
+  the Release build of the C++20 module.
+- Fixed `Logger::flush_log()` returning before the backend had written the records, and the signal handler not
+  waiting for the backend, in programs that import the C++20 module: with Clang 17 and optimisations, and with
+  any Clang version when an executable and a shared library both link the module.
 
 ## v14.1.0
 

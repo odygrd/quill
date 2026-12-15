@@ -487,6 +487,7 @@ inline void init_exception_handler()
 }
 } // namespace detail
 
+// MSVC reports C1605 when a Release module importer compiles this initializer inline.
 QUILL_BEGIN_EXPORT
 
 /**
@@ -495,8 +496,8 @@ QUILL_BEGIN_EXPORT
  * them. Do not call this function from the backend worker thread.
  * @param catchable_signals the CRT signals to handle
  */
-inline void init_signal_handler(std::vector<int> const& catchable_signals = std::vector<int>{
-                                  SIGTERM, SIGINT, SIGABRT, SIGFPE, SIGILL, SIGSEGV})
+QUILL_MODULE_INLINE void init_signal_handler(std::vector<int> const& catchable_signals = std::vector<int>{
+                                               SIGTERM, SIGINT, SIGABRT, SIGFPE, SIGILL, SIGSEGV})
 {
   auto& ctx = detail::SignalHandlerContext::instance();
   std::lock_guard<std::mutex> const lock{ctx.signal_handlers_mutex};
