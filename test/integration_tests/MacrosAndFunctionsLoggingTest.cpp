@@ -11,6 +11,11 @@
 #include <string>
 #include <vector>
 
+// Globals named logger and logger_ptr: the names in the Quill headers must not hide them, which
+// MSVC reports as C4459 under /W4 /WX
+quill::Logger* logger{nullptr};
+quill::Logger* logger_ptr{nullptr};
+
 /***/
 TEST_CASE("macros_and_functions_logging_test")
 {
@@ -41,7 +46,7 @@ TEST_CASE("macros_and_functions_logging_test")
     }(),
     FileEventNotifier{});
 
-  Logger* logger = Frontend::create_or_get_logger(
+  logger = Frontend::create_or_get_logger(
     logger_name, std::move(file_sink),
     PatternFormatterOptions{
       "%(time) [%(thread_id)] %(short_source_location:<28) LOG_%(log_level:<9) "

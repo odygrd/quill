@@ -33,9 +33,9 @@ namespace detail
 {
 inline Logger* simple_logger_impl(std::string const& output)
 {
-  Logger* logger = Frontend::get_logger(output);
+  Logger* output_logger = Frontend::get_logger(output);
 
-  if (!logger)
+  if (!output_logger)
   {
     std::shared_ptr<Sink> sink;
 
@@ -50,13 +50,13 @@ inline Logger* simple_logger_impl(std::string const& output)
       sink = Frontend::create_or_get_sink<FileSink>(output);
     }
 
-    logger = Frontend::create_or_get_logger(
+    output_logger = Frontend::create_or_get_logger(
       output, std::move(sink),
       PatternFormatterOptions{
         "%(time) [%(thread_id)] %(short_source_location:<28) LOG_%(log_level:<9) %(message)"});
   }
 
-  return logger;
+  return output_logger;
 }
 
 /**
@@ -95,14 +95,14 @@ QUILL_NODISCARD inline bool should_start_backend() noexcept
  */
 inline Logger* simple_logger(std::string const& output = "stdout")
 {
-  Logger* logger = detail::simple_logger_impl(output);
+  Logger* output_logger = detail::simple_logger_impl(output);
 
   if (detail::should_start_backend())
   {
     Backend::start(BackendOptions{});
   }
 
-  return logger;
+  return output_logger;
 }
 
 /**
@@ -121,14 +121,14 @@ inline Logger* simple_logger(std::string const& output = "stdout")
 inline Logger* simple_logger_with_signal_handler(std::string const& output = "stdout",
                                                  SignalHandlerOptions const& signal_handler_options = SignalHandlerOptions{})
 {
-  Logger* logger = detail::simple_logger_impl(output);
+  Logger* output_logger = detail::simple_logger_impl(output);
 
   if (detail::should_start_backend())
   {
     Backend::start(BackendOptions{}, signal_handler_options);
   }
 
-  return logger;
+  return output_logger;
 }
 
 QUILL_END_EXPORT

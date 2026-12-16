@@ -217,6 +217,8 @@
   `quill/HelperMacros.h` failed to compile, as the module did not export `fmtquill::ostream_formatter`.
 - On Windows, the `quill_module` target of the C++20 module is now a static library, so a parent project that sets
   `BUILD_SHARED_LIBS=ON` no longer fails to link it with LNK1181.
+- With MSVC `/W4 /WX`, a program with a global variable named `logger` or `logger_ptr` no longer fails to compile
+  with C4459 in Quill's headers, e.g. when it calls the macro-free functions or `Frontend::remove_logger()`.
 
 ## v14.1.0
 

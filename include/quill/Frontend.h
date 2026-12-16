@@ -466,16 +466,16 @@ public:
    * @note This function is thread-safe. However, removing the same logger (`logger_t*`) from multiple threads is not allowed. You must ensure that remove_logger is only called by a single thread for a given logger.
    * @warning After calling this function, no thread should use this logger.
    *
-   * @param logger A pointer to the logger to remove.
+   * @param logger_arg A pointer to the logger to remove.
    */
-  static void remove_logger(detail::LoggerBase* logger)
+  static void remove_logger(detail::LoggerBase* logger_arg)
   {
-    if (!logger)
+    if (!logger_arg)
     {
       return;
     }
 
-    detail::LoggerManager::instance().remove_logger(logger);
+    detail::LoggerManager::instance().remove_logger(logger_arg);
   }
 
   /**
@@ -500,13 +500,13 @@ public:
    * Records that were logged after the call can be among them, and are then written first.
    * @warning After calling this function, no thread should use this logger.
    *
-   * @param logger A pointer to the logger to remove.
+   * @param logger_arg A pointer to the logger to remove.
    * @param sleep_duration_ns The requested sleep in nanoseconds between retries after the initial
    * yields. On Windows the sleep duration is rounded up to whole milliseconds. 0 always yields.
    */
-  static void remove_logger_blocking(logger_t* logger, uint32_t sleep_duration_ns = 100)
+  static void remove_logger_blocking(logger_t* logger_arg, uint32_t sleep_duration_ns = 100)
   {
-    if (!logger)
+    if (!logger_arg)
     {
       return;
     }
@@ -527,14 +527,14 @@ public:
     {
       // No backend would process the request: mark the logger as remove_logger() does, and a
       // backend started later removes it
-      detail::LoggerManager::instance().remove_logger(logger);
+      detail::LoggerManager::instance().remove_logger(logger_arg);
       return;
     }
 
     // We do not want to drop the message if a dropping queue is used
     uint32_t attempt{0};
-    while (!logger->log_statement(&macro_metadata, reinterpret_cast<uintptr_t>(logger_removal_complete_ptr),
-                                  logger->get_logger_name()))
+    while (!logger_arg->log_statement(&macro_metadata, reinterpret_cast<uintptr_t>(logger_removal_complete_ptr),
+                                      logger_arg->get_logger_name()))
     {
       if constexpr (logger_t::using_unbounded_queue)
       {
@@ -548,14 +548,14 @@ public:
       {
         // A full dropping queue that no backend would drain: only mark the logger. A blocking
         // queue waits for space in log_statement() instead, as for any log record
-        detail::LoggerManager::instance().remove_logger(logger);
+        detail::LoggerManager::instance().remove_logger(logger_arg);
         return;
       }
 
       detail::backoff_wait(attempt, sleep_duration_ns);
     }
 
-    detail::LoggerManager::instance().remove_logger(logger);
+    detail::LoggerManager::instance().remove_logger(logger_arg);
 
     // The caller thread keeps checking the flag until the logger is removed. The queued request
     // holds the address of logger_removal_complete, so this waits even if the backend stops
@@ -582,8 +582,8 @@ public:
    */
   QUILL_NODISCARD static logger_t* get_logger(std::string const& logger_name)
   {
-    detail::LoggerBase* logger = detail::LoggerManager::instance().get_logger(logger_name);
-    return logger ? _cast_to_logger(logger) : nullptr;
+    detail::LoggerBase* logger_base = detail::LoggerManager::instance().get_logger(logger_name);
+    return logger_base ? _cast_to_logger(logger_base) : nullptr;
   }
 
   /**

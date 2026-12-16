@@ -57,8 +57,8 @@ public:
   QUILL_NODISCARD LoggerBase* get_logger(std::string const& logger_name) const
   {
     LockGuard const lock{_spinlock};
-    LoggerBase* logger = _find_logger(logger_name);
-    return logger && logger->is_valid_logger() ? logger : nullptr;
+    LoggerBase* logger_base = _find_logger(logger_name);
+    return logger_base && logger_base->is_valid_logger() ? logger_base : nullptr;
   }
 
   /**
@@ -124,10 +124,10 @@ public:
   QUILL_NODISCARD LoggerBase* get_valid_logger(std::string_view exclude_logger_substr = {}) const
   {
     return get_valid_logger_if(
-      [exclude_logger_substr](LoggerBase const* logger)
+      [exclude_logger_substr](LoggerBase const* logger_base)
       {
         return exclude_logger_substr.empty() ||
-          (logger->get_logger_name().find(exclude_logger_substr) == std::string::npos);
+          (logger_base->get_logger_name().find(exclude_logger_substr) == std::string::npos);
       });
   }
 
@@ -135,11 +135,12 @@ public:
   QUILL_NODISCARD LoggerBase* get_valid_logger(std::vector<std::string> const& exclude_logger_substrs) const
   {
     return get_valid_logger_if(
-      [&exclude_logger_substrs](LoggerBase const* logger)
+      [&exclude_logger_substrs](LoggerBase const* logger_base)
       {
         for (auto const& exclude_substr : exclude_logger_substrs)
         {
-          if (!exclude_substr.empty() && (logger->get_logger_name().find(exclude_substr) != std::string::npos))
+          if (!exclude_substr.empty() &&
+              (logger_base->get_logger_name().find(exclude_substr) != std::string::npos))
           {
             return false;
           }
@@ -189,9 +190,9 @@ public:
       LockGuard const lock{_spinlock};
       _ensure_env_log_level_parsed();
 
-      LoggerBase* logger_ptr = _find_logger(logger_name);
+      LoggerBase* existing_logger = _find_logger(logger_name);
 
-      if (logger_ptr && !logger_ptr->is_valid_logger())
+      if (existing_logger && !existing_logger->is_valid_logger())
       {
         QUILL_THROW(QuillError{"Logger with name \"" + logger_name +
                                "\" is pending removal and cannot be recreated until the backend "
@@ -200,7 +201,7 @@ public:
                                "synchronously."});
       }
 
-      if (logger_ptr)
+      if (existing_logger)
       {
         QUILL_THROW(
           QuillError{"Logger with name \"" + logger_name +
@@ -239,9 +240,9 @@ public:
       LockGuard const lock{_spinlock};
       _ensure_env_log_level_parsed();
 
-      LoggerBase* logger_ptr = _find_logger(logger_name);
+      LoggerBase* existing_logger = _find_logger(logger_name);
 
-      if (logger_ptr && !logger_ptr->is_valid_logger())
+      if (existing_logger && !existing_logger->is_valid_logger())
       {
         QUILL_THROW(QuillError{"Logger with name \"" + logger_name +
                                "\" is pending removal and cannot be recreated until the backend "
@@ -250,9 +251,9 @@ public:
                                "synchronously."});
       }
 
-      if (logger_ptr)
+      if (existing_logger)
       {
-        return logger_ptr;
+        return existing_logger;
       }
 
       return _insert_new_logger<TLogger>(logger_name, static_cast<std::vector<std::shared_ptr<Sink>>&&>(sinks),
@@ -283,9 +284,9 @@ public:
   }
 
   /***/
-  void remove_logger(LoggerBase* logger)
+  void remove_logger(LoggerBase* logger_base)
   {
-    logger->mark_invalid();
+    logger_base->mark_invalid();
     _has_invalidated_loggers.store(true, std::memory_order_release);
     _loggers_generation.fetch_add(1, std::memory_order_release);
   }
@@ -307,13 +308,13 @@ public:
 
         // In two stages. The names of the loggers that can be removed are copied first, which
         // can fail to allocate: no logger has left the manager by then
-        for (auto const& logger : _loggers)
+        for (auto const& candidate_logger : _loggers)
         {
-          if (!logger->is_valid_logger())
+          if (!candidate_logger->is_valid_logger())
           {
-            if (can_remove_logger(logger.get()))
+            if (can_remove_logger(candidate_logger.get()))
             {
-              removed_loggers.push_back(logger->get_logger_name());
+              removed_loggers.push_back(candidate_logger->get_logger_name());
             }
             else
             {
@@ -488,30 +489,30 @@ private:
       new_logger->set_log_level(_env_log_level);
     }
 
-    LoggerBase* const logger_ptr = new_logger.get();
+    LoggerBase* const inserted_logger = new_logger.get();
     _insert_logger(static_cast<std::unique_ptr<LoggerBase>&&>(new_logger));
 
-    return logger_ptr;
+    return inserted_logger;
   }
 
   /**
    * @return true for the logger that a CsvWriter or a BinaryWriter created for its records. The
    * writers start the names of their loggers with these prefixes
    */
-  QUILL_NODISCARD static bool _is_writer_logger(LoggerBase const& logger) noexcept
+  QUILL_NODISCARD static bool _is_writer_logger(LoggerBase const& logger_base) noexcept
   {
-    std::string const& logger_name = logger.get_logger_name();
+    std::string const& logger_name = logger_base.get_logger_name();
     return (logger_name.rfind("__csv__", 0) == 0) || (logger_name.rfind("__binary__", 0) == 0);
   }
 
   /***/
-  void _insert_logger(std::unique_ptr<LoggerBase> logger)
+  void _insert_logger(std::unique_ptr<LoggerBase> new_logger)
   {
-    auto search_it = std::lower_bound(_loggers.begin(), _loggers.end(), logger->get_logger_name(),
+    auto search_it = std::lower_bound(_loggers.begin(), _loggers.end(), new_logger->get_logger_name(),
                                       [](std::unique_ptr<LoggerBase> const& a, std::string const& b)
                                       { return a->get_logger_name() < b; });
 
-    _loggers.insert(search_it, static_cast<std::unique_ptr<LoggerBase>&&>(logger));
+    _loggers.insert(search_it, static_cast<std::unique_ptr<LoggerBase>&&>(new_logger));
     _loggers_generation.fetch_add(1, std::memory_order_release);
   }
 
