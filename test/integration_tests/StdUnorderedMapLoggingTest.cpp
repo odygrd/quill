@@ -11,6 +11,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -112,6 +113,10 @@ TEST_CASE("std_unordered_map_logging")
     std::unordered_map<int, std::string const> const_string_value_map{{1, "one"}};
     LOG_INFO(logger, "const_string_value_map {}", const_string_value_map);
 
+    // A const key type takes the hash of the non-const type
+    std::unordered_map<std::string const, int, std::hash<std::string>> const_string_key_map{{"one", 1}};
+    LOG_INFO(logger, "const_string_key_map {}", const_string_key_map);
+
     RetryCountCollection const retry_count_collection{{503, RetryCount{2}}};
     LOG_INFO(logger, "retry_count_collection {}", retry_count_collection);
   }
@@ -156,6 +161,9 @@ TEST_CASE("std_unordered_map_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       const_string_value_map {1: \"one\"}"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       const_string_key_map {\"one\": 1}"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       retry_count_collection {503: 2}"}));
