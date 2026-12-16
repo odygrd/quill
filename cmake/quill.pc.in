@@ -5,5 +5,5 @@ Description: Low Latency C++ Logging Library
 URL: https://github.com/odygrd/quill
 Version: @QUILL_VERSION@
 # pkg-config and pkgconf accept this spelling of Cflags.
-CFlags: -I"${includedir}"
+CFlags: @QUILL_PKGCONFIG_CFLAGS@
 Libs: @QUILL_PTHREAD_LIBS@ @QUILL_ATOMIC_LIBS@
