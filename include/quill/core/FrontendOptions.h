@@ -26,11 +26,10 @@ QUILL_BEGIN_EXPORT
  * New members added to FrontendOptions are then inherited automatically unless the derived type
  * explicitly overrides them.
  *
- * @note FrontendOptions are intended to be an application-wide choice. Mixing different
- *       FrontendImpl<TFrontendOptions> or LoggerImpl<TFrontendOptions> specializations is not a
- *       supported configuration. Use one frontend specialization consistently throughout the
- *       application. Creating a logger whose FrontendOptions values differ from the existing
- *       loggers throws QuillError.
+ * @note Several FrontendOptions specializations can coexist in an application, but each thread
+ *       must use one of them: every logger used on a thread writes to the thread's one queue,
+ *       created with the FrontendOptions of its first use. Using other FrontendOptions values on
+ *       that thread throws QuillError.
  *
  * @code
  * struct CustomFrontendOptions : FrontendOptions
@@ -87,8 +86,8 @@ struct FrontendOptions
    * Interval for retrying when using BoundedBlocking or UnboundedBlocking.
    * Applicable only when using BoundedBlocking or UnboundedBlocking.
    * On Linux a sleep cannot be shorter than the timer granularity, so any non-zero value waits at
-   * least about 50 us. On Windows an interval below 1 ms yields until it has passed, as Sleep() cannot
-   * wait less than the system timer tick. 0 retries without sleeping.
+   * least about 50 us. On Windows an interval below 1 ms yields until it has passed, as Sleep()
+   * cannot wait less than the system timer tick. 0 retries without sleeping.
    */
   static constexpr uint32_t blocking_queue_retry_interval_ns = 800;
 

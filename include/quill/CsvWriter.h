@@ -62,7 +62,7 @@ QUILL_BEGIN_EXPORT
  * each instead, so set should_write_header=false for all but one of them.
  *
  * @tparam TCsvSchema A user-defined struct specifying the CSV schema at compile-time.
- * @tparam TFrontendOptions Custom frontend options if they are used application-wide. If no custom frontend options are used, then use quill::FrontendOptions.
+ * @tparam TFrontendOptions The FrontendOptions of the threads that use the writer. If no custom frontend options are used, then use quill::FrontendOptions.
  *
  * The TCsvSchema struct should define the CSV header and format, for example:
  *

@@ -10,7 +10,6 @@
 #include "quill/core/BoundedSPSCQueue.h"
 #include "quill/core/Common.h"
 #include "quill/core/InlinedVector.h"
-#include "quill/core/QuillError.h"
 #include "quill/core/Spinlock.h"
 #include "quill/core/UnboundedSPSCQueue.h"
 
@@ -58,7 +57,8 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern uint32_t get_thread_id(
 
 /**
  * Non-template implementation that owns the thread local context. This ensures that when building
- * with shared libraries, the thread-local context is shared across all shared libraries
+ * with shared libraries, the thread-local context is shared across all shared libraries.
+ * Throws QuillError if `frontend_options` differ from the values the context was created with
  */
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern ThreadContext* get_scoped_thread_context_impl(
   FrontendOptionsValues const& frontend_options);
@@ -291,8 +291,8 @@ private:
 };
 
 /**
- * The FrontendOptions values of a thread queue or a logger. They must be the same throughout the
- * application, because each thread owns one queue, created with the options of its first use.
+ * The FrontendOptions values of a thread's queue. Each thread owns one queue, created with the
+ * options of its first use, so every later use on that thread must have the same values.
  * clock_type is not compared: it is a type, and each logger reads its own clock.
  */
 struct FrontendOptionsValues
@@ -455,61 +455,22 @@ public:
     _invalid_thread_context_count.fetch_sub(1, std::memory_order_relaxed);
   }
 
-  /**
-   * Selects the application's FrontendOptions on first use, or checks them against that choice.
-   * Matching and claiming happen in one step so two threads cannot select different options.
-   * The first claim stands even if the queue or logger it was made for then fails to be created:
-   * mixing FrontendOptions is unsupported, so this only rejects a later, different choice.
-   * @return false if `frontend_options` differ from the FrontendOptions already in use
-   */
-  QUILL_NODISCARD bool claim_frontend_options(FrontendOptionsValues const& frontend_options) noexcept
-  {
-    // The options never change once claimed, so every later check reads them without the lock
-    if (QUILL_LIKELY(_frontend_options_set.load(std::memory_order_acquire)))
-    {
-      return _frontend_options == frontend_options;
-    }
-
-    LockGuard const lock{_spinlock};
-
-    if (!_frontend_options_set.load(std::memory_order_relaxed))
-    {
-      _frontend_options = frontend_options;
-      _frontend_options_set.store(true, std::memory_order_release);
-      return true;
-    }
-
-    return _frontend_options == frontend_options;
-  }
-
 private:
   ThreadContextManager() = default;
   ~ThreadContextManager() = default;
 
 private:
   std::vector<std::shared_ptr<ThreadContext>> _thread_contexts; /**< The registered contexts */
-  FrontendOptionsValues _frontend_options{}; /**< Claimed by the first queue or logger */
   Spinlock _spinlock; /**< Protect access when register contexts or removing contexts */
-  std::atomic<bool> _frontend_options_set{false}; /**< _frontend_options is immutable once this is set */
   std::atomic<bool> _new_thread_context_flag{false};
   std::atomic<uint32_t> _invalid_thread_context_count{0};
 };
 
 /**
- * Every user of a thread's queue reads it as the queue type of its own FrontendOptions.
- * @throws QuillError if `frontend_options` differ from the ones the application already uses
+ * @return the context of the calling thread. Its queue is created with TFrontendOptions on the
+ * thread's first use
+ * @throws QuillError if the thread's queue was created with other FrontendOptions values
  */
-inline void check_frontend_options(FrontendOptionsValues const& frontend_options)
-{
-  if (QUILL_UNLIKELY(!ThreadContextManager::instance().claim_frontend_options(frontend_options)))
-  {
-    QUILL_THROW(
-      QuillError{"FrontendOptions differ from the ones used by the rest of the application. "
-                 "Use one FrontendOptions specialization throughout the application."});
-  }
-}
-
-/***/
 template <typename TFrontendOptions>
 QUILL_NODISCARD QUILL_ATTRIBUTE_HOT ThreadContext* get_local_thread_context()
 {
@@ -519,24 +480,6 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT ThreadContext* get_local_thread_context()
 
   constexpr FrontendOptionsValues frontend_options = FrontendOptionsValues::of<TFrontendOptions>();
   return get_scoped_thread_context_impl(frontend_options);
-}
-
-/**
- * Like get_local_thread_context(), for cold callers such as Frontend::preallocate() that may run
- * after this thread's queue was created with other FrontendOptions.
- * @throws QuillError if TFrontendOptions differ from the ones the application already uses
- */
-template <typename TFrontendOptions>
-QUILL_NODISCARD QUILL_ATTRIBUTE_COLD ThreadContext* get_checked_local_thread_context()
-{
-  // A successful claim lasts for the process lifetime, including backend restarts.
-  static bool const checked = []
-  {
-    check_frontend_options(FrontendOptionsValues::of<TFrontendOptions>());
-    return true;
-  }();
-  (void)checked;
-  return get_local_thread_context<TFrontendOptions>();
 }
 
 #if defined(_WIN32) && defined(_MSC_VER) && !defined(__GNUC__)

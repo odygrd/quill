@@ -55,7 +55,7 @@ QUILL_BEGIN_EXPORT
  * A file whose sink is shared, e.g. by writers that are given the same file name, is closed when
  * the last owner of the sink releases it.
  *
- * @tparam TFrontendOptions Custom frontend options if they are used application-wide.
+ * @tparam TFrontendOptions The FrontendOptions of the threads that use the writer.
  * quill::BinaryWriter is the writer for quill::FrontendOptions.
  */
 template <typename TFrontendOptions>

@@ -1648,6 +1648,13 @@ private:
     std::memcpy(record + sizeof(uint64_t), &metadata, sizeof(metadata));
     std::memcpy(record + (2 * sizeof(uint64_t)), &logger, sizeof(logger));
   }
+
+private:
+  /**
+   * The calling thread's context, cached for each FrontendOptions specialization: the first use of
+   * one on a thread gets it from get_local_thread_context(), which checks the thread's options
+   */
+  static inline QUILL_THREAD_LOCAL detail::ThreadContext* _thread_context = nullptr;
 };
 
 using Logger = LoggerImpl<FrontendOptions>;
