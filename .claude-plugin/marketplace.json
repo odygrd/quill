@@ -9,7 +9,7 @@
     {
       "name": "quill",
       "source": "./skills/quill",
-      "description": "Write correct Quill v14 logging code in C++, and migrate a codebase to Quill from spdlog, glog, fmtlog, Boost.Log, NanoLog, printf or iostream.",
+      "description": "Write correct Quill v15 logging code in C++, and migrate a codebase to Quill from spdlog, glog, fmtlog, Boost.Log, NanoLog, printf or iostream.",
       "category": "development",
       "keywords": ["cpp", "logging", "quill", "spdlog", "migration"],
       "homepage": "https://quillcpp.readthedocs.io",

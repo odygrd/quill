@@ -1,7 +1,7 @@
 ---
 name: quill
 description: >-
-  Quill v14 (odygrd/quill), the asynchronous C++ logging library: write, review and fix code that
+  Quill v15 (odygrd/quill), the asynchronous C++ logging library: write, review and fix code that
   uses it, and migrate, convert or port a codebase to Quill from spdlog, glog, fmtlog, Boost.Log,
   NanoLog, printf or iostream logging. Use for quill/ includes, quill::Backend, quill::Frontend,
   quill::Logger, the LOG_INFO / LOG_DEBUG / LOG_ERROR / LOGV_ / LOGJ_ / LOG_BINARY macros,
@@ -13,17 +13,17 @@ description: >-
 license: MIT
 ---
 
-# Quill v14
+# Quill v15
 
 Header-only asynchronous C++17 logging: a log call copies its arguments into the calling thread's
 lock-free queue, and one backend thread formats and writes them. Namespace `quill`; the bundled
 {fmt} is `fmtquill`.
 
-**Do not write Quill from memory.** The API changed in v4, v7, v10 and v14, and models recall the
-old forms (`quill::start()`, `quill::get_logger()`, handlers). Use the forms below. A project that
-pins an older release (`GIT_TAG`, `vcpkg.json`, Conan) or whose `QUILL_VERSION_MAJOR` is missing or
-below 14 uses an older Quill: read [references/stale-api.md](references/stale-api.md) and keep its
-version unless asked to upgrade.
+**Do not write Quill from memory.** The API changed in v4, v7, v10, v14 and v15, and models recall
+the old forms (`quill::start()`, `quill::get_logger()`, handlers). Use the forms below. A project
+that pins an older release (`GIT_TAG`, `vcpkg.json`, Conan) or whose `QUILL_VERSION_MAJOR` is
+missing or below 15 uses an older Quill: read [references/stale-api.md](references/stale-api.md)
+and keep its version unless asked to upgrade.
 
 ## Setup
 
@@ -164,7 +164,7 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
 
 1. Nothing is written until `quill::Backend::start()` runs. One call per process.
 2. Every binary, tests included, links the setup library, whose sources include `quill/Backend.h`:
-   otherwise `quill::v14::detail::get_scoped_thread_context_impl` is undefined (MSVC `LNK2019`).
+   otherwise `quill::v<N>::detail::get_scoped_thread_context_impl` is undefined (MSVC `LNK2019`).
 3. Create sinks and loggers once at startup and keep the `quill::Logger*`. `create_or_get_logger`
    and `create_or_get_sink` return an existing name unchanged, ignoring the new arguments (with
    RTTI, a sink type the existing sink does not derive from throws). A logger's sinks, pattern and
@@ -201,7 +201,7 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
 15. After a change, run once and read stderr: Quill reports invalid patterns, format errors,
     dropped records and queue growth there.
 
-## Old forms that do not compile in v14
+## Old forms that do not compile in v15
 
 | Do not write | Write |
 |---|---|

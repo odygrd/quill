@@ -61,8 +61,8 @@ Documentation of Quill {release}, a header-only C++17 library.
 - Each link below is the Markdown of a page. Remove `.md` from it for the HTML page.
 - [Agent skill](https://github.com/odygrd/quill/tree/master/skills/quill): rules, decisions, removed API names and
   migration mappings for coding agents
-- The API changed in v4, v7, v10 and v14: `quill::start()`, `quill::get_logger()`, `quill::Config` and handlers no
-  longer exist. Write code from these pages, not from memory."""
+- The API changed in v4, v7, v10, v14 and v15: `quill::start()`, `quill::get_logger()`, `quill::Config` and handlers
+  no longer exist. Write code from these pages, not from memory."""
 # Entries of the root toctree that llms.txt lists under "Optional" and llms-full.txt leaves out
 llms_txt_optional = ["benchmarks"]
 

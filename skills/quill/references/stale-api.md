@@ -1,4 +1,4 @@
-# Old Quill APIs and their v14 form
+# Old Quill APIs and their v15 form
 
 Code recalled from memory or copied from an old answer is usually a left-hand form below: a removed
 name, a changed signature, or valid code that now behaves differently.
@@ -21,7 +21,7 @@ that those headers have it. `LOG_BINARY`, `BinaryWriter`, `PcapWriter`, `Memberw
 
 ## v1 to v3: the `quill::start()` API
 
-| Old | v14 |
+| Old | v15 |
 |---|---|
 | `#include "quill/Quill.h"`, linking `libquill` | `quill/Backend.h`, `quill/Frontend.h`, `quill/sinks/*.h` in the setup file, `quill/Logger.h` and `quill/LogMacros.h` where logging; header-only target `quill::quill` |
 | `quill::start();` | `quill::Backend::start();` |
@@ -51,12 +51,12 @@ that those headers have it. `LOG_BINARY`, `BinaryWriter`, `PcapWriter`, `Memberw
 | `QUILL_FMT_EXTERNAL`, `fmt::formatter<T>` | {fmt} is always bundled: `fmtquill::formatter<T>` |
 | `QUILL_COPY_LOGGABLE`, `quill::copy_loggable<T>`, any type with `operator<<` | a formatter and a `quill::Codec<T>`: [types.md](types.md) |
 
-## v4 to v13: same shape, changed details
+## v4 to v14: same shape, changed details
 
 `Backend::start()` and `Frontend::create_or_get_logger()` exist since v4. "Since" is the version
 that introduced the right-hand form.
 
-| Old | Since | v14 |
+| Old | Since | v15 |
 |---|---|---|
 | `create_or_get_logger("n", sink, "%(time) ...", "%H:%M:%S", quill::Timezone::GmtTime)` | v7 | `create_or_get_logger("n", sink, quill::PatternFormatterOptions{"%(time) ...", "%H:%M:%S", quill::Timezone::GmtTime})` |
 | `..., pattern_options, quill::ClockSourceType::System)` | v14 | `..., pattern_options, quill::ClockSource::system())` |
@@ -89,6 +89,22 @@ that introduced the right-hand form.
 | `ArgSizeCalculator<T>`, `Encoder<T>`, `Decoder<T>` | v6 | one `quill::Codec<T>` |
 | `logger->should_log_message<level>()`, `%(log_level_id)` | v5 | `should_log_statement`, `%(log_level_short_code)` |
 | `BackendOptions::enable_strict_log_timestamp_order`, `QUILL_COMPILE_OUT_LOG_LEVEL` | v4.4, v4.2 | `log_timestamp_ordering_grace_period`, `QUILL_COMPILE_ACTIVE_LOG_LEVEL` |
+
+## Upgrading v14 to v15
+
+Apply the rows marked v15, then re-check behaviour that changed without a compile error: a logger
+set to `LogLevel::None` also stops its `LOG_BINARY` records and CSV rows, unless
+`FrontendOptions::check_runtime_log_level` is `false`; the loggers of `CsvWriter`, `BinaryWriter`
+and `PcapWriter` start at `LogLevel::Info`, `get_valid_logger()` no longer returns them, and code
+that logs to or sets the level of every logger of `get_all_loggers()` must skip their `__csv__` and
+`__binary__` names; every `Backend::start()` on POSIX blocks `BackendOptions::blocked_signals` on
+the backend thread; with `SignalHandlerOptions` the backend writes the signal message after the
+queued records, with its own timestamp and no MDC, a sink writing to a closed pipe or past the file
+size limit ends the program by `SIGPIPE` or `SIGXFSZ` unless the application ignores them, and on
+Windows Ctrl+C exits with status 0 only when the backend has a logger for the message; a rotating
+sink with rotation configured throws `QuillError` when its file name is a symbolic link. The full
+list is the v15.0.0 section of
+[CHANGELOG.md](https://github.com/odygrd/quill/blob/master/CHANGELOG.md).
 
 ## Upgrading v13 to v14
 
