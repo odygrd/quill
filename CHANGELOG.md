@@ -205,6 +205,8 @@
   process changed the log directory at the same time.
 - Logging a `std::map` or `std::multimap` with a const key type, such as `std::map<std::string const, int>`, failed
   to compile with "Missing Codec".
+- Logging a `std::unordered_map` or `std::unordered_multimap` with a const key type, such as
+  `std::unordered_map<std::string const, int, std::hash<std::string>>`, failed to compile with "Missing Codec".
 - A `LogRecord` built outside the backend, e.g. in a sink test, can leave `log_metadata` unset when the pattern uses
   no log statement attribute such as `%(file_name)`.
 - On Windows, a `RotatingFileSink` whose file another process holds open without delete sharing, e.g. a log viewer,
