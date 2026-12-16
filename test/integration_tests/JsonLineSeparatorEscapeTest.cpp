@@ -21,11 +21,7 @@ TEST_CASE("json_line_separator_escape")
   static constexpr char const* json_filename = "json_line_separator_escape.json";
   static std::string const logger_name = "json_line_separator_escape_logger";
 
-  BackendOptions bo;
-  // Disable the default printable-char sanitizer so the raw UTF-8 bytes reach
-  // the JSON sink and we can verify append_json_escaped() handles them.
-  bo.check_printable_char = {};
-  Backend::start(bo);
+  Backend::start();
 
   auto json_file_sink = Frontend::create_or_get_sink<JsonFileSink>(
     json_filename,

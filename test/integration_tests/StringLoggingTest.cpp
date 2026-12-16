@@ -178,7 +178,6 @@ TEST_CASE("string_logging")
     char const* npcs = "Example\u0003String\u0004";
     LOG_INFO(logger, "non printable cs [{}]", npcs);
 
-    // UTF-8 bytes are above 0x7F, which the default check treats as non-printable
     std::string const utf8{"\xE4\xB8\xAD\xE6\x96\x87"};
     LOG_INFO(logger, "utf8 [{}]", utf8);
 
@@ -286,7 +285,7 @@ TEST_CASE("string_logging")
     file_contents, std::string{"LOG_INFO      " + logger_name + "       non printable cs [Example\\x03String\\x04]"}));
 
   REQUIRE(quill::testing::file_contains(
-    file_contents, std::string{"LOG_INFO      " + logger_name + "       utf8 [\\xE4\\xB8\\xAD\\xE6\\x96\\x87]"}));
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       utf8 [\xE4\xB8\xAD\xE6\x96\x87]"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       ab\\x01cd"}));
@@ -301,7 +300,7 @@ TEST_CASE("string_logging")
     file_contents, std::string{"LOG_INFO      " + logger_name + "       z\\x02"}));
 
   REQUIRE(quill::testing::file_contains(
-    file_contents, std::string{"LOG_INFO      " + logger_name + "       caf\\xC3\\xA9 [ok]"}));
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       caf\xC3\xA9 [ok]"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       ctl\\x01 [ok]"}));

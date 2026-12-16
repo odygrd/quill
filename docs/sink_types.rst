@@ -14,8 +14,7 @@ ConsoleSink
 ``ConsoleSink`` writes to ``stdout`` or ``stderr``. ``ConsoleSinkConfig::ColourMode::Automatic`` enables colour
 on supported terminals, including Windows consoles, unless ``NO_COLOR`` has a value.
 
-For UTF-8 on a Windows console, call ``SetConsoleOutputCP(CP_UTF8)`` and disable or customize
-:cpp:member:`BackendOptions::check_printable_char` to preserve the bytes. Redirection to a pipe or file
+For UTF-8 on a Windows console, call ``SetConsoleOutputCP(CP_UTF8)``. Redirection to a pipe or file
 writes the bytes without console code-page conversion.
 
 FileSink

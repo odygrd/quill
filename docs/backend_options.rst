@@ -66,11 +66,11 @@ flush still enqueues the record and skips the implicit wait.
 Character Sanitization
 -----------------------
 
-By default, sinks receive printable ASCII (space through ``~``), newline (``\n``), tab (``\t``) and carriage
-return (``\r``). Other bytes are hex-escaped, including UTF-8 (for example, ``中`` becomes ``\xE4\xB8\xAD``).
+By default, sinks receive printable ASCII (space through ``~``), newline (``\n``), tab (``\t``), carriage
+return (``\r``) and the bytes from 0x80, so UTF-8 text is written as it is. The other ASCII control
+characters and DEL are hex-escaped, e.g. the ESC of a terminal escape sequence becomes ``\x1B``.
 The check runs when the statement has a string, character or custom-formatted argument. A statement with
-only integer arguments skips the check. To preserve Chinese, Japanese or other non-ASCII text, disable
-the check as follows.
+only integer arguments skips the check. To write every byte as it is, disable the check as follows.
 
 .. code-block:: cpp
 
@@ -86,7 +86,7 @@ enabled, a thrown exception marks that byte non-printable.
 
    quill::BackendOptions backend_options;
    backend_options.check_printable_char = [](char c) {
-       // Allow ASCII printable + newline + common UTF-8 byte ranges
-       return (c >= ' ' && c <= '~') || (c == '\n') || (static_cast<unsigned char>(c) >= 128);
+       // Printable ASCII, newline, tab and carriage return only: UTF-8 is escaped too, as before v15
+       return (c >= ' ' && c <= '~') || (c == '\n') || (c == '\t') || (c == '\r');
    };
    quill::Backend::start(backend_options);

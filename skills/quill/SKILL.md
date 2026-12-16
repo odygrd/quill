@@ -193,8 +193,9 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
     after the fork, in each process.
 11. A pattern is checked on the backend. An unknown or repeated attribute only prints
     `Invalid format pattern` to stderr, and that logger then writes nothing.
-12. In a message with a string, `char` or user-type argument, bytes outside printable ASCII, tab, CR
-    and LF print as `\xNN` unless `backend_options.check_printable_char = {}`.
+12. In a message with a string, `char` or user-type argument, ASCII control characters other than
+    tab, CR and LF, and DEL, print as `\xNN` unless `backend_options.check_printable_char = {}`.
+    UTF-8 is written as it is.
 13. `<syslog.h>` and other libraries define `LOG_INFO`, `LOG_DEBUG`, `LOG_WARNING`. In such files
     define `QUILL_DISABLE_NON_PREFIXED_MACROS` and write `QUILL_LOG_INFO(...)`.
 14. On a hot path use the macros, pass values, not pre-formatted strings, and never call `flush_log()`.

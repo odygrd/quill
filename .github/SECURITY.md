@@ -6,9 +6,10 @@ Report a security issue privately through a
 A security issue is one that untrusted data can trigger while the application uses Quill correctly, such as a string
 whose content makes the backend read or write out of bounds, or text that changes the structure of a JSON or logfmt
 record. Plain-text output is different: with the default `BackendOptions::check_printable_char`, the backend writes
-`\n`, `\r` and `\t` as they are and every other byte outside printable ASCII, such as ESC, as hex, so an argument with a
-line break makes a record span several lines. That is expected, not a vulnerability, and so is anything that a
-`check_printable_char` set by the application lets through.
+`\n`, `\r`, `\t` and the bytes from 0x80, e.g. UTF-8, as they are, and the other ASCII control characters, such as
+ESC, and DEL as hex, so an argument with a line break makes a record span several lines and invalid UTF-8 reaches the
+output. That is expected, not a vulnerability, and so is anything that a `check_printable_char` set by the
+application lets through.
 
 Incorrect use is not a Quill vulnerability, for example a `char const*` argument without a terminating null character,
 or a `StringRef` to a string that was destroyed. Neither is what an application chooses to log, such as passwords.

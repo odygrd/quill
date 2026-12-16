@@ -45,7 +45,8 @@ inline void backend_options_default_error_notifier(std::string const& error_mess
 
 inline bool backend_options_default_check_printable_char(char c) noexcept
 {
-  return (c >= ' ' && c <= '~') || (c == '\n') || (c == '\t') || (c == '\r');
+  return (c >= ' ' && c <= '~') || (static_cast<unsigned char>(c) >= 0x80) || (c == '\n') ||
+    (c == '\t') || (c == '\r');
 }
 
 /**
@@ -400,6 +401,10 @@ struct BackendOptions
    * before forwarding it to the sinks. This adds an extra layer of safety by filtering out
    * non-printable characters from the log file. Any non-printable characters are converted to their
    * equivalent hex value.
+   *
+   * By default printable ASCII, `\n`, `\t`, `\r` and the bytes from 0x80, e.g. UTF-8 text, are
+   * written as they are. The other ASCII control characters, e.g. the ESC of a terminal escape
+   * sequence, and DEL are escaped.
    *
    * The check runs when the statement has a string, character or custom-formatted argument.
    *

@@ -11,9 +11,7 @@
 
 int main()
 {
-  quill::BackendOptions backend_options;
-  backend_options.check_printable_char = {}; // Preserve UTF-8 output for non-ASCII text.
-  quill::Backend::start(backend_options);
+  quill::Backend::start();
 
   auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("wide_strings.log");
   quill::Logger* logger = quill::Frontend::create_or_get_logger("root", std::move(file_sink));
