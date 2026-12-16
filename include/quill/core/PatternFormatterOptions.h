@@ -87,7 +87,8 @@ struct PatternFormatterOptions
    *
    * If true, ensures that metadata (e.g., timestamp, log level) is added
    * to every line of multi-line log entries, maintaining consistency
-   * across all log outputs.
+   * across all log outputs. A record with named arguments whose pattern has %(named_args) gets it
+   * on the first line only, so that the named arguments are printed once.
    */
   bool add_metadata_to_multi_line_logs{true};
 

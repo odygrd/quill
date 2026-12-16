@@ -124,6 +124,9 @@
 - `PatternFormatterOptions` is an aggregate without a constructor, so C++20 code can set any member by name, e.g.
   `PatternFormatterOptions{.format_pattern = "%(message)", .source_location_path_strip_prefix = "src/"}`. In C++17,
   construction with parentheses, `PatternFormatterOptions("%(message)")`, must use braces instead.
+- With `PatternFormatterOptions::add_metadata_to_multi_line_logs` (the default), a multi-line message with named
+  arguments, e.g. `{text}` instead of `{}`, now also repeats the metadata on each line, unless the pattern has
+  `%(named_args)`. Set it to `false` to write the metadata on the first line only.
 - `BackendOptions::mdc_format_pattern` is replaced by `BackendOptions::mdc_format`, whose `prefix`,
   `key_value_separator`, `field_separator` and `suffix` are written as they are and can be empty or longer than one
   character: `mdc_format_pattern = " <{} = {} | >"` becomes `mdc_format = {" <", " = ", " | ", ">"}`.

@@ -136,8 +136,9 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 - `%(tags)` ends with a space and `%(mdc)` starts with one: write `%(tags)%(message)%(mdc)`.
 - The timestamp pattern is `strftime()` plus at most one of `%Qms`, `%Qus`, `%Qns`; two of them
   silence the logger like an invalid pattern.
-- A multi-line message without named arguments gets the prefix on every line unless
-  `options.add_metadata_to_multi_line_logs = false`.
+- A multi-line message gets the prefix on every line unless
+  `options.add_metadata_to_multi_line_logs = false`, or it has named arguments and the pattern
+  `%(named_args)`, which then print once.
 - Level names are set for the backend, so for every logger: `BackendOptions::log_level_descriptions`
   and `log_level_short_codes`, arrays indexed by `quill::LogLevel`. A `JsonSinkConfig` can rename
   them for one JSON sink.
