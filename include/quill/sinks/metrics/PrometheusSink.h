@@ -364,7 +364,8 @@ public:
    * @note With Registry::InsertBehavior::Merge, the default, the family of the series stays in
    * the registry after its last series is removed: the application can hold it. Its name stays
    * reserved with its metric type and constant labels, so registering that name again with another
-   * type or other constant labels throws.
+   * type or other constant labels throws. It also keeps the help text it was first registered
+   * with.
    */
   bool unregister_metric(MetricMetadata const* metric_metadata)
   {
