@@ -76,6 +76,7 @@ public:
    * and error notifiers, must not call `flush_log()`, `Frontend::remove_logger_blocking()`, or
    * otherwise block waiting for the backend. Quill's signal handler cannot log or flush in
    * thread-migration mode.
+   * @throws QuillError if an option is invalid, and then keeps none of them
    */
   void init(BackendOptions options, bool allow_thread_migration = false)
   {
@@ -84,6 +85,7 @@ public:
     options.sleep_duration = std::chrono::nanoseconds{0};
     options.enable_yield_when_idle = false;
     options.spin_wait_duration = std::chrono::nanoseconds{0};
+    detail::BackendWorker::validate_options(options);
     _backend_worker->_init(options, allow_thread_migration);
     _allow_thread_migration = allow_thread_migration;
     _started = true;
