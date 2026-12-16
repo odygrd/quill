@@ -111,7 +111,8 @@ class StreamSink : public Sink
 public:
   /**
    * @brief Constructor for StreamSink
-   * @param stream The stream type (stdout, stderr, or file)
+   * @param stream The stream type (stdout, stderr, or file). With `file`, a label that
+   *        get_filename() returns as it is: it selects no stream and no directory is created for it
    * @param override_pattern_formatter_options override the logger pattern formatter
    * @param file Already-open FILE* owned by the caller; this sink does not open or close it
    * @param file_event_notifier Notifies on file events
@@ -141,6 +142,12 @@ public:
       _file_event_notifier(std::move(file_event_notifier)),
       _stream_is_unbuffered(stream_is_unbuffered)
   {
+    if (_file)
+    {
+      // The caller's stream, whose label is neither a stream name nor a path
+      return;
+    }
+
     // reserve stdout and stderr as filenames
     if (_filename == std::string{"stdout"})
     {
@@ -196,7 +203,7 @@ public:
 
   /**
    * @brief Returns the name of the file
-   * @return The name of the file
+   * @return The name of the file, or the label of a caller-owned stream
    */
   QUILL_NODISCARD virtual fs::path const& get_filename() const noexcept { return _filename; }
 

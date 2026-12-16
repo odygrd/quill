@@ -127,6 +127,9 @@
 - With `PatternFormatterOptions::add_metadata_to_multi_line_logs` (the default), a multi-line message with named
   arguments, e.g. `{text}` instead of `{}`, now also repeats the metadata on each line, unless the pattern has
   `%(named_args)`. Set it to `false` to write the metadata on the first line only.
+- A `StreamSink` constructed with a caller-owned `FILE*` keeps its first argument as a label, which `get_filename()`
+  returns as it is: `"stdout"` or `"stderr"` no longer replaces the caller's stream, and no directory is created for
+  a label such as `"group/child"`.
 - `BackendOptions::mdc_format_pattern` is replaced by `BackendOptions::mdc_format`, whose `prefix`,
   `key_value_separator`, `field_separator` and `suffix` are written as they are and can be empty or longer than one
   character: `mdc_format_pattern = " <{} = {} | >"` becomes `mdc_format = {" <", " = ", " | ", ">"}`.

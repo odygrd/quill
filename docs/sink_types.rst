@@ -157,8 +157,9 @@ StreamSink
 
 :cpp:class:`StreamSink` writes to C ``FILE*`` streams, including ``stdout``, ``stderr`` and application files.
 It also underlies :cpp:class:`ConsoleSink`. Open your stream with ``fopen()`` or POSIX ``fdopen()`` and pass
-the handle to the constructor. The filename is an identifier. The application owns the stream and must
-keep it open until the backend finishes. When flushing pending output, the sink checks and clears the stream's
+the handle to the constructor. The first argument is then a label, which ``get_filename()`` returns as it is: it
+selects no stream and no directory is created for it. The application owns the stream and must keep it open until
+the backend finishes. When flushing pending output, the sink checks and clears the stream's
 error indicator. A write error from another writer on that stream can therefore trigger a warning about incomplete
 output. On Windows, ``stdout`` and ``stderr`` are written with ``WriteFile`` and not checked.
 
