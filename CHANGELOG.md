@@ -207,6 +207,9 @@
   to compile with "Missing Codec".
 - A `LogRecord` built outside the backend, e.g. in a sink test, can leave `log_metadata` unset when the pattern uses
   no log statement attribute such as `%(file_name)`.
+- On Windows, a `RotatingFileSink` whose file another process holds open without delete sharing, e.g. a log viewer,
+  no longer stops the backend for 250 ms at each rotation attempt. As on the other platforms, a failed size or time
+  rotation is retried by a write at least a second later.
 
 ## v14.1.0
 
