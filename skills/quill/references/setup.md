@@ -93,7 +93,8 @@ Experimental: CMake 3.28+, a generator with module support (Ninja 1.11+, Visual 
 `quill::quill_module`, which an installed package lacks. In the source: `import quill;`, then
 `#include "quill/LogMacros.h"`, because a module cannot export macros (`quill/HelperMacros.h` is the
 only other header allowed after the import). With GCC put `#include <new>`, `<typeinfo>` and
-`<utility>` before the import. A program uses either the module or the headers, never both.
+`<utility>` before the import, with MSVC `#include <filesystem>` in a file that creates a rotating
+sink. A program uses either the module or the headers, never both.
 
 ## Shared libraries and DLLs
 
