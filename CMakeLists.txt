@@ -545,16 +545,24 @@ if (QUILL_MASTER_PROJECT OR QUILL_ENABLE_INSTALL)
     endif ()
 
     # The include directory of quill.pc. Under the prefix it is given relative to the .pc file, so
-    # that the package can be installed to another prefix with cmake --install --prefix
-    if (IS_ABSOLUTE "${QUILL_INC_DIR}")
-        set(QUILL_PKGCONFIG_INCLUDEDIR "${QUILL_INC_DIR}")
+    # that the package can be installed to another prefix with cmake --install --prefix.
+    # pkg-config reads a backslash as an escape, so the separators are slashes
+    string(REPLACE "\\" "/" quill_pkgconfig_inc_dir "${QUILL_INC_DIR}")
+    set(QUILL_PKGCONFIG_CFLAGS "-I\"\${includedir}\"")
+    if (IS_ABSOLUTE "${quill_pkgconfig_inc_dir}")
+        set(QUILL_PKGCONFIG_INCLUDEDIR "${quill_pkgconfig_inc_dir}")
     elseif (IS_ABSOLUTE "${QUILL_PKGCONFIG_DIR}")
         # Only the headers move with --prefix. Resolve their prefix when CMake installs the file.
-        set(QUILL_PKGCONFIG_INCLUDEDIR "\${CMAKE_INSTALL_PREFIX}/${QUILL_INC_DIR}")
+        set(QUILL_PKGCONFIG_INCLUDEDIR "\${CMAKE_INSTALL_PREFIX}/${quill_pkgconfig_inc_dir}")
     else ()
         file(RELATIVE_PATH quill_pkgconfig_to_include "${CMAKE_INSTALL_PREFIX}/${QUILL_PKGCONFIG_DIR}"
-                "${CMAKE_INSTALL_PREFIX}/${QUILL_INC_DIR}")
+                "${CMAKE_INSTALL_PREFIX}/${quill_pkgconfig_inc_dir}")
         set(QUILL_PKGCONFIG_INCLUDEDIR "\${pcfiledir}/${quill_pkgconfig_to_include}")
+
+        # pkgconf on Windows escapes the spaces of pcfiledir, and quotes would keep the escapes
+        if (WIN32 AND NOT quill_pkgconfig_to_include MATCHES " ")
+            set(QUILL_PKGCONFIG_CFLAGS "-I\${includedir}")
+        endif ()
     endif ()
 
     # Generate pkgconfig

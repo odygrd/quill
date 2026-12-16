@@ -223,6 +223,9 @@
   with C4459 in Quill's headers, e.g. when it calls the macro-free functions or `Frontend::remove_logger()`.
 - With MinGW, `%(thread_name)` printed `ThreadNameDisabled` and `BackendOptions::thread_name` did not name the
   backend thread. Thread names now work as with MSVC.
+- On Windows, a project that takes Quill's compiler flags from pkg-config could not find the headers when Quill was
+  installed under a path with spaces, such as `C:/Program Files/quill`: the include flag of `quill.pc` kept the
+  escapes that pkgconf adds to the spaces.
 
 ## v14.1.0
 
