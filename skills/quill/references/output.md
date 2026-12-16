@@ -25,7 +25,7 @@ creates it.
 | `LogfmtConsoleSink`, `LogfmtFileSink` | `LogfmtSink.h` | none, `FileSinkConfig` (optional) |
 | `SyslogSink`, `SystemdSink` | `SyslogSink.h`, `SystemdSink.h` | their config (optional); not on Windows, and `SystemdSink` on Linux only, without libsystemd. `<syslog.h>`, which both include, defines `LOG_INFO` and others as numbers: include these headers only in a setup `.cpp` that defines `QUILL_DISABLE_NON_PREFIXED_MACROS` before any include and logs with `QUILL_LOG_*` |
 | `AndroidSink`, `NullSink` | `AndroidSink.h`, `NullSink.h` | config (optional; link the NDK `log` library), none |
-| `StreamSink` | `StreamSink.h` | `"stdout"`, `"stderr"`, or a label and a `FILE*` that you own |
+| `StreamSink` | `StreamSink.h` | `"stdout"`, `"stderr"`, or a label and a `FILE*` that you own; the label is only a name |
 
 ```cpp
 #include "quill/sinks/ConsoleSink.h"
