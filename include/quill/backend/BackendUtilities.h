@@ -254,8 +254,8 @@ QUILL_ATTRIBUTE_COLD inline void set_cpu_affinity(QUILL_MAYBE_UNUSED std::vector
 /***/
 QUILL_ATTRIBUTE_COLD inline void set_thread_name(char const* name)
 {
-#if defined(__CYGWIN__) || defined(__MINGW32__) || defined(__MINGW64__) || defined(QUILL_NO_THREAD_NAME_SUPPORT)
-  // Disabled on MINGW / Cygwin.
+#if defined(__CYGWIN__) || defined(QUILL_NO_THREAD_NAME_SUPPORT)
+  // Disabled on Cygwin.
   (void)name;
 #elif defined(_WIN32)
   // Windows Server 2016 and Windows 10 1607 have SetThreadDescription only in KernelBase.dll, and

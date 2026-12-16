@@ -143,9 +143,8 @@ QUILL_NODISCARD inline std::string ws2s(std::wstring_view wstr)
  */
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED inline std::string get_thread_name()
 {
-#if defined(__CYGWIN__) || defined(__MINGW32__) || defined(__MINGW64__) || defined(__ANDROID__) || \
-  defined(QUILL_NO_THREAD_NAME_SUPPORT)
-  // Disabled on MINGW / Cygwin.
+#if defined(__CYGWIN__) || defined(__ANDROID__) || defined(QUILL_NO_THREAD_NAME_SUPPORT)
+  // Disabled on Cygwin and Android.
   return std::string{"ThreadNameDisabled"};
 #elif defined(_WIN32)
   PWSTR data = nullptr;
