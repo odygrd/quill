@@ -55,7 +55,7 @@ struct LogRecord
   /** The message formatted with the sink's pattern */
   std::string_view log_statement{};
 
-  /** The logging thread's MDC fields formatted with BackendOptions::mdc_format_pattern, or empty */
+  /** The logging thread's MDC fields formatted with BackendOptions::mdc_format, or empty */
   std::string_view mdc{};
 };
 

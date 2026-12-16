@@ -121,6 +121,9 @@
   `quill::Logger` or `quill::FrontendOptions` must include `quill/Logger.h` or `quill/Frontend.h`.
 - `Logger::publish_dynamic_metric()` takes its labels as `std::initializer_list<MetricLabelView>` instead of a list of
   `std::pair`. Inline labels such as `{{"method", method}}` are unchanged.
+- `BackendOptions::mdc_format_pattern` is replaced by `BackendOptions::mdc_format`, whose `prefix`,
+  `key_value_separator`, `field_separator` and `suffix` are written as they are and can be empty or longer than one
+  character: `mdc_format_pattern = " <{} = {} | >"` becomes `mdc_format = {" <", " = ", " | ", ">"}`.
 
 ### API and Behaviour Changes
 
@@ -186,8 +189,6 @@
   through `BackendOptions::error_notifier` instead of losing the record silently.
 - `PrometheusSink::register_gauge_family()` and the other `register_*_family()` functions now apply their settings to
   a family's new runtime labels also when a metric of that name was registered by pointer first.
-- A `BackendOptions::mdc_format_pattern` ending in a multibyte UTF-8 character, such as `" «{}={}, »"`, wrote
-  invalid UTF-8 in `%(mdc)`.
 - On NetBSD, creating a `RotatingFileSink` could throw "Cannot list the directory of the rotating sink" when another
   process changed the log directory at the same time.
 - Logging a `std::map` or `std::multimap` with a const key type, such as `std::map<std::string const, int>`, failed

@@ -25,6 +25,9 @@ Backend Options
 .. doxygenstruct:: BackendOptions
    :members:
 
+.. doxygenstruct:: MdcFormat
+   :members:
+
 Backend Class
 -------------
 

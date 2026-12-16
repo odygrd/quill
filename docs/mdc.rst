@@ -76,26 +76,24 @@ not apply the call again.
 Customizing the Rendered Block
 ------------------------------
 
-``BackendOptions::mdc_format_pattern`` sets the global rendering of ``%(mdc)``.
+``BackendOptions::mdc_format`` sets the global rendering of ``%(mdc)``: a ``quill::MdcFormat`` with the
+``prefix``, the ``key_value_separator`` between a key and its value, the ``field_separator`` between fields and the
+``suffix``. Each string is written as it is and can be empty. The default renders
+``" [request_id: 42, user: alice]"``.
 
 .. code-block:: cpp
 
    #include "quill/Backend.h"
 
    quill::BackendOptions backend_options;
-   backend_options.mdc_format_pattern = " <{} = {} | >";
+   backend_options.mdc_format.prefix = " <";
+   backend_options.mdc_format.key_value_separator = " = ";
+   backend_options.mdc_format.field_separator = " | ";
+   backend_options.mdc_format.suffix = ">";
    quill::Backend::start(backend_options);
 
-This pattern produces the following block.
+This format produces the following block.
 
 .. code-block:: text
 
    <request_id = 42 | user = alice>
-
-Use exactly two ``{}`` placeholders. The surrounding text sets the prefix, key/value separator, field
-separator and suffix. ``Backend::start()`` and ``ManualBackendWorker::init()`` validate the pattern at
-startup and throw ``quill::QuillError`` if malformed.
-
-- ``" [{}: {}, ]"`` renders ``" [key: value, key: value]"``
-- ``" [{}: {},]"`` renders ``" [key: value,key: value]"``
-- ``" <{} = {} | >"`` renders ``" <key = value | key = value>"``
