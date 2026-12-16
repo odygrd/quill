@@ -132,7 +132,8 @@ public:
    */
   QUILL_ATTRIBUTE_COLD explicit StreamSink(
     fs::path stream, FILE* file = nullptr,
-    std::optional<PatternFormatterOptions> const& override_pattern_formatter_options = std::nullopt,
+    // {} rather than std::nullopt, on which nvcc 12.0 crashes in C++20
+    std::optional<PatternFormatterOptions> const& override_pattern_formatter_options = {},
     FileEventNotifier file_event_notifier = FileEventNotifier{}, bool stream_is_unbuffered = false)
     : Sink(override_pattern_formatter_options),
       _filename(std::move(stream)),

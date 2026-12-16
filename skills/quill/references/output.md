@@ -119,7 +119,8 @@ quill::Logger* create_memory_logger()
 ## Patterns
 
 `quill::PatternFormatterOptions{format_pattern, timestamp_pattern, timezone}` is the third
-argument of `create_or_get_logger`. The defaults are
+argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any member,
+`{.format_pattern = "%(message)", .source_location_path_strip_prefix = "src/"}`. The defaults are
 `"%(time) [%(thread_id)] %(short_source_location:<28) LOG_%(log_level:<9) %(logger:<12) %(message)%(mdc)"`,
 `"%H:%M:%S.%Qns"` (no date) and `quill::Timezone::LocalTime`.
 

@@ -5,9 +5,9 @@
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/MacroMetadata.h"
-#include <chrono>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 TEST_SUITE_BEGIN("PatternFormatter");
@@ -1781,6 +1781,18 @@ TEST_CASE("format_record_without_metadata")
   record.log_message = "ready";
 
   REQUIRE_EQ(std::string{pattern_formatter.format(record)}, std::string{"app INFO ready\n"});
+}
+
+TEST_CASE("pattern_formatter_options_is_an_aggregate")
+{
+  // Allows designated initializers in C++20
+  static_assert(std::is_aggregate_v<PatternFormatterOptions>);
+
+  PatternFormatterOptions const options{"%(message)"};
+  REQUIRE_EQ(options.format_pattern, "%(message)");
+  // The members after the one given keep their defaults
+  REQUIRE_EQ(options.timestamp_pattern, "%H:%M:%S.%Qns");
+  REQUIRE_EQ(options.pattern_suffix, '\n');
 }
 
 TEST_SUITE_END();
