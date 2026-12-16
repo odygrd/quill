@@ -1121,9 +1121,6 @@ private:
     _is_rdtsc_clock_config_valid.store(_options.sleep_duration <= _options.rdtsc_resync_interval,
                                        std::memory_order_relaxed);
 
-    // ManualBackendWorker::init() calls _init() directly, so validate here as well.
-    validate_options(_options);
-
     // Evaluate the printable-character predicate once per byte value, instead of calling the
     // std::function for every character of every formatted message.
     if (_options.check_printable_char)

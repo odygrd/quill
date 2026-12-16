@@ -210,6 +210,9 @@
 - On Windows, a `RotatingFileSink` whose file another process holds open without delete sharing, e.g. a log viewer,
   no longer stops the backend for 250 ms at each rotation attempt. As on the other platforms, a failed size or time
   rotation is retried by a write at least a second later.
+- `ManualBackendWorker::init()` with invalid `BackendOptions` no longer keeps the callables of the rejected options,
+  such as an `error_notifier` and the objects it owns, and rejects a too large `rdtsc_resync_interval` before
+  converting it.
 
 ## v14.1.0
 
