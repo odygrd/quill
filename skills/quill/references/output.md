@@ -114,7 +114,9 @@ quill::Logger* create_memory_logger()
   `log_timestamp`, `named_args`, `mdc`, `log_metadata->tags()`, ...) are in `quill/sinks/LogRecord.h`.
 - Optional overrides: `write_metric(quill::MetricRecord const&)`,
   `write_binary(quill::BinaryRecord const&)`, `run_periodic_tasks()`.
-- Only the backend thread calls a sink or filter: no mutex is needed for these functions.
+- Only the backend thread calls a sink or filter: no mutex is needed for these functions. If a
+  filter throws, the backend reports it through `BackendOptions::error_notifier` and skips the
+  record for that sink.
 
 ## Patterns
 

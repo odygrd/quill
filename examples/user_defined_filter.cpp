@@ -21,7 +21,7 @@ class UserFilter : public quill::Filter
 public:
   UserFilter() : quill::Filter("filter_1") {}
 
-  bool filter(quill::LogRecord const& record) noexcept override
+  bool filter(quill::LogRecord const& record) override
   {
     // Example policy: drop consecutive duplicate messages with the same level.
     bool is_different = true;
