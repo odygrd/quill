@@ -462,7 +462,12 @@ if (QUILL_BUILD_MODULE)
         message(FATAL_ERROR "QUILL_BUILD_MODULE requires CMAKE_CXX_STANDARD to be 20 or higher.")
     endif ()
 
-    add_library(quill_module)
+    if (WIN32)
+        # A module exports no DLL symbols: with BUILD_SHARED_LIBS=ON, a DLL would have no import library
+        add_library(quill_module STATIC)
+    else ()
+        add_library(quill_module)
+    endif ()
     add_library(quill::quill_module ALIAS quill_module)
 
     target_sources(quill_module
