@@ -501,8 +501,6 @@ public:
         "BackendOptions::sink_min_flush_interval is too large to represent in nanoseconds"});
     }
 
-    (void)BackendMdcState{options.mdc_format_pattern};
-
     size_t const soft_limit = (options.transit_events_soft_limit == 0) ? 1 : options.transit_events_soft_limit;
     size_t const hard_limit = (options.transit_events_hard_limit == 0) ? 1 : options.transit_events_hard_limit;
 
@@ -1190,7 +1188,7 @@ private:
       thread_context->_timestamp_ordering_grace_deadline = 0;
       if (thread_context->_backend_mdc_state)
       {
-        thread_context->_backend_mdc_state->set_format_pattern(_options.mdc_format_pattern);
+        thread_context->_backend_mdc_state->rebuild_formatted_mdc(_options.mdc_format);
       }
     }
 
@@ -3821,7 +3819,7 @@ private:
         {
           if (!thread_context._backend_mdc_state)
           {
-            thread_context._backend_mdc_state = std::make_shared<BackendMdcState>(_options.mdc_format_pattern);
+            thread_context._backend_mdc_state = std::make_shared<BackendMdcState>();
           }
 
           BackendMdcState& mdc_state = *thread_context._backend_mdc_state;
@@ -3841,7 +3839,7 @@ private:
             mdc_state.set(key, value);
           }
 
-          mdc_state.rebuild_formatted_mdc();
+          mdc_state.rebuild_formatted_mdc(_options.mdc_format);
         });
     }
     else if (event == MacroMetadata::Event::MdcErase)
@@ -3881,7 +3879,7 @@ private:
           }
           else
           {
-            thread_context._backend_mdc_state->rebuild_formatted_mdc();
+            thread_context._backend_mdc_state->rebuild_formatted_mdc(_options.mdc_format);
           }
         });
     }

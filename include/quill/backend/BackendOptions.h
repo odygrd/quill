@@ -104,6 +104,19 @@ inline std::vector<int> backend_options_default_blocked_signals()
 QUILL_BEGIN_EXPORT
 
 /**
+ * The text of PatternFormatter's `%(mdc)`: prefix, then each field as its key, key_value_separator
+ * and value, with field_separator between fields, then suffix. Each string is written as it is and
+ * can be empty. The defaults render " [request_id: 42, user: alice]".
+ */
+struct MdcFormat
+{
+  std::string prefix{" ["};
+  std::string key_value_separator{": "};
+  std::string field_separator{", "};
+  std::string suffix{"]"};
+};
+
+/**
  * @brief Configuration options for the backend.
  *
  * This struct defines settings for the backend thread. It is an aggregate, so in C++20 it can be
@@ -421,24 +434,11 @@ struct BackendOptions
     "T3", "T2", "T1", "D", "I", "N", "W", "E", "C", "BT", "_"};
 
   /**
-   * Format string used when rendering PatternFormatter's `%(mdc)`.
-   *
-   * The string must contain exactly two "{}" placeholders. The text is split into four parts:
-   * - prefix: everything before the first "{}"
-   * - key-value separator: between the first and second "{}"
-   * - field separator: between the second "{}" and the last character
-   * - suffix: the last character, with all of its bytes when it is a multibyte UTF-8 character,
-   *   otherwise the last byte
-   *
-   * For example, the default " [{}: {}, ]" renders:
-   *   " [request_id: 42, user: alice]"
-   *
-   * When no MDC is set, %(mdc) expands to an empty string.
-   *
-   * Invalid patterns are rejected with QuillError during backend initialization.
-   * Restarting the backend applies the supplied pattern to existing MDC fields as well.
+   * The text of PatternFormatter's `%(mdc)`, see MdcFormat. When no MDC is set, %(mdc) expands to
+   * an empty string. Restarting the backend applies the new format to existing MDC fields as well.
    */
-  std::string mdc_format_pattern = " [{}: {}, ]";
+  // Not `mdc_format{}`, on which nvcc 12.0 crashes in the default argument `BackendOptions{}`
+  MdcFormat mdc_format = MdcFormat{};
 
   /**
    * The logger whose sinks receive the messages of signal handlers, e.g. "Received signal:

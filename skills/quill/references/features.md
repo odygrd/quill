@@ -61,7 +61,7 @@ logger->clear_mdc();
 - The fields belong to the calling thread, whichever logger sets them, and are not inherited by
   threads it starts. Clear them when a pooled thread finishes a request.
 - They print where the pattern has `%(mdc)`; the default pattern ends with it. Layout:
-  `BackendOptions::mdc_format_pattern`.
+  `BackendOptions::mdc_format`.
 
 ## Backtrace: recent statements, written when an error occurs
 
