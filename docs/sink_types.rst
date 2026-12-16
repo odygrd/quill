@@ -56,6 +56,9 @@ record remainder. A buffered stream can discard bytes.
     auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>(
       std::filesystem::path{L"C:\\logs\\\u65e5\u8a8c.log"}, quill::FileSinkConfig{});
 
+A path longer than 260 characters needs the ``\\?\`` prefix, e.g. ``\\?\C:\logs\...\app.log``, unless the
+process has long paths enabled (the ``LongPathsEnabled`` policy and a ``longPathAware`` manifest).
+
 File Callbacks
 ^^^^^^^^^^^^^^
 
