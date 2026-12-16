@@ -46,8 +46,6 @@
     #define NOMINMAX
   #endif
 
-  #include <io.h>
-  #include <share.h>
   #include <windows.h>
 #else
   #include <fcntl.h>
@@ -62,11 +60,6 @@ namespace detail
 {
 class SinkManager;
 }
-
-#if defined(_WIN32) && defined(_MSC_VER) && !defined(__GNUC__)
-  #pragma warning(push)
-  #pragma warning(disable : 4996)
-#endif
 
 QUILL_BEGIN_EXPORT
 
@@ -2183,9 +2176,5 @@ protected:
 };
 
 QUILL_END_EXPORT
-
-#if defined(_WIN32) && defined(_MSC_VER) && !defined(__GNUC__)
-  #pragma warning(pop)
-#endif
 
 QUILL_END_NAMESPACE
