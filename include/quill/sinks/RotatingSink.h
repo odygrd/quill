@@ -6,10 +6,6 @@
 
 #pragma once
 
-#if defined(_WIN32)
-  #include "quill/core/ThreadPrimitives.h"
-#endif
-
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
@@ -188,6 +184,8 @@ public:
    * When enabled, if a log file with the same name exists on startup, it will be rotated
    * according to the RotationNamingScheme before starting to write new logs.
    * This allows creating a new log file for every program run. The default value is false.
+   * If that rotation fails, e.g. while another process holds the file open on Windows, the sink
+   * appends to the existing file and does not try it again.
    * @param value True to force rotation on creation, false otherwise.
    */
   QUILL_ATTRIBUTE_COLD void set_rotation_on_creation(bool value) { _rotation_on_creation = value; }
@@ -1349,19 +1347,6 @@ private:
   {
     std::error_code ec;
     fs::rename(previous_file, new_file, ec);
-
-#if defined(_WIN32)
-    if (ec)
-    {
-      // Retry once after a delay - workaround for Windows antivirus locking files
-      // This is a common issue where antivirus software temporarily locks files during scanning
-      detail::sleep_for_ns(250ull * 1'000'000ull); // 250 ms
-
-      ec.clear();
-      fs::rename(previous_file, new_file, ec);
-    }
-#endif
-
     return !ec;
   }
 
