@@ -219,6 +219,8 @@
   `BUILD_SHARED_LIBS=ON` no longer fails to link it with LNK1181.
 - With MSVC `/W4 /WX`, a program with a global variable named `logger` or `logger_ptr` no longer fails to compile
   with C4459 in Quill's headers, e.g. when it calls the macro-free functions or `Frontend::remove_logger()`.
+- With MinGW, `%(thread_name)` printed `ThreadNameDisabled` and `BackendOptions::thread_name` did not name the
+  backend thread. Thread names now work as with MSVC.
 
 ## v14.1.0
 

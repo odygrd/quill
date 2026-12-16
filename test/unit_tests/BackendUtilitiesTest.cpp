@@ -274,7 +274,7 @@ TEST_CASE("set_thread_name_keeps_percent_characters")
 
 TEST_CASE("windows_thread_name_preserves_long_unicode_descriptions")
 {
-#if defined(_WIN32) && !defined(__CYGWIN__) && !defined(__MINGW32__) && !defined(QUILL_NO_THREAD_NAME_SUPPORT)
+#if defined(_WIN32) && !defined(__CYGWIN__) && !defined(QUILL_NO_THREAD_NAME_SUPPORT)
   HMODULE const kernel{::GetModuleHandleW(L"KernelBase.dll")};
   if (!kernel || !::GetProcAddress(kernel, "GetThreadDescription") ||
       !::GetProcAddress(kernel, "SetThreadDescription"))

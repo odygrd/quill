@@ -84,7 +84,7 @@ options of the same name.
 | `QUILL_DISABLE_FUNCTION_NAME`, `QUILL_DISABLE_FILE_INFO` | no function names, no file names and line numbers in the binary |
 | `QUILL_DETAILED_FUNCTION_NAME` | `%(caller_function)` of the macros gets the full signature |
 | `QUILL_USE_SEQUENTIAL_THREAD_ID` | thread ids 1, 2, 3; one `.cpp` must contain `QUILL_DEFINE_SEQUENTIAL_THREAD_ID` from `quill/Utility.h` (the C++20 module has it) |
-| `QUILL_NO_THREAD_NAME_SUPPORT` | `%(thread_name)` prints `ThreadNameDisabled`, as it always does on MinGW and Android; for Windows before 10 1607 and Server 2016, where naming the backend thread prints a warning |
+| `QUILL_NO_THREAD_NAME_SUPPORT` | `%(thread_name)` prints `ThreadNameDisabled`, as it always does on Android and on Windows before 10 1607 and Server 2016 |
 
 ## C++20 module
 
