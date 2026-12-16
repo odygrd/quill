@@ -62,15 +62,15 @@ that introduced the right-hand form.
 | `..., pattern_options, quill::ClockSourceType::System)` | v14 | `..., pattern_options, quill::ClockSource::system())` |
 | `..., pattern_options, quill::ClockSourceType::User, &clock)` | v14 | `..., pattern_options, quill::ClockSource::custom(clock)` |
 | `uint64_t now() const override` in a user clock | v14 | `uint64_t now() const noexcept override` |
-| `quill::Backend::start_with_signal_handler<quill::FrontendOptions>()`, `quill::Backend::start<quill::FrontendOptions>(backend_options, signal_handler_options)` | v14.2 | `quill::Backend::start(backend_options, quill::SignalHandlerOptions{})`; v7.3 to v14.1 need the `<quill::FrontendOptions>` form |
-| `quill::init_signal_handler<quill::FrontendOptions>()` on Windows | v14.2 | `quill::init_signal_handler()` |
-| `quill::SignalHandlerOptions::logger_name`, `excluded_logger_substrings` | v14.2 | `quill::BackendOptions::signal_handler_logger_name`, `signal_handler_excluded_logger_substrings` |
+| `quill::Backend::start_with_signal_handler<quill::FrontendOptions>()`, `quill::Backend::start<quill::FrontendOptions>(backend_options, signal_handler_options)` | v15 | `quill::Backend::start(backend_options, quill::SignalHandlerOptions{})`; v7.3 to v14.1 need the `<quill::FrontendOptions>` form |
+| `quill::init_signal_handler<quill::FrontendOptions>()` on Windows | v15 | `quill::init_signal_handler()` |
+| `quill::SignalHandlerOptions::logger_name`, `excluded_logger_substrings` | v15 | `quill::BackendOptions::signal_handler_logger_name`, `signal_handler_excluded_logger_substrings` |
 | `std::static_pointer_cast<quill::FileSink>(Frontend::create_or_get_sink<quill::FileSink>(...))` | v14 | no cast: `create_or_get_sink<T>` returns `std::shared_ptr<T>` |
 | `void write_log(MacroMetadata const*, uint64_t, std::string_view, ...)` or `write_log_message(...)` in a sink | v14 | `void write_log(quill::LogRecord const& record) override` |
 | `void flush_sink() override` | v14 | `void flush_sink(quill::SinkFlushReason) override` |
 | `bool filter(MacroMetadata const*, uint64_t, ...) noexcept` | v14 | `bool filter(quill::LogRecord const& record) noexcept override` |
 | `write_metric(MetricMetadata const*, ...)` | v14 | `void write_metric(quill::MetricRecord const& record) override` |
-| `std::initializer_list<std::pair<std::string_view, std::string_view>>` passed as `publish_dynamic_metric` labels | v14.2 | `std::initializer_list<quill::MetricLabelView>`; inline `{{"method", method}}` is unchanged |
+| `std::initializer_list<std::pair<std::string_view, std::string_view>>` passed as `publish_dynamic_metric` labels | v15 | `std::initializer_list<quill::MetricLabelView>`; inline `{{"method", method}}` is unchanged |
 | `generate_json_message(...)` with many parameters | v14 | `generate_json_message(quill::LogRecord const& record, char const* message_format)` |
 | `struct MyOptions { /* every member */ };` | v14 | `struct MyOptions : quill::FrontendOptions { /* only what changes */ };` |
 | `quill::loglevel_from_string("info")` | v14 | `quill::log_level_from_string("info")` |

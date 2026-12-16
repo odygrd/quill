@@ -146,18 +146,18 @@ A `LOG_*` call checks the level, copies each argument into the queue and reads t
 quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
 ```
 
-- In your own signal handler, `quill::Backend::flush_from_signal_handler()` (v14.2) waits for
+- In your own signal handler, `quill::Backend::flush_from_signal_handler()` (v15) waits for
   the backend to write and flush queued records; `flush_from_signal_handler(signal_number)` also
   writes the built-in handler's crash message. On Windows, an own unhandled exception filter calls
   `flush_from_exception_filter(exception_code)` and an own console control handler
-  `flush_from_console_handler()` (v14.2) for the messages of Quill's. They return `false` on the
+  `flush_from_console_handler()` (v15) for the messages of Quill's. They return `false` on the
   backend thread, with thread migration enabled, without a running backend or if the backend
   stops before serving it. A manual worker must poll. A lock held by the interrupted thread can
   block the backend indefinitely. Avoid logging and `flush_log()` in the handler.
 - `BackendOptions::signal_handler_logger_name` and `signal_handler_excluded_logger_substrings`
-  (v14.2) choose the logger of these messages, for the built-in handler and your own; a name that
+  (v15) choose the logger of these messages, for the built-in handler and your own; a name that
   matches no logger goes to `error_notifier`. On POSIX the backend thread blocks
-  `BackendOptions::blocked_signals` (v14.2), by default every signal except `SIGSEGV`, `SIGBUS`,
+  `BackendOptions::blocked_signals` (v15), by default every signal except `SIGSEGV`, `SIGBUS`,
   `SIGFPE`, `SIGILL`, `SIGTRAP`, `SIGSYS`, `SIGPIPE`, `SIGXFSZ` and `SIGPROF`, so a `SIGTERM`
   handler runs on a thread that can wait for it; processes it starts inherit them, and an empty
   list leaves the mask it inherits.
