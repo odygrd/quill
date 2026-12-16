@@ -148,6 +148,9 @@
   for the signal handler messages, and otherwise pass the event to the next console handler after the flush.
 - A `RotatingFileSink`, `RotatingJsonFileSink` or other `RotatingSink` with rotation configured throws `QuillError`
   when its file name is a symbolic link, which a rotation renamed instead of the file.
+- `Filter::filter()` is no longer `noexcept`, so a filter that throws, e.g. while parsing the message, no longer ends
+  the program: the exception is reported through `BackendOptions::error_notifier` and that sink skips the record.
+  Remove `noexcept` from an override that can throw, as an exception that leaves it still ends the program.
 
 ### New Features
 

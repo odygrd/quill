@@ -70,7 +70,7 @@ that introduced the right-hand form.
 | `std::static_pointer_cast<quill::FileSink>(Frontend::create_or_get_sink<quill::FileSink>(...))` | v14 | no cast: `create_or_get_sink<T>` returns `std::shared_ptr<T>` |
 | `void write_log(MacroMetadata const*, uint64_t, std::string_view, ...)` or `write_log_message(...)` in a sink | v14 | `void write_log(quill::LogRecord const& record) override` |
 | `void flush_sink() override` | v14 | `void flush_sink(quill::SinkFlushReason) override` |
-| `bool filter(MacroMetadata const*, uint64_t, ...) noexcept` | v14 | `bool filter(quill::LogRecord const& record) noexcept override` |
+| `bool filter(MacroMetadata const*, uint64_t, ...) noexcept` | v14 | `bool filter(quill::LogRecord const& record) noexcept override`; since v15 without `noexcept` if it can throw |
 | `write_metric(MetricMetadata const*, ...)` | v14 | `void write_metric(quill::MetricRecord const& record) override` |
 | `std::initializer_list<std::pair<std::string_view, std::string_view>>` passed as `publish_dynamic_metric` labels | v15 | `std::initializer_list<quill::MetricLabelView>`; inline `{{"method", method}}` is unchanged |
 | `generate_json_message(...)` with many parameters | v14 | `generate_json_message(quill::LogRecord const& record, char const* message_format)` |
