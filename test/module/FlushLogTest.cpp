@@ -1,6 +1,7 @@
 // GCC/libstdc++ needs these declarations before the module import.
 #include <cstdlib>
 #include <new>
+#include <ostream>
 #include <typeinfo>
 #include <utility>
 
@@ -9,7 +10,21 @@ import quill;
 #ifndef QUILL_USE_MODULE
   #define QUILL_USE_MODULE
 #endif
+#include "quill/HelperMacros.h"
 #include "quill/LogMacros.h"
+
+/** A type with operator<<, logged through the macro of quill/HelperMacros.h */
+struct Answer
+{
+  int value;
+};
+
+std::ostream& operator<<(std::ostream& stream, Answer const& answer)
+{
+  return stream << answer.value;
+}
+
+QUILL_LOGGABLE_DEFERRED_FORMAT(Answer)
 
 /**
  * flush_log() called from a file that imports the module returns after the backend has written
@@ -31,7 +46,7 @@ int main()
   quill::Logger* logger =
     quill::Frontend::create_or_get_logger("module_flush_log_logger", std::move(console_sink));
 
-  LOG_INFO(logger, "Flushed through the Quill module: {}", 42);
+  LOG_INFO(logger, "Flushed through the Quill module: {}", Answer{42});
   logger->flush_log();
 
   std::_Exit(EXIT_SUCCESS);
