@@ -215,6 +215,8 @@
   converting it.
 - In programs that import the C++20 module, `QUILL_LOGGABLE_DEFERRED_FORMAT` and `QUILL_LOGGABLE_DIRECT_FORMAT` from
   `quill/HelperMacros.h` failed to compile, as the module did not export `fmtquill::ostream_formatter`.
+- On Windows, the `quill_module` target of the C++20 module is now a static library, so a parent project that sets
+  `BUILD_SHARED_LIBS=ON` no longer fails to link it with LNK1181.
 
 ## v14.1.0
 
