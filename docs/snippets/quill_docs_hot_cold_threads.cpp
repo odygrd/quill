@@ -9,32 +9,30 @@
 #include <utility>
 
 // Configure large initial capacity to avoid hot path allocations
-struct MyFrontendOptions : quill::FrontendOptions
+struct HotFrontendOptions : quill::FrontendOptions
 {
   static constexpr size_t initial_queue_capacity = 64 * 1024 * 1024; // 64MB
   // Other FrontendOptions values are inherited unchanged
 };
 
-// Every call of the application uses the same FrontendOptions
-using MyFrontend = quill::FrontendImpl<MyFrontendOptions>;
-using MyLogger = quill::LoggerImpl<MyFrontendOptions>;
+using HotFrontend = quill::FrontendImpl<HotFrontendOptions>;
+using HotLogger = quill::LoggerImpl<HotFrontendOptions>;
 
 int main()
 {
   quill::Backend::start();
 
-  auto console_sink = MyFrontend::create_or_get_sink<quill::ConsoleSink>("sink_id_1");
-  MyLogger* logger = MyFrontend::create_or_get_logger("root", std::move(console_sink));
+  // Both loggers write to the same sink
+  auto console_sink = quill::Frontend::create_or_get_sink<quill::ConsoleSink>("sink_id_1");
+  HotLogger* hot_logger = HotFrontend::create_or_get_logger("hot", console_sink);
+  quill::Logger* logger = quill::Frontend::create_or_get_logger("root", std::move(console_sink));
 
-  // Hot path threads: Use the large queue (no shrinking needed)
-  LOG_INFO(logger, "High frequency logging...");
+  // Hot path threads: log through the logger with the large queue
+  std::thread hot_path_thread{[hot_logger]() { LOG_INFO(hot_logger, "High frequency logging..."); }};
 
-  // Cold path threads: Shrink to smaller size after initialization
-  std::thread cold_path_thread{[logger]()
-                               {
-                                 MyFrontend::shrink_thread_local_queue(128 * 1024); // Shrink to 128KB
-                                 LOG_INFO(logger, "Infrequent logging...");
-                               }};
+  // Cold path threads: log through quill::Logger, whose queue starts at the default 128KB
+  std::thread cold_path_thread{[logger]() { LOG_INFO(logger, "Infrequent logging..."); }};
 
+  hot_path_thread.join();
   cold_path_thread.join();
 }

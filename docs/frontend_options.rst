@@ -94,9 +94,8 @@ An empty function disables callback notifications.
 With exceptions enabled, a malformed format string still writes ``[Could not format log statement ...]`` to
 the sink. Exception-free builds abort. See :ref:`faq:what happens if my format string is invalid?`.
 
-**Hot and cold threads.** Choose a large initial capacity for latency-critical threads, then shrink queues
-on threads that log less often. Call ``shrink_thread_local_queue()`` through the ``FrontendImpl`` of your
-options, as every other frontend call.
+**Hot and cold threads.** Choose a large initial capacity for latency-critical threads and keep the default
+on threads that log less often: give each group its own logger, with the same sinks.
 
 .. literalinclude:: snippets/quill_docs_hot_cold_threads.cpp
    :language: cpp
