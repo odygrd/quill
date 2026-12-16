@@ -22,6 +22,8 @@ Meson WrapDB       ``meson wrap install quill``
 Conda              ``conda install -c conda-forge quill``
 Bzlmod             ``bazel_dep(name = "quill", version = "x.y.z")``
 xmake              ``xrepo install quill``
+nix                ``nix-shell -p quill-log``
+build2             ``libquill``
 =================  ============================================
 
 Some targets need ``libatomic``. CMake and Meson link it when a test program needs it. Bazel cannot test the
