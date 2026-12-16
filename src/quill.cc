@@ -191,6 +191,12 @@ import std;
 #include "quill/bundled/fmt/ostream.h"
 #include "quill/bundled/fmt/ranges.h"
 
+// Bundled {fmt} does not export it, and the macros of quill/HelperMacros.h derive from it
+export namespace fmtquill
+{
+using ostream_formatter = basic_ostream_formatter<char>;
+}
+
 #include "quill/Backend.h"
 #include "quill/BackendTscClock.h"
 #include "quill/BinaryDataDeferredFormatCodec.h"

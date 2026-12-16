@@ -213,6 +213,8 @@
 - `ManualBackendWorker::init()` with invalid `BackendOptions` no longer keeps the callables of the rejected options,
   such as an `error_notifier` and the objects it owns, and rejects a too large `rdtsc_resync_interval` before
   converting it.
+- In programs that import the C++20 module, `QUILL_LOGGABLE_DEFERRED_FORMAT` and `QUILL_LOGGABLE_DIRECT_FORMAT` from
+  `quill/HelperMacros.h` failed to compile, as the module did not export `fmtquill::ostream_formatter`.
 
 ## v14.1.0
 
