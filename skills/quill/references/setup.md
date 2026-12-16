@@ -20,8 +20,7 @@ On Windows:
   headers do not: a setup source that needs more of the Windows API includes `<windows.h>` first.
   Its `ERROR` macro does not clash with `LOG_ERROR` or `quill::LogLevel::Error`.
 - Non-ASCII text in `"..."` and `L"..."` literals needs MSVC's `/utf-8`: without it, MSVC reads a
-  source file without BOM in the ANSI code page and stores narrow literals in it. A global variable
-  named `logger` fails `/W4 /WX` with C4459 in `quill/Logger.h`: use a namespace.
+  source file without BOM in the ANSI code page and stores narrow literals in it.
 
 ## Project layout
 

@@ -1470,13 +1470,13 @@ private:
    */
   bool _write_signal_handler_messages(SignalHandlerMessages const& messages, uint64_t request_time)
   {
-    LoggerBase* logger{nullptr};
+    LoggerBase* logger_base{nullptr};
 
     if (!_options.signal_handler_logger_name.empty())
     {
-      logger = _logger_manager.get_logger(_options.signal_handler_logger_name);
+      logger_base = _logger_manager.get_logger(_options.signal_handler_logger_name);
 
-      if (!logger)
+      if (!logger_base)
       {
         _notify_error(_get_local_time_str() + " Quill WARNING: The logger \"" + _options.signal_handler_logger_name +
                       "\" of BackendOptions::signal_handler_logger_name is not available, trying "
@@ -1484,20 +1484,22 @@ private:
       }
     }
 
-    if (!logger)
+    if (!logger_base)
     {
-      logger = _logger_manager.get_valid_logger(_options.signal_handler_excluded_logger_substrings);
+      logger_base = _logger_manager.get_valid_logger(_options.signal_handler_excluded_logger_substrings);
     }
 
-    if (!logger)
+    if (!logger_base)
     {
       return false;
     }
 
     write_signal_handler_messages(
       messages,
-      [this, logger, request_time](MacroMetadata const& macro_metadata, uint32_t thread_id, auto const&... args)
-      { _write_signal_handler_message(*logger, macro_metadata, thread_id, request_time, args...); });
+      [this, logger_base, request_time](MacroMetadata const& macro_metadata, uint32_t thread_id,
+                                        auto const&... args) {
+        _write_signal_handler_message(*logger_base, macro_metadata, thread_id, request_time, args...);
+      });
 
     return true;
   }
@@ -1517,16 +1519,16 @@ private:
   }
 
   /**
-   * Formats a message of a signal handler and writes it to the sinks of `logger`, for the thread
-   * with id `thread_id`, which waits in the handler
+   * Formats a message of a signal handler and writes it to the sinks of `logger_base`, for the
+   * thread with id `thread_id`, which waits in the handler
    * @param request_time see _write_signal_handler_messages()
    */
   template <typename... TArgs>
-  void _write_signal_handler_message(LoggerBase& logger, MacroMetadata const& macro_metadata,
+  void _write_signal_handler_message(LoggerBase& logger_base, MacroMetadata const& macro_metadata,
                                      uint32_t thread_id, uint64_t request_time, TArgs const&... args)
   {
     // As for a record that a thread logs, the level of the logger decides
-    if (!logger.should_log_statement(macro_metadata.log_level()))
+    if (!logger_base.should_log_statement(macro_metadata.log_level()))
     {
       return;
     }
@@ -1545,7 +1547,7 @@ private:
 
     TransitEvent transit_event;
     transit_event.macro_metadata = &macro_metadata;
-    transit_event.logger_base = &logger;
+    transit_event.logger_base = &logger_base;
     transit_event.formatted_msg = std::string_view{message.data(), message.size()};
 
     // Not before the newest record that was written, whose clock can be ahead of the system
@@ -1566,10 +1568,10 @@ private:
                                      thread_context ? thread_context->_thread_name : std::string{});
 
     // As for a record that a thread logs, a message of this level writes the backtrace
-    if ((transit_event.log_level() >= logger._backtrace_flush_level.load(std::memory_order_relaxed)) &&
-        logger._backtrace_storage)
+    if ((transit_event.log_level() >= logger_base._backtrace_flush_level.load(std::memory_order_relaxed)) &&
+        logger_base._backtrace_storage)
     {
-      logger._backtrace_storage->process(
+      logger_base._backtrace_storage->process(
         [this](TransitEvent const& te, std::string const& te_thread_id, std::string const& te_thread_name)
         { _dispatch_transit_event_to_sinks(te, te_thread_id, te_thread_name); });
     }
@@ -1829,10 +1831,10 @@ private:
    * A record bounds the search for an earlier one only on the clock of its logger. Clocks that
    * follow wall time can still differ, e.g. a device clock ahead of the system clock.
    */
-  QUILL_NODISCARD static bool _same_clock(LoggerBase const& logger, ClockSourceType clock_source,
+  QUILL_NODISCARD static bool _same_clock(LoggerBase const& logger_base, ClockSourceType clock_source,
                                           UserClockSource const* user_clock) noexcept
   {
-    return (logger._clock_source == clock_source) && (logger._user_clock == user_clock);
+    return (logger_base._clock_source == clock_source) && (logger_base._user_clock == user_clock);
   }
 
   /**
@@ -1842,12 +1844,12 @@ private:
    */
   QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _limit_poll_to(TransitEvent const& update) noexcept
   {
-    LoggerBase const& logger = *update.logger_base;
+    LoggerBase const& logger_base = *update.logger_base;
     if (!_read_limit)
     {
-      _read_limit = ReadLimit{logger._user_clock, _mdc_read_bound(update), logger._clock_source};
+      _read_limit = ReadLimit{logger_base._user_clock, _mdc_read_bound(update), logger_base._clock_source};
     }
-    else if (_same_clock(logger, _read_limit->clock_source, _read_limit->user_clock))
+    else if (_same_clock(logger_base, _read_limit->clock_source, _read_limit->user_clock))
     {
       _read_limit->timestamp = (std::min)(_read_limit->timestamp, _mdc_read_bound(update));
     }
@@ -3016,13 +3018,13 @@ private:
     {
       // Search for an existing pattern_formatter in each logger
       _logger_manager.for_each_logger(
-        [&transit_event](LoggerBase* logger)
+        [&transit_event](LoggerBase* other_logger)
         {
-          if (logger->_pattern_formatter &&
-              (logger->_pattern_formatter->get_options() == transit_event.logger_base->_pattern_formatter_options))
+          if (other_logger->_pattern_formatter &&
+              (other_logger->_pattern_formatter->get_options() == transit_event.logger_base->_pattern_formatter_options))
           {
             // hold a copy of the shared_ptr of the same formatter
-            transit_event.logger_base->_pattern_formatter = logger->_pattern_formatter;
+            transit_event.logger_base->_pattern_formatter = other_logger->_pattern_formatter;
             return true;
           }
 
@@ -3439,11 +3441,11 @@ private:
     _active_sinks_cache.clear();
 
     _logger_manager.for_each_logger(
-      [this](LoggerBase* logger)
+      [this](LoggerBase* logger_base)
       {
-        bool const is_valid_logger = logger->is_valid_logger();
+        bool const is_valid_logger = logger_base->is_valid_logger();
 
-        for (std::shared_ptr<Sink> const& sink : logger->_sinks)
+        for (std::shared_ptr<Sink> const& sink : logger_base->_sinks)
         {
           Sink* logger_sink_ptr = sink.get();
           auto search_it = std::find_if(_active_sinks_cache.begin(), _active_sinks_cache.end(),
@@ -3611,11 +3613,11 @@ private:
     std::vector<LoggerBase const*> loggers_pending_removal;
 
     _logger_manager.for_each_logger(
-      [&loggers_pending_removal](LoggerBase const* logger)
+      [&loggers_pending_removal](LoggerBase const* logger_base)
       {
-        if (!logger->is_valid_logger())
+        if (!logger_base->is_valid_logger())
         {
-          loggers_pending_removal.push_back(logger);
+          loggers_pending_removal.push_back(logger_base);
         }
 
         return false;
@@ -3728,11 +3730,11 @@ private:
       loggers_pending_removal.swap(_loggers_pending_removal);
 
       auto const loggers_to_destroy = _logger_manager.cleanup_invalidated_loggers(
-        [this, &loggers_pending_removal](LoggerBase const* logger)
+        [this, &loggers_pending_removal](LoggerBase const* logger_base)
         {
           // The records of a logger that _start_logger_removal() has seen are processed. For
           // any other logger, recheck under the manager lock before detaching it
-          return std::binary_search(loggers_pending_removal.begin(), loggers_pending_removal.end(), logger) ||
+          return std::binary_search(loggers_pending_removal.begin(), loggers_pending_removal.end(), logger_base) ||
             _check_frontend_queues_and_cached_transit_events_empty();
         },
         _removed_loggers);
@@ -3740,9 +3742,9 @@ private:
       if (!sinks_already_flushed)
       {
         // Flush after detaching: an error notifier may log without delaying removal again.
-        for (auto const& logger : loggers_to_destroy)
+        for (auto const& removed_logger : loggers_to_destroy)
         {
-          for (auto const& sink : logger->_sinks)
+          for (auto const& sink : removed_logger->_sinks)
           {
             _run_guarded([&]() { sink->flush_sink(SinkFlushReason::Explicit); });
           }

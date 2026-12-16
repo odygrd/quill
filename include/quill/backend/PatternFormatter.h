@@ -193,7 +193,7 @@ public:
    */
   QUILL_NODISCARD std::string_view format(uint64_t timestamp, std::string_view thread_id,
                                           std::string_view thread_name, std::string_view process_id,
-                                          std::string_view logger, std::string_view log_level_description,
+                                          std::string_view logger_name, std::string_view log_level_description,
                                           std::string_view log_level_short_code,
                                           MacroMetadata const& log_statement_metadata,
                                           std::vector<std::pair<std::string, std::string>> const* named_args,
@@ -205,7 +205,7 @@ public:
     record.thread_id = thread_id;
     record.thread_name = thread_name;
     record.process_id = process_id;
-    record.logger_name = logger;
+    record.logger_name = logger_name;
     record.log_level = log_statement_metadata.log_level();
     record.log_level_description = log_level_description;
     record.log_level_short_code = log_level_short_code;

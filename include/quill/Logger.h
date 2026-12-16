@@ -1640,13 +1640,13 @@ private:
                                           uint64_t decoder) const noexcept
   {
     uint64_t const metadata = reinterpret_cast<uintptr_t>(macro_metadata);
-    uint64_t const logger = reinterpret_cast<uintptr_t>(this);
+    uint64_t const logger_address = reinterpret_cast<uintptr_t>(this);
     std::memcpy(record + (3 * sizeof(uint64_t)), &decoder, sizeof(decoder));
 
     uint64_t const timestamp = _get_timestamp<RuntimeClockIsTsc>();
     std::memcpy(record, &timestamp, sizeof(timestamp));
     std::memcpy(record + sizeof(uint64_t), &metadata, sizeof(metadata));
-    std::memcpy(record + (2 * sizeof(uint64_t)), &logger, sizeof(logger));
+    std::memcpy(record + (2 * sizeof(uint64_t)), &logger_address, sizeof(logger_address));
   }
 
 private:
