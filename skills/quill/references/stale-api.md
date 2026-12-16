@@ -104,9 +104,10 @@ the backend thread; with `SignalHandlerOptions` the backend writes the signal me
 queued records, with its own timestamp and no MDC, a sink writing to a closed pipe or past the file
 size limit ends the program by `SIGPIPE` or `SIGXFSZ` unless the application ignores them, and on
 Windows Ctrl+C exits with status 0 only when the backend has a logger for the message; a rotating
-sink with rotation configured throws `QuillError` when its file name is a symbolic link. The full
-list is the v15.0.0 section of
-[CHANGELOG.md](https://github.com/odygrd/quill/blob/master/CHANGELOG.md).
+sink with rotation configured throws `QuillError` when its file name is a symbolic link; with
+`add_metadata_to_multi_line_logs`, the default, a multi-line message with named arguments gets the
+metadata on every line, unless the pattern has `%(named_args)`. The full list is the v15.0.0 section
+of [CHANGELOG.md](https://github.com/odygrd/quill/blob/master/CHANGELOG.md).
 
 ## Upgrading v13 to v14
 

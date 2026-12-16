@@ -53,7 +53,7 @@ Besides the rules and tables of [SKILL.md](../SKILL.md):
 | Statements | a `LOG_*` macro is a statement | rewrite uses as an expression (`cond ? log(a) : log(b)`); `LOG_INFO(logger, "{}", text)` for run-time text |
 | Startup order | no default logger | the `quill::Logger*` must exist before the first statement runs, static initialisers included |
 | Timestamps | time without date, local time, nanoseconds | set `timestamp_pattern` and the time zone |
-| Multi-line messages | every line of a message without named arguments gets the prefix | `add_metadata_to_multi_line_logs = false` to prefix only the first |
+| Multi-line messages | every line gets the prefix, unless the message has named arguments and the pattern `%(named_args)` | `add_metadata_to_multi_line_logs = false` to prefix only the first |
 | Build | header-only: nothing to link | remove the old package, link lines and definitions last |
 
 During an incremental migration both libraries can be linked. Give Quill its own file until the

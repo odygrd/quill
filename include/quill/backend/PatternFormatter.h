@@ -125,10 +125,11 @@ public:
 
     std::string_view formatted_log_msg;
 
-    // Check if we need to handle multi-line formatting
-    if (_options.add_metadata_to_multi_line_logs && (!record.named_args || record.named_args->empty()))
+    // Repeat the metadata on every line, unless the pattern prints the named arguments, which would
+    // repeat them on every line too
+    if (_options.add_metadata_to_multi_line_logs &&
+        (!record.named_args || record.named_args->empty() || !_is_set_in_pattern[Attribute::NamedArgs]))
     {
-      // multi line metadata only supported when named_args are not used
       size_t start = 0;
 
       while (start < log_msg.size())
