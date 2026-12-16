@@ -30,7 +30,7 @@
   "rules": [
     "Files that only log need just quill/Logger.h and quill/LogMacros.h",
     "To log standard library types such as std::vector or std::map, include the matching header from quill/std/, for example quill/std/Vector.h",
-    "Use the v14 API: quill::Backend::start(), quill::Frontend::create_or_get_sink<T>(), and quill::Frontend::create_or_get_logger(). Do not use removed APIs such as quill::start(), quill::get_logger(), quill::Config, or handlers.",
+    "Use the v15 API: quill::Backend::start(), quill::Frontend::create_or_get_sink<T>(), and quill::Frontend::create_or_get_logger(). Do not use removed APIs such as quill::start(), quill::get_logger(), quill::Config, or handlers.",
     "Call quill::Backend::start() once per process before logging; no records are written until the backend is running.",
     "For user-defined types, specialize fmtquill::formatter<T> (not fmt::formatter or std::formatter) or define format_as(T), and specialize quill::Codec<T> with DeferredFormatCodec<T> (owning) or DirectFormatCodec<T> (non-owning).",
     "Include quill/Backend.h, quill/Frontend.h, and quill/sinks/*.h only in a single setup translation unit or static library, never in headers included across the project.",
