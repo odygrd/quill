@@ -58,10 +58,11 @@ int main()
 - No queue type alone keeps a log call from allocating: a thread's first call allocates its queue
   unless it called `Frontend::preallocate()`, a `DeferredFormatCodec` copy of a heap-owning member
   allocates on every call, and so does a `DirectFormatCodec` text over 500 bytes.
-- Mixing options throws
-  `QuillError: "<name>" uses different FrontendOptions than the rest of the application`. The
-  options type is also a template argument of `quill::CsvWriter<Schema, AppFrontendOptions>`,
-  `quill::BinaryWriterImpl<AppFrontendOptions>` and `quill::PcapWriterImpl<AppFrontendOptions>`.
+- A call that uses a thread's queue with other options, such as logging or `preallocate()`, throws
+  `QuillError: This thread already uses other FrontendOptions values`. The options type is also a
+  template argument of `quill::CsvWriter<Schema, AppFrontendOptions>`,
+  `quill::BinaryWriterImpl<AppFrontendOptions>` and `quill::PcapWriterImpl<AppFrontendOptions>`:
+  those of the threads that use the writer.
 - The backend reports on stderr, through `BackendOptions::error_notifier`:
   `Quill INFO: Dropped 12 events from thread 4242`,
   `Quill INFO: Experienced 3 blocking occurrences on thread 4242` and

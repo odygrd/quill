@@ -29,6 +29,8 @@ Logger Retrieval
 - :cpp:func:`FrontendImpl::create_or_get_logger` returns the existing logger for a known name, ignoring new
   sinks, pattern, clock and other creation arguments. Otherwise it creates the logger.
 - :cpp:func:`FrontendImpl::get_logger` looks up a logger by name and returns ``nullptr`` on a miss.
+- With several :doc:`frontend_options` types, look up each logger through the ``FrontendImpl`` it was created
+  with. Without RTTI another ``FrontendImpl`` returns it cast to the wrong type.
 
 .. code:: cpp
 

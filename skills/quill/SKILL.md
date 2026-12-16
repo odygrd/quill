@@ -179,7 +179,11 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
    `static` with a destructor that a sink or formatter uses must exist before `Backend::start()`:
    the drain at exit runs after the destructors of statics constructed later, and on Windows one
    first initialised during that drain hangs the exit.
-8. One `FrontendOptions` type per program. Custom options derive from `quill::FrontendOptions`;
+8. One `FrontendOptions` type per thread: all loggers a thread uses share its queue. Other threads
+   can use other options; look up each logger through the `FrontendImpl` it was created with
+   (without RTTI another one returns it cast to the wrong type, and `get_all_loggers()` returns
+   the loggers of every options type).
+   Custom options derive from `quill::FrontendOptions`;
    files that log then use `quill::LoggerImpl<Options>`, and only the setup sources
    `quill::FrontendImpl<Options>`, which needs `quill/Frontend.h`.
 9. `flush_log()` and `remove_logger_blocking()` wait for the backend. Called with no backend running

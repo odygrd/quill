@@ -117,8 +117,8 @@ even via another logger. Nested logging can overwrite the caller's encoded but u
 An exception can strand a deferred argument in it.
 
 With a concrete clock type, the instance must have that type or derive from it. A different type, a built-in
-source or a missing clock argument fails at compile time. Use consistent :doc:`frontend_options` across the
-application and shared libraries.
+source or a missing clock argument fails at compile time. Create, look up and use each logger with the same
+:doc:`frontend_options` type, also across shared libraries.
 
 The same factory expression works with virtual or direct dispatch.
 

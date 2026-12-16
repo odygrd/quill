@@ -8,6 +8,7 @@
 
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
+#include "quill/core/QuillError.h"
 #include "quill/core/ThreadContextManager.h"
 
 #ifndef QUILL_MODULE
@@ -31,7 +32,10 @@ class ScopedThreadContext
 public:
   /***/
   explicit ScopedThreadContext(FrontendOptionsValues const& frontend_options)
-    : _thread_context(_create_thread_context(frontend_options))
+    : _thread_context(std::make_shared<ThreadContext>(
+        frontend_options.queue_type, frontend_options.initial_queue_capacity,
+        frontend_options.unbounded_queue_max_capacity, frontend_options.huge_pages_policy)),
+      _frontend_options(frontend_options)
   {
     // One thread context per thread: get_scoped_thread_context_impl() owns the only thread_local.
     ThreadContextManager::instance().register_thread_context(_thread_context);
@@ -63,15 +67,10 @@ public:
     return _thread_context.get();
   }
 
-private:
-  /** @throws QuillError if `frontend_options` differ from the ones the application already uses */
-  static std::shared_ptr<ThreadContext> _create_thread_context(FrontendOptionsValues const& frontend_options)
+  /** @return the FrontendOptions values that the queue of this thread was created with */
+  QUILL_NODISCARD FrontendOptionsValues const& frontend_options() const noexcept
   {
-    check_frontend_options(frontend_options);
-
-    return std::make_shared<ThreadContext>(
-      frontend_options.queue_type, frontend_options.initial_queue_capacity,
-      frontend_options.unbounded_queue_max_capacity, frontend_options.huge_pages_policy);
+    return _frontend_options;
   }
 
 private:
@@ -80,6 +79,7 @@ private:
    * ThreadContextManager can be destructed last even after the logger singleton destruction
    * so we use shared_ptr */
   std::shared_ptr<ThreadContext> _thread_context;
+  FrontendOptionsValues _frontend_options; /**< The values the queue was created with */
 };
 
 // Inline definitions let an executable and a startup-linked shared library share the local
@@ -90,6 +90,16 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE ThreadCont
   FrontendOptionsValues const& frontend_options)
 {
   thread_local ScopedThreadContext scoped_thread_context{frontend_options};
+
+  // Every logger a thread uses writes to its one queue, created with the options of the first use
+  bool const same_frontend_options = scoped_thread_context.frontend_options() == frontend_options;
+
+  if (QUILL_UNLIKELY(!same_frontend_options))
+  {
+    QUILL_THROW(
+      QuillError{"This thread already uses other FrontendOptions values. Each thread "
+                 "must use one FrontendOptions specialization."});
+  }
 
   return scoped_thread_context.get_thread_context();
 }

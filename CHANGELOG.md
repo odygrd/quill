@@ -147,6 +147,8 @@
   `QuillError` when it is created with a path whose file name is a symbolic link. A rotation renamed the link
   instead of the file, and creating the same sink again after a rotation could truncate the log in `'w'` mode or
   open a second sink on it.
+- With RTTI, `FrontendImpl<T>::get_all_loggers()` and `get_valid_logger()` return only the loggers of `T`. Before,
+  they could throw `QuillError` when a logger of other `FrontendOptions` existed.
 
 ### New Features
 
@@ -168,6 +170,10 @@
   includes `quill/bundled/fmt/format.h` to include `base.h` for `fmtquill::format_to`, or report
   `quill/std/*.h` and `quill/bundled/fmt/ranges.h` includes as unused.
   ([#1063](https://github.com/odygrd/quill/issues/1063))
+- Loggers of different `FrontendOptions` can now be used in one application, e.g. `LoggerImpl<CustomFrontendOptions>`
+  on latency-critical threads and `quill::Logger` on the others, as long as each thread uses one of them. A call
+  that uses a thread's queue with other `FrontendOptions` values, such as logging, throws `QuillError`.
+  ([#1067](https://github.com/odygrd/quill/issues/1067))
 
 ### Bug Fixes
 

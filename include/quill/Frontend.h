@@ -54,14 +54,13 @@ public:
    *
    * Although optional, it is recommended to invoke this function during the thread initialization
    * phase before the first log message.
-   * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
-   * loggers
+   * @throws QuillError if this thread's queue was created with other FrontendOptions values
    */
   QUILL_ATTRIBUTE_COLD static void preallocate()
   {
     // Creating the thread context allocates its queue. Nothing is read from the queue here: when
     // this thread has logged before, the backend may be reading it and freeing its older nodes.
-    (void)detail::get_checked_local_thread_context<TFrontendOptions>();
+    (void)detail::get_local_thread_context<TFrontendOptions>();
   }
 
   /**
@@ -80,14 +79,14 @@ public:
    *          associated with the calling thread, so it is important that the appropriate thread invokes it.
    *
    * @param capacity The desired new capacity for the thread-local SPSC queue.
-   * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
-   * loggers
+   * @throws QuillError for an UnboundedQueue, if this thread's queue was created with other
+   *         FrontendOptions values
    */
   static void shrink_thread_local_queue(size_t capacity)
   {
     if constexpr (logger_t::using_unbounded_queue)
     {
-      detail::get_checked_local_thread_context<TFrontendOptions>()
+      detail::get_local_thread_context<TFrontendOptions>()
         ->template get_spsc_queue<TFrontendOptions::queue_type>()
         .shrink(capacity);
     }
@@ -107,20 +106,19 @@ public:
    *       is invoking this function to check its own queue.
    *
    * @return The current capacity of the thread-local SPSC queue.
-   * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
-   * loggers
+   * @throws QuillError if this thread's queue was created with other FrontendOptions values
    */
   QUILL_NODISCARD static size_t get_thread_local_queue_capacity()
   {
     if constexpr (logger_t::using_unbounded_queue)
     {
-      return detail::get_checked_local_thread_context<TFrontendOptions>()
+      return detail::get_local_thread_context<TFrontendOptions>()
         ->template get_spsc_queue<TFrontendOptions::queue_type>()
         .producer_capacity();
     }
     else
     {
-      return detail::get_checked_local_thread_context<TFrontendOptions>()
+      return detail::get_local_thread_context<TFrontendOptions>()
         ->template get_spsc_queue<TFrontendOptions::queue_type>()
         .capacity();
     }
@@ -289,8 +287,7 @@ public:
    *              A non-default frontend clock_type requires a matching user-clock reference.
    *
    * @return Logger* A pointer to the created logger.
-   * @throws QuillError if a logger with the same name already exists or is pending removal, or if
-   * TFrontendOptions differ from the FrontendOptions of existing queues or loggers.
+   * @throws QuillError if a logger with the same name already exists or is pending removal.
    */
   static logger_t* create_logger(std::string const& logger_name, std::shared_ptr<Sink> sink,
                                  PatternFormatterOptions const& pattern_formatter_options = PatternFormatterOptions{},
@@ -313,8 +310,7 @@ public:
    * @param clock ClockSource::tsc(), ClockSource::system(), or ClockSource::custom(clock).
    *              A non-default frontend clock_type requires a matching user-clock reference.
    * @return Logger* A pointer to the created logger.
-   * @throws QuillError if a logger with the same name already exists or is pending removal, or if
-   * TFrontendOptions differ from the FrontendOptions of existing queues or loggers.
+   * @throws QuillError if a logger with the same name already exists or is pending removal.
    */
   static logger_t* create_logger(std::string const& logger_name, std::vector<std::shared_ptr<Sink>> sinks,
                                  PatternFormatterOptions const& pattern_formatter_options = PatternFormatterOptions{},
@@ -334,8 +330,7 @@ public:
    * @param clock ClockSource::tsc(), ClockSource::system(), or ClockSource::custom(clock).
    *              A non-default frontend clock_type requires a matching user-clock reference.
    * @return Logger* A pointer to the created logger.
-   * @throws QuillError if a logger with the same name already exists or is pending removal, or if
-   * TFrontendOptions differ from the FrontendOptions of existing queues or loggers.
+   * @throws QuillError if a logger with the same name already exists or is pending removal.
    */
   static logger_t* create_logger(std::string const& logger_name,
                                  std::initializer_list<std::shared_ptr<Sink>> sinks,
@@ -360,8 +355,7 @@ public:
    *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() while the
    *       backend runs when you need synchronous removal before recreating a logger.
    *
-   * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
-   * loggers
+   * @throws QuillError if the existing logger has other FrontendOptions. Only checked with RTTI.
    * @return Logger* A pointer to the created or retrieved logger.
    */
   static logger_t* create_or_get_logger(std::string const& logger_name, std::shared_ptr<Sink> sink,
@@ -389,8 +383,7 @@ public:
    * @note Recreating a logger with the same name while a previous logger is still pending
    *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() while the
    *       backend runs when you need synchronous removal before recreating a logger.
-   * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
-   * loggers
+   * @throws QuillError if the existing logger has other FrontendOptions. Only checked with RTTI.
    * @return Logger* A pointer to the created or retrieved logger.
    */
   static logger_t* create_or_get_logger(std::string const& logger_name, std::vector<std::shared_ptr<Sink>> sinks,
@@ -415,8 +408,7 @@ public:
    * @note Recreating a logger with the same name while a previous logger is still pending
    *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() while the
    *       backend runs when you need synchronous removal before recreating a logger.
-   * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
-   * loggers
+   * @throws QuillError if the existing logger has other FrontendOptions. Only checked with RTTI.
    * @return Logger* A pointer to the created or retrieved logger.
    */
   static logger_t* create_or_get_logger(std::string const& logger_name,
@@ -441,8 +433,8 @@ public:
    * @note Recreating a logger with the same name while a previous logger is still pending
    *       asynchronous removal will throw `QuillError`. Use remove_logger_blocking() while the
    *       backend runs when you need synchronous removal before recreating a logger.
-   * @throws QuillError if TFrontendOptions differ from the FrontendOptions of existing queues or
-   * loggers
+   * @throws QuillError if the existing or the source logger has other FrontendOptions. Only
+   * checked with RTTI.
    * @return A pointer to the logger instance, either newly created or retrieved.
    */
   static logger_t* create_or_get_logger(std::string const& logger_name, detail::LoggerBase* source_logger = nullptr)
@@ -580,6 +572,8 @@ public:
    *
    * @param logger_name The name of the logger.
    * @return Logger* A pointer to the retrieved logger, or nullptr if not found.
+   * @throws QuillError if the logger has other FrontendOptions. Only checked with RTTI: without it,
+   *         pass only the names of loggers created through this FrontendImpl.
    *
    * @note Returns nullptr on miss on purpose so callers can check for a removed logger
    *       without catching an exception (e.g., after the async remove_logger() path).
@@ -599,17 +593,21 @@ public:
    * @note The loggers that CsvWriter, BinaryWriter and PcapWriter create for their records are
    *       included. Their names start with `__csv__` or `__binary__`: do not log text to them, and
    *       skip them when setting the level of every logger.
-   * @return A vector containing all registered loggers.
+   * @note Only the loggers of TFrontendOptions are returned. Without RTTI their type cannot be
+   *       checked: the loggers of other FrontendOptions are returned too, cast to the wrong type,
+   *       so an application built without RTTI that uses several FrontendOptions must not call it.
    */
   QUILL_NODISCARD static std::vector<logger_t*> get_all_loggers()
   {
-    std::vector<detail::LoggerBase*> logger_bases = detail::LoggerManager::instance().get_all_loggers();
+    std::vector<detail::LoggerBase*> const logger_bases =
+      detail::LoggerManager::instance().get_all_loggers_if(&_has_frontend_options);
 
     std::vector<logger_t*> loggers;
+    loggers.reserve(logger_bases.size());
 
-    for (auto const& logger_base : logger_bases)
+    for (detail::LoggerBase* logger_base : logger_bases)
     {
-      loggers.push_back(_cast_to_logger(logger_base));
+      loggers.push_back(static_cast<logger_t*>(logger_base));
     }
 
     return loggers;
@@ -621,14 +619,15 @@ public:
    *
    * It is a logger for log statements: the loggers that CsvWriter, BinaryWriter and PcapWriter
    * create for their records, whose names start with "__csv__" or "__binary__", are never returned.
+   * Only a logger of TFrontendOptions is returned. Without RTTI its type cannot be checked: it can
+   * be a logger of other FrontendOptions, cast to the wrong type, so an application built without
+   * RTTI that uses several FrontendOptions must not call it.
    *
    * @return A pointer to the first valid logger, or nullptr if no such logger is found.
-   * @throws QuillError if the logger was created with other FrontendOptions
    */
   QUILL_NODISCARD static logger_t* get_valid_logger()
   {
-    detail::LoggerBase* logger = detail::LoggerManager::instance().get_valid_logger();
-    return logger ? _cast_to_logger(logger) : nullptr;
+    return static_cast<logger_t*>(detail::LoggerManager::instance().get_valid_logger_if(&_has_frontend_options));
   }
 
   /**
@@ -643,27 +642,34 @@ public:
   }
 
 private:
+  /**
+   * @return true if the logger was created with TFrontendOptions, through this FrontendImpl.
+   * Without RTTI the type cannot be checked and this returns true for every logger: a lookup then
+   * also returns the loggers of other FrontendOptions, cast to the wrong type. An application built
+   * without RTTI that uses several FrontendOptions must look up each logger by name, only through
+   * the FrontendImpl it was created with, and must not use get_all_loggers() or get_valid_logger().
+   */
+  QUILL_NODISCARD static bool _has_frontend_options(detail::LoggerBase const* logger_base) noexcept
+  {
+#if QUILL_USE_RTTI
+    return dynamic_cast<logger_t const*>(logger_base) != nullptr;
+#else
+    (void)logger_base;
+    return true;
+#endif
+  }
+
+  /***/
   QUILL_NODISCARD static logger_t* _cast_to_logger(detail::LoggerBase* logger_base)
   {
     QUILL_ASSERT(logger_base, "logger_base is nullptr in Frontend::_cast_to_logger()");
 
-#if QUILL_USE_RTTI
-    // MSVC may warn that a variable with the same name is hidden by this declaration,
-    // so the variable is prefixed with an underscore ('_') to avoid shadowing.
-    auto* _logger_cast = dynamic_cast<logger_t*>(logger_base);
-
-    if (QUILL_UNLIKELY(!_logger_cast))
+    if (QUILL_UNLIKELY(!_has_frontend_options(logger_base)))
     {
       QUILL_THROW(QuillError{"Failed to cast logger. Invalid logger type."});
     }
-#else
-    // MSVC may warn that a variable with the same name is hidden by this declaration,
-    // so the variable is prefixed with an underscore ('_') to avoid shadowing.
-    // Without RTTI this cast relies on the process using a single FrontendOptions type.
-    auto* _logger_cast = static_cast<logger_t*>(logger_base);
-#endif
 
-    return _logger_cast;
+    return static_cast<logger_t*>(logger_base);
   }
 };
 

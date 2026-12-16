@@ -9,7 +9,7 @@ Frontend Options
 ================
 
 Derive from :cpp:struct:`FrontendOptions` to choose the queue type, capacity and memory policy at compile
-time, including huge pages on Linux. Each logging thread has a queue. Choose one configuration for the application.
+time, including huge pages on Linux. Each logging thread has a queue.
 
 - **UnboundedBlocking** (default) grows when full. At ``unbounded_queue_max_capacity`` or on allocation
   failure, the caller waits for space.
@@ -29,16 +29,26 @@ the record. A dropped MDC update leaves the previous context active. The backend
 their requests.
 
 Override only the values you need. Types without a ``FrontendOptions`` base fail to compile. Use the derived
-type consistently with :cpp:class:`FrontendImpl` and :cpp:class:`LoggerImpl` throughout the application.
+type with :cpp:class:`FrontendImpl` and :cpp:class:`LoggerImpl`.
 
 Set ``check_runtime_log_level = false`` to remove the logger's log level check (``set_log_level()``) from
 binary writes and from the text macros that ``QUILL_COMPILE_ACTIVE_LOG_LEVEL`` can compile out. Macro-free
 functions always check it. See :doc:`log_levels`.
 
-.. warning::
+Multiple ``FrontendOptions`` specializations can coexist within the same application, e.g. a bounded queue
+on latency-critical threads and the default one elsewhere. Each thread must consistently use one specialization
+throughout its lifetime, as all loggers used by that thread share the same queue. This restriction also applies
+to queue operations such as ``preallocate()``, ``flush_log()`` and ``remove_logger_blocking()``: a call that uses
+the thread's queue with other option values throws ``QuillError``. ``Frontend::remove_logger()`` and ``Backend::stop()`` do not
+use the calling thread's queue, so they can remove or drain the loggers of any options from any thread, e.g. the
+main thread at shutdown.
 
-   Mixing specializations is unsupported. Creating a logger with option values that differ from existing
-   loggers throws ``QuillError``.
+``FrontendImpl<T>::get_all_loggers()`` and ``get_valid_logger()`` return only the loggers of ``T``, and
+``get_logger()`` and ``create_or_get_logger()`` throw ``QuillError`` for the name of a logger of other options.
+Without RTTI Quill cannot check a logger's options: these functions then return the loggers of other options
+too, cast to the wrong type. An application built without RTTI that uses several options types must look up
+each logger by name, only through the ``FrontendImpl`` it was created with, and must not call
+``get_all_loggers()`` or ``get_valid_logger()``.
 
 Error Notifications
 -------------------

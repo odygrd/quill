@@ -36,9 +36,8 @@ See `custom_frontend_options.cpp <https://github.com/odygrd/quill/blob/master/ex
 Can I mix multiple ``FrontendOptions`` specializations in one binary?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-No. Choose one ``FrontendOptions`` specialization per application and use its ``FrontendImpl<T>`` and
-``LoggerImpl<T>`` types consistently. Each thread has one frontend context, which all its loggers share.
-See :ref:`frontend_options` for type and configuration checks.
+Yes, as long as each thread uses one of them: all loggers a thread uses share its queue. See
+:ref:`frontend_options`.
 
 Core Concepts & Behavior
 -------------------------
