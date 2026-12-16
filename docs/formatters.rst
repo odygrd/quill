@@ -126,6 +126,10 @@ Customizing Log Message Formats
 Advanced Pattern Formatter Configuration
 -----------------------------------------
 
+``PatternFormatterOptions`` is an aggregate: give its first members in order, as above, set any member after
+construction, as below, or in C++20 name them, e.g.
+``quill::PatternFormatterOptions{.format_pattern = "%(message)", .source_location_path_strip_prefix = "/src/"}``.
+
 **Source paths.** Strip prefixes or normalize relative components in ``%(source_location)`` (path and line).
 
 .. code-block:: cpp

@@ -30,7 +30,7 @@ TEST_CASE("clock_source_selection")
 {
   SelectionClock clock;
   auto sink = quill::Frontend::create_sink<quill::NullSink>("clock_source_selection_sink");
-  quill::PatternFormatterOptions const pattern;
+  quill::PatternFormatterOptions const pattern{};
 
   // One configuration type supports choosing a source at runtime.
   quill::ClockSource selection = quill::ClockSource::tsc();

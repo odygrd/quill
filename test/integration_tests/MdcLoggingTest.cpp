@@ -36,7 +36,7 @@ TEST_CASE("mdc_logging")
     FileEventNotifier{});
 
   Logger* logger_a = Frontend::create_or_get_logger(
-    logger_name_a, std::move(file_sink), PatternFormatterOptions("[%(logger)] %(message)%(mdc)"));
+    logger_name_a, std::move(file_sink), PatternFormatterOptions{"[%(logger)] %(message)%(mdc)"});
   Logger* logger_b = Frontend::create_or_get_logger(logger_name_b, logger_a);
 
   logger_a->set_mdc("request_id", 10, "user", "alice");

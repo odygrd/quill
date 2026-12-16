@@ -121,6 +121,9 @@
   `quill::Logger` or `quill::FrontendOptions` must include `quill/Logger.h` or `quill/Frontend.h`.
 - `Logger::publish_dynamic_metric()` takes its labels as `std::initializer_list<MetricLabelView>` instead of a list of
   `std::pair`. Inline labels such as `{{"method", method}}` are unchanged.
+- `PatternFormatterOptions` is an aggregate without a constructor, so C++20 code can set any member by name, e.g.
+  `PatternFormatterOptions{.format_pattern = "%(message)", .source_location_path_strip_prefix = "src/"}`. In C++17,
+  construction with parentheses, `PatternFormatterOptions("%(message)")`, must use braces instead.
 - `BackendOptions::mdc_format_pattern` is replaced by `BackendOptions::mdc_format`, whose `prefix`,
   `key_value_separator`, `field_separator` and `suffix` are written as they are and can be empty or longer than one
   character: `mdc_format_pattern = " <{} = {} | >"` becomes `mdc_format = {" <", " = ", " | ", ">"}`.

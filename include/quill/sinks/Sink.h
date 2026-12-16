@@ -52,7 +52,8 @@ public:
    * Constructor
    * Uses the default pattern formatter
    */
-  explicit Sink(std::optional<PatternFormatterOptions> override_pattern_formatter_options = std::nullopt)
+  // {} rather than std::nullopt, on which nvcc 12.0 crashes in C++20
+  explicit Sink(std::optional<PatternFormatterOptions> override_pattern_formatter_options = {})
     : _override_pattern_formatter_options(std::move(override_pattern_formatter_options))
   {
   }

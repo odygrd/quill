@@ -39,7 +39,7 @@ TEST_CASE("single_frontend_thread_multiple_loggers")
     FileEventNotifier{});
 
   Logger* logger_a = Frontend::create_or_get_logger(
-    logger_name_a, std::move(file_sink), quill::PatternFormatterOptions("[%(logger)] %(message)"));
+    logger_name_a, std::move(file_sink), quill::PatternFormatterOptions{"[%(logger)] %(message)"});
 
   // Take properties from logger_a
   Logger* logger_b = Frontend::create_or_get_logger(logger_name_b, logger_a);
