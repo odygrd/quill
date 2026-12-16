@@ -7,9 +7,7 @@ Wide Strings
 ============
 
 On Windows, log ``wchar_t*``, ``std::wstring`` and ``std::wstring_view`` as UTF-8. On other platforms, pass
-UTF-8 directly. To preserve non-ASCII bytes, disable or customize :cpp:member:`BackendOptions::check_printable_char`
-as described in :ref:`backend_options:character sanitization`. Windows terminals also need the
-:ref:`UTF-8 console code page <sink_types:consolesink>`.
+UTF-8 directly. Windows terminals also need the :ref:`UTF-8 console code page <sink_types:consolesink>`.
 
 How It Works
 ------------

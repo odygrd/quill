@@ -79,7 +79,6 @@ int main()
 quill::BackendOptions backend_options;
 backend_options.cpu_affinity = {5};                               // pin away from the critical cores
 backend_options.sleep_duration = std::chrono::nanoseconds{0};     // poll without sleeping (default 500 us)
-backend_options.check_printable_char = {};                        // write UTF-8 and other bytes as they are
 backend_options.error_notifier = [](std::string const& message) { std::fprintf(stderr, "%s\n", message.c_str()); };
 quill::Backend::start(backend_options);
 ```
@@ -92,7 +91,7 @@ quill::Backend::start(backend_options);
 | `sink_min_flush_interval` | 200 ms | files must be current sooner; `0` flushes whenever the backend is idle |
 | `log_timestamp_ordering_grace_period` | 5 us | stderr shows `A record is N us out of timestamp order`; or set `ensure_monotonic_output_timestamps` |
 | `wait_for_queues_to_empty_before_exit` | `true` | `stop()` may return without writing what is queued |
-| `check_printable_char` | printable ASCII, `\n`, `\t`, `\r` | the logs contain UTF-8: `{}` disables the `\xNN` escaping |
+| `check_printable_char` | printable ASCII, `\n`, `\t`, `\r` and bytes from 0x80 (UTF-8) | control characters must reach the sinks: `{}` disables the `\xNN` escaping |
 | `error_notifier` | prints to stderr | Quill's own messages must go elsewhere; `{}` silences them |
 
 - `error_notifier`, sinks and filters run on the backend thread. They may log: a record they log

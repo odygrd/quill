@@ -133,6 +133,9 @@
 - `BackendOptions::mdc_format_pattern` is replaced by `BackendOptions::mdc_format`, whose `prefix`,
   `key_value_separator`, `field_separator` and `suffix` are written as they are and can be empty or longer than one
   character: `mdc_format_pattern = " <{} = {} | >"` becomes `mdc_format = {" <", " = ", " | ", ">"}`.
+- The default `BackendOptions::check_printable_char` no longer escapes the bytes from 0x80, so UTF-8 text in string
+  arguments is written as it is, not as `\xNN`. To escape it again, set `check_printable_char` to
+  `[](char c) { return (c >= ' ' && c <= '~') || (c == '\n') || (c == '\t') || (c == '\r'); }`.
 
 ### API and Behaviour Changes
 
