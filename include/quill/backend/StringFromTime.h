@@ -57,22 +57,21 @@ public:
    */
   QUILL_ATTRIBUTE_COLD std::string init(std::string timestamp_format, Timezone timezone)
   {
-    _timestamp_format = std::move(timestamp_format);
     _time_zone = timezone;
 
 #if defined(__MINGW32__) && !defined(_UCRT)
     // msvcrt.dll, the C runtime before the Universal one, has no %r
-    _replace_unescaped_modifier(_timestamp_format, "%r", "%I:%M:%S %p");
+    _replace_unescaped_modifier(timestamp_format, "%r", "%I:%M:%S %p");
 #endif
 
-    std::string uncached_specifier = _find_uncached_time_of_day_specifier(_timestamp_format);
+    std::string uncached_specifier = _find_uncached_time_of_day_specifier(timestamp_format);
 
     // We first look for some special format modifiers and replace them
-    _replace_unescaped_modifier(_timestamp_format, "%R", "%H:%M");
-    _replace_unescaped_modifier(_timestamp_format, "%T", "%H:%M:%S");
+    _replace_unescaped_modifier(timestamp_format, "%R", "%H:%M");
+    _replace_unescaped_modifier(timestamp_format, "%T", "%H:%M:%S");
 
     // Populate the initial parts that we will use to generate a pre-formatted string
-    _populate_initial_parts(_timestamp_format);
+    _populate_initial_parts(std::move(timestamp_format));
 
     if (!uncached_specifier.empty())
     {
@@ -618,9 +617,6 @@ private:
 
   /** Contains stored indexes of the _pre_formatted_ts for each format time modifier*/
   std::vector<std::pair<size_t, format_type>> _cached_indexes;
-
-  /** The format request format of the timestamp. This can be slightly modified in constructor so we store it. */
-  std::string _timestamp_format;
 
   /** The pre-formatted timestamp string */
   std::string _pre_formatted_ts;
