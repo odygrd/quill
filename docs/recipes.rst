@@ -332,7 +332,8 @@ The caller takes a relaxed load and the formatter prints the underlying value.
     std::atomic<unsigned> counter{42};
     LOG_INFO(logger, "Count {}", counter);
 
-Arrays of atomics are currently unsupported.
+For a C array or ``std::array`` of arithmetic atomics, also include ``quill/std/Array.h``.
+The caller loads each element separately. Concurrent updates can occur between loads.
 
 Logging Nested STL Library Types
 --------------------------------

@@ -41,9 +41,12 @@ private:
   using DecodedElement =
     detail::remove_cvref_t<decltype(detail::decode_element<U>(std::declval<std::byte*&>()))>;
 
+  // An array of immovable objects (e.g. std::atomic) cannot enter the argument
+  // store. Keep each decoded value instead.
   template <typename U>
   using ArrayElement =
-    std::conditional_t<std::is_constructible_v<U, DecodedElement<U>>, U, DecodedElement<U>>;
+    std::conditional_t<std::is_constructible_v<U, DecodedElement<U>> && (std::is_move_constructible_v<U> || std::is_copy_constructible_v<U>),
+                       U, DecodedElement<U>>;
 
   template <size_t... Indices>
   static auto decode_array_impl(std::byte*& buffer, std::index_sequence<Indices...>)

@@ -24,6 +24,8 @@ Include one header per type that occurs in the argument, nested types included:
 `SystemError.h` (`std::error_code`), `Atomic.h`, `Bitset.h`, `Complex.h` and `WideString.h`
 (Windows: `std::wstring`, `std::wstring_view`, `wchar_t const*`; a wide literal as `+L"..."`; a
 `wchar_t` is not loggable). Elements can be user types that have a codec.
+For C arrays and `std::array` of arithmetic atomics, include both `Array.h` and `Atomic.h`.
+Each element is loaded separately with relaxed ordering.
 
 ## Choosing a codec
 

@@ -181,6 +181,8 @@
   e.g. `quill/Backend.h` for `quill::BackendOptions`, and no longer report `quill/std/*.h` and
   `quill/bundled/fmt/ranges.h` includes as unused.
   ([#1063](https://github.com/odygrd/quill/issues/1063))
+- Log a C array or `std::array` of arithmetic atomics by including `quill/std/Array.h` and `quill/std/Atomic.h`.
+  The calling thread reads each counter separately.
 
 ### Bug Fixes
 

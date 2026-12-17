@@ -6,12 +6,15 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
+#include "quill/std/Array.h"
 #include "quill/std/Atomic.h"
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace quill;
@@ -51,6 +54,12 @@ TEST_CASE("std_atomic_logging")
   LOG_INFO(logger, "counter_after {}", counter);
   counter.store(99, std::memory_order_relaxed);
 
+  std::array<std::atomic<unsigned>, 2> counts{{3u, 5u}};
+  std::atomic<int> bins[2]{9, 7};
+  LOG_INFO(logger, "counts {} bins {} end {}", counts, bins, 11);
+  counts[0].store(99, std::memory_order_relaxed);
+  bins[1].store(0, std::memory_order_relaxed);
+
   // Process the records only after the counter changes to verify the captured values.
   Backend::start();
   logger->flush_log();
@@ -70,6 +79,8 @@ TEST_CASE("std_atomic_logging")
   REQUIRE(quill::testing::file_contains(file_contents, logger_name + " counter_before -42"));
 
   REQUIRE(quill::testing::file_contains(file_contents, logger_name + " counter_after 17"));
+
+  REQUIRE(quill::testing::file_contains(file_contents, "counts [3, 5] bins [9, 7] end 11"));
 
   testing::remove_file(filename);
 }
