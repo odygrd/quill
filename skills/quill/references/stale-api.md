@@ -62,7 +62,9 @@ that introduced the right-hand form.
 | `..., pattern_options, quill::ClockSourceType::System)` | v14 | `..., pattern_options, quill::ClockSource::system())` |
 | `..., pattern_options, quill::ClockSourceType::User, &clock)` | v14 | `..., pattern_options, quill::ClockSource::custom(clock)` |
 | `uint64_t now() const override` in a user clock | v14 | `uint64_t now() const noexcept override` |
-| `quill::Backend::start_with_signal_handler<quill::FrontendOptions>()`, `quill::Backend::start<quill::FrontendOptions>(backend_options, signal_handler_options)` | v15 | `quill::Backend::start(backend_options, quill::SignalHandlerOptions{})`; v7.3 to v14.1 need the `<quill::FrontendOptions>` form |
+| `quill::Backend::start_with_signal_handler<quill::FrontendOptions>()` | v15 | `quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{})` |
+| `quill::Backend::start<quill::FrontendOptions>(backend_options, signal_handler_options)` | v15 | `quill::Backend::start(backend_options, signal_handler_options)`. Keep the signals and timeout. v7.3 to v14.1 need the `<quill::FrontendOptions>` form. |
+| `quill/Backend.h` alone for `quill::Logger` or `quill::FrontendOptions` | v15 | include `quill/Logger.h` or `quill/Frontend.h` |
 | `quill::init_signal_handler<quill::FrontendOptions>()` on Windows | v15 | `quill::init_signal_handler()` |
 | `quill::SignalHandlerOptions::logger_name`, `excluded_logger_substrings` | v15 | `quill::BackendOptions::signal_handler_logger_name`, `signal_handler_excluded_logger_substrings` |
 | `quill::PatternFormatterOptions("%(message)", ...)` with parentheses in C++17 | v15 | `quill::PatternFormatterOptions{"%(message)", ...}`: an aggregate without a constructor |
