@@ -2274,14 +2274,13 @@ private:
         }
         case MacroMetadata::Event::LoggerRemovalRequest:
         {
-          // Store the logger name and the sync flag
+          // Removal waits for this request, so the logger still owns its name.
           uintptr_t logger_removal_flag_tmp;
           std::memcpy(&logger_removal_flag_tmp, read_pos, sizeof(uintptr_t));
           read_pos += sizeof(uintptr_t);
-          std::string_view const logger_name = Codec<std::string>::decode_arg(read_pos);
 
-          _logger_removal_flags.emplace(
-            std::string{logger_name}, reinterpret_cast<std::atomic<bool>*>(logger_removal_flag_tmp));
+          _logger_removal_flags.emplace(transit_event->logger_base->get_logger_name(),
+                                        reinterpret_cast<std::atomic<bool>*>(logger_removal_flag_tmp));
           break;
         }
         }

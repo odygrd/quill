@@ -26,7 +26,7 @@ maximum throws ``QuillError``.
 If an unbounded queue cannot grow and an individual record exceeds its current capacity, both modes drop
 the record. A dropped MDC update leaves the previous context active. The backend reports these drops separately.
 ``Logger::flush_log()`` and ``Frontend::remove_logger_blocking()`` throw ``QuillError`` if this prevents enqueueing
-their requests.
+their requests. A removal request has a fixed size regardless of the logger name or writer filename.
 
 Override only the values you need. Types without a ``FrontendOptions`` base fail to compile. Use the derived
 type with :cpp:class:`FrontendImpl` and :cpp:class:`LoggerImpl`.

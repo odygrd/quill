@@ -247,6 +247,8 @@
   address-of operator, e.g. when the wrapper uses `format_as()` to log an integer handle.
 - Calling `Logger::init_backtrace()` again while an error was queued could suppress its backtrace or print one
   intended for manual release. The error now uses the threshold in effect when it was logged.
+- With a small bounded queue, `Frontend::remove_logger_blocking()` and a writer’s `close()` could throw for a long
+  logger name or filename even after flushing successfully.
 
 ## v14.1.0
 

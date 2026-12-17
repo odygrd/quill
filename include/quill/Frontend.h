@@ -521,7 +521,6 @@ public:
       "", "", "", nullptr, LogLevel::Critical, MacroMetadata::Event::LoggerRemovalRequest};
 
     std::atomic<bool> logger_removal_complete{false};
-    std::atomic<bool>* logger_removal_complete_ptr = &logger_removal_complete;
 
     if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
     {
@@ -533,8 +532,7 @@ public:
 
     // We do not want to drop the message if a dropping queue is used
     uint32_t attempt{0};
-    while (!logger_arg->log_statement(&macro_metadata, reinterpret_cast<uintptr_t>(logger_removal_complete_ptr),
-                                      logger_arg->get_logger_name()))
+    while (!logger_arg->log_statement(&macro_metadata, reinterpret_cast<uintptr_t>(&logger_removal_complete)))
     {
       if constexpr (logger_t::using_unbounded_queue)
       {

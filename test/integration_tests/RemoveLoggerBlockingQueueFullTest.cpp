@@ -48,7 +48,12 @@ TEST_CASE("remove_logger_blocking_retries_when_frontend_queue_is_full")
     LOG_INFO(logger, "queue fill {} {}", i, payload);
   }
 
+  // The removal request must fit even when the name alone is larger than the queue.
+  std::string const long_name(SmallBoundedBlockingFrontendOptions::initial_queue_capacity + 1, 'x');
+  auto* other = SmallBoundedBlockingFrontend::create_or_get_logger(long_name, logger);
   SmallBoundedBlockingFrontend::remove_logger_blocking(logger, 0);
+  SmallBoundedBlockingFrontend::remove_logger_blocking(other, 0);
+  CHECK_EQ(SmallBoundedBlockingFrontend::get_logger(long_name), nullptr);
   Backend::stop();
 
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
