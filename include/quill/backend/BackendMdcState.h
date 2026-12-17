@@ -9,8 +9,10 @@
 #ifndef QUILL_MODULE
   #include <cstddef>
   #include <map>
+  #include <memory>
   #include <string>
   #include <string_view>
+  #include <utility>
   #include <vector>
 #endif
 
@@ -21,6 +23,13 @@ QUILL_BEGIN_NAMESPACE
 
 namespace detail
 {
+/** Records and backtraces retain the fields in effect when the backend read them. */
+struct MdcSnapshot
+{
+  std::string formatted;
+  std::vector<std::pair<std::string, std::string>> fields;
+};
+
 class BackendMdcState
 {
 public:
@@ -38,13 +47,22 @@ public:
   {
     _fields.swap(_scopes.back());
     _scopes.pop_back();
+    _snapshot.reset(); // A failed rebuild must not leak fields from the scope that just ended.
   }
 
   void clear() { _fields.clear(); }
 
   QUILL_NODISCARD bool scoped() const noexcept { return !_scopes.empty(); }
 
-  QUILL_NODISCARD std::string_view formatted_mdc() const noexcept { return _formatted_mdc; }
+  QUILL_NODISCARD std::shared_ptr<MdcSnapshot const> const& snapshot() const noexcept
+  {
+    return _snapshot;
+  }
+
+  QUILL_NODISCARD std::string_view formatted_mdc() const noexcept
+  {
+    return _snapshot ? std::string_view{_snapshot->formatted} : std::string_view{};
+  }
 
   QUILL_NODISCARD bool empty() const noexcept { return _fields.empty(); }
 
@@ -52,36 +70,35 @@ public:
   {
     if (_fields.empty())
     {
-      _formatted_mdc.clear();
+      _snapshot.reset();
       return;
     }
 
-    // Publish only a complete rendering if an append needs to allocate.
-    _format_buffer.clear();
-    _format_buffer.append(format.prefix);
+    // Publish both representations together, once per update.
+    auto next = std::make_shared<MdcSnapshot>();
+    next->fields.reserve(_fields.size());
+    next->formatted.append(format.prefix);
 
-    size_t i = 0;
     for (auto const& [key, value] : _fields)
     {
-      _format_buffer.append(key);
-      _format_buffer.append(format.key_value_separator);
-      _format_buffer.append(value);
-
-      if (++i != _fields.size())
+      if (!next->fields.empty())
       {
-        _format_buffer.append(format.field_separator);
+        next->formatted.append(format.field_separator);
       }
+      next->fields.emplace_back(key, value);
+      next->formatted.append(key);
+      next->formatted.append(format.key_value_separator);
+      next->formatted.append(value);
     }
 
-    _format_buffer.append(format.suffix);
-    _formatted_mdc.swap(_format_buffer);
+    next->formatted.append(format.suffix);
+    _snapshot = std::move(next);
   }
 
 private:
   std::map<std::string, std::string> _fields;
   std::vector<decltype(_fields)> _scopes;
-  std::string _formatted_mdc;
-  std::string _format_buffer;
+  std::shared_ptr<MdcSnapshot const> _snapshot;
 };
 } // namespace detail
 

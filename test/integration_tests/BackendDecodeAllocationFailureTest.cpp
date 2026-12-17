@@ -460,26 +460,32 @@ TEST_CASE("backend_decode_failure_drops_the_record")
   CHECK(sink->named_args.empty());
   sink->messages.clear();
 
-  // A CopyOnlyPayload is formatted where it is in the queue. The MDC of the record is copied
-  // after the message is formatted; when that allocation fails the record is not decoded a second
-  // time, and the payload in the queue is destroyed once
-  std::string const request_id(64, 'r');
-  logger->set_mdc("request", request_id);
-  worker->poll();
+  // Named arguments already allocated ExtraData in every slot of this thread's buffer.
+  // On a fresh thread, attaching the shared MDC snapshot needs that allocation after
+  // formatting the payload. A failure must not decode or destroy the payload twice.
+  sink->mdcs.clear();
+  std::thread mdc_producer(
+    [logger]()
+    {
+      logger->set_mdc("request", 42);
+      CopyOnlyPayload const payload{std::string(64, 'p')};
+      LOG_INFO(logger, "payload {}", payload);
+      LOG_INFO(logger, "after payload");
+    });
+  mdc_producer.join();
+  REQUIRE_EQ(CopyOnlyPayload::live_count, 1);
 
-  {
-    CopyOnlyPayload const payload{std::string(64, 'p')};
-    LOG_INFO(logger, "payload {}", payload);
-    LOG_INFO(logger, "after payload");
-    fail_allocation_after_payload_format = true;
-    worker->poll();
-  }
+  fail_allocation_after_payload_format = true;
+  worker->poll();
 
   REQUIRE_FALSE(fail_allocation_after_payload_format);
   REQUIRE_FALSE(fail_next_allocation);
   REQUIRE_EQ(sink->messages.size(), 2u);
   CHECK_EQ(sink->messages[0].rfind("[Could not format log statement. message: \"payload {}\"", 0), 0u);
   CHECK_EQ(sink->messages[1], "after payload");
+  REQUIRE_EQ(sink->mdcs.size(), 2u);
+  CHECK(sink->mdcs[0].empty());
+  CHECK_EQ(sink->mdcs[1], " [request: 42]");
   CHECK_EQ(CopyOnlyPayload::live_count, 0);
   sink->messages.clear();
 

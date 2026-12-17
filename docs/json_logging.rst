@@ -23,7 +23,7 @@ The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``l
 ``log_level`` and ``message``, are reserved. A colliding argument name gets the first of ``_1``, ``_2`` and so on that
 no other key of the record has.
 
-Keys and values are written as JSON strings. Quotes, backslashes, control characters, U+2028 and U+2029 are escaped,
+Keys and scalar values are written as JSON strings. Quotes, backslashes, control characters, U+2028 and U+2029 are escaped,
 and valid UTF-8 is written as it is. Each byte that is not part of valid UTF-8, e.g. of Latin-1 text, is replaced
 with U+FFFD so that each record stays valid JSON. Key collisions are resolved after this replacement.
 
@@ -55,6 +55,10 @@ and timestamp that your log pipeline expects:
 - ``set_formatted_message_key("body")`` adds the formatted message alongside the template. For example,
   ``LOG_INFO(logger, "Order {} rejected", 42)`` writes ``"message":"Order {} rejected"`` and
   ``"body":"Order 42 rejected"``. An empty key (the default) omits this field.
+- ``set_mdc_key("context")`` adds a nested object such as ``"context":{"request_id":"42","user":"alice"}``
+  for records with :doc:`MDC fields <mdc>`. Values are strings, independent of the text layout.
+  The key defaults to empty, which omits the object. A configured key stays reserved even on records
+  without MDC.
 - ``set_log_level_description()`` names a log level for the sink, e.g. ``WARN`` for ``LogLevel::Warning``. The other
   levels keep the names of the backend, ``BackendOptions::log_level_descriptions``.
 - ``set_timestamp_format(JsonSinkConfig::TimestampFormat::Rfc3339Utc)`` writes the time in RFC 3339 in UTC with

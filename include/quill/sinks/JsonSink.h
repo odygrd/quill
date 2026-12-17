@@ -123,6 +123,9 @@ public:
     _formatted_message_key = std::move(key);
   }
 
+  /** Sets the key for a nested object of MDC fields. Empty by default. */
+  QUILL_ATTRIBUTE_COLD void set_mdc_key(std::string key) { _mdc_key = std::move(key); }
+
   /**
    * @brief Sets the name of a log level in the records of the sink, e.g. "WARN" for
    * LogLevel::Warning. A level without one has the name that the backend gives it, see
@@ -156,6 +159,7 @@ public:
   {
     return _formatted_message_key;
   }
+  QUILL_NODISCARD std::string const& mdc_key() const noexcept { return _mdc_key; }
   QUILL_NODISCARD std::string const& log_level_description(LogLevel log_level) const noexcept
   {
     return _log_level_descriptions[static_cast<size_t>(log_level)];
@@ -171,6 +175,7 @@ private:
   std::string _log_level_key{"log_level"};
   std::string _message_key{"message"};
   std::string _formatted_message_key;
+  std::string _mdc_key;
   std::array<std::string, LogLevelCount> _log_level_descriptions;
   TimestampFormat _timestamp_format{TimestampFormat::EpochNanoseconds};
 };
@@ -812,6 +817,11 @@ private:
       _log_level_prefix = make_prefix(config.log_level_key());
       _message_prefix = make_prefix(config.message_key());
       _formatted_message_prefix = make_prefix(config.formatted_message_key());
+      _mdc_prefix = make_prefix(config.mdc_key());
+      if (!_mdc_prefix.empty())
+      {
+        _mdc_prefix.pop_back(); // The value is an object, so it has no opening quote.
+      }
 
       for (size_t i = 0; i < _log_level_descriptions.size(); ++i)
       {
@@ -857,7 +867,19 @@ private:
       append_to_buffer(json_message, _message_prefix);
       _append_message(json_message, record, message_format);
       _append_field(json_message, _formatted_message_prefix, record.log_message);
-      append_to_buffer(json_message, std::string_view{"\""});
+      if (!_mdc_prefix.empty() && record.mdc_fields && !record.mdc_fields->empty())
+      {
+        append_to_buffer(json_message, _mdc_prefix);
+        size_t const first = json_message.size();
+        _append_json_named_args(json_message, *record.mdc_fields,
+                                [](std::string_view) { return false; });
+        json_message[first] = '{'; // Replace the first field's leading comma.
+        json_message.push_back('}');
+      }
+      else
+      {
+        json_message.push_back('"');
+      }
 
       if (record.named_args)
       {
@@ -907,6 +929,7 @@ private:
     std::string _log_level_prefix;
     std::string _message_prefix;
     std::string _formatted_message_prefix;
+    std::string _mdc_prefix;
 
     /** Escaped, or empty for the description of the backend */
     std::array<std::string, LogLevelCount> _log_level_descriptions;
