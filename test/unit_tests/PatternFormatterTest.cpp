@@ -1,10 +1,10 @@
-#include "doctest/doctest.h"
-
-#include "quill/LogMacros.h"
 #include "quill/backend/PatternFormatter.h"
+#include "doctest/doctest.h"
+#include "quill/LogMacros.h"
 #include "quill/core/Common.h"
 #include "quill/core/Filesystem.h"
 #include "quill/core/MacroMetadata.h"
+#include "quill/sinks/LogRecord.h"
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -1080,6 +1080,24 @@ TEST_CASE("pattern_suffix_newline_trimming")
                ts, thread_id, thread_name, process_id, logger_name, "INFO", "I", macro_metadata,
                &populated_named_args, std::string_view{"a\n\n"}, std::string_view{" [request_id: 7]"})),
              std::string{"a\n\n"});
+}
+
+TEST_CASE("pattern_formatter_preserves_crlf_after_trailing_metadata")
+{
+  LogRecord record;
+  record.mdc = " [id: 42]";
+  record.log_message = "OK\r\n\r\nReady\r\n";
+
+  PatternFormatterOptions options{"%(message)%(mdc)"};
+  PatternFormatter repeated{options};
+  CHECK_EQ(repeated.format(record), "OK [id: 42]\r\n [id: 42]\r\nReady [id: 42]\r\n");
+
+  options.add_metadata_to_multi_line_logs = false;
+  PatternFormatter once{options};
+  CHECK_EQ(once.format(record), "OK\r\n\r\nReady [id: 42]\r\n");
+
+  record.log_message = "one\rtwo\nthree";
+  CHECK_EQ(repeated.format(record), "one\rtwo [id: 42]\nthree [id: 42]\n");
 }
 
 TEST_CASE("pattern_suffix_multiline_with_custom_suffix")

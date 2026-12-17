@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <utility>
@@ -85,17 +87,28 @@ TEST_CASE("json_multi_line_metadata")
 
   LOG_INFO(logger_c, "Named arguments printed once.\nLine 2: {val_1}.", "data5");
 
+  Logger* logger_d = Frontend::create_or_get_logger("json_multi_line_crlf", file_sink,
+                                                    PatternFormatterOptions{"%(message)%(mdc)"});
+  logger_d->set_mdc("id", 42);
+  LOG_INFO(logger_d, "{text}", "OK\r\nReady");
+
   logger_a->flush_log();
   Frontend::remove_logger(logger_a);
   Frontend::remove_logger(logger_b);
   Frontend::remove_logger(logger_c);
+  Frontend::remove_logger(logger_d);
 
   // Wait until the backend thread stops for test stability
   Backend::stop();
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 20);
+  REQUIRE_EQ(file_contents.size(), 22);
+  {
+    std::ifstream file{filename, std::ios::binary};
+    std::string const bytes{std::istreambuf_iterator<char>{file}, {}};
+    CHECK_NE(bytes.find("OK [id: 42]\r\nReady [id: 42]\n"), std::string::npos);
+  }
 
   // Each line of logger_a has the metadata, and no continuation line of logger_b has it
   auto const has_line = [&file_contents](std::string const& line)

@@ -205,6 +205,7 @@ See :doc:`log_tagging` for the tag APIs.
 
 **Multi-line messages.** Choose whether continuation lines repeat the metadata. A record with named arguments
 whose pattern has ``%(named_args)`` gets it on the first line only, so that the named arguments are printed once.
+With the default newline suffix, trailing metadata such as ``%(mdc)`` comes before the entire CRLF line ending.
 
 .. code-block:: cpp
 

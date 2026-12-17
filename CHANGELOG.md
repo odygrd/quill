@@ -236,6 +236,8 @@
 - A UTF-8 placeholder beginning with a non-ASCII character, e.g. `{étage}` or a variable named `étage` in
   `LOGJ_INFO`, could cause a formatting error and lose the JSON field. Without exceptions the error ended the
   program.
+- With the default newline suffix, `PatternFormatter` now keeps CRLF together after trailing metadata such as
+  `%(mdc)`, which could overwrite the beginning of a line on a console.
 
 ## v14.1.0
 
