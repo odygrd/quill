@@ -17,7 +17,6 @@ int main()
   quill::Logger* logger = quill::Frontend::create_or_get_logger("root", std::move(file_sink));
 
   std::wstring ws = L"example";
-  std::wstring_view wsv{L"string_view"};
   std::wstring unicode_ws = L"\u4E2D\u6587 \u03A9";
-  LOG_INFO(logger, "This is a log info example {} {} {}", ws, wsv, unicode_ws);
+  LOG_INFO(logger, "{} {} {}", ws, std::wstring_view{L"\u3053\u3093\u306B\u3061\u306F"}, unicode_ws);
 }
