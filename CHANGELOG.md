@@ -245,6 +245,8 @@
   nvcc 12.0 and libstdc++ 12 in C++20.
 - `DeferredFormatCodec` now copies the bytes of a trivially copyable wrapper without calling its overloaded
   address-of operator, e.g. when the wrapper uses `format_as()` to log an integer handle.
+- Calling `Logger::init_backtrace()` again while an error was queued could suppress its backtrace or print one
+  intended for manual release. The error now uses the threshold in effect when it was logged.
 
 ## v14.1.0
 

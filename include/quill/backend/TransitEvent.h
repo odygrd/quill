@@ -37,6 +37,12 @@ struct TransitEvent
 {
   struct RuntimeMetadata;
 
+  struct BacktraceConfig
+  {
+    uint32_t capacity;
+    LogLevel flush_level;
+  };
+
   /***/
   TransitEvent() = default;
 
@@ -283,8 +289,7 @@ struct TransitEvent
    */
   std::string_view formatted_msg;
   std::unique_ptr<ExtraData> extra_data; /** A unique ptr to save space as these fields not always used */
-  std::variant<std::monostate, std::atomic<bool>*, double> event_payload{
-    std::monostate{}}; /** This is only used in the case of Event::Flush or Event::Metric **/
+  std::variant<std::monostate, std::atomic<bool>*, double, BacktraceConfig> event_payload{std::monostate{}};
 };
 } // namespace detail
 

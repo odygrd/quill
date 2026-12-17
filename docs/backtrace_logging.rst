@@ -11,6 +11,9 @@ Keep recent low-level messages in a ring buffer to see what led up to an error.
 Use ``LogLevel::Error`` to flush on errors and above, or keep the default ``LogLevel::None`` and call
 :cpp:func:`LoggerImpl::flush_backtrace` for on-demand output.
 
+Calling ``init_backtrace()`` again changes both settings in queue order. An earlier error uses the
+previous threshold even if it is still queued. A change of capacity clears the ring.
+
 The frontend enqueues backtrace records and the backend stores them in the ring with their original
 timestamps. Flushing later can put those timestamps out of order, even with
 :cpp:member:`BackendOptions::ensure_monotonic_output_timestamps` enabled.
