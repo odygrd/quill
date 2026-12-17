@@ -144,33 +144,13 @@ public:
           break;
         }
 
-        // Write the current line
-        size_t line_length = end - start;
-        if (_options.pattern_suffix != '\n')
-        {
-          // When suffix is not '\n', include the newline character in the message
-          line_length++;
-        }
-
-        formatted_log_msg = _format(record, std::string_view(log_msg.data() + start, line_length));
+        formatted_log_msg = _format_line(record, log_msg.substr(start, end - start + 1));
         start = end + 1;
       }
     }
     else
     {
-      // Use the regular format method for single-line messages
-      QUILL_ASSERT(
-        !log_msg.empty(),
-        "log_msg should not be empty, already checked earlier in PatternFormatter::format()");
-      size_t log_message_size = log_msg.size();
-
-      if (_options.pattern_suffix == '\n' && log_msg[log_msg.size() - 1] == '\n')
-      {
-        // if the log_message ends with \n we exclude it (only when using newline suffix)
-        log_message_size = log_msg.size() - 1;
-      }
-
-      formatted_log_msg = _format(record, std::string_view{log_msg.data(), log_message_size});
+      formatted_log_msg = log_msg.back() == '\n' ? _format_line(record, log_msg) : _format(record, log_msg);
     }
 
     return formatted_log_msg;
@@ -285,6 +265,27 @@ protected:
   }
 
 private:
+  /** Keep CRLF together after any metadata following the message. The line includes the LF. */
+  std::string_view _format_line(LogRecord const& record, std::string_view line)
+  {
+    if (_options.pattern_suffix != '\n')
+    {
+      return _format(record, line);
+    }
+
+    line.remove_suffix(1);
+    if (line.empty() || line.back() != '\r')
+    {
+      return _format(record, line);
+    }
+
+    line.remove_suffix(1);
+    (void)_format(record, line);
+    _formatted_log_message_buffer[_formatted_log_message_buffer.size() - 1] = '\r';
+    _formatted_log_message_buffer.push_back('\n');
+    return {_formatted_log_message_buffer.data(), _formatted_log_message_buffer.size()};
+  }
+
   /**
    * @return the position of the last occurrence of `token` in `text`, or npos. Like rfind(), but
    * the forward search skips to each occurrence of the first character of `token`, while rfind()
