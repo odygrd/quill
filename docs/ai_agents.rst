@@ -28,13 +28,15 @@ For any other agent that reads `Agent Skills <https://agentskills.io>`__, copy t
 ``.agents/skills/`` for Codex, Cursor and Gemini CLI, ``.claude/skills/`` for Claude Code, in the project or in your
 home directory.
 
+Use the skill from the same Quill tag as your project's dependency. For the latest released tag, see the
+`stable guide <https://quillcpp.readthedocs.io/en/stable/ai_agents.html>`__.
+
 .. parsed-literal::
 
    git clone --depth 1 --branch |release| https://github.com/odygrd/quill.git
    mkdir -p ~/.agents/skills; cp -r quill/skills/quill ~/.agents/skills/
 
-The skill describes the Quill release of the commit it comes from. A project that vendors Quill can copy the skill
-of its own copy instead.
+If you vendor Quill, copy ``skills/quill`` from your vendored source tree.
 
 llms.txt
 --------
