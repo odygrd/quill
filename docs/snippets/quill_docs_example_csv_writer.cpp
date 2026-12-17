@@ -21,7 +21,13 @@ int main()
 
   // Pass the existing ConsoleSink to the CsvWriter to also emit CSV rows there
   quill::CsvWriter<OrderCsvSchema, quill::FrontendOptions> csv_writer{
-    "orders.csv", quill::Frontend::get_sink("sink_id_1")};
+    "orders.csv", quill::Frontend::get_sink("sink_id_1"), false};
+
+  if (!csv_writer.write_header())
+  {
+    csv_writer.close();
+    return 1;
+  }
 
   csv_writer.append_row(13212123, "AAPL", 100, 210.32321, "BUY");
   csv_writer.append_row(132121123, "META", 300, 478.32321, "SELL");

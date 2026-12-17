@@ -79,6 +79,7 @@ that introduced the right-hand form.
 | `quill::detail::SizeCacheVector` in a codec | v14 | `quill::SizeCacheVector` |
 | `-DQUILL_ENABLE_IMMEDIATE_FLUSH=0`, `QUILL_IMMEDIATE_FLUSH` | v14, v10 | `logger->set_immediate_flush(n)` at run time; `static constexpr bool enable_immediate_flush = false;` in the frontend options compiles the check out |
 | `ConsoleSinkConfig::Colours::set_colours_enabled(false)` | v9 | `ConsoleSinkConfig::set_colour_mode(quill::ConsoleSinkConfig::ColourMode::Never)` |
+| `void` return from `CsvWriter::append_row(...)` or `write_header()` | v15 | `bool` for queue acceptance. Drop `return` in void forwarding functions and change exact member pointer types. The file-handle overload stays `void`. |
 | `quill::CsvWriter<S, O> writer{"f.csv"}` truncating the file | v14 | it appends; pass `'w'` to truncate |
 | `FileSinkConfig::set_open_mode("r+")` and other modes | v14 | only `'a'`, `'w'`, `"ab"`, `"wb"`; others throw |
 | `quill::info(logger, local_char_array, ...)` in C++20 | v14 | `quill::info(logger, +local_char_array, ...)` |

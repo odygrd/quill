@@ -59,7 +59,9 @@ QUILL_BEGIN_EXPORT
  * created in any order. The sink keeps the header of the writer that created it: a later writer
  * that asks for a header that the sink does not write, e.g. after a writer with
  * should_write_header=false, throws QuillError. Writers that are given a sink log a header row
- * each instead, so set should_write_header=false for all but one of them.
+ * each instead, so set should_write_header=false for all but one of them. To check whether
+ * a dropping queue accepted the header, pass should_write_header=false to all of them and
+ * check write_header() on one writer before submitting rows.
  *
  * @tparam TCsvSchema A user-defined struct specifying the CSV schema at compile-time.
  * @tparam TFrontendOptions The FrontendOptions of the threads that use the writer. If no custom frontend options are used, then use quill::FrontendOptions.
@@ -219,9 +221,10 @@ public:
    * quill/Utility.h or sanitize them beforehand.
    *
    * @param fields The fields to append to the CSV row.
+   * @return true if the row was queued, false if it was disabled or dropped.
    */
   template <typename... Args>
-  void append_row(Args&&... fields)
+  bool append_row(Args&&... fields)
   {
     _throw_if_closed("append_row()");
 
@@ -229,20 +232,21 @@ public:
     {
       if (_logger->get_log_level() == LogLevel::None)
       {
-        return;
+        return false;
       }
     }
 
-    _logger->log_statement(&_line_metadata, static_cast<Args&&>(fields)...);
+    return _logger->log_statement(&_line_metadata, static_cast<Args&&>(fields)...);
   }
 
   /**
-   * Writes the csv header
+   * Queues the CSV header as an ordinary row. This can fail on a full dropping queue.
+   * @return true if the header was queued, false if it was dropped.
    */
-  void write_header()
+  bool write_header()
   {
     _throw_if_closed("write_header()");
-    _logger->log_statement(&_header_metadata, TCsvSchema::header);
+    return _logger->log_statement(&_header_metadata, TCsvSchema::header);
   }
 
   /**

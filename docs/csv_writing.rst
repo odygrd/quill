@@ -9,6 +9,9 @@ CSV Writing
 Use :cpp:class:`CsvWriter` to write rows alongside ordinary logs. The caller submits fields and the backend
 formats and writes them.
 
+**Queue acceptance.** ``append_row()`` and the no-argument ``write_header()`` return ``true`` when the queue accepts
+the record. A dropped record returns ``false``, as does a row skipped after ``disable()``. File I/O happens later.
+
 **Files and headers.** The default mode appends, preserving existing rows. A writer created by filename
 uses ``FileSinkConfig::set_file_header()`` so each new or rotated file gets one header and a non-empty file
 gets no duplicate. Pass ``'w'`` or a ``FileSinkConfig`` with ``set_open_mode('w')`` to truncate.
@@ -53,7 +56,9 @@ contents of ordinary fields unchanged.
 
 CSV Writing To Existing Sink
 ----------------------------
-Pass an existing or custom sink to choose the destination. This example writes to the console.
+A writer given a sink queues the automatic header like a row, so a full dropping queue can discard it.
+To check the result, pass ``should_write_header=false`` and call ``write_header()`` before submitting rows.
+When sharing the sink, do this on one writer and disable automatic headers on all of them.
 
 .. literalinclude:: snippets/quill_docs_example_csv_writer.cpp
    :language: cpp

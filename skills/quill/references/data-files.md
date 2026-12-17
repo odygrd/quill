@@ -56,7 +56,11 @@ int main()
 
   // CSV: the constructor appends, and writes the header to an empty file; 'w' truncates
   quill::CsvWriter<OrderCsvSchema, quill::FrontendOptions> csv_writer{"orders.csv", 'w'};
-  csv_writer.append_row(13212123, "AAPL", 210.32321);
+  bool const queued = csv_writer.append_row(13212123, "AAPL", 210.32321);
+  if (!queued)
+  {
+    std::puts("CSV row skipped");
+  }
   csv_writer.close();
 
   // Metrics: register each series once, keep the pointer, publish doubles
@@ -82,6 +86,9 @@ int main()
   records.
 - With custom `FrontendOptions` the types are `quill::BinaryWriterImpl<Options>`,
   `quill::PcapWriterImpl<Options>` and `quill::CsvWriter<Schema, Options>`.
+- `CsvWriter::append_row()` and `write_header()` return queue acceptance. A disabled row or dropped
+  record returns false. With a supplied sink and a dropping queue, pass `should_write_header=false`
+  and check `write_header()` before sending rows. A filename-based writer uses the file sink's header.
 - CSV fields are written as given: use `quill::utility::csv_escape_field(text)` (`quill/Utility.h`)
   for text that can contain commas, quotes or line breaks.
 - To log a binary protocol message as text that the backend decodes, define
