@@ -110,50 +110,34 @@ public:
     // clear out the existing buffer
     _formatted_log_message_buffer.clear();
 
-    std::string_view const log_msg = record.log_message;
+    std::string_view log_msg = record.log_message;
     // A pattern of %(message) alone, e.g. of CsvWriter, is the message and a new line
     if (_message_with_newline)
     {
       return _format_message_with_newline(log_msg);
     }
 
-    if (QUILL_UNLIKELY(log_msg.empty()))
-    {
-      // Process an empty message
-      return _format(record, log_msg);
-    }
-
-    std::string_view formatted_log_msg;
-
-    // Repeat the metadata on every line, unless the pattern prints the named arguments, which would
-    // repeat them on every line too
+    // Repeat the metadata on every line unless that would also repeat the named arguments.
     if (_options.add_metadata_to_multi_line_logs &&
         (!record.named_args || record.named_args->empty() || !_is_set_in_pattern[Attribute::NamedArgs]))
     {
-      size_t start = 0;
-
-      while (start < log_msg.size())
+      for (size_t end = log_msg.find('\n'); end != std::string_view::npos; end = log_msg.find('\n'))
       {
-        size_t const end = log_msg.find_first_of('\n', start);
-
-        if (end == std::string_view::npos)
+        auto const formatted = _format_line(record, log_msg.substr(0, end + 1));
+        log_msg.remove_prefix(end + 1);
+        if (log_msg.empty())
         {
-          // Handle the last line or a single line without a newline
-          formatted_log_msg =
-            _format(record, std::string_view(log_msg.data() + start, log_msg.size() - start));
-          break;
+          return formatted;
         }
-
-        formatted_log_msg = _format_line(record, log_msg.substr(start, end - start + 1));
-        start = end + 1;
       }
     }
-    else
+    else if (!log_msg.empty() && log_msg.back() == '\n')
     {
-      formatted_log_msg = log_msg.back() == '\n' ? _format_line(record, log_msg) : _format(record, log_msg);
+      return _format_line(record, log_msg);
     }
 
-    return formatted_log_msg;
+    // A single message (even an empty one), or the last line without a newline.
+    return _format(record, log_msg);
   }
 
   /** Out of line, so that format() stays small enough to inline into its caller */
@@ -265,8 +249,11 @@ protected:
   }
 
 private:
-  /** Keep CRLF together after any metadata following the message. The line includes the LF. */
-  std::string_view _format_line(LogRecord const& record, std::string_view line)
+  /**
+   * Keep CRLF together after any trailing metadata. The line includes the LF.
+   * Keep this out of line so the common single-line path in format() stays small.
+   */
+  QUILL_NOINLINE std::string_view _format_line(LogRecord const& record, std::string_view line)
   {
     if (_options.pattern_suffix != '\n')
     {
