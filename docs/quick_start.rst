@@ -20,6 +20,11 @@ For one or two default loggers, call ``simple_logger()`` and use the recommended
    :language: cpp
    :linenos:
 
+**Windows.** With MSVC, compile UTF-8 source files with ``/utf-8`` to keep narrow string literals in UTF-8.
+For :ref:`console output <sink_types:consolesink>`, call ``SetConsoleOutputCP(CP_UTF8)``.
+For :ref:`filenames <sink_types:filesink>` outside the active code page, pass a ``std::filesystem::path``
+built from a wide string.
+
 For function-call syntax, include ``quill/LogFunctions.h``.
 
 .. literalinclude:: snippets/quill_docs_log_functions.cpp
