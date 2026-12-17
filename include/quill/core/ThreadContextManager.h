@@ -272,21 +272,26 @@ public:
 private:
   friend class detail::BackendWorker;
 
-  // Separating the cached thread strings from the size cache would require padding.
-  // Reordering these members gave no measurable gain. The queue stays first, so that a log
-  // statement reaches the producer's fields at the start of the queue with one-byte offsets.
-  SpscQueueUnion _spsc_queue_union;            /**< queue for this thread */
-  SizeCacheVector _conditional_arg_size_cache; /**< cache for storing sizes needed for specific operations, such as when calling `strn` functions or when a loop is required e.g. caching the size of a type */
-  std::string _thread_id = std::to_string(get_thread_id());  /**< cached thread id */
-  std::string _thread_name = get_thread_name();              /**< cached thread name */
-  std::shared_ptr<TransitEventBuffer> _transit_event_buffer; /**< backend thread buffer. this could be unique_ptr but it is shared_ptr because of the forward declaration */
-  std::shared_ptr<BackendMdcState> _backend_mdc_state; /**< backend-owned MDC state. shared_ptr keeps the forward declaration lightweight */
+  // Keep the queue first for one-byte offsets to the unbounded producer's fields.
+  // The producer caches C string lengths here. Keep the thread identity and the fields
+  // polled by the backend in separate cache-line pairs to reduce stalls on the size cache.
+  SpscQueueUnion _spsc_queue_union;
+  SizeCacheVector _conditional_arg_size_cache;
+
+  alignas(QUILL_CACHE_LINE_ALIGNED) std::string _thread_id = std::to_string(get_thread_id());
+  std::string _thread_name = get_thread_name();
+
+  // Group the fields the backend polls. The shared pointers allow forward declarations.
+  alignas(QUILL_CACHE_LINE_ALIGNED) std::shared_ptr<TransitEventBuffer> _transit_event_buffer;
+  std::shared_ptr<BackendMdcState> _backend_mdc_state;
   uint64_t _timestamp_ordering_grace_deadline{0}; /**< backend-owned deadline for the current queue head */
   size_t _marked_records_target{0}; /**< backend-owned, see BackendWorker::_mark_logged_records() */
   QueueType _queue_type;
   bool _last_event_larger_than_queue{false}; /**< frontend only, see drop_event_if_larger_than_queue() */
   std::atomic<bool> _valid{true}; /**< is this context valid, set by the frontend, read by the backend thread */
-  alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<size_t> _failure_counter{0};
+
+  // A producer can increment these while the backend polls the queue.
+  alignas(QUILL_CACHE_LINE_SIZE) std::atomic<size_t> _failure_counter{0};
   std::atomic<size_t> _oversized_drop_counter{0}; /**< events dropped as larger than a queue that could not grow */
 };
 
