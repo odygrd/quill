@@ -190,6 +190,8 @@
   alongside the JSON message template.
 - Include `quill/std/Stacktrace.h` to log a C++23 `std::stacktrace` captured on the calling thread and formatted
   on the backend.
+- `Logger::scoped_mdc()` sets request fields for a scope and restores the thread's previous context on exit,
+  including after an early return or exception.
 
 ### Bug Fixes
 

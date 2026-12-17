@@ -103,14 +103,21 @@ TEST_CASE("unbounded_dropping_queue_growth_failure")
   logger->set_mdc("key", oversized);
   REQUIRE_FALSE(fail_next_nothrow_allocation);
 
-  // Both were dropped, and the queue keeps working
+  // A dropped scope entry must not restore a context it never saved.
+  logger->set_mdc("id", 7);
+  {
+    fail_next_nothrow_allocation = true;
+    auto dropped = logger->scoped_mdc("key", oversized);
+    REQUIRE_FALSE(fail_next_nothrow_allocation);
+  }
   LOG_INFO(logger, "after the failed growth");
+  logger->clear_mdc();
   logger->flush_log();
 
   auto const lines = quill::testing::file_contents(filename);
   REQUIRE_EQ(lines.size(), 2u);
   REQUIRE_EQ(lines.front(), "before the failed growth");
-  REQUIRE_EQ(lines.back(), "after the failed growth");
+  REQUIRE_EQ(lines.back(), "after the failed growth [id: 7]");
 
   // The backend reports the drops while it is idle
   bool reported{false};
