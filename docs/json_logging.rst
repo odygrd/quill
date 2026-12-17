@@ -14,6 +14,11 @@ Name fields with ``{name}`` in ``LOG_*``, or let ``LOGJ_*`` name up to 26 variab
 :ref:`logging_macros:json logging macros (logj)`. See :ref:`logging_macros:named placeholders` for positional
 matching and the difference from ``fmt::arg()``.
 
+For ordinary log statements, ``message`` holds the format string. The built-in JSON layouts write Quill's
+own handler messages in full, including the signal name and number or the Windows exception code.
+An override of ``generate_json_message()`` still receives the original template. To include the same details,
+use ``record.log_message`` when ``record.log_metadata->is_rendered_diagnostic()`` is true.
+
 The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``line``, ``thread_id``, ``logger``,
 ``log_level`` and ``message``, are reserved. A colliding argument name gets the first of ``_1``, ``_2`` and so on that
 no other key of the record has.

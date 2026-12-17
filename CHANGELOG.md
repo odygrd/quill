@@ -252,6 +252,8 @@
   intended for manual release. The error now uses the threshold in effect when it was logged.
 - With a small bounded queue, `Frontend::remove_logger_blocking()` and a writer’s `close()` could throw for a long
   logger name or filename even after flushing successfully.
+- `JsonFileSink` and `JsonConsoleSink` now include signal, console event and exception details in Quill’s handler
+  messages instead of writing empty placeholders.
 
 ## v14.1.0
 
