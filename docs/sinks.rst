@@ -16,7 +16,11 @@ registers sinks so loggers can share them.
   request each name only with its original type or a compatible base.
 - :cpp:func:`FrontendImpl::get_sink` retrieves a sink by name and throws ``QuillError`` if absent.
 
-File sinks open each normalized path once. On POSIX a symbolic link and its target share the same sink,
+File sinks are shared by normalized configured path. When appending a date or time to the filename,
+use the same base path everywhere or share the returned sink. Opening the generated filename first
+and then using the base path with a suffix can open the file twice and truncate it in write mode.
+
+On POSIX a symbolic link and its target share the same sink,
 even when concurrent callers are creating the target. File I/O uses the configured path. A rotating sink with
 rotation configured cannot be created through a link to its file, see
 :ref:`RotatingFileSink <sink_types:rotatingfilesink>`, but once created it is also found through the link.
