@@ -241,6 +241,8 @@
 - Logging a copy-only object with an explicitly deleted move constructor now compiles with `MemberwiseCodec` and
   the trivially copyable path of `DeferredFormatCodec`. A `std::pair` of copy-only objects also compiles with
   nvcc 12.0 and libstdc++ 12 in C++20.
+- `DeferredFormatCodec` now copies the bytes of a trivially copyable wrapper without calling its overloaded
+  address-of operator, e.g. when the wrapper uses `format_as()` to log an integer handle.
 
 ## v14.1.0
 

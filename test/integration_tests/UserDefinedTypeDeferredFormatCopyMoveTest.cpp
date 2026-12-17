@@ -216,6 +216,20 @@ struct quill::Codec<CopyOnlyReading> : quill::MemberwiseCodec<CopyOnlyReading, &
 {
 };
 
+struct HandleValue
+{
+  int value;
+  HandleValue* operator&() = delete;
+  HandleValue const* operator&() const = delete;
+
+  friend int format_as(HandleValue const& handle) { return handle.value; }
+};
+
+template <>
+struct quill::Codec<HandleValue> : quill::DeferredFormatCodec<HandleValue>
+{
+};
+
 /***/
 TEST_CASE("custom_type_defined_type_deferred_format_logging_move_and_copy_semantics")
 {
@@ -282,6 +296,9 @@ TEST_CASE("custom_type_defined_type_deferred_format_logging_move_and_copy_semant
   CopyOnlyReading reading;
   reading.value = 32;
   LOG_INFO(logger, "Reading {}", reading);
+
+  HandleValue const handle{17};
+  LOG_INFO(logger, "Handle {}", handle);
 
   // Encode Phase Counters
   REQUIRE_EQ(MoveOnlyTypeWithCounter::move_ctor_count.load(), 1);
@@ -359,6 +376,8 @@ TEST_CASE("custom_type_defined_type_deferred_format_logging_move_and_copy_semant
 
   REQUIRE(quill::testing::file_contains(file_contents, "Temporary Recipe(24, 5.5) 0"));
   REQUIRE(quill::testing::file_contains(file_contents, "Reading 32"));
+
+  REQUIRE(quill::testing::file_contains(file_contents, "Handle 17"));
 
   testing::remove_file(filename);
 }
