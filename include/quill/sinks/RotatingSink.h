@@ -871,23 +871,31 @@ private:
 
     if (!rotation_succeeded)
     {
-      // Undo completed renames in reverse order to restore on-disk state
-      for (auto rit = completed_renames.rbegin(); rit != completed_renames.rend(); ++rit)
+      // If a reader prevents an undo, the next undo could overwrite the backup left there.
+      while (!completed_renames.empty())
       {
-        rename_file(rit->renamed, rit->original);
+        auto const& rec = completed_renames.back();
+        if (!rename_file(rec.renamed, rec.original))
+        {
+          break;
+        }
+        completed_renames.pop_back();
       }
-
-      _delay_rotation_retry();
-      this->open_file(this->_filename, _reopen_mode_after_failed_rotation(_config.open_mode()));
-      this->_file_size = _get_file_size(this->_filename);
-      return false;
     }
 
-    // All renames succeeded — apply metadata updates
+    // Track all the renames still on disk, including those we could not undo.
     for (auto const& rec : completed_renames)
     {
       _created_files[rec.created_files_idx].index = rec.new_index;
       _created_files[rec.created_files_idx].date_time = datetime_suffix;
+    }
+
+    if (!rotation_succeeded)
+    {
+      _delay_rotation_retry();
+      this->open_file(this->_filename, _reopen_mode_after_failed_rotation(_config.open_mode()));
+      this->_file_size = _get_file_size(this->_filename);
+      return false;
     }
 
     // Remove the oldest files while there are too many. It is more than one when the backups of

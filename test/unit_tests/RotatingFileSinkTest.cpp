@@ -53,7 +53,12 @@ class PartialFailingRenameRotatingFileSink : public RotatingFileSink
 public:
   using RotatingFileSink::RotatingFileSink;
 
-  void set_fail_on_call(uint32_t n) { _fail_on_call = n; }
+  void set_fail_on_call(uint32_t n, uint32_t count = 1)
+  {
+    _fail_on_call = n;
+    _failure_count = count;
+  }
+
   void reset_rename_count() { _rename_call_count = 0; }
   void expire_rotation_retry_interval() { _next_rotation_attempt = {}; }
 
@@ -63,7 +68,7 @@ protected:
   bool rename_file(fs::path const& previous_file, fs::path const& new_file) noexcept override
   {
     ++_rename_call_count;
-    if (_rename_call_count == _fail_on_call)
+    if ((_rename_call_count >= _fail_on_call) && (_rename_call_count - _fail_on_call < _failure_count))
     {
       return false;
     }
@@ -73,6 +78,7 @@ protected:
 private:
   uint32_t _rename_call_count{0};
   uint32_t _fail_on_call{0};
+  uint32_t _failure_count{0};
 };
 
 class BackupTrackingRotatingFileSink : public RotatingFileSink
@@ -4938,6 +4944,48 @@ TEST_CASE("rotating_file_sink_partial_rename_failure_corrupts_metadata")
   testing::remove_file(filename_1);
   testing::remove_file(filename_2);
   testing::remove_file(filename_3);
+}
+
+/***/
+TEST_CASE("rotating_file_sink_keeps_backups_when_rollback_fails")
+{
+  fs::path const dir{"rotating_file_sink_failed_rollback"};
+  fs::remove_all(dir);
+
+  RotatingFileSinkConfig cfg;
+  cfg.set_rotation_max_file_size(512);
+  cfg.set_max_backup_files(20);
+  cfg.set_overwrite_rolled_files(false);
+
+  {
+    PartialFailingRenameRotatingFileSink sink{dir / "app.log", cfg};
+
+    for (char value : std::string_view{"ABCDE"})
+    {
+      write_log_statement(sink, 0, std::string(400, value));
+    }
+
+    // A reader holds .1, and another opens the new .3 after .4, .3 and .2 moved up.
+    // Moving .1 to .2 and undoing .3 to .2 and .4 to .3 would all fail. Undoing
+    // .5 to .4 would then overwrite B.
+    sink.reset_rename_count();
+    sink.set_fail_on_call(4, 3);
+    write_log_statement(sink, 0, std::string(400, 'F'));
+    REQUIRE_EQ(read_file_bytes(dir / "app.4.log"), std::string(400, 'B'));
+
+    // Both readers have left. The next rotation must still know about .5.
+    sink.set_fail_on_call(0);
+    sink.expire_rotation_retry_interval();
+    write_log_statement(sink, 0, std::string(400, 'G'));
+  }
+
+  CHECK_EQ(read_file_bytes(dir / "app.6.log"), std::string(400, 'A'));
+  CHECK_EQ(read_file_bytes(dir / "app.5.log"), std::string(400, 'B'));
+  CHECK_EQ(read_file_bytes(dir / "app.4.log"), std::string(400, 'C'));
+  CHECK_EQ(read_file_bytes(dir / "app.2.log"), std::string(400, 'D'));
+  CHECK_EQ(read_file_bytes(dir / "app.1.log"), std::string(400, 'E') + std::string(400, 'F'));
+  CHECK_EQ(read_file_bytes(dir / "app.log"), std::string(400, 'G'));
+  fs::remove_all(dir);
 }
 
 /***/
