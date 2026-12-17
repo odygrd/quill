@@ -329,6 +329,8 @@ TEST_CASE("contains_named_args_accepts_fmt_identifier_start")
                 "underscore-start name should be detected");
   static_assert(MacroMetadata::contains_named_args("{_name:.2f}"),
                 "underscore-start name with format spec should be detected");
+  static_assert(MacroMetadata::contains_named_args("{\xc3\xa9tage}"), "UTF-8 label");
+  static_assert(!MacroMetadata::contains_named_args("{{\xc3\xa9tage}}"), "escaped UTF-8 label");
   static_assert(!MacroMetadata::contains_named_args("{}"), "positional placeholder is not named");
   static_assert(!MacroMetadata::contains_named_args("{0}"), "indexed placeholder is not named");
   static_assert(!MacroMetadata::contains_named_args("{{_name}}"),

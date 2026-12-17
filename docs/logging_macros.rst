@@ -15,7 +15,7 @@ macro evaluates neither. Disabled fixed-level macros skip their message argument
 Named Placeholders
 ------------------
 
-Quill supports named placeholders in format strings (e.g., ``{name}`` instead of ``{}``).
+Quill supports named placeholders in format strings, including UTF-8 names such as ``{étage}``.
 The library extracts the names from the format string and pairs them with the corresponding argument values.
 This enables features such as structured JSON logging (see :doc:`JSON Logging <json_logging>`) and the
 ``%(named_args)`` attribute in pattern formatters (see :doc:`Formatters <formatters>`).

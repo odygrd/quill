@@ -333,7 +333,8 @@ private:
 
       // Scan on from the first character instead of skipping to the closing '}', so a nested field
       // such as the dynamic width in "{:{}} {name}" cannot hide a named field that follows it
-      if ((fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z') || (fc == '_'))
+      if ((fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z') || (fc == '_') ||
+          (static_cast<unsigned char>(fc) >= 0x80))
       {
         // At run time, or after a '"' or '\\'
         if (!is_json_safe)
