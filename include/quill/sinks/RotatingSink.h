@@ -140,7 +140,7 @@ public:
    * @brief Sets the maximum number of log files to keep.
    * When the sink starts in append mode, rotated files left behind by previous runs are also
    * counted towards this limit and the oldest ones are removed on startup, unless
-   * set_overwrite_rolled_files() is set to false.
+   * set_overwrite_rolled_files() is set to false. A failed removal is retried on the next rotation.
    * @param value The maximum number of log files
    */
   QUILL_ATTRIBUTE_COLD void set_max_backup_files(uint32_t value) { _max_backup_files = value; }
@@ -766,15 +766,20 @@ private:
   }
 
   /**
-   * Renames a file to the name that a rotation gives it. Every backup that the sink tracks has
-   * left that name by then, so a file that is there is one the sink does not know, e.g. the
-   * backup of a file name that was spelled in another case on a filesystem that ignores case.
-   * A rename would replace it, which set_overwrite_rolled_files(false) does not allow
+   * Renames a file after checking for a pending deletion at its destination. With
+   * set_overwrite_rolled_files(false), also preserve untracked backups, e.g. those named with
+   * another spelling of the file name on a filesystem that ignores case.
    * @return false if the file was not renamed
    */
   QUILL_NODISCARD QUILL_ATTRIBUTE_COLD bool _rename_for_rotation(fs::path const& existing_file,
                                                                  fs::path const& renamed_file)
   {
+    if (_is_pending_removal(renamed_file))
+    {
+      // A later retry of the deletion must not remove the file being moved here.
+      return false;
+    }
+
     if (!_config.overwrite_rolled_files())
     {
       // The status of the name itself: a link that leads nowhere is also a file that is there
@@ -795,6 +800,10 @@ private:
    */
   QUILL_ATTRIBUTE_COLD bool _rotate_closed_file(uint64_t record_timestamp_ns)
   {
+    // Retry failed deletions before looking for existing backups or reusing their names.
+    _pending_removals.erase(std::remove_if(_pending_removals.begin(), _pending_removals.end(), _remove_file),
+                            _pending_removals.end());
+
     bool rotation_succeeded = true;
 
     // datetime_suffix will be empty if we are using the default naming scheme
@@ -837,7 +846,6 @@ private:
       }
     }
 
-    // We need to rotate the files and rename them with an index.
     // Track completed renames so we can undo them if a later rename fails.
     std::vector<RenameRecord> completed_renames;
 
@@ -898,16 +906,7 @@ private:
       return false;
     }
 
-    // Remove the oldest files while there are too many. It is more than one when the backups of
-    // an earlier run were tracked by this rotation, see _track_backups_with_date_time()
-    while (_created_files.size() > _config.max_backup_files())
-    {
-      // remove_file that file from the system and also pop it from the queue
-      fs::path const removed_file = _get_filename(
-        _created_files.back().base_filename, _created_files.back().index, _created_files.back().date_time);
-      _remove_file(removed_file);
-      _created_files.pop_back();
-    }
+    _prune_backups();
 
     // add the current file back to the list with index 0
     _created_files.emplace(_created_files.begin(), this->_filename, 0, std::string{});
@@ -1035,20 +1034,34 @@ private:
                   return a.index < b.index;
                 });
 
+      _created_files = std::move(recovered_files);
       if (_config.overwrite_rolled_files())
       {
-        // remove the oldest recovered files when they exceed max_backup_files, so that files
-        // from previous runs do not keep accumulating across restarts
-        while (recovered_files.size() > _config.max_backup_files())
-        {
-          FileInfo const& oldest_file = recovered_files.back();
-          _remove_file(_get_filename(oldest_file.base_filename, oldest_file.index, oldest_file.date_time));
-          recovered_files.pop_back();
-        }
+        _prune_backups();
+      }
+    }
+  }
+
+  /** Called before adding the active file. Expired backups no longer participate in rotation. */
+  QUILL_ATTRIBUTE_COLD void _prune_backups()
+  {
+    while (_created_files.size() > _config.max_backup_files())
+    {
+      FileInfo const& oldest = _created_files.back();
+      fs::path filename = _get_filename(oldest.base_filename, oldest.index, oldest.date_time);
+      if (!_remove_file(filename))
+      {
+        _pending_removals.push_back(std::move(filename));
       }
 
-      _created_files = std::move(recovered_files);
+      _created_files.pop_back();
     }
+  }
+
+  QUILL_NODISCARD bool _is_pending_removal(fs::path const& filename) const
+  {
+    return std::find(_pending_removals.begin(), _pending_removals.end(), filename) !=
+      _pending_removals.end();
   }
 
   /**
@@ -1321,20 +1334,18 @@ private:
     return true;
   }
 
-  /***/
-  static void _remove_file(fs::path const& filename) noexcept
+  /** True when there is no longer a regular file to remove. */
+  static bool _remove_file(fs::path const& filename) noexcept
   {
     std::error_code ec;
-
     fs::file_status const status = fs::status(filename, ec);
 
-    if (ec || status.type() != fs::file_type::regular)
+    if (fs::is_regular_file(status))
     {
-      // File doesn't exist or is not a regular file
-      return;
+      fs::remove(filename, ec);
     }
 
-    fs::remove(filename, ec);
+    return !ec || (status.type() == fs::file_type::not_found);
   }
 
   /***/
@@ -1565,7 +1576,8 @@ private:
     {
       // Only a file is a backup: a directory with the name of one must not be renamed
       std::error_code ec;
-      fs::file_status const status = fs::status(_get_filename(this->_filename, index, date_time), ec);
+      fs::path const filename = _get_filename(this->_filename, index, date_time);
+      fs::file_status const status = fs::status(filename, ec);
 
       if (ec || (status.type() != fs::file_type::regular))
       {
@@ -1579,7 +1591,7 @@ private:
                     [&date_time, index](FileInfo const& file_info)
                     { return (file_info.date_time == date_time) && (file_info.index == index); });
 
-      if (already_tracked)
+      if (already_tracked || _is_pending_removal(filename))
       {
         continue;
       }
@@ -1644,6 +1656,7 @@ protected:
    * std::deque that compiles much more code: it only changes on a rotation or a recovery
    */
   std::vector<FileInfo> _created_files;
+  std::vector<fs::path> _pending_removals;
   uint64_t _next_rotation_time{0};  /**< The next rotation time point */
   uint64_t _open_file_timestamp{0}; /**< The timestamp of the currently open file */
   RotatingFileSinkConfig _config;

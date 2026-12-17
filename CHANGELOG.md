@@ -231,6 +231,8 @@
   escapes that pkgconf adds to the spaces.
 - On Windows, `RotatingFileSink` could overwrite a backup even with `set_overwrite_rolled_files(false)` when a
   reader blocked rotation and another reader prevented restoring a backup name.
+- On Windows, `RotatingFileSink` now retries removing an expired dated backup on later rotations if a reader kept
+  the file open past the `max_backup_files` limit.
 
 ## v14.1.0
 

@@ -79,7 +79,8 @@ RotatingFileSink
 :cpp:type:`RotatingFileSink` adds size, interval or daily rotation to ``FileSink``.
 
 - In append mode, startup detects previous rotations for every ``RotationNamingScheme``, including base names
-  without extensions. All count toward ``max_backup_files`` and startup removes the oldest excess backups.
+  without extensions. All count toward ``max_backup_files``. The sink removes excess backups at startup and
+  retries failed deletions on later rotations, e.g. after a Windows reader closes the file.
   ``set_overwrite_rolled_files(false)`` preserves existing files. ``FilenameAppendOption::StartDateTime`` gives
   each run a separate set.
 - If a rotation fails, Quill tries to restore the backup names. A reader that prevents a rename back
