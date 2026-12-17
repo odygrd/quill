@@ -4,26 +4,18 @@
 #include "quill/Logger.h"
 #include "quill/sinks/JsonSink.h"
 #include <string>
+#include <utility>
 
 int main()
 {
-  // Start the backend thread
-  quill::BackendOptions backend_options;
-  quill::Backend::start(backend_options);
+  quill::Backend::start();
 
-  // Create a json sink
-  auto json_sink = quill::Frontend::create_or_get_sink<quill::JsonFileSink>("example_json.log",
-                                                                            []()
-                                                                            {
-                                                                              quill::FileSinkConfig config;
-                                                                              return config;
-                                                                            }());
+  auto json_sink = quill::Frontend::create_or_get_sink<quill::JsonFileSink>(
+    "example_json.log", quill::FileSinkConfig{});
 
-  // PatternFormatter is only used for non-structured logs formatting
-  // When logging only json, it is ideal to set the logging pattern to empty to avoid unnecessary message formatting.
-  quill::Logger* logger = quill::Frontend::create_or_get_logger(
-    "json_logger", std::move(json_sink),
-    quill::PatternFormatterOptions{"", "%H:%M:%S.%Qns", quill::Timezone::GmtTime});
+  // A JSON-only logger can skip formatting the text line.
+  quill::Logger* logger = quill::Frontend::create_or_get_logger("json_logger", std::move(json_sink),
+                                                                quill::PatternFormatterOptions{""});
 
   int var_a = 123;
   std::string var_b = "test";
