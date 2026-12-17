@@ -243,11 +243,11 @@ protected:
   std::atomic<uint32_t> _messages_since_last_flush{0}; /* used by frontend only */
   ClockSourceType const _clock_source; /* Built-in clock selection or User for a supplied clock object. */
   std::atomic<LogLevel> _log_level{LogLevel::Info}; /* used by frontend only */
-  std::atomic<LogLevel> _backtrace_flush_level{LogLevel::None}; /** Updated by the frontend at any time, accessed by the backend */
   std::atomic<bool> _valid{true}; /* Updated by the frontend at any time, accessed by the backend */
   // -- frontend access END --
 
-  // -- backend access BEGIN (immutable after construction, no false sharing concern) --
+  // -- backend access BEGIN --
+  LogLevel _backtrace_flush_level{LogLevel::None}; /** Applied with the queued capacity */
   PatternFormatterOptions _pattern_formatter_options; /* Set by the frontend once and accessed by the backend to initialise PatternFormatter */
   std::vector<std::shared_ptr<Sink>> _sinks; /* Set by the frontend once and accessed by the backend */
   std::shared_ptr<PatternFormatter> _pattern_formatter; /* The backend thread will set this once, we never access it on the frontend */

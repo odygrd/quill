@@ -80,6 +80,7 @@
   #include <type_traits>
   #include <unordered_map>
   #include <utility>
+  #include <variant>
   #include <vector>
 #endif
 
@@ -1568,8 +1569,7 @@ private:
                                      thread_context ? thread_context->_thread_name : std::string{});
 
     // As for a record that a thread logs, a message of this level writes the backtrace
-    if ((transit_event.log_level() >= logger_base._backtrace_flush_level.load(std::memory_order_relaxed)) &&
-        logger_base._backtrace_storage)
+    if ((transit_event.log_level() >= logger_base._backtrace_flush_level) && logger_base._backtrace_storage)
     {
       logger_base._backtrace_storage->process(
         [this](TransitEvent const& te, std::string const& te_thread_id, std::string const& te_thread_name)
@@ -2145,9 +2145,7 @@ private:
         {
         default:
         {
-          // A log record, with or without runtime metadata, or a backtrace event, which is
-          // formatted. Flush and logger removal events are not, and binary records are written
-          // as they are
+          // Format log records with or without runtime metadata.
           if (!_decode_args(format_args_decoder, read_pos))
           {
             return true;
@@ -2255,6 +2253,13 @@ private:
             return true;
           }
 #endif
+          break;
+        }
+        case MacroMetadata::Event::InitBacktrace:
+        {
+          transit_event->event_payload =
+            TransitEvent::BacktraceConfig{Codec<uint32_t>::decode_arg(read_pos),
+                                          static_cast<LogLevel>(Codec<uint8_t>::decode_arg(read_pos))};
           break;
         }
         case MacroMetadata::Event::Flush:
@@ -2746,7 +2751,7 @@ private:
       transit_event->extra_data->mdc.clear();
     }
 
-    // Note: event_payload is reset only in the Flush and Metric branches of _process_transit_event
+    // Reset event_payload only in the branches of _process_transit_event
     // where it is actually populated, rather than unconditionally here. This keeps the common
     // Log path free of an extra variant assignment.
 
@@ -2811,13 +2816,8 @@ private:
         _check_output_timestamp_order(transit_event);
         _dispatch_transit_event_to_sinks(transit_event, thread_context._thread_id, thread_context._thread_name);
 
-        // We also need to check the severity of the log message here against the backtrace
-        // Check if we should also flush the backtrace messages:
-        // After we forwarded the message we will check the severity of this message for this logger
-        // If the severity of the message is higher than the backtrace flush severity we will also
-        // flush the backtrace of the logger
-        if (QUILL_UNLIKELY(transit_event.log_level() >=
-                           transit_event.logger_base->_backtrace_flush_level.load(std::memory_order_relaxed)))
+        // Write the triggering record before the stored backtrace.
+        if (QUILL_UNLIKELY(transit_event.log_level() >= transit_event.logger_base->_backtrace_flush_level))
         {
           if (transit_event.logger_base->_backtrace_storage)
           {
@@ -2853,16 +2853,17 @@ private:
     }
     else if (transit_event.macro_metadata->event() == MacroMetadata::Event::InitBacktrace)
     {
-      // we can just convert the capacity back to int here and use it
+      auto const config = std::get<TransitEvent::BacktraceConfig>(transit_event.event_payload);
+      transit_event.reset_payload();
+
       if (!transit_event.logger_base->_backtrace_storage)
       {
         // Lazy BacktraceStorage creation
         transit_event.logger_base->_backtrace_storage = std::make_shared<BacktraceStorage>();
       }
 
-      // The frontend formats this capacity from a uint32_t as an unsigned decimal.
-      transit_event.logger_base->_backtrace_storage->set_capacity(
-        static_cast<uint32_t>(std::stoul(std::string{transit_event.formatted_msg})));
+      transit_event.logger_base->_backtrace_storage->set_capacity(config.capacity);
+      transit_event.logger_base->_backtrace_flush_level = config.flush_level;
     }
     else if (transit_event.macro_metadata->event() == MacroMetadata::Event::FlushBacktrace)
     {

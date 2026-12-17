@@ -897,6 +897,7 @@ public:
   /**
    * Init a backtrace for this logger.
    * Stores messages logged with LOG_BACKTRACE in a ring buffer and displays them later on demand.
+   * The backend applies both settings in queue order. Changing the capacity clears the ring.
    * @param max_capacity The max number of messages to store in the backtrace
    * @param flush_level If this logger logs any message higher or equal to this severity level, the backtrace will also get flushed.
    * Default level is None meaning the user has to call flush_backtrace explicitly
@@ -908,18 +909,11 @@ public:
       QUILL_THROW(QuillError{"logger->init_backtrace(...) requires max_capacity > 0"});
     }
 
-    // we do not care about the other fields, except MacroMetadata::Event::InitBacktrace
     static constexpr MacroMetadata macro_metadata{
-      "", "", "{}", nullptr, LogLevel::Critical, MacroMetadata::Event::InitBacktrace};
+      "", "", "", nullptr, LogLevel::Critical, MacroMetadata::Event::InitBacktrace};
 
-    // Pass the capacity as the event argument
-    if (!_enqueue_control_event(&macro_metadata, max_capacity))
-    {
-      return;
-    }
-
-    // Also store the desired flush log level
-    _backtrace_flush_level.store(flush_level, std::memory_order_relaxed);
+    // Apply both settings when the backend reaches this record.
+    _enqueue_control_event(&macro_metadata, max_capacity, static_cast<uint8_t>(flush_level));
   }
 
   /**
@@ -1023,39 +1017,34 @@ private:
   friend class detail::BackendWorker;
 
   /**
-   * Enqueues a control event that must not be dropped, retrying while a dropping queue is full.
-   * The backend thread cannot wait for itself to drain the queue, so there a full queue returns
-   * false without enqueuing. So does a full queue while no backend runs, and an event larger than
-   * an unbounded queue that could not grow, which is dropped and counted because retrying could
-   * never enqueue it.
+   * Retry a full dropping queue while the backend can drain it. The backend thread cannot
+   * wait for itself, and a record larger than a queue that failed to grow can never fit.
    */
   template <typename... Args>
-  bool _enqueue_control_event(MacroMetadata const* macro_metadata, Args&&... args)
+  void _enqueue_control_event(MacroMetadata const* macro_metadata, Args&&... args)
   {
     uint32_t attempt{0};
     while (!this->log_statement(macro_metadata, static_cast<Args&&>(args)...))
     {
       if (QUILL_UNLIKELY(detail::LoggerBase::is_current_thread_backend_thread()))
       {
-        return false;
+        return;
       }
 
       if (QUILL_UNLIKELY(_thread_context->last_event_larger_than_queue()))
       {
-        return false;
+        return;
       }
 
       if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
       {
         // A full dropping queue that no backend would drain
-        return false;
+        return;
       }
 
       // The backend can be slow to make room, e.g. while a sink waits for its file or console
       detail::backoff_wait(attempt, 100);
     }
-
-    return true;
   }
 
   /**
