@@ -63,6 +63,8 @@ quill::Logger* create_app_logger()
 - Windows: rotation renames the file, which fails while another program holds it open without
   `FILE_SHARE_DELETE`; the file then grows past its limit, without an error, until a rename succeeds.
   A console shows UTF-8 after `SetConsoleOutputCP(CP_UTF8)`; a GUI program or a service has none.
+- In append mode keep the same filename spelling across runs, even on a case-insensitive volume.
+  Rotation only recovers backups whose names match exactly.
 - A rotating sink (`RotatingFileSink`, `RotatingJsonFileSink`, `RotatingSink<LogfmtFileSink>`) with
   rotation configured throws `QuillError` when created for a path whose file name is a symbolic link;
   pass the path of the file. A linked directory in the path is fine.
