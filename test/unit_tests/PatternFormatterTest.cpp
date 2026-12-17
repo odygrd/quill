@@ -1098,6 +1098,22 @@ TEST_CASE("pattern_formatter_preserves_crlf_after_trailing_metadata")
 
   record.log_message = "one\rtwo\nthree";
   CHECK_EQ(repeated.format(record), "one\rtwo [id: 42]\nthree [id: 42]\n");
+  CHECK_EQ(once.format(record), "one\rtwo\nthree [id: 42]\n");
+}
+
+TEST_CASE("pattern_formatter_empty_message_and_empty_lines_with_metadata")
+{
+  LogRecord record;
+  record.mdc = " [id: 42]";
+  PatternFormatter formatter{PatternFormatterOptions{"%(message)%(mdc)"}};
+
+  CHECK_EQ(formatter.format(record), " [id: 42]\n");
+
+  record.log_message = "\n\n";
+  CHECK_EQ(formatter.format(record), " [id: 42]\n [id: 42]\n");
+
+  record.log_message = "\nend";
+  CHECK_EQ(formatter.format(record), " [id: 42]\nend [id: 42]\n");
 }
 
 TEST_CASE("pattern_suffix_multiline_with_custom_suffix")
