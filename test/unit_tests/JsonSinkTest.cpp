@@ -265,6 +265,15 @@ TEST_CASE("json_escape_escapes_each_byte_value")
   }
 }
 
+TEST_CASE("json_escape_preserves_a_long_plain_prefix")
+{
+  std::string value(1024, 'x');
+  REQUIRE_EQ(JsonSinkHelpers::escape(value), value);
+
+  value += "\"quoted\"\n";
+  REQUIRE_EQ(JsonSinkHelpers::escape(value), reference_escape(value));
+}
+
 /***/
 TEST_CASE("json_escape_keeps_valid_utf8_and_replaces_other_bytes")
 {
