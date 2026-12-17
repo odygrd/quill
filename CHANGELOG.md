@@ -229,6 +229,8 @@
 - On Windows, a project that takes Quill's compiler flags from pkg-config could not find the headers when Quill was
   installed under a path with spaces, such as `C:/Program Files/quill`: the include flag of `quill.pc` kept the
   escapes that pkgconf adds to the spaces.
+- On Windows, `RotatingFileSink` could overwrite a backup even with `set_overwrite_rolled_files(false)` when a
+  reader blocked rotation and another reader prevented restoring a backup name.
 
 ## v14.1.0
 

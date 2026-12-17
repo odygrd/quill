@@ -82,6 +82,8 @@ RotatingFileSink
   without extensions. All count toward ``max_backup_files`` and startup removes the oldest excess backups.
   ``set_overwrite_rolled_files(false)`` preserves existing files. ``FilenameAppendOption::StartDateTime`` gives
   each run a separate set.
+- If a rotation fails, Quill tries to restore the backup names. A reader that prevents a rename back
+  can leave a gap in the numbering. The next rotation still accounts for those backups.
 - If cleanup or recovery requires a scan and the directory cannot be listed (even if writable), the sink
   throws ``QuillError`` and leaves the files intact to avoid overwriting an undiscovered backup. Open mode
   ``w`` with ``set_remove_old_files(false)`` skips the scan.
