@@ -71,7 +71,16 @@ struct MemberwiseCodec
     // Value-initialise so members that are not listed are not left indeterminate
     T value{};
     decode_members(buffer, value, (value.*Members)...);
-    return value;
+
+    // Returning the local directly can select an explicitly deleted move constructor.
+    if constexpr (std::is_move_constructible_v<T>)
+    {
+      return value;
+    }
+    else
+    {
+      return T(value);
+    }
   }
 
   static void decode_and_store_arg(std::byte*& buffer, DynamicFormatArgStore* args_store)

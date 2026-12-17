@@ -7,11 +7,15 @@
 #include "quill/sinks/FileSink.h"
 
 #include "quill/DeferredFormatCodec.h"
+#include "quill/MemberwiseCodec.h"
 #include "quill/bundled/fmt/format.h"
 
 #include <atomic>
 #include <cstdio>
 #include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
 
 using namespace quill;
 
@@ -158,6 +162,9 @@ class TriviallyCopyableRecipeType
 public:
   TriviallyCopyableRecipeType(int in_id, double in_price) : id(in_id), price(in_price) {}
 
+  TriviallyCopyableRecipeType(TriviallyCopyableRecipeType const&) = default;
+  TriviallyCopyableRecipeType(TriviallyCopyableRecipeType&&) = delete;
+
   int id;
   double price;
 
@@ -191,6 +198,21 @@ struct fmtquill::formatter<TriviallyCopyableRecipeType>
 /***/
 template <>
 struct quill::Codec<TriviallyCopyableRecipeType> : quill::DeferredFormatCodec<TriviallyCopyableRecipeType>
+{
+};
+
+struct CopyOnlyReading
+{
+  CopyOnlyReading() = default;
+  CopyOnlyReading(CopyOnlyReading const&) = default;
+  CopyOnlyReading(CopyOnlyReading&&) = delete;
+
+  int value{0};
+  friend int format_as(CopyOnlyReading const& reading) { return reading.value; }
+};
+
+template <>
+struct quill::Codec<CopyOnlyReading> : quill::MemberwiseCodec<CopyOnlyReading, &CopyOnlyReading::value>
 {
 };
 
@@ -253,6 +275,13 @@ TEST_CASE("custom_type_defined_type_deferred_format_logging_move_and_copy_semant
     TriviallyCopyableRecipeType recipe_obj{42, 3.5};
     LOG_INFO(logger, "Test: {}", recipe_obj);
   }
+
+  // Passing a temporary to the slow path must not require a move constructor.
+  LOG_INFO(logger, "Temporary {} {}", TriviallyCopyableRecipeType{24, 5.5}, CopyOnlyReading{});
+
+  CopyOnlyReading reading;
+  reading.value = 32;
+  LOG_INFO(logger, "Reading {}", reading);
 
   // Encode Phase Counters
   REQUIRE_EQ(MoveOnlyTypeWithCounter::move_ctor_count.load(), 1);
@@ -327,6 +356,9 @@ TEST_CASE("custom_type_defined_type_deferred_format_logging_move_and_copy_semant
   // Verify the friend-accessible recipe type decoded and formatted correctly end-to-end
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
   REQUIRE(quill::testing::file_contains(file_contents, "Test: Recipe(42, 3.5)"));
+
+  REQUIRE(quill::testing::file_contains(file_contents, "Temporary Recipe(24, 5.5) 0"));
+  REQUIRE(quill::testing::file_contains(file_contents, "Reading 32"));
 
   testing::remove_file(filename);
 }

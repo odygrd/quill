@@ -443,7 +443,8 @@ Quick Decision Guide
 ~~~~~~~~~~~~~~~~~~~~
 
 - **Deferred.** Use ``DeferredFormatCodec<T>`` for objects safe to transfer across threads. This includes
-  trivial types, copy-only types and move-only types passed as temporaries or with ``std::move()``.
+  trivial types and copy-only types, even with an explicitly deleted move constructor. Pass move-only
+  types as temporaries or with ``std::move()``.
   Non-trivial types need a copy or move constructor. Copied members must stay safe to read, including
   state reached through a ``std::shared_ptr``.
 - **Direct.** Use ``DirectFormatCodec<T>`` to format once on the caller with {fmt}, for example when raw
