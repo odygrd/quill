@@ -79,7 +79,9 @@ RotatingFileSink
 :cpp:type:`RotatingFileSink` adds size, interval or daily rotation to ``FileSink``.
 
 - In append mode, startup detects previous rotations for every ``RotationNamingScheme``, including base names
-  without extensions. All count toward ``max_backup_files``. The sink removes excess backups at startup and
+  without extensions. Keep the same filename spelling across runs, including case and Unicode normalization.
+  A different spelling can leave a backup unrecognized and the next rotation can overwrite it, even below
+  ``max_backup_files``. The sink removes excess backups at startup and
   retries failed deletions on later rotations, e.g. after a Windows reader closes the file.
   ``set_overwrite_rolled_files(false)`` preserves existing files. ``FilenameAppendOption::StartDateTime`` gives
   each run a separate set.
