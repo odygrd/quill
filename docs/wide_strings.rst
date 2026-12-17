@@ -6,8 +6,10 @@
 Wide Strings
 ============
 
-On Windows, log ``wchar_t*``, ``std::wstring`` and ``std::wstring_view`` as UTF-8. On other platforms, pass
-UTF-8 directly. Windows terminals also need the :ref:`UTF-8 console code page <sink_types:consolesink>`.
+On Windows, include ``quill/std/WideString.h`` to log ``wchar_t*``, ``std::wstring`` and ``std::wstring_view``
+as UTF-8. Wrap a wide literal or character array in a view, e.g. ``std::wstring_view{L"こんにちは"}``.
+For a buffer without a null terminator, pass its length as well. On other platforms, pass UTF-8 directly.
+Windows terminals also need the :ref:`UTF-8 console code page <sink_types:consolesink>`.
 
 How It Works
 ------------
