@@ -33,6 +33,10 @@ struct DynamicArgListNode
 template <typename T>
 struct DynamicArgListTypedNode : DynamicArgListNode
 {
+  // Nodes stay in place. Without this declaration nvcc 12.0 checks an implicit move
+  // of std::pair of copy-only elements and rejects it with libstdc++ 12 in C++20.
+  DynamicArgListTypedNode(DynamicArgListTypedNode const&) = delete;
+
   template <typename Arg>
   explicit DynamicArgListTypedNode(Arg&& arg) : value(_construct(static_cast<Arg&&>(arg)))
   {

@@ -192,7 +192,16 @@ public:
         std::memcpy(static_cast<void*>(&arg), buffer, sizeof(arg));
 
         buffer += sizeof(arg);
-        return arg;
+
+        // Returning the local directly can select an explicitly deleted move constructor.
+        if constexpr (std::is_move_constructible_v<T>)
+        {
+          return arg;
+        }
+        else
+        {
+          return T(arg);
+        }
       }
     }
     else

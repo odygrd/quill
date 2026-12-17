@@ -238,6 +238,9 @@
   program.
 - With the default newline suffix, `PatternFormatter` now keeps CRLF together after trailing metadata such as
   `%(mdc)`, which could overwrite the beginning of a line on a console.
+- Logging a copy-only object with an explicitly deleted move constructor now compiles with `MemberwiseCodec` and
+  the trivially copyable path of `DeferredFormatCodec`. A `std::pair` of copy-only objects also compiles with
+  nvcc 12.0 and libstdc++ 12 in C++20.
 
 ## v14.1.0
 
