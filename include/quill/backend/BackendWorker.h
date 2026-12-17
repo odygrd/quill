@@ -2738,7 +2738,7 @@ private:
         name.clear();
         value.clear();
       }
-      transit_event->extra_data->mdc.clear();
+      transit_event->extra_data->mdc.reset();
     }
 
     // Reset event_payload only in the branches of _process_transit_event
@@ -3052,7 +3052,9 @@ private:
       record.log_level, _options.log_level_short_codes.data(), _options.log_level_short_codes.size());
     record.named_args = transit_event.get_named_args();
     record.log_message = transit_event.formatted_msg;
-    record.mdc = transit_event.mdc();
+    auto const* mdc = transit_event.mdc();
+    record.mdc = mdc ? std::string_view{mdc->formatted} : std::string_view{};
+    record.mdc_fields = mdc ? &mdc->fields : nullptr;
 
     _write_log_statement(*transit_event.logger_base, record);
   }
@@ -3918,11 +3920,10 @@ private:
 
   void _set_transit_event_mdc(ThreadContext const& thread_context, TransitEvent* transit_event)
   {
-    if (thread_context._backend_mdc_state && !thread_context._backend_mdc_state->empty())
+    if (thread_context._backend_mdc_state && thread_context._backend_mdc_state->snapshot())
     {
-      std::string_view const mdc = thread_context._backend_mdc_state->formatted_mdc();
       transit_event->ensure_extra_data();
-      transit_event->extra_data->mdc.assign(mdc.data(), mdc.size());
+      transit_event->extra_data->mdc = thread_context._backend_mdc_state->snapshot();
     }
   }
 

@@ -518,6 +518,11 @@ TEST_CASE("json_sink_config_rejects_two_fields_with_the_same_key")
   REQUIRE_THROWS_AS(quill::JsonFileSink(filename, file_config, json_config), quill::QuillError);
   REQUIRE_THROWS_AS(quill::JsonConsoleSink{json_config}, quill::QuillError);
 
+  json_config.set_logger_key("logger");
+  json_config.set_formatted_message_key("context");
+  json_config.set_mdc_key("context");
+  REQUIRE_THROWS_AS(quill::JsonConsoleSink{json_config}, quill::QuillError);
+
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
   REQUIRE_EQ(file_contents.size(), 1);
   REQUIRE_EQ(file_contents.front(), "previous run");

@@ -17,6 +17,9 @@ The default pattern uses ``%(message)%(mdc)``. With fields set, ``%(mdc)`` suppl
 and brackets, for example ``" [request_id: 42, user: alice]"``. With no fields it expands to an empty string.
 Omit extra brackets around it in custom patterns.
 
+For :doc:`JSON logs <json_logging>`, use ``JsonSinkConfig::set_mdc_key("context")`` to include the
+fields as a nested object. Custom sinks can read ``record.mdc_fields`` during the callback.
+
 Basic Example
 -------------
 

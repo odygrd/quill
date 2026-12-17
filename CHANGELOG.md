@@ -192,6 +192,8 @@
   on the backend.
 - `Logger::scoped_mdc()` sets request fields for a scope and restores the thread's previous context on exit,
   including after an early return or exception.
+- `JsonSinkConfig::set_mdc_key("context")` writes the thread's MDC fields as a nested JSON object. Custom sinks
+  can read the fields from `LogRecord::mdc_fields`.
 
 ### Bug Fixes
 

@@ -115,7 +115,7 @@ quill::Logger* create_memory_logger()
 
 - `record.log_statement` is the line formatted with the pattern, ending with `\n` (`pattern_suffix`), and
   `record.log_message` the message alone. The other fields (`log_level`, `logger_name`,
-  `log_timestamp`, `named_args`, `mdc`, `log_metadata->tags()`, ...) are in `quill/sinks/LogRecord.h`.
+  `log_timestamp`, `named_args`, `mdc`, `mdc_fields`, `log_metadata->tags()`, ...) are in `quill/sinks/LogRecord.h`.
 - Optional overrides: `write_metric(quill::MetricRecord const&)`,
   `write_binary(quill::BinaryRecord const&)`, `run_periodic_tasks()`.
 - Only the backend thread calls a sink or filter: no mutex is needed for these functions. If a
@@ -154,12 +154,12 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 `JsonFileSink` and `JsonConsoleSink` write one object per line:
 `{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036","logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST","status":"200"}`.
 
-- `message` is the format string, each named argument is a key, and every value is a string. With
+- `message` is the format string. Each named argument becomes a field with a string value. With
   only `{}` placeholders no value is written by default. Statements and argument
   names: [features.md](features.md).
 - The built-in JSON layouts write Quill's handler messages in full. In a custom JSON layout, use
   `record.log_message` when `record.log_metadata->is_rendered_diagnostic()` is true.
-- JSON sinks ignore the pattern and write neither MDC fields nor tags. Give a logger that has only
+- JSON sinks ignore the pattern and omit MDC fields and tags by default. Give a logger that has only
   JSON sinks `quill::PatternFormatterOptions{""}`, so that no unused text line is formatted.
 - For other field names pass a `quill::JsonSinkConfig`, after the `FileSinkConfig` of
   `JsonFileSink` or the `RotatingFileSinkConfig` of `RotatingJsonFileSink`, or alone to
@@ -170,6 +170,8 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
     key, or two equal keys that are written, make the sink constructor throw `QuillError`.
   - `set_formatted_message_key("body")` adds the rendered text, including positional arguments.
     `formatted_message_key()` defaults to empty.
+  - `set_mdc_key("context")` adds a nested object of string values when the thread has MDC fields.
+    `mdc_key()` defaults to empty.
   - `set_log_level_description(quill::LogLevel::Warning, "WARN")` and
     `log_level_description(level)`: the name of a level in this sink; an empty one keeps the
     backend's name.

@@ -57,6 +57,9 @@ struct LogRecord
 
   /** The logging thread's MDC fields formatted with BackendOptions::mdc_format, or empty */
   std::string_view mdc{};
+
+  /** The same MDC as individual fields, or nullptr when the context is empty */
+  std::vector<std::pair<std::string, std::string>> const* mdc_fields{nullptr};
 };
 
 QUILL_END_EXPORT

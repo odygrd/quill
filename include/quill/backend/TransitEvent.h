@@ -31,6 +31,7 @@ namespace detail
 {
 /** Forward declaration */
 class LoggerBase;
+struct MdcSnapshot;
 
 /***/
 struct TransitEvent
@@ -117,9 +118,9 @@ struct TransitEvent
   }
 
   /***/
-  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::string_view mdc() const noexcept
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT MdcSnapshot const* mdc() const noexcept
   {
-    return extra_data ? extra_data->mdc : std::string_view{};
+    return extra_data ? extra_data->mdc.get() : nullptr;
   }
 
   /***/
@@ -270,11 +271,11 @@ struct TransitEvent
     // Additional fields that are used for some features as a separate structure to keep
     // TransitEvent size smaller for the main scenarios
     std::vector<std::pair<std::string, std::string>> named_args;
-    std::string mdc;
+    std::shared_ptr<MdcSnapshot const> mdc;
 
     /**
      * Allocated by ensure_runtime_metadata(), so the extra data of the other events, e.g. with
-     * named args, takes 64 bytes instead of several cache lines
+     * named args, stays small
      */
     std::unique_ptr<RuntimeMetadata> runtime_metadata;
   };
