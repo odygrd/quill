@@ -52,8 +52,8 @@ inline Logger* simple_logger_impl(std::string const& output)
 
     output_logger = Frontend::create_or_get_logger(
       output, std::move(sink),
-      PatternFormatterOptions{
-        "%(time) [%(thread_id)] %(short_source_location:<28) LOG_%(log_level:<9) %(message)"});
+      PatternFormatterOptions{"%(time) [%(thread_id)] %(short_source_location:<28) "
+                              "LOG_%(log_level:<9) %(message)%(mdc)"});
   }
 
   return output_logger;

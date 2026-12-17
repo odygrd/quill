@@ -62,8 +62,8 @@ logger->clear_mdc();
   threads it starts. Clear them when a pooled thread finishes a request.
 - `auto request = logger->scoped_mdc("request_id", 42);` restores all previous fields on scope
   exit. Keep guards local, nested and on the same thread. End them before logger removal or backend stop.
-- They print where the pattern has `%(mdc)`; the default pattern ends with it. Layout:
-  `BackendOptions::mdc_format`.
+- The default pattern, `simple_logger()` and `simple_logger_with_signal_handler()` print the fields
+  after the message. Include `%(mdc)` in custom patterns and use `BackendOptions::mdc_format` for the layout.
 
 ## Backtrace: recent statements, written when an error occurs
 

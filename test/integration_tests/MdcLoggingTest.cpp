@@ -4,6 +4,7 @@
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
+#include "quill/SimpleSetup.h"
 #include "quill/sinks/FileSink.h"
 
 #include <cstdio>
@@ -38,6 +39,7 @@ TEST_CASE("mdc_logging")
   Logger* logger_a = Frontend::create_or_get_logger(
     logger_name_a, std::move(file_sink), PatternFormatterOptions{"[%(logger)] %(message)%(mdc)"});
   Logger* logger_b = Frontend::create_or_get_logger(logger_name_b, logger_a);
+  Logger* simple = simple_logger(filename);
 
   logger_a->set_mdc("request_id", 10, "user", "alice");
   LOG_INFO(logger_a, "main before replace");
@@ -58,6 +60,7 @@ TEST_CASE("mdc_logging")
       LOG_INFO(logger_b, "cleared inside");
     }
     LOG_INFO(logger_b, "outer");
+    LOG_INFO(simple, "simple scoped");
     logger_b->erase_mdc("user", "request_id");
   }
   LOG_INFO(logger_a, "restored");
@@ -97,14 +100,16 @@ TEST_CASE("mdc_logging")
   logger_a->flush_log();
   Frontend::remove_logger(logger_a);
   Frontend::remove_logger(logger_b);
+  Frontend::remove_logger(simple);
   Backend::stop();
 
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 16);
+  REQUIRE_EQ(file_contents.size(), 17);
   REQUIRE_EQ(file_contents[4], "[logger_a] nested <request_id = 13 | user = bob>");
   REQUIRE_EQ(file_contents[5], "[logger_b] cleared inside");
   REQUIRE_EQ(file_contents[6], "[logger_b] outer <request_id = 12 | user = bob>");
-  REQUIRE_EQ(file_contents[7], "[logger_a] restored <request_id = 11>");
+  REQUIRE_NE(file_contents[7].find("simple scoped <request_id = 12 | user = bob>"), std::string::npos);
+  REQUIRE_EQ(file_contents[8], "[logger_a] restored <request_id = 11>");
 
   REQUIRE(quill::testing::file_contains(
     file_contents, "[logger_a] main before replace <request_id = 10 | user = alice>"));
