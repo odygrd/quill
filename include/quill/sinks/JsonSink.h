@@ -521,6 +521,21 @@ protected:
   /** @return true if the value contained malformed UTF-8. */
   static bool _append_json_escaped(fmtquill::memory_buffer& out, std::string_view value)
   {
+    size_t const first = _find_json_escape_candidate(value.data(), 0, value.size());
+    if (QUILL_LIKELY(first == value.size()))
+    {
+      append_to_buffer(out, value);
+      return false;
+    }
+
+    return _append_json_escaped_from(out, value, first);
+  }
+
+private:
+  /** Append the whole value, resuming the scan at the first escape or UTF-8 candidate. */
+  QUILL_NOINLINE static bool _append_json_escaped_from(fmtquill::memory_buffer& out,
+                                                       std::string_view value, size_t first)
+  {
     // Pre-computed escape table for control characters (0x00..0x1F). Each entry is the 6-byte
     // \uXXXX form. Faster and locale-safe compared to per-byte snprintf.
     static constexpr char control_escape_table[32][7] = {
@@ -536,8 +551,7 @@ protected:
     size_t run_begin = 0;
     bool repaired{false};
 
-    for (size_t i = _find_json_escape_candidate(data, 0, size); i < size;
-         i = _find_json_escape_candidate(data, i, size))
+    for (size_t i = first; i < size; i = _find_json_escape_candidate(data, i, size))
     {
       unsigned char const c = static_cast<unsigned char>(data[i]);
       std::string_view escaped;
@@ -611,6 +625,7 @@ protected:
     return repaired;
   }
 
+protected:
   /**
    * @return the size of the valid UTF-8 sequence at `pos`, whose first byte is 0x80 or above, or 0
    * when it does not start one: a continuation byte, an overlong form, a surrogate, a code point
