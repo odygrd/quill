@@ -9,9 +9,10 @@ creates it.
 `quill::Frontend::create_or_get_sink<TSink>(name, constructor_arguments...)` returns a
 `std::shared_ptr<TSink>`.
 
-- For a file sink the name is the path, and there is one sink per file; on Windows a `std::string`
-  path is read in the ANSI code page, so pass other characters as `std::filesystem::path{L"..."}`.
-  For every other sink the name is only an id.
+- File sinks share a normalized configured path. For a generated date suffix, use the same base path
+  everywhere. Opening the generated filename first can lead to a second open and truncation in write mode.
+  On Windows a `std::string` path uses the ANSI code page. Pass other characters as
+  `std::filesystem::path{L"..."}`. For every other sink the name is only an id.
 - A choice between two sink types needs the base type:
   `std::shared_ptr<quill::Sink> sink = to_file ? std::shared_ptr<quill::Sink>{file} : console;`
 
@@ -69,7 +70,7 @@ quill::Logger* create_app_logger()
   rotation configured throws `QuillError` when created for a path whose file name is a symbolic link;
   pass the path of the file. A linked directory in the path is fine.
 - `FileSinkConfig` also has `set_filename_append_option(quill::FilenameAppendOption::StartDateTime)`
-  for a new file per run, `set_fsync_enabled`, `set_write_buffer_size` and `set_file_header`.
+  for a suffix with one-second resolution, `set_fsync_enabled`, `set_write_buffer_size` and `set_file_header`.
   Every setter is documented in `quill/sinks/FileSink.h` and `RotatingSink.h`, and in
   [Sink Types](https://quillcpp.readthedocs.io/en/latest/sink_types.html).
 

@@ -20,7 +20,8 @@ writes the bytes without console code-page conversion.
 FileSink
 ~~~~~~~~
 
-:cpp:class:`FileSink` opens one sink per normalized path. Retrieve it by path with :cpp:func:`FrontendImpl::get_sink`.
+Retrieve a :cpp:class:`FileSink` by its configured path with :cpp:func:`FrontendImpl::get_sink`.
+See :doc:`sinks` for sharing files with a generated suffix.
 ``FileSinkConfig::set_file_header()`` supplies bytes, such as a CSV header, for every empty file opened,
 including rotations. Appending to a non-empty file preserves its header. ``FileEventNotifier::after_open``
 sees the file before the header is written.
@@ -83,8 +84,8 @@ RotatingFileSink
   A different spelling can leave a backup unrecognized and the next rotation can overwrite it, even below
   ``max_backup_files``. The sink removes excess backups at startup and
   retries failed deletions on later rotations, e.g. after a Windows reader closes the file.
-  ``set_overwrite_rolled_files(false)`` preserves existing files. ``FilenameAppendOption::StartDateTime`` gives
-  each run a separate set.
+  ``set_overwrite_rolled_files(false)`` preserves existing files. ``FilenameAppendOption::StartDateTime`` uses
+  whole seconds, so runs started within the same second can share a filename.
 - If a rotation fails, Quill tries to restore the backup names. A reader that prevents a rename back
   can leave a gap in the numbering. The next rotation still accounts for those backups.
 - If cleanup or recovery requires a scan and the directory cannot be listed (even if writable), the sink
