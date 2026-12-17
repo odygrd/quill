@@ -233,6 +233,9 @@
   reader blocked rotation and another reader prevented restoring a backup name.
 - On Windows, `RotatingFileSink` now retries removing an expired dated backup on later rotations if a reader kept
   the file open past the `max_backup_files` limit.
+- A UTF-8 placeholder beginning with a non-ASCII character, e.g. `{étage}` or a variable named `étage` in
+  `LOGJ_INFO`, could cause a formatting error and lose the JSON field. Without exceptions the error ended the
+  program.
 
 ## v14.1.0
 

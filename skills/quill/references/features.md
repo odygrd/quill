@@ -13,7 +13,7 @@ LOG_INFO(logger, "{method} returned {status} in {elapsed_ms} ms", method, status
 LOGJ_INFO(logger, "request done", method, status); // the names are the argument texts
 ```
 
-- A name in a placeholder is a label; arguments are still matched by position, one per
+- A placeholder name can be UTF-8. Arguments are still matched by position, one per
   placeholder: `"{x}:{x}"` takes two. Names become the keys of JSON sinks ([output.md](output.md))
   and the content of `%(named_args)`.
 - An argument beyond the placeholders gets its zero-based index as key: `_2` for a third argument.

@@ -138,6 +138,9 @@ TEST_CASE("json_file_logging")
           LOG_INFO(logger, "invalid format [{%f}]", 321.1);
 #endif
 
+          // No ASCII label to trigger named argument parsing.
+          LOG_INFO(logger, "Floor {\xc3\xa9tage}", 7);
+
           // json extras
           LOG_INFO(logger, "A {name} with {type} extras", "message", "json", 1234, "json_extra");
 
@@ -169,14 +172,17 @@ TEST_CASE("json_file_logging")
   std::vector<std::string> const file_contents_s = quill::testing::file_contents(filename);
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 9);
+  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 10);
   // The plain text sink receives the actual newline and carriage-return characters in the
   // escaped_chars payload, so this file no longer has a stable one-record-per-line count.
-  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 9));
+  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 10));
 #else
-  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 8);
-  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 8));
+  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 9);
+  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 9));
 #endif
+
+  REQUIRE(quill::testing::file_contains(file_contents, "\"\xc3\xa9tage\":\"7\""));
+  REQUIRE(quill::testing::file_contains(file_contents_s, "Floor 7"));
 
   for (size_t i = 0; i < number_of_threads; ++i)
   {
