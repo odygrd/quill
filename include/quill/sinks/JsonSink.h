@@ -117,6 +117,12 @@ public:
    */
   QUILL_ATTRIBUTE_COLD void set_message_key(std::string key) { _message_key = std::move(key); }
 
+  /** Sets an additional key for the message with its arguments formatted. Empty by default. */
+  QUILL_ATTRIBUTE_COLD void set_formatted_message_key(std::string key)
+  {
+    _formatted_message_key = std::move(key);
+  }
+
   /**
    * @brief Sets the name of a log level in the records of the sink, e.g. "WARN" for
    * LogLevel::Warning. A level without one has the name that the backend gives it, see
@@ -146,6 +152,10 @@ public:
   QUILL_NODISCARD std::string const& logger_key() const noexcept { return _logger_key; }
   QUILL_NODISCARD std::string const& log_level_key() const noexcept { return _log_level_key; }
   QUILL_NODISCARD std::string const& message_key() const noexcept { return _message_key; }
+  QUILL_NODISCARD std::string const& formatted_message_key() const noexcept
+  {
+    return _formatted_message_key;
+  }
   QUILL_NODISCARD std::string const& log_level_description(LogLevel log_level) const noexcept
   {
     return _log_level_descriptions[static_cast<size_t>(log_level)];
@@ -160,6 +170,7 @@ private:
   std::string _logger_key{"logger"};
   std::string _log_level_key{"log_level"};
   std::string _message_key{"message"};
+  std::string _formatted_message_key;
   std::array<std::string, LogLevelCount> _log_level_descriptions;
   TimestampFormat _timestamp_format{TimestampFormat::EpochNanoseconds};
 };
@@ -800,6 +811,7 @@ private:
       _logger_prefix = make_prefix(config.logger_key());
       _log_level_prefix = make_prefix(config.log_level_key());
       _message_prefix = make_prefix(config.message_key());
+      _formatted_message_prefix = make_prefix(config.formatted_message_key());
 
       for (size_t i = 0; i < _log_level_descriptions.size(); ++i)
       {
@@ -844,6 +856,7 @@ private:
 
       append_to_buffer(json_message, _message_prefix);
       _append_message(json_message, record, message_format);
+      _append_field(json_message, _formatted_message_prefix, record.log_message);
       append_to_buffer(json_message, std::string_view{"\""});
 
       if (record.named_args)
@@ -893,6 +906,7 @@ private:
     std::string _logger_prefix;
     std::string _log_level_prefix;
     std::string _message_prefix;
+    std::string _formatted_message_prefix;
 
     /** Escaped, or empty for the description of the backend */
     std::array<std::string, LogLevelCount> _log_level_descriptions;

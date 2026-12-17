@@ -594,13 +594,14 @@ TEST_CASE("json_file_sink_that_throws_leaves_stdout_and_stderr_open")
 /***/
 TEST_CASE("json_sink_config_gives_a_named_argument_a_key_of_its_own")
 {
-  // The suffix of `src` skips the key of the message and the key of another argument
+  // The suffix of `src` skips both message keys and the key of another argument
   quill::JsonSinkConfig json_config;
   json_config.set_file_name_key("");
   json_config.set_line_key("");
   json_config.set_thread_id_key("");
   json_config.set_logger_key("src");
   json_config.set_message_key("src_1");
+  json_config.set_formatted_message_key("src_3");
 
   std::vector<std::pair<std::string, std::string>> const named_args{
     {"src", "42"}, {"src_2", "taken"}, {"timestamp", "t"}};
@@ -608,7 +609,7 @@ TEST_CASE("json_sink_config_gives_a_named_argument_a_key_of_its_own")
   REQUIRE_EQ(json_line("json_sink_config_gives_a_named_argument_a_key_of_its_own.log", json_config,
                        quill::LogLevel::Info, "INFO", &named_args),
              R"({"timestamp":"1672533000000000001","src":"request handler","log_level":"INFO",)"
-             R"("src_1":"Request {id} done","src_3":"42","src_2":"taken","timestamp_1":"t"})");
+             R"("src_1":"Request {id} done","src_3":"Request 7 done","src_4":"42","src_2":"taken","timestamp_1":"t"})");
 }
 
 /***/

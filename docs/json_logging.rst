@@ -52,6 +52,9 @@ and timestamp that your log pipeline expects:
   ``set_logger_key()``, ``set_log_level_key()`` and ``set_message_key()`` rename a field. An empty key leaves the
   field out, except for the message. The message key cannot be empty and the keys that the sink writes must differ,
   or creating the sink throws ``QuillError``.
+- ``set_formatted_message_key("body")`` adds the formatted message alongside the template. For example,
+  ``LOG_INFO(logger, "Order {} rejected", 42)`` writes ``"message":"Order {} rejected"`` and
+  ``"body":"Order 42 rejected"``. An empty key (the default) omits this field.
 - ``set_log_level_description()`` names a log level for the sink, e.g. ``WARN`` for ``LogLevel::Warning``. The other
   levels keep the names of the backend, ``BackendOptions::log_level_descriptions``.
 - ``set_timestamp_format(JsonSinkConfig::TimestampFormat::Rfc3339Utc)`` writes the time in RFC 3339 in UTC with

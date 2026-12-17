@@ -186,6 +186,8 @@
   ([#1063](https://github.com/odygrd/quill/issues/1063))
 - Log a C array or `std::array` of arithmetic atomics by including `quill/std/Array.h` and `quill/std/Atomic.h`.
   The calling thread reads each counter separately.
+- `JsonSinkConfig::set_formatted_message_key("body")` adds the formatted message, including positional arguments,
+  alongside the JSON message template.
 
 ### Bug Fixes
 

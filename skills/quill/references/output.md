@@ -155,7 +155,7 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 `{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036","logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST","status":"200"}`.
 
 - `message` is the format string, each named argument is a key, and every value is a string. With
-  only `{}` placeholders no value is written: name every placeholder. Statements and argument
+  only `{}` placeholders no value is written by default. Statements and argument
   names: [features.md](features.md).
 - The built-in JSON layouts write Quill's handler messages in full. In a custom JSON layout, use
   `record.log_message` when `record.log_metadata->is_rendered_diagnostic()` is true.
@@ -168,6 +168,8 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
     `set_logger_key`, `set_log_level_key`, `set_message_key` rename a field, read back by
     `timestamp_key()` to `message_key()`. An empty key leaves the field out. An empty message
     key, or two equal keys that are written, make the sink constructor throw `QuillError`.
+  - `set_formatted_message_key("body")` adds the rendered text, including positional arguments.
+    `formatted_message_key()` defaults to empty.
   - `set_log_level_description(quill::LogLevel::Warning, "WARN")` and
     `log_level_description(level)`: the name of a level in this sink; an empty one keeps the
     backend's name.
