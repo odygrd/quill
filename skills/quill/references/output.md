@@ -63,7 +63,8 @@ quill::Logger* create_app_logger()
   flushed when the backend is idle, at most every `BackendOptions::sink_min_flush_interval` (200 ms).
 - Windows: rotation renames the file, which fails while another program holds it open without
   `FILE_SHARE_DELETE`; the file then grows past its limit, without an error, until a rename succeeds.
-  A console shows UTF-8 after `SetConsoleOutputCP(CP_UTF8)`; a GUI program or a service has none.
+  Compile UTF-8 sources with MSVC `/utf-8` for narrow literals. A console shows UTF-8 after
+  `SetConsoleOutputCP(CP_UTF8)`. A GUI program or a service may have no console.
 - In append mode keep the same filename spelling across runs, even on a case-insensitive volume.
   Rotation only recovers backups whose names match exactly.
 - A rotating sink (`RotatingFileSink`, `RotatingJsonFileSink`, `RotatingSink<LogfmtFileSink>`) with
