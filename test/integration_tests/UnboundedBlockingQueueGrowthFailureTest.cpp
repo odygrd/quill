@@ -137,12 +137,14 @@ TEST_CASE("unbounded_blocking_queue_growth_failure")
   REQUIRE(reported);
 
   #if !defined(QUILL_NO_EXCEPTIONS)
-  // Blocking removal must report failure if its request (which includes the logger name) cannot fit.
+  // A long name needs no extra queue space. Fail the growth of a queue smaller than the flag record.
   auto* long_named_logger = SmallQueueFrontend::create_or_get_logger(oversized, sink);
+  SmallQueueFrontend::shrink_thread_local_queue(32);
   fail_next_nothrow_allocation = true;
   REQUIRE_THROWS_AS(SmallQueueFrontend::remove_logger_blocking(long_named_logger), quill::QuillError);
   REQUIRE_FALSE(fail_next_nothrow_allocation);
   SmallQueueFrontend::remove_logger_blocking(long_named_logger);
+  REQUIRE_EQ(SmallQueueFrontend::get_thread_local_queue_capacity(), 64u);
   #endif
 
   SmallQueueFrontend::remove_logger_blocking(logger);
