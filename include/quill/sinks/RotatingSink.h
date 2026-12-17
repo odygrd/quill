@@ -979,25 +979,17 @@ private:
         ? detail::format_datetime_string(today_timestamp_ns, _config.timezone(), "%Y%m%d")
         : std::string{};
 
-      // Collect paths first, then remove — deleting during directory_iterator
-      // traversal is implementation-defined and can skip entries on some platforms.
-      std::vector<fs::path> files_to_remove;
-
+      // _for_each_backup_name calls us after the directory scan has finished.
       _for_each_backup_name(
         parent_dir, filename,
-        [this, &today_date, &files_to_remove](fs::directory_entry const& entry, ParsedRotatedFileInfo const& parsed_file_info)
+        [this, &today_date](fs::directory_entry const& entry, ParsedRotatedFileInfo const& parsed_file_info)
         {
           if ((_config.rotation_naming_scheme() == RotatingFileSinkConfig::RotationNamingScheme::Index) ||
               (parsed_file_info.date_time == today_date))
           {
-            files_to_remove.push_back(entry.path());
+            _remove_file(entry.path());
           }
         });
-
-      for (auto const& file_path : files_to_remove)
-      {
-        _remove_file(file_path);
-      }
     }
     else if (open_mode.find('a') != std::string::npos)
     {
