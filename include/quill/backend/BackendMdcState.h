@@ -11,6 +11,7 @@
   #include <map>
   #include <string>
   #include <string_view>
+  #include <vector>
 #endif
 
 #include "quill/backend/BackendOptions.h"
@@ -30,6 +31,18 @@ public:
 
   // C++17 std::map::erase requires an owning key here.
   void erase(std::string_view key) { _fields.erase(std::string{key}); }
+
+  void push() { _scopes.push_back(_fields); }
+
+  void pop()
+  {
+    _fields.swap(_scopes.back());
+    _scopes.pop_back();
+  }
+
+  void clear() { _fields.clear(); }
+
+  QUILL_NODISCARD bool scoped() const noexcept { return !_scopes.empty(); }
 
   QUILL_NODISCARD std::string_view formatted_mdc() const noexcept { return _formatted_mdc; }
 
@@ -66,6 +79,7 @@ public:
 
 private:
   std::map<std::string, std::string> _fields;
+  std::vector<decltype(_fields)> _scopes;
   std::string _formatted_mdc;
   std::string _format_buffer;
 };

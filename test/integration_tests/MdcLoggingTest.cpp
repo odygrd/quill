@@ -49,6 +49,19 @@ TEST_CASE("mdc_logging")
   logger_b->erase_mdc("missing", "user");
   LOG_INFO(logger_b, "main erased");
 
+  {
+    auto request = logger_a->scoped_mdc("request_id", 12, "user", "bob");
+    {
+      auto nested = logger_b->scoped_mdc("request_id", 13);
+      LOG_INFO(logger_a, "nested");
+      logger_a->clear_mdc();
+      LOG_INFO(logger_b, "cleared inside");
+    }
+    LOG_INFO(logger_b, "outer");
+    logger_b->erase_mdc("user", "request_id");
+  }
+  LOG_INFO(logger_a, "restored");
+
   std::thread worker{[logger_a, logger_b]()
                      {
                        LOG_INFO(logger_a, "worker before mdc");
@@ -87,7 +100,11 @@ TEST_CASE("mdc_logging")
   Backend::stop();
 
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 12);
+  REQUIRE_EQ(file_contents.size(), 16);
+  REQUIRE_EQ(file_contents[4], "[logger_a] nested <request_id = 13 | user = bob>");
+  REQUIRE_EQ(file_contents[5], "[logger_b] cleared inside");
+  REQUIRE_EQ(file_contents[6], "[logger_b] outer <request_id = 12 | user = bob>");
+  REQUIRE_EQ(file_contents[7], "[logger_a] restored <request_id = 11>");
 
   REQUIRE(quill::testing::file_contains(
     file_contents, "[logger_a] main before replace <request_id = 10 | user = alice>"));

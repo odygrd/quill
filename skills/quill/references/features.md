@@ -60,6 +60,8 @@ logger->clear_mdc();
 
 - The fields belong to the calling thread, whichever logger sets them, and are not inherited by
   threads it starts. Clear them when a pooled thread finishes a request.
+- `auto request = logger->scoped_mdc("request_id", 42);` restores all previous fields on scope
+  exit. Keep guards local, nested and on the same thread. End them before logger removal or backend stop.
 - They print where the pattern has `%(mdc)`; the default pattern ends with it. Layout:
   `BackendOptions::mdc_format`.
 

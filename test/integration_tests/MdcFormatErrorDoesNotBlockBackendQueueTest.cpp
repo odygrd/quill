@@ -68,6 +68,16 @@ TEST_CASE("mdc_format_error_does_not_block_backend_queue")
 
   logger->set_mdc("bad", MdcFormatterThrows{});
   LOG_INFO(logger, "valid_message_after_mdc_error");
+  logger->set_mdc("id", 1);
+  {
+    auto outer = logger->scoped_mdc("id", 2);
+    {
+      auto failed = logger->scoped_mdc("bad", MdcFormatterThrows{});
+    }
+    LOG_INFO(logger, "after_failed_scope");
+  }
+  LOG_INFO(logger, "after_outer_scope");
+  logger->clear_mdc();
 
   logger->flush_log();
   Frontend::remove_logger_blocking(logger);
@@ -77,6 +87,8 @@ TEST_CASE("mdc_format_error_does_not_block_backend_queue")
 
   REQUIRE_GE(error_notifier_invoked.load(std::memory_order_relaxed), 1);
   REQUIRE(quill::testing::file_contains(file_contents, "valid_message_after_mdc_error"));
+  REQUIRE(quill::testing::file_contains(file_contents, "after_failed_scope [id: 2]"));
+  REQUIRE(quill::testing::file_contains(file_contents, "after_outer_scope [id: 1]"));
 
   testing::remove_file(filename);
 #endif

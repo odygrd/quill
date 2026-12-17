@@ -2069,7 +2069,8 @@ private:
     MacroMetadata::Event const event = transit_event->macro_metadata->event();
 
     bool const is_mdc_event = (event == MacroMetadata::Event::MdcSet) ||
-      (event == MacroMetadata::Event::MdcErase) || (event == MacroMetadata::Event::MdcClear);
+      (event == MacroMetadata::Event::MdcErase) || (event == MacroMetadata::Event::MdcClear) ||
+      (event == MacroMetadata::Event::MdcPush) || (event == MacroMetadata::Event::MdcPop);
 
     // Custom epoch time is authoritative; built-in clocks and custom clocks of raw ticks or of wall
     // time use normal ordering. An MDC event changes the state of its thread and is not written,
@@ -2121,14 +2122,7 @@ private:
 
       if (is_mdc_event)
       {
-        // An MDC-only backlog can span many queue nodes. Leave this update and
-        // its arguments in the queue for the next start.
-        if (QUILL_UNLIKELY(_stopping_without_drain()))
-        {
-          return false;
-        }
-
-        _apply_mdc_event(*thread_context, event, format_args_decoder, read_pos);
+        return _apply_mdc_event(*thread_context, event, format_args_decoder, read_pos);
       }
       else
       {
@@ -2296,12 +2290,7 @@ private:
       transit_event->set_metric_value(metric_value);
     }
 
-    if (!is_mdc_event)
-    {
-      // commit this transit event
-      thread_context->_transit_event_buffer->push_back();
-    }
-
+    thread_context->_transit_event_buffer->push_back();
     return true;
   }
 
@@ -3800,16 +3789,38 @@ private:
       "{}", fmtquill::basic_format_args<fmtquill::format_context>{_format_args_store.data() + index, 1});
   }
 
-  void _apply_mdc_event(ThreadContext& thread_context, MacroMetadata::Event event,
-                        FormatArgsDecoder format_args_decoder, std::byte*& read_pos)
+  /** Return false to leave the update in the queue, always before decoding its arguments. */
+  QUILL_NODISCARD bool _apply_mdc_event(ThreadContext& thread_context, MacroMetadata::Event event,
+                                        FormatArgsDecoder format_args_decoder, std::byte*& read_pos)
   {
+    // An MDC-only backlog can span many queue nodes. Leave this update and
+    // its arguments in the queue for the next start.
+    if (QUILL_UNLIKELY(_stopping_without_drain()))
+    {
+      return false;
+    }
+
+    // Save before decoding so even a failed decoder or formatter has a matching pop.
+    // With no previous context the pop simply clears the MDC.
+    if (event == MacroMetadata::Event::MdcPush && thread_context._backend_mdc_state)
+    {
+      QUILL_TRY { thread_context._backend_mdc_state->push(); }
+#if !defined(QUILL_NO_EXCEPTIONS)
+      QUILL_CATCH_ALL()
+      {
+        _notify_current_exception();
+        return false;
+      }
+#endif
+    }
+
     // Once the arguments are decoded, a failure is reported and the record is not read again:
     // decoding it again would read objects that were moved out of the queue
-    if (event == MacroMetadata::Event::MdcSet)
+    if (event == MacroMetadata::Event::MdcSet || event == MacroMetadata::Event::MdcPush)
     {
       if (!_decode_args(format_args_decoder, read_pos))
       {
-        return;
+        return true;
       }
 
       QUILL_ASSERT((_format_args_store.size() % 2) == 0,
@@ -3847,7 +3858,7 @@ private:
     {
       if (!_decode_args(format_args_decoder, read_pos))
       {
-        return;
+        return true;
       }
 
       QUILL_ASSERT(_format_args_store.size() >= 1,
@@ -3855,7 +3866,7 @@ private:
 
       if (!thread_context._backend_mdc_state)
       {
-        return;
+        return true;
       }
 
       _run_guarded(
@@ -3874,7 +3885,7 @@ private:
             thread_context._backend_mdc_state->erase(key);
           }
 
-          if (thread_context._backend_mdc_state->empty())
+          if (thread_context._backend_mdc_state->empty() && !thread_context._backend_mdc_state->scoped())
           {
             thread_context._backend_mdc_state.reset();
           }
@@ -3884,19 +3895,30 @@ private:
           }
         });
     }
-    else if (event == MacroMetadata::Event::MdcClear)
+    else if (event == MacroMetadata::Event::MdcClear || event == MacroMetadata::Event::MdcPop)
     {
-      thread_context._backend_mdc_state.reset();
+      auto& state = thread_context._backend_mdc_state;
+      if (!state || !state->scoped())
+      {
+        state.reset();
+        return true;
+      }
+      if (event == MacroMetadata::Event::MdcPop)
+      {
+        state->pop();
+      }
+      else
+      {
+        state->clear();
+      }
+      _run_guarded([&]() { state->rebuild_formatted_mdc(_options.mdc_format); });
     }
-    else
-    {
-      QUILL_ASSERT(false, "Unexpected MDC event in BackendWorker::_apply_mdc_event()");
-    }
+    return true;
   }
 
   void _set_transit_event_mdc(ThreadContext const& thread_context, TransitEvent* transit_event)
   {
-    if (thread_context._backend_mdc_state)
+    if (thread_context._backend_mdc_state && !thread_context._backend_mdc_state->empty())
     {
       std::string_view const mdc = thread_context._backend_mdc_state->formatted_mdc();
       transit_event->ensure_extra_data();

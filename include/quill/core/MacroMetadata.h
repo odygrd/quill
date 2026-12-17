@@ -89,7 +89,9 @@ public:
     MdcErase,
     MdcClear,
     DynamicMetric,
-    Binary
+    Binary,
+    MdcPush,
+    MdcPop
   };
 
   constexpr MacroMetadata() = default;

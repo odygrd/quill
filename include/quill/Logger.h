@@ -544,6 +544,44 @@ public:
     _enqueue_control_event(&macro_metadata, static_cast<Args&&>(args)...);
   }
 
+  /** Restores the calling thread's previous MDC at the end of the scope. */
+  class ScopedMdc
+  {
+  public:
+    ScopedMdc(ScopedMdc const&) = delete;
+    ScopedMdc& operator=(ScopedMdc const&) = delete;
+
+    ~ScopedMdc() noexcept
+    {
+      if (_logger)
+      {
+        static constexpr MacroMetadata pop{
+          "", "", "", nullptr, LogLevel::Critical, MacroMetadata::Event::MdcPop};
+        _logger->_enqueue_control_event(&pop);
+      }
+    }
+
+  private:
+    friend class LoggerImpl;
+    explicit ScopedMdc(LoggerImpl* owner) noexcept : _logger(owner) {}
+    LoggerImpl* _logger;
+  };
+
+  /**
+   * Sets key/value pairs as in set_mdc(). Keep the guard on this thread and destroy it
+   * before removing the logger. Nested scopes restore the entire previous context.
+   */
+  template <typename... Args>
+  QUILL_NODISCARD ScopedMdc scoped_mdc(Args&&... args)
+  {
+    static_assert(sizeof...(Args) > 0 && sizeof...(Args) % 2 == 0,
+                  "logger->scoped_mdc(...) expects key, value pairs");
+    static constexpr MacroMetadata push{
+      "", "", "", nullptr, LogLevel::Critical, MacroMetadata::Event::MdcPush};
+    bool const queued = _enqueue_control_event(&push, static_cast<Args&&>(args)...);
+    return ScopedMdc{queued ? this : nullptr};
+  }
+
   /**
    * Erases one or more MDC fields for the calling thread.
    *
@@ -1021,30 +1059,31 @@ private:
    * wait for itself, and a record larger than a queue that failed to grow can never fit.
    */
   template <typename... Args>
-  void _enqueue_control_event(MacroMetadata const* macro_metadata, Args&&... args)
+  bool _enqueue_control_event(MacroMetadata const* macro_metadata, Args&&... args)
   {
     uint32_t attempt{0};
     while (!this->log_statement(macro_metadata, static_cast<Args&&>(args)...))
     {
       if (QUILL_UNLIKELY(detail::LoggerBase::is_current_thread_backend_thread()))
       {
-        return;
+        return false;
       }
 
       if (QUILL_UNLIKELY(_thread_context->last_event_larger_than_queue()))
       {
-        return;
+        return false;
       }
 
       if (QUILL_UNLIKELY(!detail::LoggerBase::is_backend_running()))
       {
         // A full dropping queue that no backend would drain
-        return;
+        return false;
       }
 
       // The backend can be slow to make room, e.g. while a sink waits for its file or console
       detail::backoff_wait(attempt, 100);
     }
+    return true;
   }
 
   /**

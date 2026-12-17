@@ -41,6 +41,24 @@ Updating the Context
 - ``logger->erase_mdc("user", "tenant");`` removes one or more fields.
 - ``logger->clear_mdc();`` clears the whole MDC for the current thread.
 
+Scoped Context
+--------------
+
+Use ``scoped_mdc()`` on a worker that handles successive requests. Keep the guard in a local variable.
+Leaving the scope restores all the thread's previous fields, including values replaced by nested scopes.
+
+.. code-block:: cpp
+
+   {
+     auto request = logger->scoped_mdc("request_id", id, "user", user);
+     LOG_INFO(logger, "Processing request");
+   }
+
+Destroy guards in reverse order on the same thread, before removing the logger. Entry and exit each
+queue one control event, with the same full-queue rules as ``set_mdc()``. Keep the backend running
+until the guard is destroyed. A full dropping queue cannot restore the fields if the backend has
+stopped or the guard is destroyed on the backend thread.
+
 Hot-Path Cost
 -------------
 
