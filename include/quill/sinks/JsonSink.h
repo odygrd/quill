@@ -49,6 +49,9 @@ QUILL_BEGIN_EXPORT
  * "logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST",
  * "status":"200"}`, with the named arguments of the log statement after the message.
  *
+ * For Quill's own handler diagnostics the message contains the formatted text, including
+ * the signal or exception details.
+ *
  * A sink created with a JsonSinkConfig writes its layout in place of generate_json_message(). The
  * keys that it writes must differ and the message key cannot be empty, or creating the sink throws
  * QuillError. A named argument with one of the keys gets the first of `_1`, `_2`, ... that makes
@@ -240,7 +243,7 @@ public:
     append_to_buffer(_json_message, std::string_view{"\",\"log_level\":\""});
     append_json_escaped(_json_message, record.log_level_description);
     append_to_buffer(_json_message, std::string_view{"\",\"message\":\""});
-    _append_json_message_format(_json_message, *log_metadata, message_format);
+    _append_message(_json_message, record, _message_format_view(*log_metadata, message_format));
     append_to_buffer(_json_message, std::string_view{"\""});
 
     // Add args as key-values
@@ -825,7 +828,7 @@ private:
       }
 
       append_to_buffer(json_message, _message_prefix);
-      _append_json_message_format(json_message, *log_metadata, message_format);
+      _append_message(json_message, record, message_format);
       append_to_buffer(json_message, std::string_view{"\""});
 
       if (record.named_args)
@@ -886,6 +889,19 @@ private:
     TimestampFormatter _timestamp_formatter{"%Y-%m-%dT%H:%M:%S.%Qns", Timezone::GmtTime};
     JsonSinkConfig::TimestampFormat _timestamp_format;
   };
+
+  // Only the built-in layouts substitute the diagnostic text. Custom generate_json_message()
+  // overrides still receive the original template.
+  static void _append_message(fmtquill::memory_buffer& out, LogRecord const& record, std::string_view format)
+  {
+    if (QUILL_UNLIKELY(record.log_metadata->is_rendered_diagnostic()))
+    {
+      append_json_escaped(out, record.log_message);
+      return;
+    }
+
+    _append_json_message_format(out, *record.log_metadata, format);
+  }
 
   /** Appends the fields of the record, in the layout of the JsonSinkConfig of the sink if it has one */
   QUILL_ATTRIBUTE_HOT void _append_json_fields(LogRecord const& record, char const* message_format)

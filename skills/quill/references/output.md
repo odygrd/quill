@@ -152,6 +152,8 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 - `message` is the format string, each named argument is a key, and every value is a string. With
   only `{}` placeholders no value is written: name every placeholder. Statements and argument
   names: [features.md](features.md).
+- The built-in JSON layouts write Quill's handler messages in full. In a custom JSON layout, use
+  `record.log_message` when `record.log_metadata->is_rendered_diagnostic()` is true.
 - JSON sinks ignore the pattern and write neither MDC fields nor tags. Give a logger that has only
   JSON sinks `quill::PatternFormatterOptions{""}`, so that no unused text line is formatted.
 - For other field names pass a `quill::JsonSinkConfig`, after the `FileSinkConfig` of
