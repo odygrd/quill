@@ -71,6 +71,10 @@ module;
     ((__cplusplus > 202002L) || (defined(_MSVC_LANG) && (_MSVC_LANG > 202002L)))
     #include <expected>
   #endif
+  #if QUILL_HAS_INCLUDE(<stacktrace>) &&                                                           \
+    ((__cplusplus > 202002L) || (defined(_MSVC_LANG) && (_MSVC_LANG > 202002L)))
+    #include <stacktrace>
+  #endif
 #else
   // import std does not provide C macros or global C declarations.
   #include <ctype.h>
@@ -241,6 +245,7 @@ using ostream_formatter = basic_ostream_formatter<char>;
 #include "quill/std/Optional.h"
 #include "quill/std/Pair.h"
 #include "quill/std/Set.h"
+#include "quill/std/Stacktrace.h"
 #include "quill/std/SystemError.h"
 #include "quill/std/Tuple.h"
 #include "quill/std/UnorderedMap.h"

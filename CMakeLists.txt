@@ -324,6 +324,7 @@ set(HEADER_FILES
         include/quill/std/Optional.h
         include/quill/std/Pair.h
         include/quill/std/Set.h
+        include/quill/std/Stacktrace.h
         include/quill/std/SystemError.h
         include/quill/std/Tuple.h
         include/quill/std/UnorderedMap.h

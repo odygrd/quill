@@ -27,6 +27,10 @@ Include one header per type that occurs in the argument, nested types included:
 For C arrays and `std::array` of arithmetic atomics, include both `Array.h` and `Atomic.h`.
 Each element is loaded separately with relaxed ordering.
 
+With C++23 `__cpp_lib_stacktrace`, include `quill/std/Stacktrace.h` and capture at the call site,
+e.g. `LOG_ERROR(logger, "Failed\n{stack}", std::stacktrace::current(0, 16));`. The backend formats
+the frames. Never capture from a signal handler.
+
 ## Choosing a codec
 
 | The type | Use | Cost of the log call |
