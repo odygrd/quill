@@ -17,6 +17,7 @@
   #include <cstddef>
   #include <cstdint>
   #include <cstring>
+  #include <memory>
   #include <new>
   #include <type_traits>
   #include <utility>
@@ -148,7 +149,7 @@ public:
       if constexpr (!std::is_empty_v<T>)
       {
         // GCC 8.5 warns that the byte of an empty type may be uninitialized
-        std::memcpy(buffer, &arg, sizeof(arg));
+        std::memcpy(buffer, std::addressof(arg), sizeof(arg));
       }
       else
       {
@@ -189,7 +190,7 @@ public:
         T arg;
 
         // Cast to void* to silence compiler warning about private members
-        std::memcpy(static_cast<void*>(&arg), buffer, sizeof(arg));
+        std::memcpy(static_cast<void*>(std::addressof(arg)), buffer, sizeof(arg));
 
         buffer += sizeof(arg);
 
