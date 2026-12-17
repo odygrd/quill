@@ -130,7 +130,8 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
   `%(thread_id)`, `%(thread_name)`, `%(process_id)`, `%(file_name)`, `%(line_number)`,
   `%(short_source_location)` (`main.cpp:42`), `%(full_path)`, `%(source_location)`,
   `%(caller_function)`, `%(tags)`, `%(mdc)`, `%(named_args)`. Each at most once. `%(thread_name)` is
-  the name that the OS thread had when it first logged or called `Frontend::preallocate()`.
+  the OS thread name captured when the queue is created, including by `Frontend::preallocate()`
+  or `Frontend::get_thread_local_queue_capacity()`.
 - Width and alignment follow a colon, in {fmt} syntax: `%(log_level:<9)`, `%(logger:>12)`,
   `%(logger:<10.10)` to pad and truncate.
 - `%(tags)` ends with a space and `%(mdc)` starts with one: write `%(tags)%(message)%(mdc)`.

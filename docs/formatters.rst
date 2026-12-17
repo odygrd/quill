@@ -51,8 +51,9 @@ default pattern unless you supply one. Combine the attributes below to build a p
      - Thread ID, if available.
    * - ``thread_name``
      - ``%(thread_name)``
-     - Thread name, if set. The name of the thread must be set before issuing any log
-       statement on that thread.
+     - Quill captures the OS thread name when it creates the thread's queue. Name the thread
+       before the first log or any earlier queue operation, including ``Frontend::preallocate()``
+       and ``Frontend::get_thread_local_queue_capacity()``.
    * - ``process_id``
      - ``%(process_id)``
      - Process ID.
