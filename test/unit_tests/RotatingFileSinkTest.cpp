@@ -4101,6 +4101,73 @@ TEST_CASE("rotating_file_sink_date_append_mode")
 }
 
 /***/
+TEST_CASE("rotating_file_sink_retries_removing_locked_backups_without_renaming_them")
+{
+#if !defined(_WIN32)
+  return;
+#else
+  using Scheme = RotatingFileSinkConfig::RotationNamingScheme;
+  struct Backups
+  {
+    Scheme scheme;
+    char const* oldest;
+    char const* middle;
+    char const* newest;
+  };
+
+  static constexpr Backups cases[] = {
+    {Scheme::Index, "app.3.log", "app.2.log", "app.1.log"},
+    {Scheme::Date, "app.20000101.log", "app.20000102.log", "app.20230612.log"},
+    {Scheme::Date, "app.20230612.2.log", "app.20230612.1.log", "app.20230612.log"},
+    {Scheme::DateAndTime, "app.20230612_000000.2.log", "app.20230612_000000.1.log",
+     "app.20230612_000000.log"}};
+
+  fs::path const dir{"rotating_file_sink_locked_backup"};
+  auto const start = std::chrono::system_clock::time_point{std::chrono::seconds{1686528000}};
+  uint64_t constexpr timestamp = 1'686'528'000'000'000'000ull;
+
+  for (auto const& backups : cases)
+  {
+    CAPTURE(backups.oldest);
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    fs::path const oldest = dir / backups.oldest;
+    std::ofstream{oldest} << "first";
+    std::ofstream{dir / backups.middle} << "second";
+    std::ofstream{dir / backups.newest} << "third";
+
+    RotatingFileSinkConfig cfg;
+    cfg.set_open_mode('a');
+    cfg.set_timezone(Timezone::GmtTime);
+    cfg.set_rotation_naming_scheme(backups.scheme);
+    cfg.set_rotation_max_file_size(512);
+    cfg.set_max_backup_files(1);
+
+    // The limit fell from three backups to one. A reader prevents deleting the oldest,
+    // but rotation only needs the name freed by deleting the middle backup.
+    HANDLE const reader = ::CreateFileW(oldest.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    REQUIRE(reader != INVALID_HANDLE_VALUE);
+    {
+      RotatingFileSink sink{dir / "app.log", cfg, FileEventNotifier{}, start};
+      write_log_statement(sink, timestamp, std::string(400, 'A'));
+      write_log_statement(sink, timestamp, std::string(400, 'B'));
+      ::CloseHandle(reader);
+      CHECK_EQ(read_file_bytes(oldest), "first");
+      CHECK_FALSE(fs::exists(dir / backups.middle));
+      CHECK_EQ(read_file_bytes(dir / backups.newest), std::string(400, 'A'));
+
+      write_log_statement(sink, timestamp, std::string(400, 'C'));
+      CHECK_FALSE(fs::exists(oldest));
+      CHECK_EQ(read_file_bytes(dir / backups.newest), std::string(400, 'B'));
+    }
+    CHECK_EQ(read_file_bytes(dir / "app.log"), std::string(400, 'C'));
+    fs::remove_all(dir);
+  }
+#endif
+}
+
+/***/
 TEST_CASE("rotating_file_sink_skips_unrelated_native_windows_filename")
 {
 #if defined(_WIN32)
