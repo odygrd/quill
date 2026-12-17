@@ -213,7 +213,8 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
 | `quill::stdout_handler()`, `quill::file_handler()`, `Handler` | `Frontend::create_or_get_sink<quill::ConsoleSink>("id")`, `<quill::FileSink>("path")` |
 | `handler->set_pattern(...)` | `quill::PatternFormatterOptions{...}` when creating the logger |
 | `quill::flush()` | `logger->flush_log()` |
-| `Backend::start_with_signal_handler<...>()`, `Backend::start<quill::FrontendOptions>(options, signal_options)` | `Backend::start(options, quill::SignalHandlerOptions{})` |
+| `Backend::start_with_signal_handler<...>()` | `Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{})` |
+| `Backend::start<quill::FrontendOptions>(options, signal_options)` | `Backend::start(options, signal_options)`. Keep the configured signals and timeout. Move the logger selection to `options`. |
 | a `quill::ClockSourceType` or `&clock` argument | `quill::ClockSource::system()`, `quill::ClockSource::custom(clock)` |
 | `write_log(MacroMetadata const*, uint64_t, ...)` in a sink | `write_log(quill::LogRecord const& record)` |
 | `LOG_WARN`, `LOG_TRACE`, `LOG_FATAL`, `LOG_INFO_WITH_TAGS`, `LOG_INFO_CFORMAT` | `LOG_WARNING`, `LOG_TRACE_L1`, `LOG_CRITICAL`, `LOG_INFO_TAGS`, `LOG_INFO` with `{}` |
