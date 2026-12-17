@@ -45,7 +45,7 @@ struct PatternFormatterOptions
    * %(logger)                  - Name of the logger used to log the call.
    * %(message)                 - The logged message itself.
    * %(thread_id)               - ID of the thread in which the logging call was made.
-   * %(thread_name)             - Name of the thread. Must be set before the first log statement on that thread.
+   * %(thread_name)             - OS thread name when Quill first creates the thread's queue.
    * %(process_id)              - ID of the process in which the logging call was made.
    * %(source_location)         - Full source file path and line number as a single string.
    * %(short_source_location)   - Shortened source file name and line number as a single string.

@@ -53,7 +53,8 @@ public:
    * @brief Pre-allocates the thread-local data needed for the current thread.
    *
    * Although optional, it is recommended to invoke this function during the thread initialization
-   * phase before the first log message.
+   * phase before the first log message. Set the OS thread name first, as the thread context
+   * caches it when it creates the queue.
    * @throws QuillError if this thread's queue was created with other FrontendOptions values
    */
   QUILL_ATTRIBUTE_COLD static void preallocate()
