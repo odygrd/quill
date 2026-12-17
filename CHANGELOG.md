@@ -188,6 +188,8 @@
   The calling thread reads each counter separately.
 - `JsonSinkConfig::set_formatted_message_key("body")` adds the formatted message, including positional arguments,
   alongside the JSON message template.
+- Include `quill/std/Stacktrace.h` to log a C++23 `std::stacktrace` captured on the calling thread and formatted
+  on the backend.
 
 ### Bug Fixes
 

@@ -418,6 +418,23 @@ Include the matching ``quill/std/`` header for these non-container types.
 
 Their codecs also work inside supported containers, e.g. ``std::vector<std::variant<...>>``.
 
+Logging a C++23 Stacktrace
+--------------------------
+
+With a standard library that defines ``__cpp_lib_stacktrace``, capture the stack at the point of failure.
+The macro skips capture when the log level is disabled. The backend formats the saved frames.
+
+.. code-block:: cpp
+
+    #include <stacktrace>
+    #include "quill/std/Stacktrace.h"
+
+    LOG_ERROR(logger, "Payment declined\n{stack}", std::stacktrace::current(0, 16));
+
+The named field also includes the trace in JSON. With libstdc++, linking may require ``-lstdc++exp``
+or, on older releases, ``-lstdc++_libbacktrace``. Do not capture a stacktrace in a signal handler.
+For a history of recent log messages, see :doc:`backtrace_logging`.
+
 Logging std::chrono Types
 -------------------------
 ``quill/std/Chrono.h`` supports ``std::chrono::system_clock::time_point``, ``std::chrono::duration`` and
