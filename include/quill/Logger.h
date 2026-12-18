@@ -64,13 +64,13 @@ class BackendWorker;
  * per argument type, while the call is evaluated again at each use of the alias
  */
 template <typename Arg>
-struct slow_path_arg
+struct log_statement_arg
 {
 private:
   using arg_t = remove_cvref_t<Arg>;
 
   // The Microsoft x64 ABI passes 16-byte aggregates indirectly, so copying them into a
-  // temporary before a noinline call is strictly worse than forwarding the existing reference.
+  // temporary before a call costs more than forwarding the existing reference.
   // System V x64 and AArch64 can pass two-word aggregates in registers.
 #if defined(_WIN32) && (defined(__x86_64__) || defined(_M_X64))
   static constexpr size_t max_by_value_size = sizeof(uintptr_t);
@@ -232,8 +232,35 @@ public:
    *
    * @return true if the message is written to the queue, false if it is dropped
    */
+#if !defined(_MSC_VER) || defined(__clang__)
   template <typename... Args>
   QUILL_ATTRIBUTE_HOT bool log_statement(MacroMetadata const* macro_metadata, Args&&... fmt_args)
+  {
+    constexpr bool numeric =
+      (... && (std::is_arithmetic_v<detail::remove_cvref_t<Args>> || std::is_enum_v<detail::remove_cvref_t<Args>>));
+
+    if constexpr (numeric && !detail::framed_record_v<Args...>)
+    {
+      // Pass small numbers in registers so callers need not spill temporaries to take their addresses.
+      return _log_statement<typename detail::log_statement_arg<Args>::type...>(
+        macro_metadata, static_cast<Args&&>(fmt_args)...);
+    }
+    else
+    {
+      // A custom codec can depend on the original value category even for an enum.
+      return _log_statement<Args&&...>(macro_metadata, static_cast<Args&&>(fmt_args)...);
+    }
+  }
+
+private:
+  template <typename... Args>
+  QUILL_ATTRIBUTE_HOT bool _log_statement(MacroMetadata const* macro_metadata, Args... fmt_args)
+#else
+  // MSVC can leave a separate writer out of line for strings. Keep the body in the public
+  // entry point so it can inline the whole call.
+  template <typename... Args>
+  QUILL_ATTRIBUTE_HOT bool log_statement(MacroMetadata const* macro_metadata, Args&&... fmt_args)
+#endif
   {
     QUILL_ASSERT(
       macro_metadata->event() != MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy &&
@@ -320,6 +347,7 @@ public:
     return true;
   }
 
+public:
   /**
    * Push a binary record to the spsc queue to be written by the backend thread.
    *
@@ -1263,7 +1291,7 @@ private:
   template <typename... OriginalArgs>
   QUILL_NODISCARD QUILL_NOINLINE QUILL_NOCLONE bool _log_statement_noinline(
     MacroMetadata const* macro_metadata, size_t total_size, detail::StaticRuntimeMetadata const* static_runtime_metadata,
-    typename detail::slow_path_arg<OriginalArgs>::type... fmt_args)
+    typename detail::log_statement_arg<OriginalArgs>::type... fmt_args)
   {
     if (QUILL_UNLIKELY(_thread_context == nullptr))
     {
@@ -1329,7 +1357,7 @@ private:
   template <typename... OriginalArgs>
   QUILL_NODISCARD QUILL_NOINLINE QUILL_NOCLONE QUILL_ATTRIBUTE_COLD bool _log_statement_noinline_cold(
     MacroMetadata const* macro_metadata, size_t total_size, detail::StaticRuntimeMetadata const* static_runtime_metadata,
-    typename detail::slow_path_arg<OriginalArgs>::type... fmt_args)
+    typename detail::log_statement_arg<OriginalArgs>::type... fmt_args)
   {
     if (QUILL_UNLIKELY(_thread_context == nullptr))
     {
