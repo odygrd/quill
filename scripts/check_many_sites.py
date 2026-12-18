@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""
-Check the 320 call sites and their delivery in the single and burst benchmarks.
-
-Build BENCHMARK_quill_hot_path_rdtsc_clock_many_sites_single and the corresponding _burst
-target, then run python3 scripts/check_many_sites.py <directory containing both executables>.
-For a quick check, configure with -DQUILL_BENCHMARK_DIVISOR_HOT_PATH=40.
-"""
+"""Check delivery across 320 call sites in the single and burst benchmarks."""
 
 import argparse
 import os
@@ -31,12 +25,7 @@ def messages_per_thread(output, burst):
 
 
 class DeliveryCheck:
-    """
-    Follows the records of each producer through its shuffled cycles of sites.
-
-    Producer 1 participates in both runs. Its site order restarts between them, even
-    when the first run ended partway through a shuffled cycle.
-    """
+    """Track each producer through its shuffled cycles of sites."""
 
     def __init__(self, per_thread, burst):
         """Track one benchmark scenario across both producer counts."""
@@ -56,6 +45,8 @@ class DeliveryCheck:
         previous_kind = self.kinds.setdefault(site, kind)
         if producer not in self.seen or site >= SITE_COUNT or previous_kind != kind:
             raise ValueError(f"invalid producer or statement on line {number}")
+        # Producer 1 restarts its site order in the second run, even if the first
+        # run ended partway through a shuffled cycle.
         index = self.counts[producer] % self.per_thread
         self._check_cycle(self.seen[producer], index, site, number)
 
@@ -97,8 +88,13 @@ def check_delivery(path, output, burst):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="For a quick check, configure with -DQUILL_BENCHMARK_DIVISOR_HOT_PATH=40.",
+    )
+    parser.add_argument(
+        "directory", type=Path, help=f"directory containing {PREFIX}single and {PREFIX}burst"
+    )
     directory = parser.parse_args().directory.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         for scenario, burst in (("single", 1), ("burst", 20)):
