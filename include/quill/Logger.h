@@ -88,6 +88,10 @@ private:
 
 public:
   using type = std::conditional_t<by_value, arg_t, Arg&&>;
+
+  // A two-word string view can spill to the stack when a mixed call runs out of registers.
+  // Only pass numbers by value on the hot path.
+  using hot_type = std::conditional_t<std::is_arithmetic_v<arg_t> || std::is_enum_v<arg_t>, type, Arg&&>;
 };
 
 /**
@@ -236,13 +240,9 @@ public:
   template <typename... Args>
   QUILL_ATTRIBUTE_HOT bool log_statement(MacroMetadata const* macro_metadata, Args&&... fmt_args)
   {
-    constexpr bool numeric =
-      (... && (std::is_arithmetic_v<detail::remove_cvref_t<Args>> || std::is_enum_v<detail::remove_cvref_t<Args>>));
-
-    if constexpr (numeric && !detail::framed_record_v<Args...>)
+    if constexpr (!detail::framed_record_v<Args...>)
     {
-      // Pass small numbers in registers so callers need not spill temporaries to take their addresses.
-      return _log_statement<typename detail::log_statement_arg<Args>::type...>(
+      return _log_statement<typename detail::log_statement_arg<Args>::hot_type...>(
         macro_metadata, static_cast<Args&&>(fmt_args)...);
     }
     else
