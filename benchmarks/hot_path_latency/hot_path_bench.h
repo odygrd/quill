@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <functional>
 #include <iostream>
@@ -25,7 +26,9 @@
 #include <memory>
 #include <random>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #if defined(_WIN32)
@@ -589,7 +592,17 @@ struct BenchMultiStr
   char const* status;
 };
 
-#if defined(BENCH_VECTOR_LARGESTR)
+#if defined(BENCH_MANY_SITES)
+struct BenchEvent
+{
+  uint64_t id;
+  uint64_t quantity;
+  double price;
+  std::string text;
+};
+
+using bench_payload_t = std::array<BenchEvent, MESSAGES_PER_ITERATION>;
+#elif defined(BENCH_VECTOR_LARGESTR)
 using bench_payload_t = std::vector<std::string>;
 #elif defined(BENCH_INT_INT_LARGESTR)
 using bench_payload_t = std::string;
@@ -604,7 +617,10 @@ inline std::vector<bench_payload_t> make_payloads([[maybe_unused]] size_t thread
   std::vector<bench_payload_t> payloads;
   payloads.reserve(payload_count);
 
-#if defined(BENCH_VECTOR_LARGESTR)
+#if defined(BENCH_MANY_SITES)
+  std::mt19937 rng{static_cast<uint32_t>(0xc001'c0deu + thread_num)};
+  uint64_t id = thread_num * 1'000'000ull;
+#elif defined(BENCH_VECTOR_LARGESTR)
   // Keep vector contents identical for the same producer in every executable.
   // This matters for loggers that compress or defer formatting the payload.
   std::mt19937 gen{static_cast<std::mt19937::result_type>(0xc001'c0deu + thread_num)};
@@ -621,7 +637,21 @@ inline std::vector<bench_payload_t> make_payloads([[maybe_unused]] size_t thread
 
   for (size_t i = 0; i < payload_count; ++i)
   {
-#if defined(BENCH_VECTOR_LARGESTR)
+#if defined(BENCH_MANY_SITES)
+    auto& block = payloads.emplace_back();
+    for (BenchEvent& event : block)
+    {
+      event.id = id++;
+      event.quantity = rng() % 10'000u;
+      // Three fractional digits and at most six significant digits also fit default streams.
+      event.price = static_cast<double>(rng() % 4'000u) * 0.25 + 0.125;
+      event.text.resize(4u + rng() % 61u);
+      for (char& c : event.text)
+      {
+        c = static_cast<char>('A' + rng() % 26u);
+      }
+    }
+#elif defined(BENCH_VECTOR_LARGESTR)
     std::vector<std::string> v(16);
     for (std::string& str : v)
     {
@@ -662,7 +692,18 @@ inline std::vector<bench_payload_t> make_payloads([[maybe_unused]] size_t thread
  */
 inline void touch_payload(bench_payload_t const& payload, size_t volatile& sink) noexcept
 {
-#if defined(BENCH_VECTOR_LARGESTR)
+#if defined(BENCH_MANY_SITES)
+  size_t sum = 0;
+  for (BenchEvent const& event : payload)
+  {
+    sum += static_cast<size_t>(event.id + event.quantity) + static_cast<size_t>(event.price);
+    for (char c : event.text)
+    {
+      sum += static_cast<unsigned char>(c);
+    }
+  }
+  sink = sum;
+#elif defined(BENCH_VECTOR_LARGESTR)
   size_t sum = 0;
   for (std::string const& s : payload)
   {
@@ -713,6 +754,55 @@ struct SampleMode
   bool cold;
 };
 
+#if defined(BENCH_MANY_SITES)
+// Single calls use 320 functions. Bursts use 16 functions of 20 statements each.
+constexpr size_t bench_block_count = 320 / MESSAGES_PER_ITERATION;
+static_assert(MESSAGES_PER_ITERATION == 1 || MESSAGES_PER_ITERATION == 20);
+
+// Some loggers register each site on first use. Visit every site even in a shortened run.
+constexpr size_t bench_warmup_iterations = (std::max)(WARMUP_ITERATIONS, bench_block_count);
+
+// Shuffle each cycle independently. Each producer has the same sequence across libraries and
+// platforms, independent of the other producers and the start-time schedule.
+inline std::vector<uint16_t> make_site_order(size_t thread_num, size_t samples)
+{
+  std::mt19937 rng{static_cast<uint32_t>(0x51'7e'0000u + thread_num)};
+  std::array<uint16_t, bench_block_count> blocks{};
+  for (size_t i = 0; i < blocks.size(); ++i)
+  {
+    blocks[i] = static_cast<uint16_t>(i);
+  }
+
+  std::vector<uint16_t> order;
+  order.reserve(samples);
+  while (order.size() < samples)
+  {
+    for (size_t i = blocks.size(); i > 1; --i)
+    {
+      std::swap(blocks[i - 1], blocks[rng() % i]);
+    }
+    size_t const count = (std::min)(blocks.size(), samples - order.size());
+    order.insert(order.end(), blocks.begin(), blocks.begin() + static_cast<ptrdiff_t>(count));
+  }
+  return order;
+}
+
+/**
+ * One instantiation per block. The caller selects the block before this function reads the
+ * clock. The block contains a compiler barrier after each statement. Pass the small closure
+ * by value to avoid an extra indirection when it captures a logger by reference.
+ */
+template <typename TBlock>
+BENCH_NOINLINE uint64_t bench_timed_calls(TBlock log_block, bench_payload_t const& payload)
+{
+  uint64_t volatile start = serialized_bench_clock();
+  log_block(payload);
+  uint64_t const end = serialized_bench_clock();
+  return end - start;
+}
+#else
+constexpr size_t bench_warmup_iterations = WARMUP_ITERATIONS;
+
 /**
  * The timed region: CallsPerSample calls between two reads of the benchmark clock. Returns the
  * ticks between the two reads.
@@ -744,6 +834,7 @@ BENCH_NOINLINE uint64_t bench_timed_calls(TLogFunc const& log_func, size_t i, be
   uint64_t const end = serialized_bench_clock();
   return end - start;
 }
+#endif
 
 /***/
 template <size_t CallsPerSample, typename TOnThreadStart, typename TLogFunc, typename TOnThreadExit>
@@ -757,6 +848,9 @@ inline void run_log_benchmark(size_t num_iterations, SampleMode mode, TOnThreadS
   set_thread_affinity(current_thread_num);
 
   std::vector<bench_payload_t> const payloads = make_payloads(current_thread_num);
+#if defined(BENCH_MANY_SITES)
+  auto const order = make_site_order(current_thread_num, bench_warmup_iterations + num_iterations);
+#endif
   size_t volatile payload_sink{0};
   std::unique_ptr<CacheSweeper> sweeper;
   if (mode.cold)
@@ -775,7 +869,7 @@ inline void run_log_benchmark(size_t num_iterations, SampleMode mode, TOnThreadS
   wait_for_all_threads_to_start(started_threads, participant_count, start_tsc, ns_per_tick);
 
   Schedule schedule{start_tsc.load(std::memory_order_acquire), ns_per_tick};
-  size_t const total_iterations = WARMUP_ITERATIONS + num_iterations;
+  size_t const total_iterations = bench_warmup_iterations + num_iterations;
   latencies.reserve(num_iterations);
 
   for (size_t i = 0; i < total_iterations; ++i)
@@ -792,10 +886,14 @@ inline void run_log_benchmark(size_t num_iterations, SampleMode mode, TOnThreadS
     }
     touch_payload(v, payload_sink);
 
+#if defined(BENCH_MANY_SITES)
+    uint64_t const ticks = log_func(order[i], v);
+#else
     uint64_t const ticks = bench_timed_calls<CallsPerSample>(log_func, i, v);
+#endif
 
     // The first iterations warm up the logger and are not recorded
-    if (i >= WARMUP_ITERATIONS)
+    if (i >= bench_warmup_iterations)
     {
       latencies.push_back(static_cast<double>(ticks) * ns_per_tick / static_cast<double>(CallsPerSample));
     }
@@ -874,7 +972,7 @@ inline void run_benchmark_mode(char const* benchmark_name, SampleMode mode, int3
     latencies_combined.insert(latencies_combined.end(), elem.begin(), elem.end());
   }
 
-  size_t const total_messages = (WARMUP_ITERATIONS + num_iterations) * CallsPerSample * thread_count_size;
+  size_t const total_messages = (bench_warmup_iterations + num_iterations) * CallsPerSample * thread_count_size;
   print_latency_results(benchmark_name, mode, thread_count, total_messages, latencies_combined);
 
 #if defined(BENCH_DISABLED_EXPENSIVE_ARG)

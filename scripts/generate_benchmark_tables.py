@@ -87,6 +87,15 @@ PAYLOADS = {
         "PlatformLab NanoLog, Iyengar NanoLog and Reckless cannot log a ``std::string_view``; they log the string it "
         "views, PlatformLab NanoLog as a C string and the others as a ``std::string``.",
     ),
+    "many_sites": (
+        "Multiple Call Sites",
+        "320 distinct log statements mix integers, doubles, strings and string views. Strings vary from 4 to 64 bytes. "
+        "One of the statements logs a venue and quantity.",
+        'LOG_INFO(logger, "Route 2 id={} venue={} qty={}", event.id, std::string_view{event.text}, event.quantity);',
+        "Each thread shuffles the order in advance. The timer starts inside the selected function. A single call "
+        "selects one statement. A burst selects one of 16 blocks, each with 20 different statements in a fixed "
+        "order and separate inputs. As in Mixed Arguments, libraries without string views log the string they view.",
+    ),
 }
 
 DISABLED = {"disabled_hot": "Hot", "disabled_cold": "Cold", "disabled_argument": "Expensive Argument"}

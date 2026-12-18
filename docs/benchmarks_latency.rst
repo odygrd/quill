@@ -69,7 +69,7 @@ rarely.
 - **Kept warm:** the top of the calling thread's stack and the call's arguments, which a running thread always
   has in its cache, are read back before the call is timed. Everything that belongs to the logger stays cold,
   including the benchmark's own pointer to it.
-- **Payloads and threads:** every payload, with one thread only.
+- **Payloads and threads:** each single-statement payload, with one thread only.
 - **Samples:** 20,000, after 500 warm-up calls.
 
 .. include:: benchmark_tables/latency_cold.inc
