@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check the 320 call sites and their delivery in the single and burst benchmarks.
+"""
+Check the 320 call sites and their delivery in the single and burst benchmarks.
 
 Build BENCHMARK_quill_hot_path_rdtsc_clock_many_sites_single and the corresponding _burst
 target, then run python3 scripts/check_many_sites.py <directory containing both executables>.
@@ -9,7 +10,7 @@ For a quick check, configure with -DQUILL_BENCHMARK_DIVISOR_HOT_PATH=40.
 import argparse
 import os
 import re
-import subprocess
+import subprocess  # nosec B404
 import tempfile
 from collections import Counter
 from pathlib import Path
@@ -30,13 +31,15 @@ def messages_per_thread(output, burst):
 
 
 class DeliveryCheck:
-    """Follows the records of each producer through its shuffled cycles of sites.
+    """
+    Follows the records of each producer through its shuffled cycles of sites.
 
     Producer 1 participates in both runs. Its site order restarts between them, even
     when the first run ended partway through a shuffled cycle.
     """
 
     def __init__(self, per_thread, burst):
+        """Track one benchmark scenario across both producer counts."""
         self.per_thread = per_thread
         self.burst = burst
         self.counts = Counter()
@@ -101,7 +104,10 @@ def main():
         for scenario, burst in (("single", 1), ("burst", 20)):
             name = PREFIX + scenario
             executable = directory / (name + (".exe" if os.name == "nt" else ""))
-            output = subprocess.check_output([str(executable)], cwd=tmp, text=True)
+            # Run a fixed benchmark name from the supplied build directory without a shell.
+            output = subprocess.check_output(  # nosec B603
+                [str(executable)], cwd=tmp, text=True
+            )
             count = check_delivery(Path(tmp) / (name + ".log"), output, burst)
             print(f"{scenario} passed with {count} records across {SITE_COUNT} sites")
 
