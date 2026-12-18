@@ -50,7 +50,7 @@ TEST_CASE("backend_busy_queue_notifier")
 
   // Overflow a queue that holds several hundred records. Keep its owner alive and poll
   // one record at a time, stopping well before the first idle poll.
-  constexpr size_t attempts = 1024;
+  static constexpr size_t attempts = 1024;
   auto const overflow_queue = [logger]()
   {
     for (size_t i = 0; i < attempts; ++i)
