@@ -195,6 +195,11 @@
 - `JsonSinkConfig::set_mdc_key("context")` writes the thread's MDC fields as a nested JSON object. Custom sinks
   can read the fields from `LogRecord::mdc_fields`.
 
+### Performance
+
+- Reduced calling-thread overhead on GCC and Clang when many `LOG_INFO` call sites log the same
+  numeric argument types.
+
 ### Bug Fixes
 
 - Loggers created by `simple_logger()` and `simple_logger_with_signal_handler()` now print the calling thread's

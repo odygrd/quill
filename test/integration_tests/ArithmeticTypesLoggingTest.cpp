@@ -83,6 +83,11 @@ TEST_CASE("arithmetic_types_logging")
     int& ci = i;
     LOG_INFO(logger, "ci [{}]", ci);
 
+    // The same argument types passed as mutable references, const references and temporaries.
+    LOG_INFO(logger, "values [{}] [{}] [{}] [{}]", ci, cri, ui, d);
+    ci = 47;
+    LOG_INFO(logger, "values [{}] [{}] [{}] [{}]", cri, ci + 1, 50u, 0.25);
+
 #if !defined(QUILL_NO_EXCEPTIONS)
     LOG_INFO(logger, "invalid format [{%f}]", 321.1);
 #endif
@@ -155,6 +160,9 @@ TEST_CASE("arithmetic_types_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       cri [-123]"}));
+
+  REQUIRE(quill::testing::file_contains(file_contents, "values [-123] [-123] [123] [3213213.123]"));
+  REQUIRE(quill::testing::file_contains(file_contents, "values [47] [48] [50] [0.25]"));
 
   {
     std::string expected_ptr_value_str{"LOG_INFO      " + logger_name + "       pointer ["};
