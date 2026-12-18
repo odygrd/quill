@@ -1829,4 +1829,38 @@ TEST_CASE("pattern_formatter_options_is_an_aggregate")
   REQUIRE_EQ(options.pattern_suffix, '\n');
 }
 
+TEST_CASE("plain_pattern_reads_each_record_and_each_line")
+{
+  PatternFormatter formatter{
+    PatternFormatterOptions{"%(time) %(thread_name)/%(thread_id) %(process_id) %(logger) "
+                            "%(log_level)/%(log_level_short_code) %(message)%(mdc)",
+                            "%H:%M:%S.%Qns", Timezone::GmtTime, true}};
+  LogRecord record;
+  record.log_timestamp = 1579815761000023000;
+  record.thread_name = "producer";
+  record.thread_id = "12";
+  record.process_id = "7";
+  record.logger_name = "orders";
+  record.log_level_description = "INFO";
+  record.log_level_short_code = "I";
+  record.log_message = "line one\nline two";
+  record.mdc = " [id=1]";
+  REQUIRE_EQ(std::string{formatter.format(record)},
+             "21:42:41.000023000 producer/12 7 orders INFO/I line one [id=1]\n"
+             "21:42:41.000023000 producer/12 7 orders INFO/I line two [id=1]\n");
+
+  record.thread_name = "worker";
+  record.thread_id = "23";
+  record.logger_name = "audit";
+  record.mdc = {};
+  std::string message;
+  for (size_t i = 0; i <= 65; ++i)
+  {
+    record.log_message = message;
+    REQUIRE_EQ(std::string{formatter.format(record)},
+               "21:42:41.000023000 worker/23 7 audit INFO/I " + message + "\n");
+    message += static_cast<char>('A' + i % 26);
+  }
+}
+
 TEST_SUITE_END();

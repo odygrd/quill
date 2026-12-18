@@ -76,6 +76,9 @@ public:
       _timestamp_formatter(_options.timestamp_pattern, _options.timestamp_timezone)
   {
     _set_pattern();
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+    _direct = _prepare_direct_parts();
+#endif
     _message_with_newline = (_options.format_pattern == "%(message)") && (_options.pattern_suffix == '\n');
   }
 
@@ -97,7 +100,11 @@ public:
    * the record's log_metadata.
    * @return the formatted statement, valid until the next call
    */
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT __forceinline std::string_view format(LogRecord const& record)
+#else
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::string_view format(LogRecord const& record)
+#endif
   {
     if (_options.format_pattern.empty())
     {
@@ -746,8 +753,108 @@ private:
     return std::string_view{_formatted_named_args_buffer.data(), _formatted_named_args_buffer.size()};
   }
 
-  /***/
+#if defined(_WIN32) && defined(_MSC_VER)
+  // Keep the same object layout for MSVC and clang-cl.
+  struct DirectPart
+  {
+    size_t pos;
+    size_t size;
+    std::string_view LogRecord::*field;
+  };
+
+  std::vector<DirectPart> _direct_parts;
+  QUILL_MAYBE_UNUSED bool _direct{false};
+#endif
+
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+  // MSVC leaves the general formatter out of line. Resolve plain record fields once so
+  // that formatting a line reads just the fields in its pattern, in order. The leading
+  // timestamp, trailing message and optional MDC have already been taken out of the loop.
+  QUILL_ATTRIBUTE_COLD bool _prepare_direct_parts()
+  {
+    if (!_ends_with_message)
+    {
+      return false;
+    }
+    std::vector<DirectPart> parts;
+    for (FormatPart const& part : _format_parts)
+    {
+      if (part.kind != PartKind::Value)
+      {
+        return false;
+      }
+      std::string_view LogRecord::*field;
+      switch (part.attribute)
+      {
+      case ThreadId:
+        field = &LogRecord::thread_id;
+        break;
+      case ThreadName:
+        field = &LogRecord::thread_name;
+        break;
+      case ProcessId:
+        field = &LogRecord::process_id;
+        break;
+      case Logger:
+        field = &LogRecord::logger_name;
+        break;
+      case LogLevel:
+        field = &LogRecord::log_level_description;
+        break;
+      case LogLevelShortCode:
+        field = &LogRecord::log_level_short_code;
+        break;
+      case Mdc:
+        field = &LogRecord::mdc;
+        break;
+      default:
+        return false;
+      }
+      parts.push_back({part.literal_pos, part.literal_size, field});
+    }
+
+    _direct_parts = std::move(parts);
+    return true;
+  }
+
+  QUILL_ATTRIBUTE_HOT __forceinline std::string_view _format(LogRecord const& record, std::string_view log_msg)
+  {
+    if (_direct)
+    {
+      uint64_t room = _fixed_room + log_msg.size();
+      if (_starts_with_timestamp)
+      {
+        room += _timestamp_formatter.prepare_timestamp(std::chrono::nanoseconds{record.log_timestamp});
+      }
+      if (_ends_with_mdc)
+      {
+        room += record.mdc.size();
+      }
+      for (DirectPart const& part : _direct_parts)
+      {
+        room += (record.*part.field).size();
+      }
+
+      char* out = _reserve_formatted_log_message(room);
+      if (_starts_with_timestamp)
+      {
+        out = _timestamp_formatter.write_timestamp(out);
+      }
+      for (DirectPart const& part : _direct_parts)
+      {
+        out = _write_literal(out, _literal_buffer.data() + part.pos, part.size);
+        auto const value = record.*part.field;
+        out = detail::copy_bytes(out, value.data(), value.size());
+      }
+      return _finish_statement(record, log_msg, out);
+    }
+    return _format_general(record, log_msg);
+  }
+
+  QUILL_NOINLINE std::string_view _format_general(LogRecord const& record, std::string_view log_msg)
+#else
   QUILL_ATTRIBUTE_HOT std::string_view _format(LogRecord const& record, std::string_view log_msg)
+#endif
   {
     // Only the attributes of the log statement read it, so a record built outside the backend
     // without metadata can be formatted with a pattern that does not use them
@@ -943,6 +1050,13 @@ private:
       }
     }
 
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+    return _finish_statement(record, log_msg, out);
+  }
+
+  __forceinline std::string_view _finish_statement(LogRecord const& record, std::string_view log_msg, char* out)
+  {
+#endif
     if (_ends_with_message)
     {
       out = _write_literal(out, _literal_buffer.data() + (_trailing_literal_pos - _message_literal_size),
