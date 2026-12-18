@@ -197,8 +197,8 @@
 
 ### Performance
 
-- Reduced calling-thread overhead on GCC and Clang when many `LOG_INFO` call sites log the same
-  numeric argument types.
+- Reduced calling-thread overhead on GCC and Clang when many `LOG_INFO` call sites share argument
+  types, including numbers mixed with `std::string` and `std::string_view`.
 
 ### Bug Fixes
 

@@ -210,6 +210,7 @@ TEST_CASE("string_logging")
     LOG_INFO(logger, "end_s [{}]", end_s);
     LOG_INFO(logger, "empty_sv [{}]", empty_sv);
     LOG_INFO(logger, "empty_rsv [{}]", std::string_view{});
+    LOG_INFO(logger, "mixed [{}] [{}] [{}] [{}]", s.size(), s, begin_s, std::string_view{st}.substr(2, 5));
     LOG_INFO(logger, "c_style_string_empty [{}]", c_style_string_empty);
     LOG_INFO(logger, "c_style_string [{}]", c_style_string);
     LOG_INFO(logger, "c_style_char_array_empty [{}]", c_style_char_array_empty);
@@ -267,7 +268,7 @@ TEST_CASE("string_logging")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), number_of_messages + 37);
+  REQUIRE_EQ(file_contents.size(), number_of_messages + 38);
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       csn []"}));
@@ -346,6 +347,9 @@ TEST_CASE("string_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       empty_rsv []"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       mixed [10] [adipiscing] [begin_s] [st\\x00er]"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       c_style_string_empty []"}));
