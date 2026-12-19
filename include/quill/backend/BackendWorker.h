@@ -916,7 +916,12 @@ private:
 
     _last_error_notification = error_message;
     _next_error_notification_time = now + std::chrono::seconds{5};
+    _invoke_error_notifier(error_notifier, error_message);
+  }
 
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _invoke_error_notifier(std::function<void(std::string const&)> const& error_notifier,
+                                                                  std::string const& error_message)
+  {
     QUILL_TRY
     {
       if (_draining_shutdown_diagnostics)
@@ -1025,6 +1030,15 @@ private:
       {
         _process_transit_events_batch(cached_transit_events_count, true);
       }
+
+      // A busy worker might never reach the idle check. Sample the clock after each batch
+      // or every 64 single-event polls so we do not read it for each record.
+      ++_busy_polls;
+      if (!idle && (!single_event || _busy_polls >= 64))
+      {
+        _busy_polls = 0;
+        _check_failure_counter(nullptr, true);
+      }
     }
 
     if (idle)
@@ -1121,6 +1135,8 @@ private:
     _draining_shutdown_diagnostics = false;
     _last_error_notification.clear();
     _next_error_notification_time = std::chrono::steady_clock::now();
+    _next_busy_failure_check = (std::chrono::steady_clock::time_point::min)();
+    _busy_polls = 0;
     _is_rdtsc_clock_config_valid.store(_options.sleep_duration <= _options.rdtsc_resync_interval,
                                        std::memory_order_relaxed);
 
@@ -3168,24 +3184,46 @@ private:
   /**
    * Check for dropped or blocked events
    * @param retiring_context check only this context before retirement, or all contexts when null
+   * @param periodic the busy worker already limits these reports to once per second
    */
-  QUILL_ATTRIBUTE_HOT void _check_failure_counter(ThreadContext* retiring_context = nullptr)
+  QUILL_ATTRIBUTE_HOT void _check_failure_counter(ThreadContext* retiring_context = nullptr, bool periodic = false)
   {
-    std::function<void(std::string const&)> const& error_notifier = _options.error_notifier;
-
-    if (!error_notifier)
+    if (!_options.error_notifier)
     {
       return;
     }
 
-    auto const notify_failures = [this, &error_notifier](ThreadContext* thread_context)
+    if (periodic)
+    {
+      auto const now = std::chrono::steady_clock::now();
+      if (now < _next_busy_failure_check)
+      {
+        return;
+      }
+      _next_busy_failure_check = now + std::chrono::seconds{1};
+    }
+
+    auto const report = [this, periodic](std::string const& message)
+    {
+      // A periodic count and the remaining count at idle can be equal within the same
+      // wall-clock second. Do not let one suppress the other as a duplicate error.
+      if (periodic)
+      {
+        _invoke_error_notifier(_options.error_notifier, message);
+      }
+      else
+      {
+        _notify_error(message);
+      }
+    };
+
+    auto const notify_failures = [&report](ThreadContext* thread_context)
     {
       size_t const oversized_drop_cnt = thread_context->get_and_reset_oversized_drop_counter();
 
       if (QUILL_UNLIKELY(oversized_drop_cnt > 0))
       {
-        _notify_error(
-          error_notifier,
+        report(
           fmtquill::format("{} Quill INFO: Could not allocate a larger queue and "
                            "dropped {} events too large for the current queue from "
                            "thread {}",
@@ -3202,34 +3240,30 @@ private:
         {
           if (thread_context->has_unbounded_queue_type())
           {
-            _notify_error(error_notifier,
-                          fmtquill::format("{} Quill INFO: Reached the maximum configured "
-                                           "unbounded queue capacity, or could not allocate a "
-                                           "larger queue, and dropped {} events from thread {}",
-                                           timestamp, failed_events_cnt, thread_context->thread_id()));
+            report(
+              fmtquill::format("{} Quill INFO: Reached the maximum configured "
+                               "unbounded queue capacity, or could not allocate a "
+                               "larger queue, and dropped {} events from thread {}",
+                               timestamp, failed_events_cnt, thread_context->thread_id()));
           }
           else
           {
-            _notify_error(error_notifier,
-                          fmtquill::format("{} Quill INFO: Dropped {} events from thread {}",
-                                           timestamp, failed_events_cnt, thread_context->thread_id()));
+            report(fmtquill::format("{} Quill INFO: Dropped {} events from thread {}", timestamp,
+                                    failed_events_cnt, thread_context->thread_id()));
           }
         }
         else if (thread_context->has_blocking_queue())
         {
           if (thread_context->has_unbounded_queue_type())
           {
-            _notify_error(
-              error_notifier,
-              fmtquill::format(
-                "{} Quill INFO: Reached the maximum configured unbounded queue capacity, or could "
-                "not allocate a larger queue, and experienced {} blocking occurrences on thread {}",
-                timestamp, failed_events_cnt, thread_context->thread_id()));
+            report(fmtquill::format(
+              "{} Quill INFO: Reached the maximum configured unbounded queue capacity, or could "
+              "not allocate a larger queue, and experienced {} blocking occurrences on thread {}",
+              timestamp, failed_events_cnt, thread_context->thread_id()));
           }
           else
           {
-            _notify_error(
-              error_notifier,
+            report(
               fmtquill::format("{} Quill INFO: Experienced {} blocking occurrences on thread {}",
                                timestamp, failed_events_cnt, thread_context->thread_id()));
           }
@@ -4444,6 +4478,7 @@ private:
   // Custom epoch clocks have their own timeline and do not wait for the grace period.
   uint64_t _grace_timestamp_limit{(std::numeric_limits<uint64_t>::max)()};
   size_t _batch_reads_left{0}; /** The queue reads that the current batch can still take records with */
+  uint32_t _busy_polls{0};
   bool _interrupt_mdc_reads_on_stop{false};
   bool _batch_full_check_needed{true};
   bool _batch_interrupted{false}; /** The last batch ended on a refill, the grace period or its budget with events left to write */
@@ -4456,6 +4491,7 @@ private:
   std::string _last_error_notification;
   std::chrono::steady_clock::time_point _last_rdtsc_resync_time;
   std::chrono::steady_clock::time_point _last_sink_flush_time;
+  std::chrono::steady_clock::time_point _next_busy_failure_check;
   std::chrono::steady_clock::time_point _next_error_notification_time{std::chrono::steady_clock::now()};
   std::atomic<uint32_t> _worker_thread_id{0};  /** cached backend worker thread id */
   std::atomic<bool> _is_worker_running{false}; /** The spawned backend thread status */
