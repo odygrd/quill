@@ -861,7 +861,11 @@ protected:
   }
 
   /** Appends to the native write buffer, which is written to the file when it is full */
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+  QUILL_ATTRIBUTE_HOT __forceinline void _write_buffered(char const* data, size_t size)
+#else
   QUILL_ATTRIBUTE_HOT void _write_buffered(char const* data, size_t size)
+#endif
   {
     // Counted also when the flush below fails: a record that the file cannot take brings a sink
     // that rotates by size closer to its rotation, which makes room when it removes a backup

@@ -197,6 +197,8 @@
 
 ### Performance
 
+- Improved backend throughput on MSVC for patterns that end in `%(message)` and use plain fields
+  such as the thread ID and log level, with an optional leading timestamp and trailing MDC.
 - Reduced calling-thread overhead on GCC and Clang when many `LOG_INFO` call sites share argument
   types, including numbers mixed with `std::string` and `std::string_view`.
 

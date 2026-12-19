@@ -85,6 +85,20 @@ public:
 
   /***/
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::string const& format_timestamp(time_t timestamp)
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+  {
+    // Keep the cache hit small enough to inline. The deadline can force a refresh
+    // even within the same second.
+    if (timestamp == _cached_timestamp && timestamp < _next_recalculation_timestamp)
+    {
+      return _pre_formatted_ts;
+    }
+    return _update_timestamp(timestamp);
+  }
+
+private:
+  QUILL_NOINLINE std::string const& _update_timestamp(time_t timestamp)
+#endif
   {
     // First we check for the edge case where the given timestamp is back in time. This is when
     // the timestamp provided is less than our cached_timestamp. We only expect to format timestamps
@@ -256,6 +270,9 @@ public:
     return _pre_formatted_ts;
   }
 
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+public:
+#endif
   /**
    * Only the exact %H, %M, %S, %I, %k, %l and %s specifiers are refreshed from the cached time.
    * Composite specifiers that embed the time of day (%X, %c, BSD %+), and time-of-day specifiers

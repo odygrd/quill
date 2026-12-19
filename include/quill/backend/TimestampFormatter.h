@@ -128,7 +128,11 @@ public:
    * and then write_timestamp()
    * @return the size of the formatted timestamp
    */
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT __forceinline size_t prepare_timestamp(std::chrono::nanoseconds time_since_epoch)
+#else
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT size_t prepare_timestamp(std::chrono::nanoseconds time_since_epoch)
+#endif
   {
     int64_t const timestamp_ns = time_since_epoch.count();
 
@@ -158,7 +162,11 @@ public:
    * Writes the timestamp of the last prepare_timestamp() to `dest`, which has room for it
    * @return the end of the timestamp in `dest`
    */
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+  QUILL_ATTRIBUTE_HOT __forceinline char* write_timestamp(char* dest) const noexcept
+#else
   QUILL_ATTRIBUTE_HOT char* write_timestamp(char* dest) const noexcept
+#endif
   {
     dest = copy_bytes(dest, _part_1->data(), _part_1->size());
 
@@ -195,6 +203,38 @@ public:
   QUILL_NODISCARD std::string const& warning() const noexcept { return _warning; }
 
 private:
+#if defined(_WIN32) && defined(_MSC_VER) && !defined(__clang__)
+  // MSVC can compute each three-digit group independently. The caller has already
+  // scaled the fraction to the requested precision (3, 6 or 9 digits).
+  static char* _write_fractional_seconds(char* dest, uint32_t value, uint32_t digits) noexcept
+  {
+    static constexpr auto triples = []() constexpr
+    {
+      std::array<char, 3000> table{};
+      for (size_t i = 0; i < 1000; ++i)
+      {
+        table[3 * i] = static_cast<char>('0' + i / 100);
+        table[3 * i + 1] = static_cast<char>('0' + i / 10 % 10);
+        table[3 * i + 2] = static_cast<char>('0' + i % 10);
+      }
+      return table;
+    }();
+
+    if (digits == 9)
+    {
+      std::memcpy(dest, triples.data() + (value / 1'000'000 % 1000) * 3, 3);
+      dest += 3;
+    }
+    if (digits >= 6)
+    {
+      std::memcpy(dest, triples.data() + (value / 1000 % 1000) * 3, 3);
+      dest += 3;
+    }
+    std::memcpy(dest, triples.data() + (value % 1000) * 3, 3);
+    return dest + 3;
+  }
+
+#else
   /**
    * Writes the `digits` lowest decimal digits of `fractional_seconds`, zero padded. Writing two
    * digits per division halves the chain of dependent divisions compared to one digit at a time.
@@ -221,6 +261,7 @@ private:
     return end;
   }
 
+#endif
 private:
   /** Contains the additional specifier name, at the same index as the enum **/
   static constexpr std::array<char const*, 4> specifier_name{"", "%Qms", "%Qus", "%Qns"};

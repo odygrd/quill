@@ -2215,4 +2215,30 @@ TEST_CASE("file_sink_reopens_during_later_writes")
 #endif
 }
 
+TEST_CASE("buffered_file_sink_preserves_short_writes_across_flushes")
+{
+  fs::path const filename = "buffered_file_sink_preserves_short_writes_across_flushes.log";
+  testing::remove_file(filename);
+  std::string expected;
+  {
+    FileSinkConfig config;
+    config.set_open_mode('w');
+    config.set_write_buffer_size(4096);
+    FileSink sink{filename, config};
+    for (size_t i = 1; i <= 192; ++i)
+    {
+      std::string bytes;
+      for (size_t j = 0; j < i; ++j)
+      {
+        bytes += static_cast<char>((i + j) % 127);
+      }
+      write_log_statement(sink, bytes);
+      expected += bytes;
+    }
+    sink.flush_sink(SinkFlushReason::Explicit);
+    REQUIRE(read_file_bytes(filename) == expected);
+  }
+  testing::remove_file(filename);
+}
+
 TEST_SUITE_END();
