@@ -16,7 +16,11 @@
  */
 void timer_only_benchmark(std::vector<int32_t> const& thread_count_array, size_t num_iterations_per_thread)
 {
-#if defined(BENCH_DISABLED_EXPENSIVE_ARG)
+#if defined(BENCH_MANY_SITES)
+  #define BENCH_TIMER_ONLY
+  #include "many_sites.inc"
+  #undef BENCH_TIMER_ONLY
+#elif defined(BENCH_DISABLED_EXPENSIVE_ARG)
   // The reference of the disabled argument scenario: the argument is computed on every call
   auto log_func = [](uint64_t i, uint64_t j, double const& d)
   {

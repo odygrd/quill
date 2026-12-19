@@ -6,7 +6,9 @@
 # BENCHMARK_quill_hot_path_<variant>_disabled and BENCHMARK_quill_hot_path_<variant>_disabled_argument.
 # Each benchmark writes its log to <target>.log in the working directory.
 
-set(QUILL_HOT_PATH_ALL_PAYLOADS int_int_double int_int_largestr vector_largestr multi_str)
+include(many_sites.cmake)
+
+set(QUILL_HOT_PATH_ALL_PAYLOADS int_int_double int_int_largestr vector_largestr multi_str many_sites)
 set(QUILL_HOT_PATH_ALL_SCENARIOS burst single cold)
 
 # The backend, sink and logger are created in a separate setup file, built with the same
@@ -41,13 +43,20 @@ function(add_hot_path_latency_benchmark VARIANT)
     foreach (PAYLOAD ${ARG_PAYLOADS})
         string(TOUPPER "BENCH_${PAYLOAD}" PAYLOAD_DEFINITION)
         foreach (SCENARIO ${ARG_SCENARIOS})
+            if (PAYLOAD STREQUAL "many_sites" AND SCENARIO STREQUAL "cold")
+                continue()
+            endif ()
             # burst is the default scenario
             set(SCENARIO_DEFINITION)
             if (NOT SCENARIO STREQUAL "burst")
                 string(TOUPPER "BENCH_SCENARIO_${SCENARIO}" SCENARIO_DEFINITION)
             endif ()
-            add_hot_path_latency_target(BENCHMARK_quill_hot_path_${VARIANT}_${PAYLOAD}_${SCENARIO} "${SOURCES}"
+            set(TARGET_NAME BENCHMARK_quill_hot_path_${VARIANT}_${PAYLOAD}_${SCENARIO})
+            add_hot_path_latency_target(${TARGET_NAME} "${SOURCES}"
                     ${PAYLOAD_DEFINITION} ${SCENARIO_DEFINITION} ${ARG_DEFINITIONS})
+            if (PAYLOAD STREQUAL "many_sites")
+                target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+            endif ()
         endforeach ()
     endforeach ()
 

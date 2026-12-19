@@ -1,0 +1,15 @@
+# Emit a separate source line for each statement so even loggers that use __LINE__ get 320 sites.
+# Every block has four examples of each signature. Vary the order between blocks.
+set(site_kinds QUOTE ORDER ROUTE FILL TRADE)
+set(sites "")
+foreach(block RANGE 0 15)
+    string(APPEND sites "BENCH_BLOCK_BEGIN(${block})\n")
+    foreach(slot RANGE 0 19)
+        math(EXPR site "20 * ${block} + ${slot}")
+        math(EXPR kind "(${slot} * (1 + ${block} % 4) + ${slot} / 5 + ${block}) % 5")
+        list(GET site_kinds ${kind} signature)
+        string(APPEND sites "BENCH_SITE(${site}, ${slot}, ${signature})\n")
+    endforeach()
+    string(APPEND sites "BENCH_BLOCK_END()\n")
+endforeach()
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/many_sites.def" CONTENT "${sites}")

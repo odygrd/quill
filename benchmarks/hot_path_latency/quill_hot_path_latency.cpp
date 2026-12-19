@@ -36,7 +36,14 @@ void quill_benchmark(std::vector<int32_t> const& thread_count_array, size_t num_
   logger_t* logger = bench_setup();
 
   // Define a logging lambda
-#ifdef BENCH_SCENARIO_DISABLED
+#if defined(BENCH_MANY_SITES)
+  char const* benchmark_type = "[benchmark_type: many_sites]";
+  // The format is a parameter of its own: the traditional MSVC preprocessor passes a forwarded
+  // __VA_ARGS__ on as one argument, which would become the format of LOG_INFO
+  #define BENCH_LOG(fmt, ...) LOG_INFO(logger, fmt, __VA_ARGS__)
+  #include "many_sites.inc"
+  #undef BENCH_LOG
+#elif defined(BENCH_SCENARIO_DISABLED)
   // A statement below the logger's level
   char const* benchmark_type = "[benchmark_type: int_int_double]";
 
@@ -67,8 +74,8 @@ void quill_benchmark(std::vector<int32_t> const& thread_count_array, size_t num_
   };
 #else
   static_assert(false,
-                "define BENCH_INT_INT_DOUBLE, BENCH_INT_INT_LARGESTR, BENCH_VECTOR_LARGESTR, or "
-                "BENCH_MULTI_STR");
+                "define BENCH_INT_INT_DOUBLE, BENCH_INT_INT_LARGESTR, BENCH_VECTOR_LARGESTR, "
+                "BENCH_MULTI_STR, or BENCH_MANY_SITES");
 #endif
 
   auto on_start = [logger]()
