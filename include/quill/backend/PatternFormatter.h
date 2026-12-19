@@ -429,6 +429,13 @@ private:
       pos = closed_paren_pos + 1u;
     }
 
+    // The fields in the default pattern are prepared in _format(). Check once if
+    // this pattern needs any of the others too.
+    auto other_attributes = _is_set_in_pattern;
+    other_attributes.reset(Time).reset(LogLevel).reset(Logger).reset(ThreadId);
+    other_attributes.reset(ShortSourceLocation).reset(Mdc).reset(Message);
+    _has_other_attributes = other_attributes.any();
+
     _take_out_leading_and_trailing_parts();
 
     _trailing_literal_pos = literal_begin;
@@ -747,25 +754,10 @@ private:
   }
 
   /***/
-  QUILL_ATTRIBUTE_HOT std::string_view _format(LogRecord const& record, std::string_view log_msg)
+  QUILL_NOINLINE uint64_t _prepare_other_attributes(LogRecord const& record)
   {
-    // Only the attributes of the log statement read it, so a record built outside the backend
-    // without metadata can be formatted with a pattern that does not use them
     MacroMetadata const* const log_statement_metadata = record.log_metadata;
-    std::vector<std::pair<std::string, std::string>> const* named_args = record.named_args;
-
-    // The sum of the sizes of the values, for the room that the statement takes
     uint64_t values_size{0};
-
-    if (_is_set_in_pattern[Attribute::Time])
-    {
-      // A timestamp without format specs is written straight into the statement, while it is
-      // formatted on its own for the specs
-      std::chrono::nanoseconds const timestamp{record.log_timestamp};
-      values_size += _is_timestamp_written_in_place
-        ? _timestamp_formatter.prepare_timestamp(timestamp)
-        : _set_arg_val<Attribute::Time>(_timestamp_formatter.format_timestamp(timestamp));
-    }
 
     if (_is_set_in_pattern[Attribute::FileName])
     {
@@ -781,11 +773,6 @@ private:
       values_size += _set_arg_val<Attribute::CallerFunction>(function_name);
     }
 
-    if (_is_set_in_pattern[Attribute::LogLevel])
-    {
-      values_size += _set_arg_val<Attribute::LogLevel>(record.log_level_description);
-    }
-
     if (_is_set_in_pattern[Attribute::LogLevelShortCode])
     {
       values_size += _set_arg_val<Attribute::LogLevelShortCode>(record.log_level_short_code);
@@ -796,19 +783,9 @@ private:
       values_size += _set_arg_val<Attribute::LineNumber>(log_statement_metadata->line());
     }
 
-    if (_is_set_in_pattern[Attribute::Logger])
-    {
-      values_size += _set_arg_val<Attribute::Logger>(record.logger_name);
-    }
-
     if (_is_set_in_pattern[Attribute::FullPath])
     {
       values_size += _set_arg_val<Attribute::FullPath>(log_statement_metadata->full_path());
-    }
-
-    if (_is_set_in_pattern[Attribute::ThreadId])
-    {
-      values_size += _set_arg_val<Attribute::ThreadId>(record.thread_id);
     }
 
     if (_is_set_in_pattern[Attribute::ThreadName])
@@ -828,20 +805,9 @@ private:
         _options.source_location_remove_relative_paths));
     }
 
-    if (_is_set_in_pattern[Attribute::ShortSourceLocation])
-    {
-      values_size +=
-        _set_arg_val<Attribute::ShortSourceLocation>(log_statement_metadata->short_source_location());
-    }
-
     if (_is_set_in_pattern[Attribute::NamedArgs])
     {
-      values_size += _set_arg_val<Attribute::NamedArgs>(_format_named_args(named_args));
-    }
-
-    if (_is_set_in_pattern[Attribute::Mdc])
-    {
-      values_size += _set_arg_val<Attribute::Mdc>(record.mdc);
+      values_size += _set_arg_val<Attribute::NamedArgs>(_format_named_args(record.named_args));
     }
 
     if (_is_set_in_pattern[Attribute::Tags])
@@ -862,6 +828,59 @@ private:
       }
 
       values_size += _set_arg_val<Attribute::Tags>(tags);
+    }
+
+    return values_size;
+  }
+
+  QUILL_ATTRIBUTE_HOT std::string_view _format(LogRecord const& record, std::string_view log_msg)
+  {
+    // Only the attributes of the log statement read it, so a record built outside the backend
+    // without metadata can be formatted with a pattern that does not use them
+    MacroMetadata const* const log_statement_metadata = record.log_metadata;
+
+    // The sum of the sizes of the values, for the room that the statement takes
+    uint64_t values_size{0};
+
+    if (_is_set_in_pattern[Attribute::Time])
+    {
+      // A timestamp without format specs is written straight into the statement, while it is
+      // formatted on its own for the specs
+      std::chrono::nanoseconds const timestamp{record.log_timestamp};
+      values_size += _is_timestamp_written_in_place
+        ? _timestamp_formatter.prepare_timestamp(timestamp)
+        : _set_arg_val<Attribute::Time>(_timestamp_formatter.format_timestamp(timestamp));
+    }
+
+    if (_is_set_in_pattern[Attribute::LogLevel])
+    {
+      values_size += _set_arg_val<Attribute::LogLevel>(record.log_level_description);
+    }
+
+    if (_is_set_in_pattern[Attribute::Logger])
+    {
+      values_size += _set_arg_val<Attribute::Logger>(record.logger_name);
+    }
+
+    if (_is_set_in_pattern[Attribute::ThreadId])
+    {
+      values_size += _set_arg_val<Attribute::ThreadId>(record.thread_id);
+    }
+
+    if (_is_set_in_pattern[Attribute::ShortSourceLocation])
+    {
+      values_size +=
+        _set_arg_val<Attribute::ShortSourceLocation>(log_statement_metadata->short_source_location());
+    }
+
+    if (_is_set_in_pattern[Attribute::Mdc])
+    {
+      values_size += _set_arg_val<Attribute::Mdc>(record.mdc);
+    }
+
+    if (_has_other_attributes)
+    {
+      values_size += _prepare_other_attributes(record);
     }
 
     if (_ends_with_message)
@@ -977,6 +996,7 @@ private:
 
   std::array<std::string_view, Attribute::ATTR_NR_ITEMS> _attribute_values{};
   std::bitset<Attribute::ATTR_NR_ITEMS> _is_set_in_pattern;
+  bool _has_other_attributes{false};
   bool _has_values_not_copied{false}; /** A part is written by fmt or truncated, see _format() */
   bool _is_timestamp_written_in_place{false}; /** %(time) without format specs, see _format() */
   bool _starts_with_timestamp{false}; /** %(time) is written before the parts, see _set_pattern() */

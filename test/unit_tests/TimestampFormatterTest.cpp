@@ -251,4 +251,14 @@ TEST_CASE("msvcrt_unsupported_c99_timestamp_directive_throws")
 #endif
 }
 
+TEST_CASE("fractional_seconds_keep_leading_zeroes_across_second_boundaries")
+{
+  TimestampFormatter formatter{"%H:%M:%S.%Qns", quill::Timezone::GmtTime};
+  using std::chrono::nanoseconds;
+  REQUIRE_EQ(formatter.format_timestamp(nanoseconds{1587161887999999999}), "22:18:07.999999999");
+  REQUIRE_EQ(formatter.format_timestamp(nanoseconds{1587161888000000000}), "22:18:08.000000000");
+  REQUIRE_EQ(formatter.format_timestamp(nanoseconds{1587161888001002003}), "22:18:08.001002003");
+  REQUIRE_EQ(formatter.format_timestamp(nanoseconds{1587161887000000007}), "22:18:07.000000007");
+}
+
 TEST_SUITE_END();
