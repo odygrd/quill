@@ -200,9 +200,9 @@ public:
   /**
    * @throws QuillError if the capacity is too large or the storage cannot be allocated
    */
-  QUILL_ATTRIBUTE_HOT explicit BoundedSPSCQueueImpl(integer_type capacity,
-                                                    HugePagesPolicy huge_pages_policy = HugePagesPolicy::Never,
-                                                    integer_type reader_store_percent = 5)
+  QUILL_ATTRIBUTE_COLD explicit BoundedSPSCQueueImpl(integer_type capacity,
+                                                     HugePagesPolicy huge_pages_policy = HugePagesPolicy::Never,
+                                                     integer_type reader_store_percent = 5)
     : BoundedSPSCQueueImpl(std::nothrow, _validate_capacity(capacity), huge_pages_policy, reader_store_percent)
   {
     if (QUILL_UNLIKELY(!has_storage()))
@@ -248,6 +248,11 @@ public:
       return;
     }
 
+#if defined(__linux__) && defined(__x86_64__)
+    _write_storage = _storage;
+    _write_mask = _mask;
+#endif
+
     // reader_pos starts at 0, so cached value is 0 + capacity
     _writer.reader_pos_cache_plus_capacity = _capacity;
   }
@@ -267,7 +272,11 @@ public:
 
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT WriteReservation prepare_write_reserve_cached(integer_type n) noexcept
   {
+#if defined(__linux__) && defined(__x86_64__)
+    return _writer.prepare_write_reserve_cached(_write_storage, _write_mask, n);
+#else
     return _writer.prepare_write_reserve_cached(_storage, _mask, n);
+#endif
   }
 
   QUILL_ATTRIBUTE_HOT void finish_write(integer_type n) noexcept { _writer.finish_write(n); }
@@ -487,6 +496,18 @@ private:
   }
 
 private:
+#if defined(__linux__) && defined(__x86_64__)
+  // A cached reservation needs only this first line. The consumer uses the original
+  // storage pointer and mask, leaving the producer's position private between bursts.
+  alignas(QUILL_CACHE_LINE_ALIGNED) std::byte* _write_storage{nullptr};
+  integer_type _write_mask{0};
+  Writer _writer;
+
+  alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<integer_type> _atomic_writer_pos{0};
+
+  // A reservation that refreshes its read limit needs the capacity on this line too.
+  alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<integer_type> _atomic_reader_pos{0};
+#endif
   integer_type const _capacity;
   integer_type const _mask;
   integer_type const _bytes_per_batch;
@@ -494,10 +515,12 @@ private:
   size_t _mapped_size{0}; /**< Length to munmap(); only needed when the queue is destroyed */
   HugePagesPolicy const _huge_pages_policy;
 
+#if !defined(__linux__) || !defined(__x86_64__)
   alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<integer_type> _atomic_writer_pos{0};
   alignas(QUILL_CACHE_LINE_ALIGNED) Writer _writer;
 
   alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<integer_type> _atomic_reader_pos{0};
+#endif
   alignas(QUILL_CACHE_LINE_ALIGNED) integer_type _reader_pos{0};
   mutable integer_type _writer_pos_cache{0};
 };

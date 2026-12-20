@@ -242,6 +242,16 @@ TEST_CASE("unbounded_queue_cached_reservation_across_nodes")
   REQUIRE_EQ(buffer.producer_capacity(), 8 * initial_capacity);
   REQUIRE_EQ(buffer.bytes_written(), 5 * record_count * record_size);
   REQUIRE_EQ(buffer.bytes_read(), 5 * record_count * record_size);
+
+  // After shrinking, the next lap must wrap at the new capacity and use the new storage.
+  buffer.shrink(initial_capacity);
+  for (uint32_t i = 0; i < 2 * initial_capacity / record_size; ++i)
+  {
+    write_record(i);
+    REQUIRE_EQ(read_record(), i);
+  }
+  REQUIRE_EQ(buffer.producer_capacity(), initial_capacity);
+  REQUIRE(buffer.empty());
 }
 
 TEST_CASE("unbounded_queue_read_write_multithreaded_plain_ints")

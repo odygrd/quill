@@ -38,12 +38,11 @@ TEST_CASE("read_write_buffer")
       buffer.commit_write();
     }
 
-    {
-      std::byte* write_buf = buffer.prepare_write(32u);
-      REQUIRE_NE(write_buf, nullptr);
-      buffer.finish_write(32u);
-      buffer.commit_write();
-    }
+    // The first write refreshed the limit if needed. The second half of the ring
+    // must now be available through the producer's cached pointer and mask.
+    auto const reservation = buffer.prepare_write_reserve_cached(32u);
+    REQUIRE_NE(reservation.write_buffer, nullptr);
+    buffer.finish_and_commit_write_reservation(reservation.writer_pos + 32u);
 
     {
       std::byte* res = buffer.prepare_read();
@@ -54,7 +53,7 @@ TEST_CASE("read_write_buffer")
 
     {
       std::byte* res = buffer.prepare_read();
-      REQUIRE(res);
+      REQUIRE_EQ(res, reservation.write_buffer);
       buffer.finish_read(32u);
       buffer.commit_read();
 

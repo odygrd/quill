@@ -197,6 +197,8 @@
 
 ### Performance
 
+- On Linux x86-64, reduced memory use per logging thread and the size of the code generated for
+  bounded queue log calls. The configured queue capacity is unchanged.
 - Improved backend throughput for text logging with the default pattern and custom patterns that
   use the same fields, especially when printing fractional seconds.
 - Reduced calling-thread overhead on GCC and Clang when many `LOG_INFO` call sites share argument
