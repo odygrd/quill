@@ -90,8 +90,8 @@ public:
    */
   UnboundedSPSCQueue(size_t initial_bounded_queue_capacity, size_t max_capacity,
                      HugePagesPolicy huge_pages_policy = quill::HugePagesPolicy::Never)
-    : _producer(new Node(initial_bounded_queue_capacity, huge_pages_policy)),
-      _max_capacity(next_power_of_two(max_capacity)),
+    : _max_capacity(next_power_of_two(max_capacity)),
+      _producer(new Node(initial_bounded_queue_capacity, huge_pages_policy)),
       _consumer(_producer)
   {
     _use_producer_node();
@@ -415,19 +415,18 @@ private:
   }
 
 private:
+  alignas(QUILL_CACHE_LINE_ALIGNED) size_t _max_capacity; /**< producer only, to grow */
+
   /**
-   * Modified by either the producer or consumer but never both.
-   *
-   * The producer writes to the queue of its node with copies of the queue's storage, mask and
-   * Writer. They are kept here, next to _producer and at the start of the thread context, so that a
-   * log statement reads one cache line at one-byte offsets. Moved behind _producer, they would add
-   * a dependent cache miss to each log statement of a thread that has not logged for a while.
+   * Keep the fields used on every write together on the second cache line of the thread context.
+   * This reduces cache misses between calls while keeping the offsets short on x86. The local
+   * copies of the storage pointer, mask and writer let us reserve space without following _producer.
    */
-  alignas(QUILL_CACHE_LINE_ALIGNED) Node* _producer{nullptr};
+  alignas(QUILL_CACHE_LINE_SIZE) Node* _producer{nullptr};
   std::byte* _storage{nullptr};
   size_t _mask{0};
   BoundedSPSCQueue::Writer _writer;
-  size_t _max_capacity; /**< producer only, to grow */
+
   alignas(QUILL_CACHE_LINE_ALIGNED) Node* _consumer{nullptr};
   size_t _bytes_read_from_previous_nodes{0};    /**< consumer only */
   mutable Node const* _counted_node{_consumer}; /**< consumer only, see bytes_written() */
