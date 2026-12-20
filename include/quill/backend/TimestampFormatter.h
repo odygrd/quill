@@ -195,30 +195,33 @@ public:
   QUILL_NODISCARD std::string const& warning() const noexcept { return _warning; }
 
 private:
-  /**
-   * Writes the `digits` lowest decimal digits of `fractional_seconds`, zero padded. Writing two
-   * digits per division halves the chain of dependent divisions compared to one digit at a time.
-   * @return the end of the digits in `dest`
-   */
-  static char* _write_fractional_seconds(char* dest, uint32_t fractional_seconds, uint32_t digits) noexcept
+  // Independent groups of three digits for the three supported precisions.
+  static char* _write_fractional_seconds(char* dest, uint32_t value, uint32_t digits) noexcept
   {
-    char* const end = dest + digits;
-    char* write_pos = end;
-
-    while (digits >= 2)
+    static constexpr auto triples = []() constexpr
     {
-      write_pos -= 2;
-      std::memcpy(write_pos, fmtquill::detail::digits2(fractional_seconds % 100), 2);
-      fractional_seconds /= 100;
-      digits -= 2;
-    }
+      std::array<char, 3000> table{};
+      for (size_t i = 0; i < 1000; ++i)
+      {
+        table[3 * i] = static_cast<char>('0' + i / 100);
+        table[3 * i + 1] = static_cast<char>('0' + i / 10 % 10);
+        table[3 * i + 2] = static_cast<char>('0' + i % 10);
+      }
+      return table;
+    }();
 
-    if (digits != 0)
+    if (digits == 9)
     {
-      *--write_pos = static_cast<char>('0' + (fractional_seconds % 10));
+      std::memcpy(dest, triples.data() + (value / 1000000 % 1000) * 3, 3);
+      dest += 3;
     }
-
-    return end;
+    if (digits >= 6)
+    {
+      std::memcpy(dest, triples.data() + (value / 1000 % 1000) * 3, 3);
+      dest += 3;
+    }
+    std::memcpy(dest, triples.data() + (value % 1000) * 3, 3);
+    return dest + 3;
   }
 
 private:

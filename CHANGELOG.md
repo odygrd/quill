@@ -197,6 +197,8 @@
 
 ### Performance
 
+- Improved backend throughput for text logging with the default pattern and custom patterns that
+  use the same fields, especially when printing fractional seconds.
 - Reduced calling-thread overhead on GCC and Clang when many `LOG_INFO` call sites share argument
   types, including numbers mixed with `std::string` and `std::string_view`.
 

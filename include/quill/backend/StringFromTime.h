@@ -86,6 +86,16 @@ public:
   /***/
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT std::string const& format_timestamp(time_t timestamp)
   {
+    if (timestamp == _cached_timestamp && timestamp < _next_recalculation_timestamp)
+    {
+      return _pre_formatted_ts;
+    }
+    return _update_timestamp(timestamp);
+  }
+
+private:
+  QUILL_NOINLINE std::string const& _update_timestamp(time_t timestamp)
+  {
     // First we check for the edge case where the given timestamp is back in time. This is when
     // the timestamp provided is less than our cached_timestamp. We only expect to format timestamps
     // that are incrementing not those back in time. In this case we just fall back to calling strfime.
@@ -256,6 +266,7 @@ public:
     return _pre_formatted_ts;
   }
 
+public:
   /**
    * Only the exact %H, %M, %S, %I, %k, %l and %s specifiers are refreshed from the cached time.
    * Composite specifiers that embed the time of day (%X, %c, BSD %+), and time-of-day specifiers
