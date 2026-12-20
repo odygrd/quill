@@ -285,8 +285,8 @@ struct TransitEvent
   LoggerBase* logger_base{nullptr};
 
   /**
-   * The formatted message. An event does not own it: it is stored in the MessageArena of the
-   * TransitEventBuffer or BacktraceStorage that holds the event, and released with the event.
+   * The formatted message refers to the static format string or to the MessageArena of the
+   * TransitEventBuffer or BacktraceStorage that holds the event.
    */
   std::string_view formatted_msg;
   std::unique_ptr<ExtraData> extra_data; /** A unique ptr to save space as these fields not always used */

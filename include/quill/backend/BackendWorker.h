@@ -2136,6 +2136,15 @@ private:
       FormatArgsDecoder format_args_decoder;
       std::memcpy(&format_args_decoder, &decoder_bits, sizeof(format_args_decoder));
 
+      // A plain log record can borrow its message from the static metadata. Even an
+      // unused argument must be decoded, and an active MDC needs a snapshot.
+      if (format_args_decoder == decoder_ptr<> && event == MacroMetadata::Event::Log &&
+          transit_event->macro_metadata->has_no_braces() && !thread_context->_backend_mdc_state)
+      {
+        thread_context->_transit_event_buffer->push_back_literal();
+        return true;
+      }
+
       if (is_mdc_event)
       {
         return _apply_mdc_event(*thread_context, event, format_args_decoder, read_pos);

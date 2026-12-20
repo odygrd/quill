@@ -398,6 +398,22 @@ TEST_CASE("source_location_is_scanned_from_its_end")
   REQUIRE_STREQ(no_file_name.line(), "7");
 }
 
+TEST_CASE("has_no_braces")
+{
+  auto const plain = [](char const* fmt)
+  {
+    return MacroMetadata{"f.cpp:1", "", fmt, nullptr, LogLevel::Info, MacroMetadata::Event::Log}.has_no_braces();
+  };
+
+  REQUIRE(plain(""));
+  REQUIRE(plain("line one\nline two"));
+  REQUIRE_FALSE(plain("{}"));
+  REQUIRE_FALSE(plain("{{escaped}}"));
+  REQUIRE_FALSE(plain("{name}"));
+  REQUIRE_FALSE(plain("}"));
+  REQUIRE_FALSE(plain("{"));
+}
+
 TEST_CASE("has_only_empty_fields")
 {
   auto const has_only_empty_fields = [](char const* fmt)

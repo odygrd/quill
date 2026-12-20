@@ -197,6 +197,8 @@
 
 ### Performance
 
+- Improved backend throughput for logging macros such as `LOG_INFO(logger, "Connected")` with
+  a fixed message and no arguments.
 - Improved backend throughput for text logging with the default pattern and custom patterns that
   use the same fields, especially when printing fractional seconds.
 - Reduced calling-thread overhead on GCC and Clang when many `LOG_INFO` call sites share argument

@@ -18,6 +18,7 @@
   #include <cstddef>
   #include <cstdint>
   #include <cstring>
+  #include <string_view>
   #include <utility>
   #include <vector>
 #endif
@@ -214,6 +215,16 @@ public:
   QUILL_NODISCARD TransitEvent const& uncommitted_event() const noexcept
   {
     return _storage[_writer_pos & _mask];
+  }
+
+  /** Borrow the message from the static metadata. Commit an empty message for pop_front(). */
+  QUILL_ATTRIBUTE_HOT void push_back_literal() noexcept
+  {
+    TransitEvent& event = _storage[_writer_pos & _mask];
+    MacroMetadata const& metadata = *event.macro_metadata;
+    (void)_message_arena.commit_message();
+    event.formatted_msg = std::string_view{metadata.message_format(), metadata.message_format_size()};
+    ++_writer_pos;
   }
 
   /** Adds back() to the buffer, with the formatted message that was written to back_message() */

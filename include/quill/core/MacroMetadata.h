@@ -168,10 +168,15 @@ public:
     return (_format_flags & _only_empty_fields_flag) != 0;
   }
 
+  /** True when the format scan ruled out both replacement fields and escaped braces. */
+  QUILL_NODISCARD constexpr bool has_no_braces() const noexcept
+  {
+    return (_format_flags & _no_braces_flag) != 0;
+  }
+
   /**
-   * @return true if each character of message_format() is printable ASCII, from ' ' to '~'. The
-   * backend reads it only for a format string that has_only_empty_fields(), so it can be false for
-   * a printable format string with named fields or that fmt rejects
+   * @return true if the scan confirmed printable ASCII, from ' ' to '~'. It can be false for
+   * a printable format string with named fields or one that fmt rejects
    */
   QUILL_NODISCARD constexpr bool has_printable_ascii_format() const noexcept
   {
@@ -269,16 +274,15 @@ private:
   static constexpr uint8_t _only_empty_fields_flag{2u};
   static constexpr uint8_t _printable_ascii_flag{4u};
   static constexpr uint8_t _json_safe_flag{8u};
+  static constexpr uint8_t _no_braces_flag{32u};
 
   // Keep this record property out of format_flags(), which describes the format alone.
   static constexpr uint8_t _rendered_diagnostic_flag{16u};
 
   /**
-   * @return _named_args_flag if `fmt` contains named args, else _only_empty_fields_flag if each of
-   * its braces is in a "{}" field and _printable_ascii_flag if each of its characters is printable
-   * ASCII, with _json_safe_flag in both cases if it is printable ASCII without '"' or '\\'. They
-   * are found in one pass: the macro-free functions construct the metadata of every record at run
-   * time, where _json_safe_flag is not looked for, so that the JSON sinks alone pay for it
+   * Detect named arguments, formats with only "{}" fields and formats without braces in one
+   * pass. For positional formats, also check for printable ASCII. Check JSON safety only at
+   * compile time, as the macro-free functions can construct metadata for every record.
    */
   QUILL_NODISCARD static constexpr uint8_t _scan_format(std::string_view fmt) noexcept
   {
@@ -290,7 +294,7 @@ private:
     // is_constant_evaluated() is always true. It starts false at run time, which never looks for it
     bool is_json_safe{detail::is_constant_evaluated()};
     bool has_named_args{false};
-    bool has_only_empty_fields{true};
+    uint8_t field_flags{_only_empty_fields_flag | _no_braces_flag};
     bool is_printable_ascii{true};
     size_t pos{0};
 
@@ -314,7 +318,7 @@ private:
       if (c == '}')
       {
         // A '}' that does not close a "{}" field, escaped or not
-        has_only_empty_fields = false;
+        field_flags = 0;
         continue;
       }
 
@@ -334,11 +338,12 @@ private:
       char const fc = data[pos];
       if (fc == '}')
       {
+        field_flags &= _only_empty_fields_flag;
         ++pos;
         continue;
       }
 
-      has_only_empty_fields = false;
+      field_flags = 0;
 
       if (fc == '{')
       {
@@ -370,8 +375,7 @@ private:
       return static_cast<uint8_t>(_named_args_flag | json_safe);
     }
 
-    return static_cast<uint8_t>((has_only_empty_fields ? _only_empty_fields_flag : 0u) |
-                                (is_printable_ascii ? _printable_ascii_flag : 0u) | json_safe);
+    return static_cast<uint8_t>(field_flags | (is_printable_ascii ? _printable_ascii_flag : 0u) | json_safe);
   }
 
   /** @return the position after the last path separator of `str`, 0 without one */
