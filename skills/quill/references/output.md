@@ -116,6 +116,8 @@ quill::Logger* create_memory_logger()
 - `record.log_statement` is the line formatted with the pattern, ending with `\n` (`pattern_suffix`), and
   `record.log_message` the message alone. The other fields (`log_level`, `logger_name`,
   `log_timestamp`, `named_args`, `mdc`, `mdc_fields`, `log_metadata->tags()`, ...) are in `quill/sinks/LogRecord.h`.
+- `record.log_metadata->has_no_braces()` reports a format known to contain no braces. Use
+  `record.log_message` for the rendered text, which can also include a rate-limit count.
 - Optional overrides: `write_metric(quill::MetricRecord const&)`,
   `write_binary(quill::BinaryRecord const&)`, `run_periodic_tasks()`.
 - Only the backend thread calls a sink or filter: no mutex is needed for these functions. If a

@@ -87,7 +87,7 @@ TEST_CASE("message_with_empty_fields")
 
   Logger* logger = Frontend::create_or_get_logger(
     "logger_message_with_empty_fields", std::move(file_sink),
-    PatternFormatterOptions{"%(log_level) %(message)", "%H:%M:%S.%Qns", Timezone::GmtTime, false});
+    PatternFormatterOptions{"%(log_level) %(message)", "%H:%M:%S.%Qns", Timezone::GmtTime, true});
 
   // A message whose braces are all "{}" fields is formatted without fmt parsing it, and must be
   // formatted as fmt formats it. Messages with other braces are still formatted by fmt
@@ -96,6 +96,9 @@ TEST_CASE("message_with_empty_fields")
 
   LOG_INFO(logger, "Connected to the exchange");
   LOG_INFO(logger, "{}", 42);
+  LOG_INFO(logger, "Unused argument", 7);
+  LOG_INFO(logger, "Ready\nListening");
+  LOG_INFO(logger, "Escaped {{braces}}");
   LOG_INFO(logger, "{}{}{}", 1, 'c', true);
   LOG_INFO(logger, "Text {} and {} with braces", text_with_braces, "z{{");
   LOG_INFO(logger, "Values {} {} {} {}", static_cast<void const*>(nullptr), 1.5e300, -17,
@@ -109,6 +112,7 @@ TEST_CASE("message_with_empty_fields")
   // The macro-free functions do not check the arguments of a format string at compile time. The
   // error is reported without formatting the argument before the missing one again
   quill::info(logger, "Missing argument {} {}", EmptyFieldsCountedValue{1});
+  LOG_INFO(logger, "Missing field {}");
   LOG_INFO(logger, "Unmatched } brace");
 #endif
 
@@ -120,6 +124,10 @@ TEST_CASE("message_with_empty_fields")
 
   REQUIRE(quill::testing::file_contains(file_contents, std::string{"INFO Connected to the exchange"}));
   REQUIRE(quill::testing::file_contains(file_contents, std::string{"INFO 42"}));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"INFO Unused argument"}));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"INFO Ready"}));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"INFO Listening"}));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"INFO Escaped {braces}"}));
   REQUIRE(quill::testing::file_contains(file_contents, "INFO " + fmtquill::format("{}{}{}", 1, 'c', true)));
   REQUIRE(quill::testing::file_contains(
     file_contents,
@@ -135,7 +143,9 @@ TEST_CASE("message_with_empty_fields")
   REQUIRE(quill::testing::file_contains(file_contents, std::string{"INFO Rate limited without arguments (1x)"}));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-  REQUIRE_EQ(file_contents.size(), 11);
+  REQUIRE_EQ(file_contents.size(), 16);
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{R"(INFO [Could not format log statement. message: "Missing field {}")"}));
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{R"(INFO [Could not format log statement. message: "Missing argument {} {}")"}));
   REQUIRE(quill::testing::file_contains(file_contents, std::string{R"(error: "argument not found")"}));
@@ -143,7 +153,7 @@ TEST_CASE("message_with_empty_fields")
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{R"(INFO [Could not format log statement. message: "Unmatched } brace")"}));
 #else
-  REQUIRE_EQ(file_contents.size(), 9);
+  REQUIRE_EQ(file_contents.size(), 13);
 #endif
 
   testing::remove_file(filename);
