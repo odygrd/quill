@@ -415,15 +415,17 @@ private:
   }
 
 private:
-  /**
-   * Modified by either the producer or consumer but never both.
-   *
-   * The producer writes to the queue of its node with copies of the queue's storage, mask and
-   * Writer. They are kept here, next to _producer and at the start of the thread context, so that a
-   * log statement reads one cache line at one-byte offsets. Moved behind _producer, they would add
-   * a dependent cache miss to each log statement of a thread that has not logged for a while.
-   */
-  alignas(QUILL_CACHE_LINE_ALIGNED) Node* _producer{nullptr};
+  // The producer fields fit on either of the two cache lines before _consumer.
+  // Using the second line reduced cache misses on Linux, but increased burst latency on Windows.
+#if !defined(_WIN32)
+  std::byte _producer_padding[QUILL_CACHE_LINE_SIZE];
+  static_assert(sizeof(_producer_padding) + QUILL_CACHE_LINE_SIZE <= QUILL_CACHE_LINE_ALIGNED,
+                "Leave a full cache line for the producer before the consumer");
+#endif
+
+  // Keep the cached storage, mask and writer together so a reservation does not have to
+  // follow _producer to the current node. All four fields still have short offsets on x86.
+  Node* _producer{nullptr};
   std::byte* _storage{nullptr};
   size_t _mask{0};
   BoundedSPSCQueue::Writer _writer;
