@@ -90,8 +90,8 @@ public:
    */
   UnboundedSPSCQueue(size_t initial_bounded_queue_capacity, size_t max_capacity,
                      HugePagesPolicy huge_pages_policy = quill::HugePagesPolicy::Never)
-    : _max_capacity(next_power_of_two(max_capacity)),
-      _producer(new Node(initial_bounded_queue_capacity, huge_pages_policy)),
+    : _producer(new Node(initial_bounded_queue_capacity, huge_pages_policy)),
+      _max_capacity(next_power_of_two(max_capacity)),
       _consumer(_producer)
   {
     _use_producer_node();
@@ -415,18 +415,19 @@ private:
   }
 
 private:
-  alignas(QUILL_CACHE_LINE_ALIGNED) size_t _max_capacity; /**< producer only, to grow */
+  // The producer fields fit on either of the two cache lines before _consumer.
+  // Using the second line reduced cache misses on Linux, but increased burst latency on Windows.
+#if !defined(_WIN32)
+  QUILL_MAYBE_UNUSED std::byte _producer_padding[QUILL_CACHE_LINE_SIZE];
+#endif
 
-  /**
-   * Keep the fields used on every write together on the second cache line of the thread context.
-   * This reduces cache misses between calls while keeping the offsets short on x86. The local
-   * copies of the storage pointer, mask and writer let us reserve space without following _producer.
-   */
-  alignas(QUILL_CACHE_LINE_SIZE) Node* _producer{nullptr};
+  // Keep the cached storage, mask and writer together so a reservation does not have to
+  // follow _producer to the current node. All four fields still have short offsets on x86.
+  Node* _producer{nullptr};
   std::byte* _storage{nullptr};
   size_t _mask{0};
   BoundedSPSCQueue::Writer _writer;
-
+  size_t _max_capacity; /**< producer only, to grow */
   alignas(QUILL_CACHE_LINE_ALIGNED) Node* _consumer{nullptr};
   size_t _bytes_read_from_previous_nodes{0};    /**< consumer only */
   mutable Node const* _counted_node{_consumer}; /**< consumer only, see bytes_written() */
