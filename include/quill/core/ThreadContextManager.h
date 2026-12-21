@@ -477,7 +477,7 @@ private:
  * @throws QuillError if the thread's queue was created with other FrontendOptions values
  */
 template <typename TFrontendOptions>
-QUILL_NODISCARD QUILL_ATTRIBUTE_HOT ThreadContext* get_local_thread_context()
+QUILL_NODISCARD QUILL_NOINLINE QUILL_ATTRIBUTE_COLD ThreadContext* get_local_thread_context()
 {
   static_assert(TFrontendOptions::unbounded_queue_max_capacity >= TFrontendOptions::initial_queue_capacity,
                 "FrontendOptions::unbounded_queue_max_capacity must be greater than or equal to "
