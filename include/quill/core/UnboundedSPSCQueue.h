@@ -418,7 +418,9 @@ private:
   // The producer fields fit on either of the two cache lines before _consumer.
   // Using the second line reduced cache misses on Linux, but increased burst latency on Windows.
 #if !defined(_WIN32)
-  QUILL_MAYBE_UNUSED std::byte _producer_padding[QUILL_CACHE_LINE_SIZE];
+  std::byte _producer_padding[QUILL_CACHE_LINE_SIZE];
+  static_assert(sizeof(_producer_padding) + QUILL_CACHE_LINE_SIZE <= QUILL_CACHE_LINE_ALIGNED,
+                "Leave a full cache line for the producer before the consumer");
 #endif
 
   // Keep the cached storage, mask and writer together so a reservation does not have to
