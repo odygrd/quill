@@ -125,6 +125,41 @@ TEST_CASE("byte_scan_checks_non_ascii_and_control_bytes_against_the_printable_ta
   }
 }
 
+TEST_CASE("byte_scan_rejects_the_c1_control_characters_of_utf8")
+{
+  PrintableChars chars;
+  chars.printable.fill(true);
+  chars.printable[0xc2] = false;
+  chars.printable_ascii = true;
+  chars.escapes_c1_controls = true;
+
+  // The two bytes are in one word of the scan, in two words or after the last whole one
+  for (size_t pos = 0; pos != 20; ++pos)
+  {
+    CAPTURE(pos);
+    std::string text(22, 'x');
+    text[pos] = static_cast<char>(0xc2);
+
+    for (size_t next = 0; next < chars.printable.size(); ++next)
+    {
+      CAPTURE(next);
+      text[pos + 1] = static_cast<char>(next);
+
+      bool const is_c1_control = (next >= 0x80) && (next <= 0x9f);
+      REQUIRE_EQ(chars.escape_size(text, pos), is_c1_control ? 2u : 0u);
+      REQUIRE_EQ(chars.contains_non_printable(text), is_c1_control);
+
+      // After a printable character that starts with the same byte
+      REQUIRE_EQ(chars.contains_non_printable("\xc2\xb0" + text), is_c1_control);
+    }
+
+    // The next argument can start with the second byte
+    text.resize(pos + 1);
+    REQUIRE_EQ(chars.escape_size(text, pos), 1u);
+    REQUIRE(chars.contains_non_printable(text));
+  }
+}
+
 TEST_CASE("byte_scan_printable_table_can_reject_visible_ascii")
 {
   PrintableChars chars;

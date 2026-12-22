@@ -68,7 +68,8 @@ Character Sanitization
 
 By default, sinks receive printable ASCII (space through ``~``), newline (``\n``), tab (``\t``), carriage
 return (``\r``) and the bytes from 0x80, so UTF-8 text is written as it is. The other ASCII control
-characters and DEL are hex-escaped, e.g. the ESC of a terminal escape sequence becomes ``\x1B``.
+characters, DEL and the control characters U+0080 to U+009F of UTF-8 are hex-escaped, e.g. the ESC of a
+terminal escape sequence becomes ``\x1B``.
 The check runs when the statement has a string, character or custom-formatted argument. A statement with
 only integer arguments skips the check. To write every byte as it is, disable the check as follows.
 
@@ -80,7 +81,8 @@ only integer arguments skips the check. To write every byte as it is, disable th
 
 **Custom character filtering.** The backend calls ``check_printable_char`` once for each of the 256 byte
 values at startup and caches the answers. The predicate must depend only on its input byte. With exceptions
-enabled, a thrown exception marks that byte non-printable.
+enabled, a thrown exception marks that byte non-printable. A predicate that accepts 0xC2 but rejects ESC also
+has U+0080 to U+009F escaped, because terminals can take them for escape sequences too.
 
 .. code-block:: cpp
 
