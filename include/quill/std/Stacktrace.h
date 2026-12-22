@@ -17,6 +17,8 @@
 #if defined(__cpp_lib_stacktrace)
   #include "quill/HelperMacros.h"
 
-// Capture on the calling thread and let the backend format the saved frames.
-QUILL_LOGGABLE_DEFERRED_FORMAT(std::stacktrace)
+// Format on the calling thread, not on the backend thread: the Microsoft library registers an exit
+// handler when it formats a trace, which waits forever during the last drain, as that runs inside
+// the exit handlers.
+QUILL_LOGGABLE_DIRECT_FORMAT(std::stacktrace)
 #endif

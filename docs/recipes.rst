@@ -422,7 +422,8 @@ Logging a C++23 Stacktrace
 --------------------------
 
 With a standard library that defines ``__cpp_lib_stacktrace``, capture the stack at the point of failure.
-The macro skips capture when the log level is disabled. The backend formats the saved frames.
+The macro skips capture when the log level is disabled. The calling thread also formats the trace. The first one
+loads the symbols of the program, which takes tens of milliseconds with GCC and hundreds with MSVC.
 
 .. code-block:: cpp
 
