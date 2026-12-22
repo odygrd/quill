@@ -24,7 +24,7 @@ struct BinaryWriterCustomFrontendOptions : FrontendOptions
 };
 
 // The writer also compiles for an application with custom frontend options
-template class quill::BinaryWriterImpl<BinaryWriterCustomFrontendOptions>;
+template class quill::BinaryWriter<BinaryWriterCustomFrontendOptions>;
 
 /** Keeps the records that a writer passes to a sink of the user */
 struct BinaryWriterCapturingSink final : public Sink
@@ -82,7 +82,7 @@ TEST_CASE("binary_writer")
     sink_config.set_open_mode('w');
     sink_config.set_file_header(file_header);
 
-    BinaryWriter writer{filename, sink_config};
+    BinaryWriter<FrontendOptions> writer{filename, sink_config};
     REQUIRE(writer.write(first_record.data(), first_record.size()));
     REQUIRE(writer.write(second_record.data(), second_record.size()));
 
@@ -100,7 +100,7 @@ TEST_CASE("binary_writer")
 
   {
     // The default configuration appends to the file
-    BinaryWriter writer{filename};
+    BinaryWriter<FrontendOptions> writer{filename};
     REQUIRE(writer.write(third_record.data(), third_record.size()));
     writer.close();
   }
@@ -112,7 +112,7 @@ TEST_CASE("binary_writer")
     sink_config.set_rotation_max_file_size(512);
     sink_config.set_file_header(file_header);
 
-    BinaryWriter writer{rotating_filename, sink_config};
+    BinaryWriter<FrontendOptions> writer{rotating_filename, sink_config};
     REQUIRE(writer.write(second_record.data(), second_record.size()));
     REQUIRE(writer.write(third_record.data(), third_record.size()));
     REQUIRE(writer.write(second_record.data(), second_record.size()));
@@ -126,7 +126,7 @@ TEST_CASE("binary_writer")
     sink_config.set_file_header(file_header);
     sink_config.set_binary_record_framing(BinaryRecordFraming::TimestampAndSize);
 
-    BinaryWriter writer{framed_filename, sink_config};
+    BinaryWriter<FrontendOptions> writer{framed_filename, sink_config};
     REQUIRE(writer.write(first_record.data(), first_record.size()));
     REQUIRE(writer.write(second_record.data(), second_record.size()));
 
@@ -139,7 +139,7 @@ TEST_CASE("binary_writer")
     // A second writer that is given the name of the file shares its sink, so it does not
     // truncate the file, and its records are written as the records of the first one. A writer
     // that would frame its records is refused
-    BinaryWriter writer{shared_filename};
+    BinaryWriter<FrontendOptions> writer{shared_filename};
     REQUIRE(writer.write(first_record.data(), first_record.size()));
     writer.flush();
 
@@ -148,15 +148,15 @@ TEST_CASE("binary_writer")
 
     // The file can also be given by path, and its sink is then found by the path as well
     fs::path const shared_path{shared_filename};
-    BinaryWriter second_writer{shared_path, truncating_sink_config};
+    BinaryWriter<FrontendOptions> second_writer{shared_path, truncating_sink_config};
     REQUIRE(second_writer.write(second_record.data(), second_record.size()));
     REQUIRE((Frontend::get_sink(shared_path) == Frontend::get_sink(std::string{shared_filename})));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
     FileSinkConfig framed_sink_config;
     framed_sink_config.set_binary_record_framing(BinaryRecordFraming::Size);
-    REQUIRE_THROWS_AS(BinaryWriter(shared_filename, framed_sink_config), QuillError);
-    REQUIRE_THROWS_AS(BinaryWriter(shared_path, framed_sink_config), QuillError);
+    REQUIRE_THROWS_AS(BinaryWriter<FrontendOptions>(shared_filename, framed_sink_config), QuillError);
+    REQUIRE_THROWS_AS(BinaryWriter<FrontendOptions>(shared_path, framed_sink_config), QuillError);
     REQUIRE_THROWS_AS((void)Frontend::get_sink(fs::path{"binary_writer_no_such_file.bin"}), QuillError);
 #endif
 
@@ -167,7 +167,7 @@ TEST_CASE("binary_writer")
   {
     // The signal handler does not choose the logger of a writer to write its messages, which
     // would be text in the middle of the records
-    BinaryWriter writer{filename};
+    BinaryWriter<FrontendOptions> writer{filename};
 
     REQUIRE(BackendOptions{}.signal_handler_excluded_logger_substrings.empty());
     REQUIRE_EQ(detail::LoggerManager::instance().get_valid_logger(BackendOptions{}.signal_handler_excluded_logger_substrings),
@@ -187,7 +187,7 @@ TEST_CASE("binary_writer")
 
   {
     // A sink of the user
-    BinaryWriter writer{"binary_writer_capturing", capturing_sink};
+    BinaryWriter<FrontendOptions> writer{"binary_writer_capturing", capturing_sink};
     REQUIRE(writer.write(first_record.data(), first_record.size()));
     REQUIRE(writer.write(nullptr, 0));
     writer.close();
@@ -200,8 +200,8 @@ TEST_CASE("binary_writer")
 
   {
     // Several sinks of the user, each of which gets every record
-    BinaryWriter writer{"binary_writer_two_sinks",
-                        std::vector<std::shared_ptr<Sink>>{first_of_two_sinks, second_of_two_sinks}};
+    BinaryWriter<FrontendOptions> writer{
+      "binary_writer_two_sinks", std::vector<std::shared_ptr<Sink>>{first_of_two_sinks, second_of_two_sinks}};
     REQUIRE(writer.write(first_record.data(), first_record.size()));
     REQUIRE(writer.write(second_record.data(), second_record.size()));
     writer.close();

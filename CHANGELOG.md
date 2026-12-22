@@ -137,6 +137,10 @@
   arguments is written as it is, not as `\xNN`. The control characters U+0080 to U+009F, which terminals can take for
   escape sequences, are still escaped. To escape all UTF-8 text again, set `check_printable_char` to
   `[](char c) { return (c >= ' ' && c <= '~') || (c == '\n') || (c == '\t') || (c == '\r'); }`.
+- `BinaryWriter` and `PcapWriter` now take the `FrontendOptions` type as a template argument, as `CsvWriter` does, so
+  forgetting an application's own options is a compile error. Write `quill::BinaryWriter<quill::FrontendOptions>`
+  instead of `quill::BinaryWriter`, and `BinaryWriter<CustomFrontendOptions>` instead of
+  `BinaryWriterImpl<CustomFrontendOptions>`.
 - `CsvWriter::append_row()` and `write_header()` now return `bool` so callers can detect dropped records and skipped
   rows. Calls that ignore the result still compile, but update exact member pointer types and drop `return` in void
   forwarding functions.

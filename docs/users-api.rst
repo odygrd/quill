@@ -345,11 +345,11 @@ CsvWriter Class
 BinaryWriter Class
 ------------------
 
-.. doxygenclass:: BinaryWriterImpl
+.. doxygenclass:: BinaryWriter
    :members:
 
 PcapWriter Class
 ----------------
 
-.. doxygenclass:: PcapWriterImpl
+.. doxygenclass:: PcapWriter
    :members:

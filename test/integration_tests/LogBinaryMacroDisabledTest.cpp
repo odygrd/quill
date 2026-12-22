@@ -25,7 +25,7 @@ TEST_CASE("log_binary_macro_disabled")
 {
   auto sink = quill::Frontend::create_sink<CountingSink>("log_binary_macro_disabled_sink");
   auto const* capture = static_cast<CountingSink const*>(sink.get());
-  quill::BinaryWriter writer{"log_binary_macro_disabled_writer", sink};
+  quill::BinaryWriter<quill::FrontendOptions> writer{"log_binary_macro_disabled_writer", sink};
 
   unsigned logger_reads{0};
   unsigned data_reads{0};

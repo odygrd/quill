@@ -21,6 +21,9 @@ order using default header settings. The first writer sets the sink's header. Re
 previously disabled header throws ``QuillError``. Writers given a sink emit their own header row, so pass
 ``should_write_header=false`` to all but one, or share a single writer.
 
+**Frontend options.** The second template argument is the :doc:`FrontendOptions <frontend_options>` type of the
+threads that use the writer: ``quill::FrontendOptions``, or your own type.
+
 **Closing.** Finish submitting rows before calling :cpp:func:`CsvWriter::close`. Call it while the backend
 runs for deterministic logger removal. The destructor requests best-effort asynchronous cleanup without
 blocking. A shared file closes when its last sink owner releases it.

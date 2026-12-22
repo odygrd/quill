@@ -55,20 +55,20 @@ QUILL_BEGIN_EXPORT
  * A file whose sink is shared, e.g. by writers that are given the same file name, is closed when
  * the last owner of the sink releases it.
  *
- * @tparam TFrontendOptions The FrontendOptions of the threads that use the writer.
- * quill::BinaryWriter is the writer for quill::FrontendOptions.
+ * @tparam TFrontendOptions The FrontendOptions of the threads that use the writer. If no custom
+ * frontend options are used, then use quill::FrontendOptions.
  */
 template <typename TFrontendOptions>
-class BinaryWriterImpl
+class BinaryWriter
 {
 public:
   using frontend_t = FrontendImpl<TFrontendOptions>;
   using clock_source_t = typename LoggerImpl<TFrontendOptions>::clock_source_t;
 
-  BinaryWriterImpl(BinaryWriterImpl const&) = delete;
-  BinaryWriterImpl& operator=(BinaryWriterImpl const&) = delete;
-  BinaryWriterImpl(BinaryWriterImpl&&) = delete;
-  BinaryWriterImpl& operator=(BinaryWriterImpl&&) = delete;
+  BinaryWriter(BinaryWriter const&) = delete;
+  BinaryWriter& operator=(BinaryWriter const&) = delete;
+  BinaryWriter(BinaryWriter&&) = delete;
+  BinaryWriter& operator=(BinaryWriter&&) = delete;
 
   /**
    * Constructs a writer to a file.
@@ -79,8 +79,8 @@ public:
    * timestamps of the records. A non-default frontend clock_type requires a matching user-clock
    * reference.
    */
-  explicit BinaryWriterImpl(std::string const& filename, FileSinkConfig const& sink_config = FileSinkConfig{},
-                            clock_source_t clock = ClockSource::tsc())
+  explicit BinaryWriter(std::string const& filename, FileSinkConfig const& sink_config = FileSinkConfig{},
+                        clock_source_t clock = ClockSource::tsc())
   {
     _create_logger(filename, _create_file_sink<FileSink>(filename, sink_config), clock);
   }
@@ -92,8 +92,8 @@ public:
    * @param sink_config Configuration settings for the rotating file sink.
    * @param clock The clock of the timestamps of the records, see the constructor above.
    */
-  BinaryWriterImpl(std::string const& filename, RotatingFileSinkConfig const& sink_config,
-                   clock_source_t clock = ClockSource::tsc())
+  BinaryWriter(std::string const& filename, RotatingFileSinkConfig const& sink_config,
+               clock_source_t clock = ClockSource::tsc())
   {
     _create_logger(filename, _create_file_sink<RotatingFileSink>(filename, sink_config), clock);
   }
@@ -104,8 +104,8 @@ public:
    * page, while a path built from a wide string keeps every character.
    */
   template <typename TPath, std::enable_if_t<std::is_same_v<TPath, fs::path>, int> = 0>
-  explicit BinaryWriterImpl(TPath const& filename, FileSinkConfig const& sink_config = FileSinkConfig{},
-                            clock_source_t clock = ClockSource::tsc())
+  explicit BinaryWriter(TPath const& filename, FileSinkConfig const& sink_config = FileSinkConfig{},
+                        clock_source_t clock = ClockSource::tsc())
   {
     _create_logger(detail::file_sink_name_string(filename),
                    _create_file_sink<FileSink>(filename, sink_config), clock);
@@ -113,8 +113,8 @@ public:
 
   /***/
   template <typename TPath, std::enable_if_t<std::is_same_v<TPath, fs::path>, int> = 0>
-  BinaryWriterImpl(TPath const& filename, RotatingFileSinkConfig const& sink_config,
-                   clock_source_t clock = ClockSource::tsc())
+  BinaryWriter(TPath const& filename, RotatingFileSinkConfig const& sink_config,
+               clock_source_t clock = ClockSource::tsc())
   {
     _create_logger(detail::file_sink_name_string(filename),
                    _create_file_sink<RotatingFileSink>(filename, sink_config), clock);
@@ -128,8 +128,8 @@ public:
    * Sink::write_binary().
    * @param clock The clock of the timestamps of the records, see the constructor above.
    */
-  BinaryWriterImpl(std::string const& unique_name, std::shared_ptr<Sink> sink,
-                   clock_source_t clock = ClockSource::tsc())
+  BinaryWriter(std::string const& unique_name, std::shared_ptr<Sink> sink,
+               clock_source_t clock = ClockSource::tsc())
   {
     _create_logger(unique_name, std::move(sink), clock);
   }
@@ -142,8 +142,8 @@ public:
    * Sink::write_binary().
    * @param clock The clock of the timestamps of the records, see the constructor above.
    */
-  BinaryWriterImpl(std::string const& unique_name, std::vector<std::shared_ptr<Sink>> sinks,
-                   clock_source_t clock = ClockSource::tsc())
+  BinaryWriter(std::string const& unique_name, std::vector<std::shared_ptr<Sink>> sinks,
+               clock_source_t clock = ClockSource::tsc())
   {
     _create_logger(unique_name, std::move(sinks), clock);
   }
@@ -152,7 +152,7 @@ public:
    * The destructor performs best-effort asynchronous cleanup. Call close() before
    * Backend::stop() when deterministic logger removal and file closure are required.
    */
-  ~BinaryWriterImpl() { frontend_t::remove_logger(_logger); }
+  ~BinaryWriter() { frontend_t::remove_logger(_logger); }
 
   /**
    * Writes a record. This function is thread safe.
@@ -291,8 +291,6 @@ private:
 
   LoggerImpl<TFrontendOptions>* _logger{nullptr};
 };
-
-using BinaryWriter = BinaryWriterImpl<FrontendOptions>;
 
 QUILL_END_EXPORT
 

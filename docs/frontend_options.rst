@@ -28,8 +28,9 @@ the record. A dropped MDC update leaves the previous context active. The backend
 ``Logger::flush_log()`` and ``Frontend::remove_logger_blocking()`` throw ``QuillError`` if this prevents enqueueing
 their requests. A removal request has a fixed size regardless of the logger name or writer filename.
 
-Override only the values you need. Types without a ``FrontendOptions`` base fail to compile. Use the derived
-type with :cpp:class:`FrontendImpl` and :cpp:class:`LoggerImpl`.
+Override only the values you need. Types without a ``FrontendOptions`` base fail to compile. Pass the derived
+type to :cpp:class:`FrontendImpl`, :cpp:class:`LoggerImpl` and the writers: :cpp:class:`CsvWriter`,
+:cpp:class:`BinaryWriter` and :cpp:class:`PcapWriter`.
 
 Set ``check_runtime_log_level = false`` to remove the logger's log level check (``set_log_level()``) from
 binary writes and from the text macros that ``QUILL_COMPILE_ACTIVE_LOG_LEVEL`` can compile out. Macro-free

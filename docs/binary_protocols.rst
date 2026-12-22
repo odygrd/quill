@@ -152,8 +152,9 @@ The example writes fixed-size records and reads them back.
 BinaryWriter
 ~~~~~~~~~~~~
 
-``quill::BinaryWriter`` (:cpp:class:`BinaryWriterImpl`) creates a file sink and private logger, as
-:cpp:class:`CsvWriter` does for CSV. Write a record with one call.
+:cpp:class:`BinaryWriter` creates a file sink and private logger, as :cpp:class:`CsvWriter` does for CSV.
+Its template argument is the :doc:`FrontendOptions <frontend_options>` type of the threads that use the
+writer: ``quill::FrontendOptions``, or your own type. Write a record with one call.
 
 .. code-block:: cpp
 
@@ -161,7 +162,7 @@ BinaryWriter
     sink_config.set_open_mode('w');
     sink_config.set_file_header(file_header);
 
-    quill::BinaryWriter writer{"orders.bin", sink_config};
+    quill::BinaryWriter<quill::FrontendOptions> writer{"orders.bin", sink_config};
     writer.write(&event, sizeof(event));
 
 The writer also accepts ``RotatingFileSinkConfig`` or one or more supplied sinks. Use ``LOG_BINARY`` on your
@@ -205,7 +206,7 @@ Fixed-size records need no separator. For variable sizes, choose a prefix in mac
     quill::FileSinkConfig sink_config;
     sink_config.set_binary_record_framing(quill::BinaryRecordFraming::TimestampAndSize);
 
-    quill::BinaryWriter writer{"feed.bin", sink_config};
+    quill::BinaryWriter<quill::FrontendOptions> writer{"feed.bin", sink_config};
     writer.write(message, message_size);
 
 The frame reuses the queued timestamp and counts toward ``rotation_max_file_size``. A frame and its payload
@@ -229,10 +230,11 @@ Keep the metadata and its strings valid until the backend writes the record.
 Writing pcap Files
 ------------------
 
-``quill::PcapWriter`` (:cpp:class:`PcapWriterImpl`) starts each file, including rotations, with the 24-byte
-pcap header. ``write_packet(packet, size, timestamp_ns)`` builds a 16-byte timestamp and size header on the
-caller and enqueues it with the packet. The packet is copied once and rotates with its header.
-Its logger follows the same rules as the logger of a ``BinaryWriter``, ``disable()`` included.
+:cpp:class:`PcapWriter` starts each file, including rotations, with the 24-byte pcap header.
+``write_packet(packet, size, timestamp_ns)`` builds a 16-byte timestamp and size header on the caller and
+enqueues it with the packet. The packet is copied once and rotates with its header.
+Its template argument and its logger follow the same rules as those of a ``BinaryWriter``, ``disable()``
+included.
 
 This capture starts a new file every hour.
 
@@ -241,7 +243,7 @@ This capture starts a new file every hour.
     quill::RotatingFileSinkConfig sink_config;
     sink_config.set_rotation_frequency_and_interval('H', 1);
 
-    quill::PcapWriter pcap_writer{"quill_capture.pcap", sink_config};
+    quill::PcapWriter<quill::FrontendOptions> pcap_writer{"quill_capture.pcap", sink_config};
 
     // An Ethernet frame that the application received, and the time it was received at
     pcap_writer.write_packet(frame, frame_size, receive_time_ns);

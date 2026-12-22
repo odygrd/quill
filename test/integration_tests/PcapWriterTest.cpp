@@ -26,6 +26,8 @@ using namespace quill;
 
 namespace
 {
+using Writer = PcapWriter<FrontendOptions>;
+
 struct PcapPacket
 {
   uint64_t timestamp_ns{0};
@@ -197,7 +199,7 @@ TEST_CASE("pcap_writer")
     sink_config.set_binary_record_framing(BinaryRecordFraming::Size);
 
     // Packets of a custom link type, of which at most 256 bytes are kept
-    PcapWriter writer{filename, sink_config, 147, 256};
+    Writer writer{filename, sink_config, 147, 256};
     REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), first_timestamp));
     REQUIRE(writer.write_packet(second_packet.data(), second_packet.size(), second_timestamp));
     REQUIRE(writer.write_packet(long_packet.data(), long_packet.size(), second_timestamp));
@@ -212,12 +214,12 @@ TEST_CASE("pcap_writer")
     REQUIRE(writer.write_packet(long_packet.data(), 96, 1500, second_timestamp));
 
     // The latest time that a pcap file can hold
-    REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), PcapWriter::max_timestamp_ns));
+    REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), Writer::max_timestamp_ns));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
     // What the fields of a record header cannot hold is rejected, not written as something else
     REQUIRE_THROWS_AS(
-      writer.write_packet(first_packet.data(), first_packet.size(), PcapWriter::max_timestamp_ns + 1u), QuillError);
+      writer.write_packet(first_packet.data(), first_packet.size(), Writer::max_timestamp_ns + 1u), QuillError);
     REQUIRE_THROWS_AS(writer.write_packet(long_packet.data(), 96, 95, second_timestamp), QuillError);
 
   #if SIZE_MAX > UINT32_MAX
@@ -240,7 +242,7 @@ TEST_CASE("pcap_writer")
     sink_config.set_open_mode('w');
     sink_config.set_rotation_max_file_size(512);
 
-    PcapWriter writer{rotating_filename, sink_config};
+    Writer writer{rotating_filename, sink_config};
 
     for (uint64_t i = 0; i < 3; ++i)
     {
@@ -252,16 +254,15 @@ TEST_CASE("pcap_writer")
 
   {
     // By default the writer appends. A capture with the same file header gets the packets
-    create_pcap_file(appended_filename, 0xa1b23c4d, PcapWriter::default_snapshot_length,
-                     PcapWriter::link_type_ethernet);
+    create_pcap_file(appended_filename, 0xa1b23c4d, Writer::default_snapshot_length, Writer::link_type_ethernet);
 
-    PcapWriter writer{appended_filename};
+    Writer writer{appended_filename};
     REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), first_timestamp));
     writer.flush();
 
     // A second writer that is given the name shares the sink of the file, as the other writers
     // do, and its packets follow in the same capture. The file can also be given by path
-    PcapWriter second_writer{fs::path{appended_filename}};
+    Writer second_writer{fs::path{appended_filename}};
     REQUIRE(second_writer.write_packet(second_packet.data(), second_packet.size(), second_timestamp));
 
     writer.close();
@@ -270,7 +271,7 @@ TEST_CASE("pcap_writer")
 
   {
     // PcapWriter uses a BinaryWriter internally. disable() suppresses new packets.
-    PcapWriter writer{packets_only_filename};
+    Writer writer{packets_only_filename};
     REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), first_timestamp));
     writer.flush();
 
@@ -292,10 +293,10 @@ TEST_CASE("pcap_writer")
   {
     // A capture of an older tool has a time zone in its file header, which no reader uses. It
     // is the same format, and the writer appends to it
-    create_pcap_file(legacy_filename, 0xa1b23c4d, PcapWriter::default_snapshot_length,
-                     PcapWriter::link_type_ethernet, 3600);
+    create_pcap_file(legacy_filename, 0xa1b23c4d, Writer::default_snapshot_length,
+                     Writer::link_type_ethernet, 3600);
 
-    PcapWriter writer{legacy_filename};
+    Writer writer{legacy_filename};
     REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), first_timestamp));
     writer.close();
   }
@@ -310,7 +311,7 @@ TEST_CASE("pcap_writer")
     FileSinkConfig sink_config;
     sink_config.set_open_mode('w');
 
-    PcapWriter writer{write_only_filename, sink_config};
+    Writer writer{write_only_filename, sink_config};
     REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), first_timestamp));
     writer.close();
 
@@ -322,18 +323,17 @@ TEST_CASE("pcap_writer")
   {
     // A capture with timestamps in microseconds would read the nanoseconds of appended packets
     // as microseconds, so the writer refuses it, as it does one of another link type
-    create_pcap_file(microseconds_filename, 0xa1b2c3d4, PcapWriter::default_snapshot_length,
-                     PcapWriter::link_type_ethernet);
-    REQUIRE_THROWS_AS(PcapWriter{microseconds_filename}, QuillError);
+    create_pcap_file(microseconds_filename, 0xa1b2c3d4, Writer::default_snapshot_length, Writer::link_type_ethernet);
+    REQUIRE_THROWS_AS(Writer{microseconds_filename}, QuillError);
     REQUIRE_EQ(fs::file_size(microseconds_filename), 24u);
 
-    create_pcap_file(link_type_filename, 0xa1b23c4d, PcapWriter::default_snapshot_length, 147);
-    REQUIRE_THROWS_AS(PcapWriter{link_type_filename}, QuillError);
+    create_pcap_file(link_type_filename, 0xa1b23c4d, Writer::default_snapshot_length, 147);
+    REQUIRE_THROWS_AS(Writer{link_type_filename}, QuillError);
     REQUIRE_EQ(fs::file_size(link_type_filename), 24u);
 
     // A capture that keeps no byte of its packets
-    REQUIRE_THROWS_AS(PcapWriter(link_type_filename, FileSinkConfig{}, 147, 0), QuillError);
-    REQUIRE_THROWS_AS(PcapWriter(fs::path{link_type_filename}, RotatingFileSinkConfig{}, 147, 0), QuillError);
+    REQUIRE_THROWS_AS(Writer(link_type_filename, FileSinkConfig{}, 147, 0), QuillError);
+    REQUIRE_THROWS_AS(Writer(fs::path{link_type_filename}, RotatingFileSinkConfig{}, 147, 0), QuillError);
   }
 
   {
@@ -341,7 +341,7 @@ TEST_CASE("pcap_writer")
     // with the pcap file header, so the writer does not share it
     auto const plain_sink = Frontend::create_or_get_sink<FileSink>(plain_sink_filename, FileSinkConfig{});
     REQUIRE(plain_sink);
-    REQUIRE_THROWS_AS(PcapWriter{plain_sink_filename}, QuillError);
+    REQUIRE_THROWS_AS(Writer{plain_sink_filename}, QuillError);
   }
 
   {
@@ -349,8 +349,8 @@ TEST_CASE("pcap_writer")
     // of each record before it. A reader would take that size for the start of a packet, so the
     // writer does not share the sink
     detail::PcapFileHeader file_header;
-    file_header.snaplen = PcapWriter::default_snapshot_length;
-    file_header.network = PcapWriter::link_type_ethernet;
+    file_header.snaplen = Writer::default_snapshot_length;
+    file_header.network = Writer::link_type_ethernet;
 
     FileSinkConfig framed_sink_config;
     framed_sink_config.set_file_header(
@@ -359,7 +359,7 @@ TEST_CASE("pcap_writer")
 
     auto const framed_sink = Frontend::create_or_get_sink<FileSink>(framed_sink_filename, framed_sink_config);
     REQUIRE(framed_sink);
-    REQUIRE_THROWS_AS(PcapWriter{framed_sink_filename}, QuillError);
+    REQUIRE_THROWS_AS(Writer{framed_sink_filename}, QuillError);
   }
 #endif
 
@@ -370,7 +370,7 @@ TEST_CASE("pcap_writer")
     // comes back with a capture in microseconds at the path: the sink does not append to it
     fs::create_directories(reopened_directory);
 
-    PcapWriter writer{reopened_filename};
+    Writer writer{reopened_filename};
     REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), first_timestamp));
     writer.flush();
 
@@ -379,8 +379,7 @@ TEST_CASE("pcap_writer")
     writer.flush();
 
     fs::create_directories(reopened_directory);
-    create_pcap_file(reopened_filename, 0xa1b2c3d4, PcapWriter::default_snapshot_length,
-                     PcapWriter::link_type_ethernet);
+    create_pcap_file(reopened_filename, 0xa1b2c3d4, Writer::default_snapshot_length, Writer::link_type_ethernet);
 
     REQUIRE(writer.write_packet(first_packet.data(), first_packet.size(), first_timestamp));
     writer.flush();
@@ -402,7 +401,7 @@ TEST_CASE("pcap_writer")
     sink_config.set_open_mode('w');
     sink_config.set_write_buffer_size(0);
 
-    PcapWriter writer{short_write_filename, sink_config};
+    Writer writer{short_write_filename, sink_config};
     std::string const short_written_packet(1500, 'S');
 
     rlimit previous_limit{};
@@ -478,13 +477,13 @@ TEST_CASE("pcap_writer")
   REQUIRE_EQ(pcap_file.packets[4].original_size, 1500);
   REQUIRE(pcap_file.packets[4].bytes == long_packet.substr(0, 96));
 
-  REQUIRE_EQ(pcap_file.packets[5].timestamp_ns, PcapWriter::max_timestamp_ns);
+  REQUIRE_EQ(pcap_file.packets[5].timestamp_ns, Writer::max_timestamp_ns);
 
   // Every file of a rotating sink is a capture of its own
   PcapFile const rotated_pcap_file = read_pcap_file(rotating_filename_1);
   REQUIRE(rotated_pcap_file.valid);
-  REQUIRE_EQ(rotated_pcap_file.link_type, PcapWriter::link_type_ethernet);
-  REQUIRE_EQ(rotated_pcap_file.snapshot_length, PcapWriter::default_snapshot_length);
+  REQUIRE_EQ(rotated_pcap_file.link_type, Writer::link_type_ethernet);
+  REQUIRE_EQ(rotated_pcap_file.snapshot_length, Writer::default_snapshot_length);
   REQUIRE_EQ(rotated_pcap_file.packets.size(), 2);
   REQUIRE_EQ(rotated_pcap_file.packets[0].timestamp_ns, first_timestamp);
   REQUIRE_EQ(rotated_pcap_file.packets[1].timestamp_ns, first_timestamp + 1);

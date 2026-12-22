@@ -106,7 +106,7 @@ TEST_CASE("runtime_log_level_filtering_disabled")
   quill::debug(logger, "debug function");
   logger->flush_backtrace();
 
-  quill::BinaryWriterImpl<UnfilteredFrontendOptions> writer{
+  quill::BinaryWriter<UnfilteredFrontendOptions> writer{
     "runtime_log_level_filtering_disabled_writer", sink};
 #if !defined(QUILL_NO_EXCEPTIONS)
   CHECK_THROWS_AS(writer.disable(), quill::QuillError);
