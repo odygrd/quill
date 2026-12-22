@@ -237,6 +237,8 @@ Changes what still compiles but behaves differently.
 - Fixed the backend occasionally writing records of different threads out of order: after a large
   `Logger::set_mdc()` grew a queue, after some `Frontend::shrink_thread_local_queue()` calls, or with
   `BackendOptions::log_timestamp_ordering_grace_period` when the newer record reached its deadline first.
+- With the default TSC clock, log lines could be dated 1970-01-01 when the backend started on a machine where the
+  system clock is slow to read, such as an emulated or overloaded virtual machine.
 - Continuous MDC updates on other threads could keep a log record, `Logger::flush_log()` or
   `Frontend::remove_logger_blocking()` waiting indefinitely with a low `BackendOptions::transit_events_soft_limit` or
   a backlog of records.
