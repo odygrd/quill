@@ -41,15 +41,15 @@ void backend_flush_from_signal_handler_message_test_handler(int signal_number)
   flush_result_in_handler.store(Backend::flush_from_signal_handler(signal_number) ? 1 : 0);
 }
 
-/** Keeps "<level> <thread id> <message>" of each record, in the order in which they are written */
+/** Keeps "<level> <thread id> <message><mdc>" of each record, in the order in which they are written */
 class BackendFlushFromSignalHandlerMessageSink final : public Sink
 {
 public:
   void write_log(LogRecord const& record) override
   {
     std::lock_guard<std::mutex> const lock{_mutex};
-    _messages.push_back(std::string{record.log_level_description} + " " +
-                        std::string{record.thread_id} + " " + std::string{record.log_message});
+    _messages.push_back(std::string{record.log_level_description} + " " + std::string{record.thread_id} +
+                        " " + std::string{record.log_message} + std::string{record.mdc});
   }
 
   void flush_sink(SinkFlushReason /* flush_reason */) override {}
@@ -69,12 +69,12 @@ private:
 
 /**
  * Backend::flush_from_signal_handler() with the number of the signal writes the crash message of
- * the built-in handler after the records that were logged before, with the id of the calling
- * thread. Threads that call it at the same time each get their message, also more threads than the
- * entries for the messages, and a call does not wait for the built-in handler. The BackendOptions
- * of each start select the logger of the messages, without SignalHandlerOptions too, and a named
- * logger that does not exist is reported. On Windows, the calls for an exception filter and a
- * console handler of the application write the messages of Quill's, and a CRT handler flushes
+ * the built-in handler after the records that were logged before, with the id and the MDC fields of
+ * the calling thread. Threads that call it at the same time each get their message, also more
+ * threads than the entries for the messages, and a call does not wait for the built-in handler. The
+ * BackendOptions of each start select the logger of the messages, without SignalHandlerOptions too,
+ * and a named logger that does not exist is reported. On Windows, the calls for an exception filter
+ * and a console handler of the application write the messages of Quill's, and a CRT handler flushes
  * after a start without SignalHandlerOptions.
  */
 TEST_CASE("backend_flush_from_signal_handler_message")
@@ -98,6 +98,7 @@ TEST_CASE("backend_flush_from_signal_handler_message")
   std::string const sigabrt = std::to_string(SIGABRT);
   std::string const sigterm = std::to_string(SIGTERM);
 
+  logger->set_mdc("request_id", 42);
   LOG_INFO(logger, "Logged before the signal");
 
   auto const previous_handler = std::signal(SIGABRT, backend_flush_from_signal_handler_message_test_handler);
@@ -110,12 +111,15 @@ TEST_CASE("backend_flush_from_signal_handler_message")
   std::vector<std::string> const messages_after_signal = sink->messages();
   std::vector<std::string> const second_sink_messages_after_signal = second_sink->messages();
   std::signal(SIGABRT, previous_handler);
+  logger->clear_mdc();
 
   std::vector<std::string> const expected_messages_after_signal{
-    "INFO " + main_thread_id + " Logged before the signal",
-    "INFO " + main_thread_id + " Received signal: SIGABRT (signum: " + sigabrt + ")",
+    "INFO " + main_thread_id + " Logged before the signal [request_id: 42]",
+    "INFO " + main_thread_id + " Received signal: SIGABRT (signum: " + sigabrt +
+      ") [request_id: 42]",
     "CRITICAL " + main_thread_id +
-      " Program terminated unexpectedly due to signal: SIGABRT (signum: " + sigabrt + ")"};
+      " Program terminated unexpectedly due to signal: SIGABRT (signum: " + sigabrt +
+      ") [request_id: 42]"};
 
   REQUIRE_EQ(flush_result_in_handler.load(), 1);
   REQUIRE_EQ(messages_after_signal.size(), expected_messages_after_signal.size());

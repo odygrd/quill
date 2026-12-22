@@ -152,7 +152,7 @@
   the level of, every logger of `Frontend::get_all_loggers()` must skip them: their names start with `__csv__` or
   `__binary__`.
 - With `SignalHandlerOptions`, the backend now writes the queued records and then the signal message, also when the
-  receiving thread never logged. The message has the backend's timestamp and no MDC.
+  receiving thread never logged. The message has the backend's timestamp.
   ([#1042](https://github.com/odygrd/quill/issues/1042))
 - On POSIX, every `Backend::start()` now blocks the new `BackendOptions::blocked_signals` on the backend thread, by
   default all signals except crash signals, `SIGPIPE`, `SIGXFSZ` and `SIGPROF`, so an application's own `SIGTERM`

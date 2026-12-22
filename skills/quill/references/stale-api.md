@@ -105,7 +105,7 @@ and `PcapWriter` start at `LogLevel::Info`, `get_valid_logger()` no longer retur
 that logs to or sets the level of every logger of `get_all_loggers()` must skip their `__csv__` and
 `__binary__` names; every `Backend::start()` on POSIX blocks `BackendOptions::blocked_signals` on
 the backend thread; with `SignalHandlerOptions` the backend writes the signal message after the
-queued records, with its own timestamp and no MDC, a sink writing to a closed pipe or past the file
+queued records, with its own timestamp, a sink writing to a closed pipe or past the file
 size limit ends the program by `SIGPIPE` or `SIGXFSZ` unless the application ignores them, and on
 Windows Ctrl+C exits with status 0 only when the backend has a logger for the message, and `abort()`
 flushes and ends as without Quill, not with exit code 3 as after `init_signal_handler()`; a rotating
