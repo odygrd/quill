@@ -17,7 +17,6 @@
   #include <atomic>
   #include <chrono>
   #include <cstdint>
-  #include <cstdio>
   #include <limits>
   #include <utility>
 #endif
@@ -147,14 +146,11 @@ public:
 
     _resync_interval_original = _resync_interval_ticks;
 
-    if (!resync(_ticks_of(resync_lag_ns)))
+    if (!resync(_ticks_of(resync_lag_ns)) && !resync(_ticks_of(resync_lag_ns * 2u)))
     {
-      // try to resync again with higher lag
-      if (!resync(_ticks_of(resync_lag_ns * 2u)))
-      {
-        // Later resyncs while processing records or waiting idle can establish a valid snapshot.
-        std::fprintf(stderr, "Failed to sync RdtscClock. Timestamps will be incorrect\n");
-      }
+      // The system clock is slow to read, e.g. on an emulated or overloaded machine. A base that is
+      // off by a part of that time is better than none, which would date every record 1970
+      try_resync((std::numeric_limits<uint32_t>::max)());
     }
   }
 
@@ -182,7 +178,6 @@ public:
   }
 
   /***/
-  // The second base read hits the same cache line. This conversion is off the logging path.
   uint64_t time_since_epoch_safe(uint64_t rdtsc_value) const noexcept
   {
     // thread-safe, can be called by anyone
@@ -193,14 +188,7 @@ public:
     do
     {
       version = _version.load(std::memory_order_acquire);
-      auto const index = version & (_base.size() - 1);
-      if (QUILL_UNLIKELY((_base[index].base_tsc.load(std::memory_order_relaxed) == 0) &&
-                         (_base[index].base_time.load(std::memory_order_relaxed) == 0)))
-      {
-        return 0;
-      }
-
-      wall_ts = _convert(_base[index], rdtsc_value);
+      wall_ts = _convert(_base[version & (_base.size() - 1)], rdtsc_value);
 
       // The fence prevents the relaxed data loads above from being reordered after the version
       // re-check below on weakly-ordered architectures; an acquire load alone does not stop

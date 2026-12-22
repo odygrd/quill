@@ -223,6 +223,29 @@ TEST_CASE("resync_lag_budget_is_the_same_time_for_every_counter")
   REQUIRE_EQ(tsc_clock.resync_lag_ticks(), 384u);
 }
 
+TEST_CASE("reconfigure_publishes_a_base_when_the_system_clock_is_slow")
+{
+#if !defined(__x86_64__) && !defined(_M_X64) && !defined(__i386__) && !defined(_M_IX86)
+  // Only the x86 TSC is guaranteed to advance while the wall clock is read, as in the next test
+  return;
+#else
+  RdtscClockMock tsc_clock{std::chrono::milliseconds{500}};
+
+  // At this rate both lag budgets are zero ticks, so every read of the system clock takes too long
+  tsc_clock.ns_per_tick() = 1e6;
+  tsc_clock.publish_snapshot(0, 0);
+
+  uint64_t const time_before = quill::detail::get_system_time_ns();
+  tsc_clock.reconfigure(std::chrono::milliseconds{500});
+  uint64_t const time_after = quill::detail::get_system_time_ns();
+
+  size_t const index = tsc_clock.version().load() & (tsc_clock.base().size() - 1);
+  uint64_t const base_time = static_cast<uint64_t>(tsc_clock.base()[index].base_time.load());
+  REQUIRE_GE(base_time, time_before);
+  REQUIRE_LE(base_time, time_after);
+#endif
+}
+
 TEST_CASE("failed_idle_resync_does_not_lengthen_resync_interval")
 {
 #if !defined(__x86_64__) && !defined(_M_X64) && !defined(__i386__) && !defined(_M_IX86)
