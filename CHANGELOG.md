@@ -221,6 +221,8 @@
   second burst that dropped as many events as the first within the same second was not reported.
 - Loggers created by `simple_logger()` and `simple_logger_with_signal_handler()` now print the calling thread's
   MDC fields after the message.
+- `BackendOptions::check_printable_char` now also applies to the values of `Logger::set_mdc()`: a control character
+  in one, e.g. the ESC of a terminal escape sequence in a user name, reached the sinks as it was.
 - Fixed the backend occasionally writing records of different threads out of order: after a large
   `Logger::set_mdc()` grew a queue, after some `Frontend::shrink_thread_local_queue()` calls, or with
   `BackendOptions::log_timestamp_ordering_grace_period` when the newer record reached its deadline first.

@@ -71,7 +71,8 @@ return (``\r``) and the bytes from 0x80, so UTF-8 text is written as it is. The 
 characters, DEL and the control characters U+0080 to U+009F of UTF-8 are hex-escaped, e.g. the ESC of a
 terminal escape sequence becomes ``\x1B``.
 The check runs when the statement has a string, character or custom-formatted argument. A statement with
-only integer arguments skips the check. To write every byte as it is, disable the check as follows.
+only integer arguments skips the check. The values of the :doc:`MDC <mdc>` are checked when they are set. To
+write every byte as it is, disable the check as follows.
 
 .. code-block:: cpp
 
