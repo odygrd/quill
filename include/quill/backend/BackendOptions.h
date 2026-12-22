@@ -404,14 +404,15 @@ struct BackendOptions
    *
    * By default printable ASCII, `\n`, `\t`, `\r` and the bytes from 0x80, e.g. UTF-8 text, are
    * written as they are. The other ASCII control characters, e.g. the ESC of a terminal escape
-   * sequence, and DEL are escaped.
+   * sequence, DEL and the control characters U+0080 to U+009F of UTF-8 are escaped.
    *
    * The check runs when the statement has a string, character or custom-formatted argument.
    *
    * You can customize this callback to define your own range of printable characters if needed.
    * The backend calls it once for each of the 256 byte values when it starts and uses the results
    * as a lookup table, so it must depend only on its argument. A byte for which it throws is
-   * treated as non-printable.
+   * treated as non-printable. A callback that accepts 0xC2 but not ESC also has U+0080 to U+009F
+   * escaped: terminals can take them for escape sequences too.
    *
    * To disable this check, you can provide:
    *   std::function<bool(char c)> check_printable_char = {}

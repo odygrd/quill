@@ -198,6 +198,12 @@ TEST_CASE("string_logging")
     LOG_INFO(logger, "custom [{}]", Bell{});
     LOG_INFO(logger, "static [{}]", StaticText{"bell\a"});
 
+    // U+009B starts a terminal escape sequence, as ESC [ does, and U+00B0 is printable. The two
+    // bytes of U+009B can also come from two arguments
+    LOG_INFO(logger, "c1 [{}]", std::string_view{"\xC2\x9Bm 20 \xC2\xB0"});
+    LOG_INFO(logger, "c1 [{}{}]", std::string_view{"split \xC2"}, std::string_view{"\x9Bm"});
+    LOG_INFO(logger, "c1 [{}{}]", '\xC2', '\x9B');
+
     LOG_INFO(logger, "csn [{}]", csn);
     LOG_INFO(logger, "st [{}]", st);
     LOG_INFO(logger, "cas [{}]", cas);
@@ -268,7 +274,7 @@ TEST_CASE("string_logging")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), number_of_messages + 38);
+  REQUIRE_EQ(file_contents.size(), number_of_messages + 41);
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       csn []"}));
@@ -317,6 +323,15 @@ TEST_CASE("string_logging")
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       static [bell\\x07]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       c1 [\\xC2\\x9Bm 20 \xC2\xB0]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       c1 [split \\xC2\\x9Bm]"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"LOG_INFO      " + logger_name + "       c1 [\\xC2\\x9B]"}));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       s [adipiscing]"}));

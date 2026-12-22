@@ -1159,6 +1159,15 @@ private:
 #endif
       }
 
+      // Terminals can take the C1 control characters, U+0080 to U+009F, for the escape sequences
+      // that start with ESC: U+009B is ESC [. A check that rejects ESC does not want them either
+      _printable_chars.escapes_c1_controls =
+        _printable_chars.printable[0xC2] && !_printable_chars.printable[0x1B];
+      if (_printable_chars.escapes_c1_controls)
+      {
+        _printable_chars.printable[0xC2] = false;
+      }
+
       _printable_chars.printable_ascii = true;
       for (size_t c = ' '; c <= '~'; ++c)
       {
@@ -4434,16 +4443,21 @@ private:
     std::string const formatted_msg_copy = {formatted_msg.data(), formatted_msg.size()};
     formatted_msg.clear();
 
-    for (char c : formatted_msg_copy)
+    size_t pos{0};
+    while (pos != formatted_msg_copy.size())
     {
-      if (printable_chars.printable[static_cast<unsigned char>(c)])
+      size_t const escape_size = printable_chars.escape_size(formatted_msg_copy, pos);
+      if (escape_size == 0)
       {
-        formatted_msg.push_back(c);
+        formatted_msg.push_back(formatted_msg_copy[pos]);
+        ++pos;
+        continue;
       }
-      else
+
+      // convert non-printable character to hex
+      for (size_t const end = pos + escape_size; pos != end; ++pos)
       {
-        // convert non-printable character to hex
-        unsigned char const byte = static_cast<unsigned char>(c);
+        unsigned char const byte = static_cast<unsigned char>(formatted_msg_copy[pos]);
         constexpr char hex[] = "0123456789ABCDEF";
         formatted_msg.push_back('\\');
         formatted_msg.push_back('x');

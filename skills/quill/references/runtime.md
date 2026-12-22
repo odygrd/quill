@@ -91,7 +91,7 @@ quill::Backend::start(backend_options);
 | `sink_min_flush_interval` | 200 ms | files must be current sooner; `0` flushes whenever the backend is idle |
 | `log_timestamp_ordering_grace_period` | 5 us | stderr shows `A record is N us out of timestamp order`; or set `ensure_monotonic_output_timestamps` |
 | `wait_for_queues_to_empty_before_exit` | `true` | `stop()` may return without writing what is queued |
-| `check_printable_char` | printable ASCII, `\n`, `\t`, `\r` and bytes from 0x80 (UTF-8) | control characters must reach the sinks: `{}` disables the `\xNN` escaping |
+| `check_printable_char` | printable ASCII, `\n`, `\t`, `\r` and UTF-8, except U+0080 to U+009F | control characters must reach the sinks: `{}` disables the `\xNN` escaping |
 | `error_notifier` | prints to stderr | Quill's own messages must go elsewhere; `{}` silences them |
 
 - `error_notifier`, sinks and filters run on the backend thread. They may log: a record they log
