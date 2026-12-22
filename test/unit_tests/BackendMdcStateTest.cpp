@@ -50,12 +50,12 @@ TEST_CASE("backend_mdc_state_empty_rebuild_keeps_empty_output")
   BackendMdcState mdc_state;
 
   REQUIRE(mdc_state.empty());
-  REQUIRE(mdc_state.formatted_mdc().empty());
+  REQUIRE(!mdc_state.snapshot());
 
   mdc_state.rebuild_formatted_mdc(format);
 
   REQUIRE(mdc_state.empty());
-  REQUIRE(mdc_state.formatted_mdc().empty());
+  REQUIRE(!mdc_state.snapshot());
 }
 
 TEST_CASE("backend_mdc_state_formats_fields_in_key_order")
@@ -68,7 +68,7 @@ TEST_CASE("backend_mdc_state_formats_fields_in_key_order")
   mdc_state.rebuild_formatted_mdc(format);
 
   REQUIRE_FALSE(mdc_state.empty());
-  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, "[a=1;b=2]");
+  REQUIRE_EQ(mdc_state.snapshot()->formatted, "[a=1;b=2]");
 }
 
 TEST_CASE("backend_mdc_state_overwrite_and_erase_update_output")
@@ -80,20 +80,20 @@ TEST_CASE("backend_mdc_state_overwrite_and_erase_update_output")
   mdc_state.set("a", "2");
   mdc_state.set("b", "3");
   mdc_state.rebuild_formatted_mdc(format);
-  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, "[a=2;b=3]");
+  REQUIRE_EQ(mdc_state.snapshot()->formatted, "[a=2;b=3]");
 
   mdc_state.erase("a");
   mdc_state.rebuild_formatted_mdc(format);
-  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, "[b=3]");
+  REQUIRE_EQ(mdc_state.snapshot()->formatted, "[b=3]");
 
   mdc_state.erase("missing");
   mdc_state.rebuild_formatted_mdc(format);
-  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, "[b=3]");
+  REQUIRE_EQ(mdc_state.snapshot()->formatted, "[b=3]");
 
   mdc_state.erase("b");
   mdc_state.rebuild_formatted_mdc(format);
   REQUIRE(mdc_state.empty());
-  REQUIRE(mdc_state.formatted_mdc().empty());
+  REQUIRE(!mdc_state.snapshot());
 }
 
 TEST_CASE("backend_mdc_state_default_format")
@@ -106,7 +106,7 @@ TEST_CASE("backend_mdc_state_default_format")
   mdc_state.set("c", "3");
   mdc_state.rebuild_formatted_mdc(format);
 
-  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, " [a: 1, b: 2, c: 3]");
+  REQUIRE_EQ(mdc_state.snapshot()->formatted, " [a: 1, b: 2, c: 3]");
 }
 
 TEST_CASE("backend_mdc_state_single_field_no_trailing_separator")
@@ -118,7 +118,7 @@ TEST_CASE("backend_mdc_state_single_field_no_trailing_separator")
   mdc_state.set("only", "value");
   mdc_state.rebuild_formatted_mdc(format);
 
-  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, " [only: value]");
+  REQUIRE_EQ(mdc_state.snapshot()->formatted, " [only: value]");
 }
 
 TEST_CASE("backend_mdc_state_empty_and_multi_char_suffix")
@@ -128,10 +128,10 @@ TEST_CASE("backend_mdc_state_empty_and_multi_char_suffix")
   mdc_state.set("user", "a");
 
   mdc_state.rebuild_formatted_mdc({" ", "=", " ", ""});
-  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, " id=1 user=a");
+  REQUIRE_EQ(mdc_state.snapshot()->formatted, " id=1 user=a");
 
   mdc_state.rebuild_formatted_mdc({" \xC2\xAB", " = ", " | ", "\xC2\xBB "});
-  REQUIRE_EQ(std::string{mdc_state.formatted_mdc()}, " \xC2\xABid = 1 | user = a\xC2\xBB ");
+  REQUIRE_EQ(mdc_state.snapshot()->formatted, " \xC2\xABid = 1 | user = a\xC2\xBB ");
 }
 
 TEST_CASE("backend_mdc_state_preserves_last_rendering_when_rebuild_fails")
@@ -141,7 +141,7 @@ TEST_CASE("backend_mdc_state_preserves_last_rendering_when_rebuild_fails")
   BackendMdcState state;
   state.set("a", "before");
   state.rebuild_formatted_mdc(format);
-  REQUIRE_EQ(std::string{state.formatted_mdc()}, "[a=before]");
+  REQUIRE_EQ(state.snapshot()->formatted, "[a=before]");
 
   // Too long for the small string buffer, so rendering it has to allocate
   std::string const long_value(256, 'x');
@@ -163,10 +163,10 @@ TEST_CASE("backend_mdc_state_preserves_last_rendering_when_rebuild_fails")
 
   // The rendering used to be rebuilt in place, which left it truncated after the failure
   REQUIRE(failed);
-  REQUIRE_EQ(std::string{state.formatted_mdc()}, "[a=before]");
+  REQUIRE_EQ(state.snapshot()->formatted, "[a=before]");
 
   state.rebuild_formatted_mdc(format);
-  REQUIRE_EQ(std::string{state.formatted_mdc()}, "[a=before;b=" + long_value + "]");
+  REQUIRE_EQ(state.snapshot()->formatted, "[a=before;b=" + long_value + "]");
 #endif
 }
 

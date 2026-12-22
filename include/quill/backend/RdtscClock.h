@@ -271,9 +271,6 @@ public:
     return false;
   }
 
-  /** The tick rate measured at startup, before any refinement */
-  double nanoseconds_per_tick() const noexcept { return _ns_per_tick; }
-
 protected:
   struct BaseTimeTsc
   {

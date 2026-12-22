@@ -142,6 +142,8 @@ as two separate jobs: first identify the upstream delta, then port the Quill-spe
     top and `#pragma pop_macro("check")` just before the include guard's `#endif`. Unreal Engine and Apple's
     `<AssertMacros.h>` define a function-like `check` macro, which breaks fmt's `check()` members. Drop it once
     upstream renames them.
+  - In `base.h`, keep the suppression of MSVC warning 4459, which Visual Studio 2019 gives in C++20 for the local
+    `formattable` of `invoke_parse`.
   - In `ranges.h` and `std.h`, keep the `FMTQUILL_MSC_WARNING` push that disables MSVC warnings 4127 and 4702, and
     its pop at the end. In `std.h`, keep `ignore_unused(out)` in `write_escaped_alternative` (GCC 8
     `-Wunused-but-set-parameter`) and the GCC `-Wfloat-equal` suppression around the `std::complex` formatter.

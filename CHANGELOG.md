@@ -143,6 +143,8 @@
 - Removed `CsvWriter::write_header(FileEventNotifierHandle)`, with which a `FileEventNotifier::after_open` callback
   could write the header of each new file. Use `FileSinkConfig::set_file_header()` instead, which a `CsvWriter` that
   is given a file name calls itself.
+- Removed `MacroMetadata::contains_named_args(format)`. Code that builds a `MacroMetadata` for
+  `Logger::log_statement()` can call its `has_named_args()` instead.
 
 ### API and Behaviour Changes
 
@@ -264,7 +266,8 @@
 - On Windows, the `quill_module` target of the C++20 module is now a static library, so a parent project that sets
   `BUILD_SHARED_LIBS=ON` no longer fails to link it with LNK1181.
 - With MSVC `/W4 /WX`, a program with a global variable named `logger` or `logger_ptr` no longer fails to compile
-  with C4459 in Quill's headers, e.g. when it calls the macro-free functions or `Frontend::remove_logger()`.
+  with C4459 in Quill's headers, e.g. when it calls the macro-free functions or `Frontend::remove_logger()`. The
+  bundled fmt no longer gives this warning with Visual Studio 2019 in C++20.
 - With MinGW, `%(thread_name)` printed `ThreadNameDisabled` and `BackendOptions::thread_name` did not name the
   backend thread. Thread names now work as with MSVC.
 - On Windows, a project that takes Quill's compiler flags from pkg-config could not find the headers when Quill was

@@ -240,6 +240,7 @@
 // Enable minimal optimizations for more compact code in debug mode.
 FMTQUILL_MSC_WARNING(push)
 FMTQUILL_MSC_WARNING(disable : 4127) // conditional expression is constant
+FMTQUILL_MSC_WARNING(disable : 4459) // declaration hides a global one, VS 2019 in C++20
 FMTQUILL_MSC_WARNING(disable : 4702) // unreachable code
 FMTQUILL_PRAGMA_GCC(push_options)
 #if FMTQUILL_USE_OPTIMIZE_PRAGMA && !defined(__OPTIMIZE__) && \

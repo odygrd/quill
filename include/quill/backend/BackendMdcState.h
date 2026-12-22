@@ -59,11 +59,6 @@ public:
     return _snapshot;
   }
 
-  QUILL_NODISCARD std::string_view formatted_mdc() const noexcept
-  {
-    return _snapshot ? std::string_view{_snapshot->formatted} : std::string_view{};
-  }
-
   QUILL_NODISCARD bool empty() const noexcept { return _fields.empty(); }
 
   void rebuild_formatted_mdc(MdcFormat const& format)

@@ -154,6 +154,10 @@ public:
 
   QUILL_NODISCARD char const* tags() const noexcept { return _tags; }
 
+  /**
+   * @return true if a replacement field, including one nested in a format spec such as the
+   * width in "{:{width}}", starts with a name rather than an index or its format spec.
+   */
   QUILL_NODISCARD constexpr bool has_named_args() const noexcept
   {
     return (_format_flags & _named_args_flag) != 0;
@@ -203,15 +207,6 @@ public:
   QUILL_NODISCARD constexpr bool is_rendered_diagnostic() const noexcept
   {
     return (_format_flags & _rendered_diagnostic_flag) != 0;
-  }
-
-  /**
-   * @return true if a replacement field, including one nested in a format spec such as the
-   * width in "{:{width}}", starts with a name rather than an index or its format spec.
-   */
-  QUILL_NODISCARD static constexpr bool contains_named_args(std::string_view fmt) noexcept
-  {
-    return (_scan_format(fmt) & _named_args_flag) != 0;
   }
 
   /** The flags of message_format(), for the constructor below */
