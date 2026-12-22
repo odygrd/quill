@@ -3900,6 +3900,11 @@ private:
           {
             int const key_index = static_cast<int>(i * 2u);
             _mdc_fields.emplace_back(_format_arg_as_string(key_index), _format_arg_as_string(key_index + 1));
+
+            if (_options.check_printable_char)
+            {
+              sanitize_non_printable_chars(_mdc_fields.back().second, _printable_chars);
+            }
           }
 
           for (auto const& [key, value] : _mdc_fields)

@@ -94,6 +94,10 @@ TEST_CASE("mdc_logging")
   logger_a->set_mdc("user", "bob");
   LOG_INFO(logger_b, "main updated after restart");
 
+  // The values are checked for non-printable characters like the arguments of a message
+  logger_a->set_mdc("user", "\x1B[31mbob");
+  LOG_INFO(logger_b, "main non-printable");
+
   logger_a->clear_mdc();
   LOG_INFO(logger_b, "main cleared");
 
@@ -104,7 +108,7 @@ TEST_CASE("mdc_logging")
   Backend::stop();
 
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 17);
+  REQUIRE_EQ(file_contents.size(), 18);
   REQUIRE_EQ(file_contents[4], "[logger_a] nested <request_id = 13 | user = bob>");
   REQUIRE_EQ(file_contents[5], "[logger_b] cleared inside");
   REQUIRE_EQ(file_contents[6], "[logger_b] outer <request_id = 12 | user = bob>");
@@ -130,6 +134,8 @@ TEST_CASE("mdc_logging")
     quill::testing::file_contains(file_contents, "[logger_a] main after restart [request_id: 11]"));
   REQUIRE(quill::testing::file_contains(
     file_contents, "[logger_b] main updated after restart [request_id: 11, user: bob]"));
+  REQUIRE(quill::testing::file_contains(
+    file_contents, "[logger_b] main non-printable [request_id: 11, user: \\x1B[31mbob]"));
   REQUIRE(quill::testing::file_contains(file_contents, "[logger_b] main cleared"));
 
   testing::remove_file(filename);

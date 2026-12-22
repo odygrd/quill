@@ -406,7 +406,8 @@ struct BackendOptions
    * written as they are. The other ASCII control characters, e.g. the ESC of a terminal escape
    * sequence, DEL and the control characters U+0080 to U+009F of UTF-8 are escaped.
    *
-   * The check runs when the statement has a string, character or custom-formatted argument.
+   * The check runs when the statement has a string, character or custom-formatted argument, and
+   * for each value that Logger::set_mdc() or Logger::scoped_mdc() sets.
    *
    * You can customize this callback to define your own range of printable characters if needed.
    * The backend calls it once for each of the 256 byte values when it starts and uses the results
