@@ -22,14 +22,12 @@
 #include "quill/sinks/RotatingFileSink.h"
 #include "quill/sinks/RotatingSink.h" // IWYU pragma: export
 #include "quill/sinks/Sink.h"
-#include "quill/sinks/StreamSink.h"
 
 #ifndef QUILL_MODULE
   #include <cstdint>
   #include <filesystem>
   #include <memory>
   #include <string>
-  #include <string_view>
   #include <type_traits>
   #include <utility>
   #include <vector>
@@ -247,33 +245,6 @@ public:
   {
     _throw_if_closed("write_header()");
     return _logger->log_statement(&_header_metadata, TCsvSchema::header);
-  }
-
-  /**
-   * Writes the csv header to the specified file
-   * @param file file to write
-   */
-  void write_header(FileEventNotifierHandle file)
-  {
-    std::string_view const header{TCsvSchema::header};
-
-#if defined(_WIN32)
-    DWORD bytes_written = 0;
-    if (!::WriteFile(file, header.data(), static_cast<DWORD>(header.size()), &bytes_written, nullptr) ||
-        (bytes_written != header.size()))
-    {
-      QUILL_THROW_OR_RETURN(QuillError{"CsvWriter failed to write header"});
-    }
-
-    if (!::WriteFile(file, "\n", 1, &bytes_written, nullptr) || (bytes_written != 1))
-    {
-      QUILL_THROW_OR_RETURN(QuillError{"CsvWriter failed to write newline"});
-    }
-#else
-    StreamSink::safe_fwrite(header.data(), sizeof(char), header.size(), file);
-    // Without exceptions the header write can return after an error. The newline is still tried.
-    StreamSink::safe_fwrite("\n", sizeof(char), 1, file);
-#endif
   }
 
   /**

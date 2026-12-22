@@ -136,9 +136,12 @@
 - The default `BackendOptions::check_printable_char` no longer escapes the bytes from 0x80, so UTF-8 text in string
   arguments is written as it is, not as `\xNN`. To escape it again, set `check_printable_char` to
   `[](char c) { return (c >= ' ' && c <= '~') || (c == '\n') || (c == '\t') || (c == '\r'); }`.
-- `CsvWriter::append_row()` and the no-argument `write_header()` now return `bool` so callers can detect dropped
-  records and skipped rows. Calls that ignore the result still compile, but update exact member pointer types and
-  drop `return` in void forwarding functions.
+- `CsvWriter::append_row()` and `write_header()` now return `bool` so callers can detect dropped records and skipped
+  rows. Calls that ignore the result still compile, but update exact member pointer types and drop `return` in void
+  forwarding functions.
+- Removed `CsvWriter::write_header(FileEventNotifierHandle)`, with which a `FileEventNotifier::after_open` callback
+  could write the header of each new file. Use `FileSinkConfig::set_file_header()` instead, which a `CsvWriter` that
+  is given a file name calls itself.
 
 ### API and Behaviour Changes
 
