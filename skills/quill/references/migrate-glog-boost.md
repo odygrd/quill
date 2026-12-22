@@ -87,7 +87,7 @@ a level, a logger name, MDC or a `quill::Filter`.
 | `boost::log::add_common_attributes();` | nothing: time, thread and process ids are pattern attributes |
 | `%TimeStamp%`, `%ThreadID%`, `%ProcessID%`, `%Severity%`, `%Channel%`, `%Message%` | `%(time)`, `%(thread_id)`, `%(process_id)`, `%(log_level)`, `%(logger)`, `%(message)`; `%LineID%` has none |
 | `BOOST_LOG_NAMED_SCOPE("x")`, `BOOST_LOG_FUNCTION()`, `%Scope%` | `%(caller_function)` and `%(short_source_location)`; MDC for a logical scope |
-| `BOOST_LOG_SCOPED_THREAD_TAG("Tag", value)`, thread attributes | MDC with the guard below; nested guards behave as in Boost |
+| `BOOST_LOG_SCOPED_THREAD_TAG("Tag", value)`, thread attributes | `auto const tag = logger->scoped_mdc("Tag", value);`, which `%(mdc)` prints; a nested guard for the same key shows its own value until it ends, where Boost keeps the outer one |
 | a severity enum of the project | map each value to a `quill::LogLevel`; rename the words with `BackendOptions::log_level_descriptions` |
 | `add_console_log(std::clog, keywords::format = "...")` | a `quill::ConsoleSink` (`set_stream("stderr")`) and the logger's pattern |
 | `add_file_log(keywords::file_name = "app_%N.log", keywords::rotation_size = n, keywords::time_based_rotation = ..., keywords::max_files = m)` | a `quill::RotatingFileSink` for `"app.log"` with `set_rotation_max_file_size(n)`, `set_rotation_time_daily("00:00")`, `set_max_backup_files(m)` |
@@ -99,58 +99,6 @@ a level, a logger name, MDC or a `quill::Filter`.
 | `sinks::text_ostream_backend`, `sinks::debug_output_backend`, `sinks::event_log_backend`, `sinks::syslog_backend` | a class derived from `quill::Sink`, `quill::SyslogSink` |
 | `core::get()->flush();` | `logger->flush_log();` on each thread that logged, as it writes the calling thread's records, or `Backend::stop()` once they have stopped |
 | `core::get()->set_logging_enabled(false)` | a `std::atomic<bool>` that the project's logging macros check first: `set_log_level(quill::LogLevel::None)` covers one logger and loses its level |
-
-```cpp
-#include <set>
-#include <string>
-#include <utility>
-
-// Replaces BOOST_LOG_SCOPED_THREAD_TAG; set these keys only through it. As in Boost, a guard for a
-// key that a guard of this thread already set changes nothing, and a guard erases only the key it set
-class ScopedMdc
-{
-public:
-  template <typename T>
-  ScopedMdc(quill::Logger* logger, std::string key, T const& value)
-    : _logger(logger), _key(std::move(key)), _owner(keys().count(_key) == 0)
-  {
-    if (_owner)
-    {
-      _logger->set_mdc(_key, value); // reserve the key only once this has not thrown
-      keys().insert(_key);
-    }
-  }
-
-  ~ScopedMdc()
-  {
-    if (_owner)
-    {
-      _logger->erase_mdc(_key);
-      keys().erase(_key);
-    }
-  }
-
-  ScopedMdc(ScopedMdc const&) = delete;
-  ScopedMdc& operator=(ScopedMdc const&) = delete;
-
-private:
-  static std::set<std::string>& keys()
-  {
-    thread_local std::set<std::string> thread_keys;
-    return thread_keys;
-  }
-
-  quill::Logger* _logger;
-  std::string _key;
-  bool _owner;
-};
-
-void handle_request(quill::Logger* logger, int request_id)
-{
-  ScopedMdc const scope{logger, "request_id", request_id};
-  LOG_INFO(logger, "started"); // "started [request_id: 42]" where the pattern has %(mdc)
-}
-```
 
 - Without any setup Boost.Log prints every `BOOST_LOG_TRIVIAL` record, `trace` included, to the
   console. Quill needs its setup and starts at `Info`.
