@@ -60,8 +60,8 @@ TEST_CASE("binary_writer_custom_clock")
 
   {
     // With a clock type in the frontend options, a writer is given the clock of its records
-    BinaryWriterImpl<ReplayClockFrontendOptions> writer{"binary_writer_custom_clock", sink,
-                                                        ClockSource::custom(clock)};
+    BinaryWriter<ReplayClockFrontendOptions> writer{"binary_writer_custom_clock", sink,
+                                                    ClockSource::custom(clock)};
 
     clock.timestamp.store(1'686'528'000'000'000'000ull, std::memory_order_relaxed);
     REQUIRE(writer.write("first", 5));
@@ -76,9 +76,9 @@ TEST_CASE("binary_writer_custom_clock")
     FileSinkConfig sink_config;
     sink_config.set_open_mode('w');
 
-    PcapWriterImpl<ReplayClockFrontendOptions> writer{
-      pcap_filename, sink_config, PcapWriterImpl<ReplayClockFrontendOptions>::link_type_ethernet,
-      PcapWriterImpl<ReplayClockFrontendOptions>::default_snapshot_length, ClockSource::custom(clock)};
+    PcapWriter<ReplayClockFrontendOptions> writer{
+      pcap_filename, sink_config, PcapWriter<ReplayClockFrontendOptions>::link_type_ethernet,
+      PcapWriter<ReplayClockFrontendOptions>::default_snapshot_length, ClockSource::custom(clock)};
 
     REQUIRE(writer.write_packet("packet", 6, 1'686'528'060'000'000'000ull));
     writer.close();

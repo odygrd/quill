@@ -125,7 +125,7 @@ int main()
   sink_config.set_timezone(quill::Timezone::GmtTime);
 
   // The packets are Ethernet frames, which is the default link type
-  quill::PcapWriter pcap_writer{"quill_capture.pcap", sink_config};
+  quill::PcapWriter<quill::FrontendOptions> pcap_writer{"quill_capture.pcap", sink_config};
 
   std::array<unsigned char, 1500> packet;
 

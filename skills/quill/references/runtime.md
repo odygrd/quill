@@ -61,7 +61,7 @@ int main()
 - A call that uses a thread's queue with other options, such as logging or `preallocate()`, throws
   `QuillError: This thread already uses other FrontendOptions values`. The options type is also a
   template argument of `quill::CsvWriter<Schema, AppFrontendOptions>`,
-  `quill::BinaryWriterImpl<AppFrontendOptions>` and `quill::PcapWriterImpl<AppFrontendOptions>`:
+  `quill::BinaryWriter<AppFrontendOptions>` and `quill::PcapWriter<AppFrontendOptions>`:
   those of the threads that use the writer.
 - The backend reports on stderr, through `BackendOptions::error_notifier`:
   `Quill INFO: Dropped 12 events from thread 4242`,

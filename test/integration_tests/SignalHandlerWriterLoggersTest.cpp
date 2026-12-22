@@ -57,7 +57,7 @@ TEST_CASE("signal_handler_writer_loggers")
   // The application has the loggers of writers only. The signal handler does not log its
   // messages through them, which would end up in their files
   CsvWriter<SignalHandlerWriterLoggersCsvSchema, FrontendOptions> csv_writer{csv_filename};
-  BinaryWriter binary_writer{binary_filename};
+  BinaryWriter<FrontendOptions> binary_writer{binary_filename};
 
   REQUIRE_EQ(Frontend::get_all_loggers().size(), 2u);
   REQUIRE_EQ(Frontend::get_valid_logger(), nullptr);

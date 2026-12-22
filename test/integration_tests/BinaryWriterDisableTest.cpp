@@ -29,8 +29,8 @@ TEST_CASE("binary_writer_disable")
 {
   auto sink = quill::Frontend::create_sink<RecordingSink>("binary_writer_disable_sink");
   auto const* capture = static_cast<RecordingSink const*>(sink.get());
-  quill::BinaryWriter writer{"binary_writer_disable_first", sink};
-  quill::BinaryWriter other_writer{"binary_writer_disable_second", sink};
+  quill::BinaryWriter<quill::FrontendOptions> writer{"binary_writer_disable_first", sink};
+  quill::BinaryWriter<quill::FrontendOptions> other_writer{"binary_writer_disable_second", sink};
 
   // Keep all accepted records queued through disable().
   REQUIRE(writer.write("before", 6));

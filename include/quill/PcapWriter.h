@@ -134,15 +134,15 @@ QUILL_BEGIN_EXPORT
  * A file whose sink is shared, e.g. by writers that are given the same file name, is closed when
  * the last owner of the sink releases it.
  *
- * @tparam TFrontendOptions The FrontendOptions of the threads that use the writer.
- * quill::PcapWriter is the writer for quill::FrontendOptions.
+ * @tparam TFrontendOptions The FrontendOptions of the threads that use the writer. If no custom
+ * frontend options are used, then use quill::FrontendOptions.
  */
 template <typename TFrontendOptions>
-class PcapWriterImpl
+class PcapWriter
 {
 public:
   using frontend_t = FrontendImpl<TFrontendOptions>;
-  using clock_source_t = typename BinaryWriterImpl<TFrontendOptions>::clock_source_t;
+  using clock_source_t = typename BinaryWriter<TFrontendOptions>::clock_source_t;
 
   /** The link type of Ethernet frames. See https://www.tcpdump.org/linktypes.html for the others */
   static constexpr uint32_t link_type_ethernet{1};
@@ -153,10 +153,10 @@ public:
   /** The latest timestamp of a packet: a pcap file has its seconds since epoch in 32 bits */
   static constexpr uint64_t max_timestamp_ns{(uint64_t{UINT32_MAX} * 1'000'000'000u) + 999'999'999u};
 
-  PcapWriterImpl(PcapWriterImpl const&) = delete;
-  PcapWriterImpl& operator=(PcapWriterImpl const&) = delete;
-  PcapWriterImpl(PcapWriterImpl&&) = delete;
-  PcapWriterImpl& operator=(PcapWriterImpl&&) = delete;
+  PcapWriter(PcapWriter const&) = delete;
+  PcapWriter& operator=(PcapWriter const&) = delete;
+  PcapWriter(PcapWriter&&) = delete;
+  PcapWriter& operator=(PcapWriter&&) = delete;
 
   /**
    * Constructs a writer to a pcap file.
@@ -168,7 +168,7 @@ public:
    * @param link_type The link type of the packets, i.e. the protocol of their first header.
    * @param snapshot_length The most bytes that are written of a packet. A longer one is cut.
    * @param clock The clock that orders the packets among the events of the backend, see
-   * BinaryWriterImpl. The timestamps in the file are the ones passed to write_packet().
+   * BinaryWriter. The timestamps in the file are the ones passed to write_packet().
    *
    * @throws QuillError if the snapshot length is 0, if the sink would append to a file that is
    * not a capture with the same byte order, timestamp precision, snapshot length and link type,
@@ -179,9 +179,9 @@ public:
    * file that fails the check, also when the sink opens it later, invokes Quill's fatal error path
    * instead. Writers that are given the same file name share its sink, as the other writers do.
    */
-  explicit PcapWriterImpl(std::string const& filename, FileSinkConfig const& sink_config = FileSinkConfig{},
-                          uint32_t link_type = link_type_ethernet, uint32_t snapshot_length = default_snapshot_length,
-                          clock_source_t clock = ClockSource::tsc())
+  explicit PcapWriter(std::string const& filename, FileSinkConfig const& sink_config = FileSinkConfig{},
+                      uint32_t link_type = link_type_ethernet, uint32_t snapshot_length = default_snapshot_length,
+                      clock_source_t clock = ClockSource::tsc())
     : _writer(filename, _create_sink<FileSink>(filename, sink_config, link_type, snapshot_length), clock),
       _snapshot_length(snapshot_length)
   {
@@ -199,9 +199,9 @@ public:
    *
    * @throws QuillError for the reasons of the constructor above
    */
-  PcapWriterImpl(std::string const& filename, RotatingFileSinkConfig const& sink_config,
-                 uint32_t link_type = link_type_ethernet, uint32_t snapshot_length = default_snapshot_length,
-                 clock_source_t clock = ClockSource::tsc())
+  PcapWriter(std::string const& filename, RotatingFileSinkConfig const& sink_config,
+             uint32_t link_type = link_type_ethernet, uint32_t snapshot_length = default_snapshot_length,
+             clock_source_t clock = ClockSource::tsc())
     : _writer(filename, _create_sink<RotatingFileSink>(filename, sink_config, link_type, snapshot_length), clock),
       _snapshot_length(snapshot_length)
   {
@@ -213,9 +213,9 @@ public:
    * page, while a path built from a wide string keeps every character.
    */
   template <typename TPath, std::enable_if_t<std::is_same_v<TPath, fs::path>, int> = 0>
-  explicit PcapWriterImpl(TPath const& filename, FileSinkConfig const& sink_config = FileSinkConfig{},
-                          uint32_t link_type = link_type_ethernet, uint32_t snapshot_length = default_snapshot_length,
-                          clock_source_t clock = ClockSource::tsc())
+  explicit PcapWriter(TPath const& filename, FileSinkConfig const& sink_config = FileSinkConfig{},
+                      uint32_t link_type = link_type_ethernet, uint32_t snapshot_length = default_snapshot_length,
+                      clock_source_t clock = ClockSource::tsc())
     : _writer(detail::file_sink_name_string(filename),
               _create_sink<FileSink>(filename, sink_config, link_type, snapshot_length), clock),
       _snapshot_length(snapshot_length)
@@ -224,9 +224,9 @@ public:
 
   /***/
   template <typename TPath, std::enable_if_t<std::is_same_v<TPath, fs::path>, int> = 0>
-  PcapWriterImpl(TPath const& filename, RotatingFileSinkConfig const& sink_config,
-                 uint32_t link_type = link_type_ethernet, uint32_t snapshot_length = default_snapshot_length,
-                 clock_source_t clock = ClockSource::tsc())
+  PcapWriter(TPath const& filename, RotatingFileSinkConfig const& sink_config,
+             uint32_t link_type = link_type_ethernet, uint32_t snapshot_length = default_snapshot_length,
+             clock_source_t clock = ClockSource::tsc())
     : _writer(detail::file_sink_name_string(filename),
               _create_sink<RotatingFileSink>(filename, sink_config, link_type, snapshot_length), clock),
       _snapshot_length(snapshot_length)
@@ -398,11 +398,9 @@ private:
                            " were captured at " + std::to_string(timestamp_ns) + " ns since epoch"});
   }
 
-  BinaryWriterImpl<TFrontendOptions> _writer;
+  BinaryWriter<TFrontendOptions> _writer;
   uint32_t _snapshot_length;
 };
-
-using PcapWriter = PcapWriterImpl<FrontendOptions>;
 
 QUILL_END_EXPORT
 

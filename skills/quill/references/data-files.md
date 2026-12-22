@@ -42,14 +42,14 @@ int main()
   quill::FileSinkConfig binary_config;
   binary_config.set_open_mode('w');
   binary_config.set_binary_record_framing(quill::BinaryRecordFraming::TimestampAndSize); // or Size, None
-  quill::BinaryWriter binary_writer{"ticks.bin", binary_config};
+  quill::BinaryWriter<quill::FrontendOptions> binary_writer{"ticks.bin", binary_config};
   uint64_t const tick{42};
   binary_writer.write(&tick, sizeof(tick));
   binary_writer.disable(); // later writes return false; needs check_runtime_log_level (default true)
   binary_writer.close(); // waits until everything is written
 
   // A capture that Wireshark and tcpdump open; a RotatingFileSinkConfig starts a new one per interval
-  quill::PcapWriter pcap_writer{"capture.pcap"};
+  quill::PcapWriter<quill::FrontendOptions> pcap_writer{"capture.pcap"};
   unsigned char const frame[14]{};
   pcap_writer.write_packet(frame, sizeof(frame), uint64_t{1700000000000000000}); // ns since epoch
   pcap_writer.close();
@@ -84,8 +84,8 @@ int main()
   never returns them.
 - `ConsoleSink` and the JSON sinks ignore binary records. A dropping queue loses them like log
   records.
-- With custom `FrontendOptions` the types are `quill::BinaryWriterImpl<Options>`,
-  `quill::PcapWriterImpl<Options>` and `quill::CsvWriter<Schema, Options>`.
+- The template argument of a writer, the second one of `CsvWriter`, is the `FrontendOptions` type of
+  the threads that use it: `quill::FrontendOptions` or the application's own type.
 - `CsvWriter::append_row()` and `write_header()` return queue acceptance. A disabled row or dropped
   record returns false. With a supplied sink and a dropping queue, pass `should_write_header=false`
   and check `write_header()` before sending rows. A filename-based writer uses the file sink's header.

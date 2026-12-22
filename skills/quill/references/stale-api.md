@@ -81,6 +81,8 @@ that introduced the right-hand form.
 | `quill::detail::SizeCacheVector` in a codec | v14 | `quill::SizeCacheVector` |
 | `-DQUILL_ENABLE_IMMEDIATE_FLUSH=0`, `QUILL_IMMEDIATE_FLUSH` | v14, v10 | `logger->set_immediate_flush(n)` at run time; `static constexpr bool enable_immediate_flush = false;` in the frontend options compiles the check out |
 | `ConsoleSinkConfig::Colours::set_colours_enabled(false)` | v9 | `ConsoleSinkConfig::set_colour_mode(quill::ConsoleSinkConfig::ColourMode::Never)` |
+| `quill::BinaryWriter writer{...}`, `quill::PcapWriter writer{...}` | v15 | `quill::BinaryWriter<quill::FrontendOptions> writer{...}`, `quill::PcapWriter<quill::FrontendOptions> writer{...}` |
+| `quill::BinaryWriterImpl<Options>`, `quill::PcapWriterImpl<Options>` | v15 | `quill::BinaryWriter<Options>`, `quill::PcapWriter<Options>` |
 | `void` return from `CsvWriter::append_row(...)` or `write_header()` | v15 | `bool` for queue acceptance. Drop `return` in void forwarding functions and change exact member pointer types. |
 | `csv_writer.write_header(file)` in a `FileEventNotifier::after_open` callback | v15 | `sink_config.set_file_header(std::string{Schema::header} + "\n")`, which a `CsvWriter` given a file name calls itself |
 | `quill::MacroMetadata::contains_named_args(format)` | v15 | `has_named_args()` of the `quill::MacroMetadata` built with that format |
