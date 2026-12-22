@@ -55,9 +55,8 @@ Error Notifications
 
 The worker calls :cpp:member:`BackendOptions::error_notifier` when an unbounded queue grows. For all
 queue types it reports how many events were dropped or how often a producer had to wait for space.
-A continuously busy worker checks these counters periodically between polls, at most once per second.
-It also checks them when idle, when retiring a thread's queue and at shutdown. A slow sink can delay
-the next poll and the notification.
+The worker reports these counts between polls, at most once per second, and the remaining ones when it
+retires a thread's queue and at shutdown. A slow sink can delay the next poll and the notification.
 
 Queue Memory Management
 -----------------------

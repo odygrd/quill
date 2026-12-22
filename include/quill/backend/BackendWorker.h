@@ -1047,7 +1047,7 @@ private:
       _flush_and_run_active_sinks(true, _options.sink_min_flush_interval, SinkFlushReason::Periodic);
 
       // check for any dropped events / blocked threads
-      _check_failure_counter();
+      _check_failure_counter(nullptr, true);
 
       // This is useful when BackendTscClock is used to keep it up to date
       _resync_rdtsc_clock();
@@ -1135,7 +1135,7 @@ private:
     _draining_shutdown_diagnostics = false;
     _last_error_notification.clear();
     _next_error_notification_time = std::chrono::steady_clock::now();
-    _next_busy_failure_check = (std::chrono::steady_clock::time_point::min)();
+    _next_failure_report = (std::chrono::steady_clock::time_point::min)();
     _busy_polls = 0;
     _is_rdtsc_clock_config_valid.store(_options.sleep_duration <= _options.rdtsc_resync_interval,
                                        std::memory_order_relaxed);
@@ -3209,7 +3209,7 @@ private:
   /**
    * Check for dropped or blocked events
    * @param retiring_context check only this context before retirement, or all contexts when null
-   * @param periodic the busy worker already limits these reports to once per second
+   * @param periodic report at most once per second, from a poll of the busy or the idle worker
    */
   QUILL_ATTRIBUTE_HOT void _check_failure_counter(ThreadContext* retiring_context = nullptr, bool periodic = false)
   {
@@ -3218,28 +3218,23 @@ private:
       return;
     }
 
-    if (periodic)
+    if (periodic && (std::chrono::steady_clock::now() < _next_failure_report))
     {
-      auto const now = std::chrono::steady_clock::now();
-      if (now < _next_busy_failure_check)
-      {
-        return;
-      }
-      _next_busy_failure_check = now + std::chrono::seconds{1};
+      return;
     }
 
+    // Not _notify_error(), which skips a repeated message: a count that is equal to the previous
+    // one is another number of events
     auto const report = [this, periodic](std::string const& message)
     {
-      // A periodic count and the remaining count at idle can be equal within the same
-      // wall-clock second. Do not let one suppress the other as a duplicate error.
+      // Only a report starts the wait. After a check that finds nothing, the worker can sleep for
+      // longer than a second
       if (periodic)
       {
-        _invoke_error_notifier(_options.error_notifier, message);
+        _next_failure_report = std::chrono::steady_clock::now() + std::chrono::seconds{1};
       }
-      else
-      {
-        _notify_error(message);
-      }
+
+      _invoke_error_notifier(_options.error_notifier, message);
     };
 
     auto const notify_failures = [&report](ThreadContext* thread_context)
@@ -4521,7 +4516,7 @@ private:
   std::string _last_error_notification;
   std::chrono::steady_clock::time_point _last_rdtsc_resync_time;
   std::chrono::steady_clock::time_point _last_sink_flush_time;
-  std::chrono::steady_clock::time_point _next_busy_failure_check;
+  std::chrono::steady_clock::time_point _next_failure_report;
   std::chrono::steady_clock::time_point _next_error_notification_time{std::chrono::steady_clock::now()};
   std::atomic<uint32_t> _worker_thread_id{0};  /** cached backend worker thread id */
   std::atomic<bool> _is_worker_running{false}; /** The spawned backend thread status */
