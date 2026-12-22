@@ -80,8 +80,8 @@ For best-effort crash reporting, pass :cpp:struct:`SignalHandlerOptions` to :cpp
    quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
 
 The built-in handler waits for the backend thread to write the queued records, then the crash message,
-and flush the sinks. The receiving thread needs no preparation. The message has no MDC and carries the
-thread name only if the receiving thread still has a live logging context.
+and flush the sinks. The receiving thread needs no preparation. The message carries its thread name and MDC
+fields only if it still has a live logging context.
 
 The backend timestamps the message when it sees the request, using system time even for a logger with a
 custom clock. If the latest tracked wall-clock timestamp is later, the backend uses that timestamp.

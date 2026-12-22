@@ -1583,6 +1583,13 @@ private:
 
     std::string const thread_id_text = std::to_string(thread_id);
     ThreadContext const* const thread_context = _find_thread_context(thread_id_text);
+
+    if (thread_context)
+    {
+      // Its records have been read, so these are the fields it had when it entered the handler
+      _set_transit_event_mdc(*thread_context, &transit_event);
+    }
+
     _dispatch_transit_event_to_sinks(transit_event, thread_id_text,
                                      thread_context ? thread_context->_thread_name : std::string{});
 
