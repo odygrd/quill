@@ -83,6 +83,7 @@ that introduced the right-hand form.
 | `ConsoleSinkConfig::Colours::set_colours_enabled(false)` | v9 | `ConsoleSinkConfig::set_colour_mode(quill::ConsoleSinkConfig::ColourMode::Never)` |
 | `void` return from `CsvWriter::append_row(...)` or `write_header()` | v15 | `bool` for queue acceptance. Drop `return` in void forwarding functions and change exact member pointer types. |
 | `csv_writer.write_header(file)` in a `FileEventNotifier::after_open` callback | v15 | `sink_config.set_file_header(std::string{Schema::header} + "\n")`, which a `CsvWriter` given a file name calls itself |
+| `quill::MacroMetadata::contains_named_args(format)` | v15 | `has_named_args()` of the `quill::MacroMetadata` built with that format |
 | `quill::CsvWriter<S, O> writer{"f.csv"}` truncating the file | v14 | it appends; pass `'w'` to truncate |
 | `FileSinkConfig::set_open_mode("r+")` and other modes | v14 | only `'a'`, `'w'`, `"ab"`, `"wb"`; others throw |
 | `quill::info(logger, local_char_array, ...)` in C++20 | v14 | `quill::info(logger, +local_char_array, ...)` |

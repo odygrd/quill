@@ -1041,7 +1041,7 @@ public:
    */
   void flush_backtrace()
   {
-    // we do not care about the other fields, except MacroMetadata::Event::Flush
+    // we do not care about the other fields, except MacroMetadata::Event::FlushBacktrace
     static constexpr MacroMetadata macro_metadata{
       "", "", "", nullptr, LogLevel::Critical, MacroMetadata::Event::FlushBacktrace};
 

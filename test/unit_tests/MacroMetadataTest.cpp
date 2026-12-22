@@ -321,39 +321,36 @@ TEST_CASE("source_location_ignores_a_colon_before_the_file_name")
   REQUIRE_STREQ(drive_path.short_source_location(), "example.cpp");
 }
 
-TEST_CASE("contains_named_args_accepts_fmt_identifier_start")
+namespace
 {
-  static_assert(MacroMetadata::contains_named_args("{name}"),
-                "letter-start name should be detected");
-  static_assert(MacroMetadata::contains_named_args("{_name}"),
-                "underscore-start name should be detected");
-  static_assert(MacroMetadata::contains_named_args("{_name:.2f}"),
+constexpr bool has_named_args(char const* fmt)
+{
+  return MacroMetadata{"f.cpp:1", "", fmt, nullptr, LogLevel::Info, MacroMetadata::Event::Log}.has_named_args();
+}
+} // namespace
+
+TEST_CASE("has_named_args_accepts_fmt_identifier_start")
+{
+  static_assert(has_named_args("{name}"), "letter-start name should be detected");
+  static_assert(has_named_args("{_name}"), "underscore-start name should be detected");
+  static_assert(has_named_args("{_name:.2f}"),
                 "underscore-start name with format spec should be detected");
-  static_assert(MacroMetadata::contains_named_args("{\xc3\xa9tage}"), "UTF-8 label");
-  static_assert(!MacroMetadata::contains_named_args("{{\xc3\xa9tage}}"), "escaped UTF-8 label");
-  static_assert(!MacroMetadata::contains_named_args("{}"), "positional placeholder is not named");
-  static_assert(!MacroMetadata::contains_named_args("{0}"), "indexed placeholder is not named");
-  static_assert(!MacroMetadata::contains_named_args("{{_name}}"),
-                "escaped braces should not be detected as named args");
-
-  constexpr MacroMetadata macro_metadata{
-    "MacroMetadataTest.cpp:250", "NamedArgsFunc",          "{_trace_id}", nullptr,
-    quill::LogLevel::Info,       MacroMetadata::Event::Log};
-
-  REQUIRE_EQ(macro_metadata.has_named_args(), true);
+  static_assert(has_named_args("{\xc3\xa9tage}"), "UTF-8 label");
+  static_assert(!has_named_args("{{\xc3\xa9tage}}"), "escaped UTF-8 label");
+  static_assert(!has_named_args("{}"), "positional placeholder is not named");
+  static_assert(!has_named_args("{0}"), "indexed placeholder is not named");
+  static_assert(!has_named_args("{{_name}}"), "escaped braces should not be detected as named args");
 }
 
-TEST_CASE("contains_named_args_looks_past_nested_replacement_fields")
+TEST_CASE("has_named_args_looks_past_nested_replacement_fields")
 {
-  static_assert(MacroMetadata::contains_named_args("{:{}} {unit}"),
+  static_assert(has_named_args("{:{}} {unit}"),
                 "a named field after a dynamic width should be detected");
-  static_assert(MacroMetadata::contains_named_args("{:.{}f} {unit}"),
+  static_assert(has_named_args("{:.{}f} {unit}"),
                 "a named field after a dynamic precision should be detected");
-  static_assert(MacroMetadata::contains_named_args("{:{width}}"),
-                "a named dynamic width should be detected");
-  static_assert(!MacroMetadata::contains_named_args("{:{}} {}"),
-                "positional fields with a dynamic width are not named");
-  static_assert(!MacroMetadata::contains_named_args("{}}}{{name}}"),
+  static_assert(has_named_args("{:{width}}"), "a named dynamic width should be detected");
+  static_assert(!has_named_args("{:{}} {}"), "positional fields with a dynamic width are not named");
+  static_assert(!has_named_args("{}}}{{name}}"),
                 "escaped braces around a name should not be detected as named args");
 }
 
@@ -439,9 +436,9 @@ TEST_CASE("has_only_empty_fields")
   REQUIRE_FALSE(has_only_empty_fields("{:{}}"));
 
   // Named args are found as before
-  REQUIRE(MacroMetadata::contains_named_args("{:{}} {name}"));
-  REQUIRE(MacroMetadata::contains_named_args("{} {_id}"));
-  REQUIRE_FALSE(MacroMetadata::contains_named_args("{} {0} {{name}}"));
+  REQUIRE(has_named_args("{:{}} {name}"));
+  REQUIRE(has_named_args("{} {_id}"));
+  REQUIRE_FALSE(has_named_args("{} {0} {{name}}"));
 }
 
 namespace
@@ -520,9 +517,8 @@ TEST_CASE("has_json_safe_format")
   static_assert(!has_json_safe_format("{name} {"), "unmatched brace after a named field");
 
   // The scan goes on after a named field, which is still found, also when it stops at one
-  static_assert(MacroMetadata::contains_named_args("{name} {"), "named");
-  static_assert(MacroMetadata::contains_named_args("a \"quote\" then {name}"),
-                "named after a quote");
+  static_assert(has_named_args("{name} {"), "named");
+  static_assert(has_named_args("a \"quote\" then {name}"), "named after a quote");
 
   // Metadata constructed at run time, e.g. by the macro-free functions, does not look for it
   std::string const fmt{"request {}"};

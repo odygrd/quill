@@ -55,6 +55,11 @@ void require(bool condition)
   }
 }
 
+std::string get_formatted_mdc(quill::detail::BackendMdcState const& state)
+{
+  return state.snapshot() ? state.snapshot()->formatted : std::string{};
+}
+
 void validate_state(quill::detail::BackendMdcState& state,
                     std::map<std::string, std::string> const& reference, quill::MdcFormat const& format)
 {
@@ -62,10 +67,10 @@ void validate_state(quill::detail::BackendMdcState& state,
 
   std::string const expected = build_expected_mdc(reference, format);
   require(state.empty() == reference.empty());
-  require(state.formatted_mdc() == expected);
+  require(get_formatted_mdc(state) == expected);
 
   state.rebuild_formatted_mdc(format);
-  require(state.formatted_mdc() == expected);
+  require(get_formatted_mdc(state) == expected);
 }
 } // namespace
 
@@ -112,7 +117,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
       state = quill::detail::BackendMdcState{};
       reference.clear();
       require(state.empty());
-      require(state.formatted_mdc().empty());
+      require(!state.snapshot());
       break;
     }
     case 3:
