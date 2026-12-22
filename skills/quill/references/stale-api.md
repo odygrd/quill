@@ -106,7 +106,8 @@ that logs to or sets the level of every logger of `get_all_loggers()` must skip 
 the backend thread; with `SignalHandlerOptions` the backend writes the signal message after the
 queued records, with its own timestamp and no MDC, a sink writing to a closed pipe or past the file
 size limit ends the program by `SIGPIPE` or `SIGXFSZ` unless the application ignores them, and on
-Windows Ctrl+C exits with status 0 only when the backend has a logger for the message; a rotating
+Windows Ctrl+C exits with status 0 only when the backend has a logger for the message, and `abort()`
+flushes and ends as without Quill, not with exit code 3 as after `init_signal_handler()`; a rotating
 sink with rotation configured throws `QuillError` when its file name is a symbolic link; with
 `add_metadata_to_multi_line_logs`, the default, a multi-line message with named arguments gets the
 metadata on every line, unless the pattern has `%(named_args)`; the logfmt sinks write the thread's

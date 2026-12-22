@@ -69,7 +69,7 @@ template <int SignalNumber>
   Backend::start(BackendOptions{}, signal_handler_options);
 
 #if defined(_WIN32)
-  // On Windows the start installs no CRT handlers
+  // On Windows the start installs the CRT handler of SIGABRT only
   init_signal_handler({SignalNumber});
 #endif
 
@@ -131,7 +131,8 @@ DWORD run_child(char const* child_variable, char const* child_mode)
  * A signal on the backend thread, e.g. raised by a sink, takes its default action without waiting
  * for the handler, also while Backend::stop() waits for that thread at exit. On Windows the
  * default action of SIGABRT exits through the C runtime, which waits for the exit() that runs
- * Backend::stop(), and a requested shutdown exits with 0, as on any other thread
+ * Backend::stop(), unless Windows reports abort() as a crash, and a requested shutdown exits with
+ * 0, as on any other thread
  */
 TEST_CASE("signal_handler_on_backend_thread")
 {
@@ -149,11 +150,23 @@ TEST_CASE("signal_handler_on_backend_thread")
       run_signal_handler_on_backend_thread_child<SIGTERM>();
     }
 
+  #if defined(_MSC_VER)
+    // Doctest can turn the crash report of release builds off, and its own handler calls exit()
+    bool const is_crash_reported = std::strcmp(child_mode, "report") == 0;
+    _set_abort_behavior(is_crash_reported ? _CALL_REPORTFAULT : 0u, _CALL_REPORTFAULT);
+    std::signal(SIGABRT, SIG_DFL);
+  #endif
+
     run_signal_handler_on_backend_thread_child<SIGABRT>();
   }
 
   // The exit code of the default action of SIGABRT
   REQUIRE_EQ(run_child(child_variable, "abort"), 3u);
+
+  #if defined(_MSC_VER)
+  // The exit code of an abort() that Windows reports as a crash
+  REQUIRE_EQ(run_child(child_variable, "report"), STATUS_STACK_BUFFER_OVERRUN);
+  #endif
 
   // A requested shutdown
   REQUIRE_EQ(run_child(child_variable, "terminate"), 0u);

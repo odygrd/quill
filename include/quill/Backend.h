@@ -19,7 +19,9 @@
 #include "quill/core/QuillError.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
+  #include <algorithm>
   #include <atomic>
+  #include <csignal>
   #include <cstdint>
   #include <cstdlib>
   #include <mutex>
@@ -103,9 +105,11 @@ public:
    * calling Frontend::preallocate(). The built-in handler should still be treated as a best-effort
    * crash-preservation facility rather than a general async-signal-safe logging API.
    *
-   * @note On Windows, Backend::start() ignores catchable_signals and installs structured exception
-   *       and console control handlers. Install CRT handlers separately with init_signal_handler()
-   *       on the application threads that need them. Keep them off the backend worker thread.
+   * @note On Windows, Backend::start() installs structured exception and console control handlers
+   *       and, of catchable_signals, only the handler of SIGABRT, which abort() raises, e.g. when
+   *       an exception leaves a thread. Install other CRT handlers separately with
+   *       init_signal_handler() on the application threads that need them. Keep them off the
+   *       backend worker thread.
    */
   QUILL_ATTRIBUTE_COLD static void start(BackendOptions const& backend_options,
                                          SignalHandlerOptions const& signal_handler_options)
@@ -115,9 +119,6 @@ public:
     detail::BackendManager::instance().start_once(
       [backend_options, signal_handler_options]()
       {
-        // Only read in the catch block; unused in no-exception builds.
-        QUILL_MAYBE_UNUSED bool signal_handler_initialized{false};
-
         QUILL_TRY
         {
           // See Backend::start(BackendOptions) for the shutdown-order rationale.
@@ -131,10 +132,17 @@ public:
 
 #if defined(_WIN32)
           detail::init_exception_handler();
+
+          // abort() raises a signal and no exception, so the exception filter does not see it
+          std::vector<int> const& catchable_signals = signal_handler_options.catchable_signals;
+          if (std::find(catchable_signals.begin(), catchable_signals.end(), SIGABRT) !=
+              catchable_signals.end())
+          {
+            init_signal_handler({SIGABRT});
+          }
 #else
           detail::init_signal_handler(signal_handler_options.catchable_signals);
 #endif
-          signal_handler_initialized = true;
 
           // Run the backend worker thread, we wait here until the thread enters the main loop
           detail::BackendManager::instance().start_backend_thread(backend_options);
@@ -155,15 +163,10 @@ public:
 #if !defined(QUILL_NO_EXCEPTIONS)
         QUILL_CATCH(...)
         {
-          if (signal_handler_initialized)
-          {
   #if defined(_WIN32)
-            detail::deinit_exception_handler();
-  #else
-            detail::restore_signal_handlers();
+          detail::deinit_exception_handler();
   #endif
-          }
-
+          detail::restore_signal_handlers();
           throw;
         }
 #endif
