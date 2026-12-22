@@ -223,6 +223,8 @@ inline char const* get_error_message(DWORD ex_code)
     return "EXCEPTION_SINGLE_STEP";
   case EXCEPTION_STACK_OVERFLOW:
     return "EXCEPTION_STACK_OVERFLOW";
+  case 0xE06D7363: // the code of every C++ exception that MSVC throws
+    return "Uncaught C++ exception";
   default:
     return "Unrecognized Exception";
   }
