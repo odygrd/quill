@@ -188,8 +188,7 @@
   The calling thread reads each counter separately.
 - `JsonSinkConfig::set_formatted_message_key("body")` adds the formatted message, including positional arguments,
   alongside the JSON message template.
-- Include `quill/std/Stacktrace.h` to log a C++23 `std::stacktrace` captured on the calling thread and formatted
-  on the backend.
+- Include `quill/std/Stacktrace.h` to log a C++23 `std::stacktrace`, which the calling thread captures and formats.
 - `Logger::scoped_mdc()` sets request fields for a scope and restores the thread's previous context on exit,
   including after an early return or exception.
 - `JsonSinkConfig::set_mdc_key("context")` writes the thread's MDC fields as a nested JSON object. Custom sinks

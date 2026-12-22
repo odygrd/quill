@@ -8,9 +8,9 @@
 #include "quill/sinks/Sink.h"
 #include "quill/std/Stacktrace.h"
 
+#include <chrono>
 #include <stacktrace>
 #include <string>
-#include <utility>
 
 namespace
 {
@@ -27,15 +27,18 @@ TEST_CASE("std_stacktrace_logging")
 {
   auto sink = quill::Frontend::create_or_get_sink<TraceSink>("std_stacktrace_sink");
   auto* logger = quill::Frontend::create_logger("std_stacktrace_logger", sink);
-  auto trace = std::stacktrace::current(0, 8);
-  std::string const expected = "trace " + std::to_string(trace);
-  LOG_ERROR(logger, "trace {}", std::move(trace));
+  auto const trace = std::stacktrace::current(0, 8);
+  LOG_ERROR(logger, "trace {}", trace);
 
-  // The backend formats the saved frames after the caller has moved the trace into the queue.
   quill::BackendOptions options;
+  // Longer than the rest of the test, so that the exit handler writes the last record
+  options.sleep_duration = std::chrono::seconds{1};
   options.check_printable_char = {};
   quill::Backend::start(options);
-  quill::Frontend::remove_logger_blocking(logger);
-  quill::Backend::stop();
-  REQUIRE_EQ(sink->message, expected);
+  logger->flush_log();
+  REQUIRE_EQ(sink->message, "trace " + std::to_string(trace));
+
+  // Written by the exit handler of Backend::start(). The Microsoft library registers an exit handler
+  // of its own when it formats a trace, which hangs the exit when the backend thread does it there.
+  LOG_ERROR(logger, "last trace {}", std::stacktrace::current(0, 8));
 }

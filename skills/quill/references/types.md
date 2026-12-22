@@ -28,8 +28,9 @@ For C arrays and `std::array` of arithmetic atomics, include both `Array.h` and 
 Each element is loaded separately with relaxed ordering.
 
 With C++23 `__cpp_lib_stacktrace`, include `quill/std/Stacktrace.h` and capture at the call site,
-e.g. `LOG_ERROR(logger, "Failed\n{stack}", std::stacktrace::current(0, 16));`. The backend formats
-the frames. Never capture from a signal handler.
+e.g. `LOG_ERROR(logger, "Failed\n{stack}", std::stacktrace::current(0, 16));`. The calling thread formats
+the frames, and the first trace of a program takes tens to hundreds of milliseconds. With GCC, link
+`-lstdc++exp`, or `-lstdc++_libbacktrace` on older releases. Never capture from a signal handler.
 
 ## Choosing a codec
 
