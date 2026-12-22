@@ -9,8 +9,8 @@ CSV Writing
 Use :cpp:class:`CsvWriter` to write rows alongside ordinary logs. The caller submits fields and the backend
 formats and writes them.
 
-**Queue acceptance.** ``append_row()`` and the no-argument ``write_header()`` return ``true`` when the queue accepts
-the record. A dropped record returns ``false``, as does a row skipped after ``disable()``. File I/O happens later.
+**Queue acceptance.** ``append_row()`` and ``write_header()`` return ``true`` when the queue accepts the record. A
+dropped record returns ``false``, as does a row skipped after ``disable()``. File I/O happens later.
 
 **Files and headers.** The default mode appends, preserving existing rows. A writer created by filename
 uses ``FileSinkConfig::set_file_header()`` so each new or rotated file gets one header and a non-empty file
