@@ -50,7 +50,7 @@ int main()
 
   // Start the logging backend thread with a signal handler
   // On Linux/Macos one signal handler is set to handle POSIX style signals
-  // On Windows an exception handler and a Ctrl-C handler is set.
+  // On Windows an exception handler, a Ctrl-C handler and a handler for abort() are set.
   quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
 
   auto console_sink = quill::Frontend::create_or_get_sink<quill::ConsoleSink>("sink_id_1");

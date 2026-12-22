@@ -158,6 +158,10 @@
   them.
 - On Windows with `SignalHandlerOptions`, Ctrl+C and Ctrl+Break exit with status 0 only when the backend has a logger
   for the signal handler messages, and otherwise pass the event to the next console handler after the flush.
+- On Windows, `Backend::start()` with `SignalHandlerOptions` now also flushes the records and writes the signal message
+  when the program calls `abort()` or an exception leaves a thread, unless `catchable_signals` lacks `SIGABRT`. The
+  program then ends as without Quill: a `SIGABRT` handler that the application installed before runs and Windows
+  reports the crash, also after `init_signal_handler()`, which ended it with exit code 3.
 - A `RotatingFileSink`, `RotatingJsonFileSink` or other `RotatingSink` with rotation configured throws `QuillError`
   when its file name is a symbolic link, which a rotation renamed instead of the file.
 - `LogfmtFileSink` and `LogfmtConsoleSink` now write the thread's MDC fields after the named arguments, e.g.

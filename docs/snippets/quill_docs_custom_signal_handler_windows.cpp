@@ -16,9 +16,14 @@ void on_signal(int signal_number)
 {
   quill::Backend::flush_from_signal_handler(signal_number);
 
-  // Then the signal takes its default action and ends the process
-  std::signal(signal_number, SIG_DFL);
-  std::raise(signal_number);
+  if (signal_number == SIGTERM)
+  {
+    // Takes its default action, which ends the process
+    std::signal(SIGTERM, SIG_DFL);
+    std::raise(SIGTERM);
+  }
+
+  // abort() goes on after its signal, and Windows reports the crash
 }
 
 // Ctrl+C and Ctrl+Break

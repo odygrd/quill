@@ -53,8 +53,8 @@ struct SignalHandlerOptions
 {
   /**
    * POSIX signals whose process handlers the built-in handler replaces.
-   * On Windows, Backend::start() ignores this list. Pass the desired CRT signals to
-   * init_signal_handler().
+   * On Windows, Backend::start() handles only SIGABRT of this list, which abort() raises, e.g.
+   * when an exception leaves a thread. Pass other CRT signals to init_signal_handler().
    */
   std::vector<int> catchable_signals
   {
@@ -182,6 +182,33 @@ private:
   ~SignalHandlerContext() = default;
 };
 
+/** Reinstalls the handlers the signals had before Quill installed its own */
+inline void restore_signal_handlers()
+{
+  auto& ctx = SignalHandlerContext::instance();
+  std::lock_guard<std::mutex> const lock{ctx.signal_handlers_mutex};
+
+  restore_signal_handler_entries(ctx.previous_signal_handlers);
+  ctx.previous_signal_handlers.clear();
+}
+
+#if defined(_WIN32)
+/**
+ * Goes on with abort() as if Quill had no handler: the handler that SIGABRT had before runs, e.g.
+ * that of a crash reporter, then Windows reports the crash. raise() would only exit with code 3
+ */
+[[noreturn]] inline void resume_abort()
+{
+  #if defined(_MSC_VER)
+  // A debug build has shown its message already
+  _set_abort_behavior(0, _WRITE_ABORT_MSG);
+  #endif
+
+  restore_signal_handlers();
+  std::abort();
+}
+#endif
+
 /**
  * Lets one thread at a time run on_signal(), which uses `signal_number` and the alarm: waits while
  * another thread runs it.
@@ -247,6 +274,14 @@ inline void on_signal(int32_t signal_number)
     // written: this is the thread that writes, and a thread already in the handler can be waiting
     // for it. Take the default action of the signal without waiting for the handler
 #if defined(_WIN32)
+  #if defined(_MSC_VER)
+    // When Windows reports the crash, abort() does not exit through the C runtime, see below
+    if ((signal_number == SIGABRT) && ((_set_abort_behavior(0, 0) & _CALL_REPORTFAULT) != 0))
+    {
+      resume_abort();
+    }
+  #endif
+
     // The default action exits through the C runtime, which waits for an exit() in progress on
     // another thread, e.g. the one whose std::atexit callback, Backend::stop(), joins this thread.
     // End the process with the exit code of the default action instead, or with 0 for a requested
@@ -308,6 +343,13 @@ inline void on_signal(int32_t signal_number)
 
   if (should_reraise_signal)
   {
+#if defined(_WIN32)
+    if (signal_number == SIGABRT)
+    {
+      resume_abort();
+    }
+#endif
+
     // Reset to the default signal handler and re-raise the signal, even when no valid logger
     // exists. The signal must reach its default disposition so the process is reported as
     // terminated by it: shells stop a loop on Ctrl-C only when the child died from SIGINT, and the
@@ -500,7 +542,8 @@ QUILL_BEGIN_EXPORT
 /**
  * Installs the Windows CRT signal handlers. With the MSVC CRT, SIGTERM, SIGINT and SIGABRT
  * are process-wide. Install SIGFPE, SIGILL and SIGSEGV on each application thread that needs
- * them. Do not call this function from the backend worker thread.
+ * them. Backend::start() with SignalHandlerOptions installs the handler of SIGABRT itself.
+ * Do not call this function from the backend worker thread.
  * @param catchable_signals the CRT signals to handle
  */
 QUILL_MODULE_INLINE void init_signal_handler(std::vector<int> const& catchable_signals = std::vector<int>{
@@ -614,18 +657,5 @@ inline void init_signal_handler(std::vector<int> const& catchable_signals)
 
 } // namespace detail
 #endif
-
-namespace detail
-{
-/** Reinstalls the handlers the signals had before Quill installed its own */
-inline void restore_signal_handlers()
-{
-  auto& ctx = SignalHandlerContext::instance();
-  std::lock_guard<std::mutex> const lock{ctx.signal_handlers_mutex};
-
-  restore_signal_handler_entries(ctx.previous_signal_handlers);
-  ctx.previous_signal_handlers.clear();
-}
-} // namespace detail
 
 QUILL_END_NAMESPACE

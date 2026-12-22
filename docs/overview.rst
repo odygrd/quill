@@ -137,21 +137,26 @@ Configure the handler with these :cpp:struct:`SignalHandlerOptions` fields.
   ``Backend::stop()`` restores the previous signal handlers.
 - ``timeout_seconds`` limits time in the POSIX handler. The default is 20 seconds. Zero disables the alarm.
 
-**Windows.** With ``SignalHandlerOptions``, ``Backend::start()`` installs structured exception handling and a
-process-wide console control handler. It ignores ``catchable_signals``. While the backend is running,
-Ctrl+C and Ctrl+Break flush and exit with status 0 when the backend has a logger for the messages, as selected
-above. Otherwise Quill passes the event to the next console handler once the backend has flushed.
+**Windows.** With ``SignalHandlerOptions``, ``Backend::start()`` installs structured exception handling, a
+process-wide console control handler and, unless ``catchable_signals`` lacks it, a handler for ``SIGABRT``, which
+``abort()`` raises, e.g. when an exception leaves a thread. It ignores the other signals of the list. After the
+flush the program ends as it does without Quill: the exception filter or ``SIGABRT`` handler that the application
+installed before ``Backend::start()`` runs, and Windows reports the crash.
+
+While the backend is running, Ctrl+C and Ctrl+Break flush and exit with status 0 when the backend has a logger for
+the messages, as selected above. Otherwise Quill passes the event to the next console handler once the backend has
+flushed.
 
 During ``Backend::stop()``, new console events can pass straight to the next handler. If it terminates the
 process before the final flush finishes, buffered records can be lost.
 
-Install CRT handlers separately with ``quill::init_signal_handler()``, with either ``Backend::start()``. In the
-MSVC CRT, ``SIGABRT``, ``SIGINT`` and ``SIGTERM`` are process-wide. Register ``SIGSEGV``, ``SIGFPE`` and ``SIGILL``
-on each application thread that needs them. Keep the backend worker free of CRT handlers. Quill exits with
-status 0 on ``SIGINT`` and ``SIGTERM``. A CRT ``SIGINT`` handler can run before Quill's console handler, and
-exits even without a logger for the messages: leave ``SIGINT`` out of ``init_signal_handler()`` to let the
-console handler decide. For thread-specific signals, ``Backend::stop()`` restores the first saved
-handlers on the thread calling it only.
+For other CRT signals, and without ``SignalHandlerOptions`` also for ``SIGABRT``, call
+``quill::init_signal_handler()``. In the MSVC CRT, ``SIGABRT``, ``SIGINT`` and ``SIGTERM`` are process-wide.
+Register ``SIGSEGV``, ``SIGFPE`` and ``SIGILL`` on each application thread that needs them. Keep the backend
+worker free of CRT handlers. Quill exits with status 0 on ``SIGINT`` and ``SIGTERM``. A CRT ``SIGINT`` handler
+can run before Quill's console handler, and exits even without a logger for the messages: leave ``SIGINT`` out
+of ``init_signal_handler()`` to let the console handler decide. For thread-specific signals, ``Backend::stop()``
+restores the first saved handlers on the thread calling it only.
 
 Serialize application exception-filter installation with ``Backend::start()`` and ``Backend::stop()``. If the
 application replaces Quill's filter while the backend runs, stopping and restarting preserves the replacement.

@@ -160,15 +160,17 @@ quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
   `SIGFPE`, `SIGILL`, `SIGTRAP`, `SIGSYS`, `SIGPIPE`, `SIGXFSZ` and `SIGPROF`, so a `SIGTERM`
   handler runs on a thread that can wait for it; processes it starts inherit them, and an empty
   list leaves the mask it inherits.
-- On Windows the built-in handler ignores `catchable_signals`. It flushes on an unhandled
-  exception before the process ends with its exception code. While the backend runs, Ctrl+C
-  and Ctrl+Break flush and exit with status 0 if the backend has a logger for the messages;
-  otherwise Quill passes the event on after the flush. During `Backend::stop()`, console events
-  can pass through before the final flush finishes.
-- For the MSVC CRT, call `quill::init_signal_handler()` (`quill/Backend.h`) once for `abort()`,
-  `SIGINT` and `SIGTERM`, and on each application thread for `SIGSEGV`, `SIGFPE` and `SIGILL`.
-  Quill exits with 0 on `SIGINT` and `SIGTERM`. With these handlers, an uncaught exception or
-  a crash on a registered thread exits with 3. With MinGW an uncaught exception is an `abort()`.
+- On Windows the built-in handler flushes on an unhandled exception and, with `SIGABRT` in
+  `catchable_signals`, on `abort()` (v15), e.g. after an exception leaves a thread. The process
+  then ends as without Quill, with the same exit code and crash report. It ignores the other
+  signals of the list. While the backend runs, Ctrl+C and Ctrl+Break flush and exit with
+  status 0 if the backend has a logger for the messages; otherwise Quill passes the event on
+  after the flush. During `Backend::stop()`, console events can pass through before the final
+  flush finishes.
+- For the other signals of the MSVC CRT, call `quill::init_signal_handler()` (`quill/Backend.h`)
+  once for `SIGINT` and `SIGTERM`, and on each application thread for `SIGSEGV`, `SIGFPE` and
+  `SIGILL`. Quill exits with 0 on `SIGINT` and `SIGTERM`, and with 3 on a crash of a registered
+  thread.
 - `fork()`: start the backend after the fork, in each process that logs, with different files. In
   a child forked while the backend runs there is no backend thread, yet `Backend::is_running()` is
   `true` and `Backend::start()` does nothing: its records are never written.
