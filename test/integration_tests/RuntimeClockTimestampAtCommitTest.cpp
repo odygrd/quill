@@ -92,14 +92,15 @@ TEST_CASE("runtime_clock_timestamp_at_commit")
     quill::ClockSource::custom(clock));
 
   // The clock is read after the argument is encoded, just before the record is committed to the
-  // queue, so the timestamp of each record is one step after its argument.
+  // queue, so each RuntimeEncodeStep timestamp is one step after its argument.
 
   // The first call initializes the thread queue and reads the runtime-selected clock.
   LOG_INFO(logger, "encoded at step {}", RuntimeEncodeStep{});
 
-  // An oversized record is dropped before reading the clock. The next record still starts at step 3.
+  // Both APIs drop oversized records before reading the clock. The next record still starts at step 3.
   std::string const oversized(RuntimeClockOptions::initial_queue_capacity, 'x');
   LOG_INFO(logger, "{}", oversized);
+  quill::info(logger, "{}", oversized);
 
   // The next record fits and uses the same runtime-selected clock.
   LOG_INFO(logger, "encoded at step {}", RuntimeEncodeStep{});
@@ -107,16 +108,23 @@ TEST_CASE("runtime_clock_timestamp_at_commit")
   // The macro-free API observes the same encode-then-timestamp order.
   quill::info(logger, "encoded at step {}", RuntimeEncodeStep{});
 
+  // Built-in strings take a different path from custom codecs on MSVC.
+  std::string const accepted{"accepted"};
+  LOG_INFO(logger, "macro {}", accepted);
+  quill::info(logger, "function {}", accepted);
+
   quill::Backend::start();
   logger->flush_log();
   RuntimeFrontend::remove_logger(logger);
   quill::Backend::stop();
 
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 3);
+  REQUIRE_EQ(file_contents.size(), 5);
   REQUIRE_EQ(file_contents[0], "1970-01-01 00:00:00.000000002 encoded at step 1");
   REQUIRE_EQ(file_contents[1], "1970-01-01 00:00:00.000000004 encoded at step 3");
   REQUIRE_EQ(file_contents[2], "1970-01-01 00:00:00.000000006 encoded at step 5");
+  REQUIRE_EQ(file_contents[3], "1970-01-01 00:00:00.000000007 macro accepted");
+  REQUIRE_EQ(file_contents[4], "1970-01-01 00:00:00.000000008 function accepted");
 
   quill::testing::remove_file(filename);
 }

@@ -94,17 +94,18 @@ TEST_CASE("timestamp_at_commit")
   // The clock is read after the argument is encoded, just before the record is committed to the
   // queue, so the timestamp of each record is one step after its argument.
 
-  // The first call of a thread creates its queue, in the noinline helper of log_statement()
-  LOG_INFO(logger, "encoded at step {}", EncodeStep{});
+  // Creating the queue on a macro-free call also exercises the literal metadata on C++20.
+  quill::info(logger, "encoded at step {}", EncodeStep{});
 
-  // An oversized record is dropped before reading the clock. The next record still starts at step 3.
+  // Both APIs drop oversized records before reading the clock. The next record still starts at step 3.
   std::string const oversized(StepClockOptions::initial_queue_capacity, 'x');
   LOG_INFO(logger, "{}", oversized);
+  quill::info(logger, "{}", oversized);
 
   // A record that fits takes the inline path with a fixed clock.
   LOG_INFO(logger, "encoded at step {}", EncodeStep{});
 
-  // The macro-free API observes the same encode-then-timestamp order.
+  // The macro-free API observes the same order on an existing queue.
   quill::info(logger, "encoded at step {}", EncodeStep{});
 
   quill::Backend::start();

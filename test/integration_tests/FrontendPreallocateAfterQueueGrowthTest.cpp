@@ -3,18 +3,18 @@
 #include "misc/TestUtilities.h"
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
+#include "quill/LogFunctions.h"
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
 #include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
-
-using namespace quill;
 
 namespace
 {
-struct SmallQueueFrontendOptions : FrontendOptions
+struct SmallQueueFrontendOptions : quill::FrontendOptions
 {
   static constexpr size_t initial_queue_capacity = 1024;
 };
@@ -23,6 +23,8 @@ struct SmallQueueFrontendOptions : FrontendOptions
 /***/
 TEST_CASE("frontend_preallocate_after_queue_growth")
 {
+  using namespace quill;
+
   static constexpr char const* filename = "frontend_preallocate_after_queue_growth.log";
   static std::string const logger_name = "frontend_preallocate_after_queue_growth_logger";
   static constexpr size_t number_of_rounds = 100;
@@ -52,7 +54,15 @@ TEST_CASE("frontend_preallocate_after_queue_growth")
   {
     for (size_t i = 0; i < records_per_round; ++i)
     {
-      LOG_INFO(logger, "round {} record {} {}", round, i, payload);
+      // Exercise both writers with the same argument types across queue growth.
+      if ((round % 2u) == 0u)
+      {
+        LOG_INFO(logger, "round {} record {} {}", round, i, payload);
+      }
+      else
+      {
+        quill::info(logger, "round {} record {} {}", round, i, payload);
+      }
     }
 
     SmallQueueFrontend::preallocate();
@@ -67,6 +77,14 @@ TEST_CASE("frontend_preallocate_after_queue_growth")
 
   std::vector<std::string> const file_contents = testing::file_contents(filename);
   REQUIRE_EQ(file_contents.size(), number_of_rounds * records_per_round);
+
+  // Check the payload on both sides of every queue growth.
+  for (size_t i = 0; i < file_contents.size(); ++i)
+  {
+    std::string const expected = "round " + std::to_string(i / records_per_round) + " record " +
+      std::to_string(i % records_per_round) + " " + payload;
+    REQUIRE_NE(file_contents[i].find(expected), std::string::npos);
+  }
 
   testing::remove_file(filename);
 }
