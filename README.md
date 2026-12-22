@@ -408,6 +408,7 @@ The benchmark code is in the [logger_benchmarks](https://github.com/odygrd/logge
 ## 🧩 Usage
 
 See the [Quick Start Guide](https://quillcpp.readthedocs.io/en/latest/quick_start.html) for a brief introduction.
+To upgrade from v14, see the breaking changes of v15 and their replacements in the [changelog](CHANGELOG.md#v1500).
 
 ```c++
 #include "quill/Backend.h"
