@@ -430,7 +430,7 @@ loads the symbols of the program, which takes tens of milliseconds with GCC and 
     #include <stacktrace>
     #include "quill/std/Stacktrace.h"
 
-    LOG_ERROR(logger, "Payment declined\n{stack}", std::stacktrace::current(0, 16));
+    LOG_ERROR(logger, "Request failed\n{stack}", std::stacktrace::current(0, 16));
 
 The named field also includes the trace in JSON. With libstdc++, linking may require ``-lstdc++exp``
 or, on older releases, ``-lstdc++_libbacktrace``. Do not capture a stacktrace in a signal handler.

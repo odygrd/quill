@@ -169,6 +169,8 @@ Start Here
 - :doc:`Install Quill <installing>` with CMake or a package manager.
 - :doc:`Write your first logger <quick_start>` and log a message to the console or a file.
 - :doc:`Migrate from spdlog <migrating_from_spdlog>` with a mapping of its API to Quill's.
+- `Upgrade from v14 <https://github.com/odygrd/quill/blob/master/CHANGELOG.md#v1500>`__ with the breaking changes of
+  v15 and their replacements.
 - :doc:`Browse the guides <guides>` for sinks, formatting, filters and backend options.
 - :doc:`Find a recipe <recipes>` for a complete solution to a common logging task.
 - :doc:`Read the FAQ <faq>` for answers to common questions.

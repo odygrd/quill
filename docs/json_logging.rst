@@ -53,8 +53,8 @@ and timestamp that your log pipeline expects:
   field out, except for the message. The message key cannot be empty and the keys that the sink writes must differ,
   or creating the sink throws ``QuillError``.
 - ``set_formatted_message_key("body")`` adds the formatted message alongside the template. For example,
-  ``LOG_INFO(logger, "Order {} rejected", 42)`` writes ``"message":"Order {} rejected"`` and
-  ``"body":"Order 42 rejected"``. An empty key (the default) omits this field.
+  ``LOG_INFO(logger, "Request {} rejected", 42)`` writes ``"message":"Request {} rejected"`` and
+  ``"body":"Request 42 rejected"``. An empty key (the default) omits this field.
 - ``set_mdc_key("context")`` adds a nested object such as ``"context":{"request_id":"42","user":"alice"}``
   for records with :doc:`MDC fields <mdc>`. Values are strings, independent of the text layout.
   The key defaults to empty, which omits the object. A configured key stays reserved even on records
