@@ -32,9 +32,14 @@ TEST_CASE("signal_handler_simultaneous_exceptions")
   static constexpr char const* filename = "signal_handler_simultaneous_exceptions.log";
   static std::string const logger_name = "signal_handler_simultaneous_exceptions_logger";
 
-  static constexpr DWORD exception_codes[] = {
-    EXCEPTION_INT_DIVIDE_BY_ZERO,  EXCEPTION_INT_OVERFLOW,     EXCEPTION_ACCESS_VIOLATION,
-    EXCEPTION_ILLEGAL_INSTRUCTION, EXCEPTION_PRIV_INSTRUCTION, EXCEPTION_ARRAY_BOUNDS_EXCEEDED};
+  // The last one is the code of a C++ exception
+  static constexpr DWORD exception_codes[] = {EXCEPTION_INT_DIVIDE_BY_ZERO,
+                                              EXCEPTION_INT_OVERFLOW,
+                                              EXCEPTION_ACCESS_VIOLATION,
+                                              EXCEPTION_ILLEGAL_INSTRUCTION,
+                                              EXCEPTION_PRIV_INSTRUCTION,
+                                              EXCEPTION_ARRAY_BOUNDS_EXCEEDED,
+                                              0xE06D7363};
   static constexpr size_t number_of_threads = sizeof(exception_codes) / sizeof(exception_codes[0]);
 
   REQUIRE_GT(number_of_threads, detail::SignalHandlerFlushContext::instance().exception_messages.size());
@@ -112,6 +117,9 @@ TEST_CASE("signal_handler_simultaneous_exceptions")
     REQUIRE(testing::file_contains(
       file_contents, thread_prefix + "Program terminated unexpectedly due to exception: " + exception));
   }
+
+  REQUIRE(testing::file_contains(file_contents,
+                                 "Received exception: Uncaught C++ exception (Code: 3765269347)"));
 
   logger->flush_log();
   Frontend::remove_logger(logger);

@@ -238,6 +238,8 @@
 - On Windows, `quill::init_signal_handler()` now flushes the logs after a `Backend::start()` without
   `SignalHandlerOptions`, Ctrl+C or Ctrl+Break during the removal of the last logger flushes its records first, and a
   backend thread that aborts while writing the last records no longer hangs the exit.
+- On Windows, the crash messages name an uncaught C++ exception, `Uncaught C++ exception` instead of
+  `Unrecognized Exception`.
 - A `StreamSink` with a line-buffered stream, such as a `FileSink` with `set_write_buffer_size(0)` made line-buffered
   in `FileEventNotifier::after_open`, now reports a write that fails at the end of a line, e.g. at a disk quota,
   through `BackendOptions::error_notifier` instead of losing the record silently.
