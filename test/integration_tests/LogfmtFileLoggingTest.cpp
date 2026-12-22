@@ -93,6 +93,20 @@ TEST_CASE("logfmt_file_logging")
   size_t const positional_rate_line = __LINE__ + 1;
   LOG_INFO_LIMIT(std::chrono::nanoseconds{0}, logger, "Retry {} of {}", 1, 3);
 
+  // The MDC fields of the thread follow the arguments, also when an argument has the same name
+  logger->set_mdc("request_id", 42, "session", "mobile app");
+
+  size_t const mdc_line = __LINE__ + 1;
+  LOG_INFO(logger, "Connected");
+
+  size_t const mdc_named_line = __LINE__ + 1;
+  LOG_INFO(logger, "Retry request {request_id}", request_id);
+
+  logger->clear_mdc();
+
+  size_t const cleared_mdc_line = __LINE__ + 1;
+  LOG_INFO(logger, "Disconnected");
+
   logger->flush_log();
   Frontend::remove_logger(logger);
 
@@ -122,7 +136,11 @@ TEST_CASE("logfmt_file_logging")
     prefix + caller(reserved_line) + " thread=N msg=\"Echo hello at 3\" msg_1=hello level_1=3",
     prefix + caller(labels_line) + " thread=N msg=\"Record 12 34\" user_id_1=12 user_id=34",
     prefix + caller(named_rate_line) + " thread=N msg=\"Retry 1 (1x)\" attempt=1 occurred=1",
-    prefix + caller(positional_rate_line) + " thread=N msg=\"Retry 1 of 3 (1x)\""};
+    prefix + caller(positional_rate_line) + " thread=N msg=\"Retry 1 of 3 (1x)\"",
+    prefix + caller(mdc_line) + " thread=N msg=Connected request_id=42 session=\"mobile app\"",
+    prefix + caller(mdc_named_line) +
+      " thread=N msg=\"Retry request 7\" request_id=7 request_id_1=42 session=\"mobile app\"",
+    prefix + caller(cleared_mdc_line) + " thread=N msg=Disconnected"};
 
   std::vector<std::string> const file_contents = testing::file_contents(filename);
   REQUIRE_EQ(file_contents.size(), expected_lines.size());
