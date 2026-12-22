@@ -109,7 +109,8 @@ size limit ends the program by `SIGPIPE` or `SIGXFSZ` unless the application ign
 Windows Ctrl+C exits with status 0 only when the backend has a logger for the message; a rotating
 sink with rotation configured throws `QuillError` when its file name is a symbolic link; with
 `add_metadata_to_multi_line_logs`, the default, a multi-line message with named arguments gets the
-metadata on every line, unless the pattern has `%(named_args)`; a `StreamSink` given a `FILE*` keeps
+metadata on every line, unless the pattern has `%(named_args)`; the logfmt sinks write the thread's
+MDC fields as keys after the named arguments; a `StreamSink` given a `FILE*` keeps
 its first argument as a label, even `"stdout"`; UTF-8 in string arguments is written as it is, not
 as `\xNN`. The full list is the v15.0.0 section of
 [CHANGELOG.md](https://github.com/odygrd/quill/blob/master/CHANGELOG.md).

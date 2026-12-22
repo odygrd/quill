@@ -188,7 +188,7 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
   `record.log_metadata->has_json_safe_format()` is true; escape any other string, including a
   `message_format` argument that is not that pointer, with `append_json_escaped`.
 - `LogfmtFileSink` and `LogfmtConsoleSink` write the same records as logfmt lines, with the
-  formatted message in `msg`:
+  formatted message in `msg` and then the named arguments and the thread's MDC fields as keys:
   `time=2026-12-02T09:30:15.123456789Z level=INFO logger=app caller=main.cpp:25 thread=546036 msg="POST returned 200" method=POST status=200`.
   They ignore the pattern too. `quill::RotatingSink<quill::LogfmtFileSink>`, from
   `quill/sinks/RotatingSink.h`, takes a `RotatingFileSinkConfig` and rotates the file.

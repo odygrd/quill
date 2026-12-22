@@ -307,6 +307,58 @@ TEST_CASE("logfmt_file_sink_writes_each_argument_with_a_key_of_its_own")
 }
 
 /***/
+TEST_CASE("logfmt_file_sink_writes_the_mdc_fields_after_the_arguments")
+{
+  fs::path const filename = "logfmt_file_sink_writes_the_mdc_fields_after_the_arguments.log";
+
+  static constexpr MacroMetadata macro_metadata{
+    "request.cpp:42", "handle", "unused", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+
+  std::vector<std::pair<std::string, std::string>> const named_args{{"user", "alice"},
+                                                                    {"user id", "1"}};
+
+  // The name of an argument, the key that a space of another name would give, the key of a field
+  // and an empty name
+  std::vector<std::pair<std::string, std::string>> const mdc_fields{
+    {"request", "7 a"}, {"user", "bob"}, {"user_id", "2"},
+    {"user id", "3"},   {"thread", "4"}, {"", "5"}};
+
+  {
+    FileSinkConfig cfg;
+    cfg.set_open_mode('w');
+
+    LogfmtFileSink sink{filename, cfg};
+    LogRecord record = make_record(macro_metadata, 1'672'533'000'000'000'000ull, "done", &named_args);
+    record.mdc_fields = &mdc_fields;
+    sink.write_log(record);
+
+    record.named_args = nullptr;
+    sink.write_log(record);
+
+    record.mdc_fields = nullptr;
+    sink.write_log(record);
+    sink.flush_sink(SinkFlushReason::Explicit);
+  }
+
+  std::string const prefix =
+    "time=2023-01-01T00:30:00.000000000Z level=INFO logger=\"request handler\" "
+    "caller=request.cpp:42 thread=4127 msg=done";
+
+  std::vector<std::string> const file_contents = testing::file_contents(filename);
+  REQUIRE_EQ(file_contents.size(), 3);
+
+  REQUIRE_EQ(
+    file_contents[0],
+    prefix +
+      " user=alice user_id_1=1 request=\"7 a\" user_1=bob user_id=2 user_id_2=3 thread_1=4 _=5");
+  REQUIRE_EQ(file_contents[1],
+             prefix + " request=\"7 a\" user=bob user_id=2 user_id_1=3 thread_1=4 _=5");
+  REQUIRE_EQ(file_contents[2], prefix);
+
+  testing::remove_file(filename);
+}
+
+/***/
 TEST_CASE("rotating_logfmt_file_sink_rotates_on_the_size_of_the_line")
 {
   fs::path const filename = "rotating_logfmt_file_sink_rotates_on_the_size_of_the_line.log";

@@ -131,8 +131,9 @@ LogfmtFileSink/LogfmtConsoleSink
   id of the thread that logged it. ``time`` reads the timestamp as nanoseconds since the Unix epoch, so a
   :ref:`custom clock <timestamp_types:providing a custom timestamp>` with another epoch shows another date.
 - ``msg`` is the formatted message, for the people who read the line, where a JSON sink writes the format string.
-  Each :ref:`named argument <logging_macros:named placeholders>` follows as a key of its own. A name that is empty,
-  is a key above or has a space, ``=``, ``"`` or control character is renamed: each such byte becomes ``_``, an empty
+  Each :ref:`named argument <logging_macros:named placeholders>` follows as a key of its own, then each
+  :doc:`MDC field <mdc>` of the thread. A name that is empty, is a key above or has a space, ``=``, ``"`` or control
+  character is renamed, and so is an MDC field with the name of an argument: each such byte becomes ``_``, an empty
   name ``_``, and ``_1``, ``_2`` and so on are added until no other key of the line is the same. Other names stay as
   they are.
 - A value is written in double quotes when it is empty or has a space, ``=``, ``"`` or a control character.
