@@ -92,5 +92,22 @@ TEST_CASE("backend_busy_queue_notifier")
   REQUIRE_EQ(drops_after_batch, 3 * drops_while_busy);
   REQUIRE_EQ(sink->writes + drops, 3 * attempts);
 
+  // The worker becomes idle after each burst. The bursts drop the same number of events within a
+  // second, and each number must arrive. The first one arrives at once: the idle poll before it had
+  // nothing to report
+  worker->init(options);
+  worker->poll();
+  for (size_t i = 0; i < 3; ++i)
+  {
+    overflow_queue();
+    worker->poll();
+  }
+  size_t const drops_after_polls = drops;
+  worker->shutdown();
+
+  REQUIRE_GE(drops_after_polls, 4 * drops_while_busy);
+  REQUIRE_EQ(drops, 6 * drops_while_busy);
+  REQUIRE_EQ(sink->writes + drops, 6 * attempts);
+
   AppFrontend::remove_logger(logger);
 }

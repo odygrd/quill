@@ -217,7 +217,8 @@
 ### Bug Fixes
 
 - `BackendOptions::error_notifier` now reports dropped events and blocking occurrences during sustained logging,
-  even when the backend never becomes idle.
+  even when the backend never becomes idle. The reports come at most once per second and include every event: a
+  second burst that dropped as many events as the first within the same second was not reported.
 - Loggers created by `simple_logger()` and `simple_logger_with_signal_handler()` now print the calling thread's
   MDC fields after the message.
 - Fixed the backend occasionally writing records of different threads out of order: after a large
