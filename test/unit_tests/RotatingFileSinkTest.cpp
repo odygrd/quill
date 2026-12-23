@@ -3542,6 +3542,141 @@ TEST_CASE("time_rotation_daily_at_time_rotating_file_sink_index")
   testing::remove_file(filename_4);
 }
 
+namespace
+{
+/** Creates the file of an earlier run that was last written at the given time */
+void create_file_of_earlier_run(fs::path const& filename, std::chrono::system_clock::time_point last_write_time)
+{
+  {
+    std::ofstream file{filename};
+    file << "Earlier run\n";
+  }
+
+  fs::last_write_time(filename,
+                      fs::file_time_type::clock::now() +
+                        std::chrono::duration_cast<fs::file_time_type::duration>(
+                          last_write_time - std::chrono::system_clock::now()));
+}
+
+/** Appends one record in a run that starts at the given time, with a daily rotation */
+void append_record_with_daily_rotation(fs::path const& filename, std::string const& rotation_time,
+                                       std::chrono::system_clock::time_point start_time,
+                                       std::string const& message)
+{
+  RotatingFileSinkConfig cfg;
+  cfg.set_open_mode('a');
+  cfg.set_rotation_time_daily(rotation_time);
+  cfg.set_rotation_naming_scheme(RotatingFileSinkConfig::RotationNamingScheme::Date);
+  cfg.set_timezone(Timezone::GmtTime);
+
+  RotatingFileSink sink{filename, cfg, FileEventNotifier{}, start_time};
+
+  uint64_t const timestamp = static_cast<uint64_t>(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(start_time.time_since_epoch()).count());
+
+  sink.write_log(LogRecord{
+    nullptr, timestamp, {}, {}, {}, {}, LogLevel::Info, "INFO", "I", nullptr, {}, message, {}});
+}
+} // namespace
+
+/***/
+TEST_CASE("time_rotation_daily_append_rotates_file_of_previous_day")
+{
+  // An application that is never running at midnight still gets one file per day
+  fs::path const filename = "time_rotation_daily_append_rotates_file_of_previous_day.log";
+  fs::path const backup = "time_rotation_daily_append_rotates_file_of_previous_day.20230101.log";
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+
+  // 2023-01-01 16:00:00 UTC
+  std::chrono::system_clock::time_point const last_write_time{std::chrono::seconds{1672588800}};
+  // 2023-01-02 09:00:00 UTC
+  std::chrono::system_clock::time_point const start_time{std::chrono::seconds{1672650000}};
+
+  create_file_of_earlier_run(filename, last_write_time);
+  append_record_with_daily_rotation(filename, "00:00", start_time, "Record A\n");
+  append_record_with_daily_rotation(filename, "00:00", start_time + std::chrono::minutes{5},
+                                    "Record B\n");
+
+  std::vector<std::string> const backup_contents = testing::file_contents(backup);
+  REQUIRE_EQ(backup_contents.size(), 1u);
+  REQUIRE_EQ(backup_contents[0], "Earlier run");
+
+  std::vector<std::string> const file_contents = testing::file_contents(filename);
+  REQUIRE_EQ(file_contents.size(), 2u);
+  REQUIRE_EQ(file_contents[0], "Record A");
+  REQUIRE_EQ(file_contents[1], "Record B");
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+}
+
+/***/
+TEST_CASE("time_rotation_daily_append_keeps_file_of_same_day")
+{
+  // Restarting before the next rotation time appends to the same file
+  fs::path const filename = "time_rotation_daily_append_keeps_file_of_same_day.log";
+  fs::path const backup = "time_rotation_daily_append_keeps_file_of_same_day.20230101.log";
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+
+  // 2023-01-01 09:00:00 UTC
+  std::chrono::system_clock::time_point const last_write_time{std::chrono::seconds{1672563600}};
+  // 2023-01-01 16:00:00 UTC
+  std::chrono::system_clock::time_point const start_time{std::chrono::seconds{1672588800}};
+
+  create_file_of_earlier_run(filename, last_write_time);
+  append_record_with_daily_rotation(filename, "00:00", start_time, "Record A\n");
+  append_record_with_daily_rotation(filename, "00:00", start_time + std::chrono::minutes{5},
+                                    "Record B\n");
+
+  REQUIRE_FALSE(fs::exists(backup));
+
+  std::vector<std::string> const file_contents = testing::file_contents(filename);
+  REQUIRE_EQ(file_contents.size(), 3u);
+  REQUIRE_EQ(file_contents[0], "Earlier run");
+  REQUIRE_EQ(file_contents[1], "Record A");
+  REQUIRE_EQ(file_contents[2], "Record B");
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+}
+
+/***/
+TEST_CASE("time_rotation_daily_append_uses_configured_rotation_time")
+{
+  // The rotation at 18:30 was missed although both runs are on the same date
+  fs::path const filename = "time_rotation_daily_append_uses_configured_rotation_time.log";
+  fs::path const backup = "time_rotation_daily_append_uses_configured_rotation_time.20230101.log";
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+
+  // 2023-01-01 16:00:00 UTC
+  std::chrono::system_clock::time_point const last_write_time{std::chrono::seconds{1672588800}};
+  // 2023-01-01 20:00:00 UTC
+  std::chrono::system_clock::time_point const start_time{std::chrono::seconds{1672603200}};
+
+  create_file_of_earlier_run(filename, last_write_time);
+  append_record_with_daily_rotation(filename, "18:30", start_time, "Record A\n");
+  append_record_with_daily_rotation(filename, "18:30", start_time + std::chrono::minutes{5},
+                                    "Record B\n");
+
+  std::vector<std::string> const backup_contents = testing::file_contents(backup);
+  REQUIRE_EQ(backup_contents.size(), 1u);
+  REQUIRE_EQ(backup_contents[0], "Earlier run");
+
+  std::vector<std::string> const file_contents = testing::file_contents(filename);
+  REQUIRE_EQ(file_contents.size(), 2u);
+  REQUIRE_EQ(file_contents[0], "Record A");
+  REQUIRE_EQ(file_contents[1], "Record B");
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+}
+
 /***/
 TEST_CASE("max_size_and_time_rotation_daily_at_time_rotating_file_sink_index")
 {
