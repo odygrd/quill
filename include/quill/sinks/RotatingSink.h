@@ -85,6 +85,9 @@ public:
 
   /**
    * @brief Sets the frequency and interval of file rotation.
+   * In append mode, a missed rotation is done in the next run, as for set_rotation_time_daily().
+   * An interval of several minutes or hours counts from the minute or hour of the last write, so an
+   * application that runs briefly but more often than the interval may never rotate the file.
    * @param frequency The frequency of file rotation ('M' for minutes, 'H' for hours)
    * @param interval The rotation interval
    */
@@ -416,7 +419,7 @@ private:
     }
 
     _open_file_timestamp = start_time_ns;
-    _recover_missed_daily_rotation(start_time_ns);
+    _recover_missed_rotation(start_time_ns);
     _created_files.emplace(_created_files.begin(), this->_filename, 0, std::string{});
 
     // Rotate an existing startup file before the initial open so mode='w' does not truncate it.
@@ -446,13 +449,13 @@ private:
   }
 
   /**
-   * Makes the daily rotation due when an earlier run last wrote to the file before the most recent
-   * rotation time, so that the first record rotates it. An application that never runs at the
-   * rotation time would otherwise append to the same file forever.
+   * Makes the time rotation due that was missed since an earlier run last wrote to the file, so
+   * that the first record rotates it. The rotations after it keep the schedule of this run. An
+   * application that never runs at a rotation time would otherwise append to the same file forever.
    */
-  QUILL_ATTRIBUTE_COLD void _recover_missed_daily_rotation(uint64_t start_time_ns)
+  QUILL_ATTRIBUTE_COLD void _recover_missed_rotation(uint64_t start_time_ns)
   {
-    if ((_config.rotation_frequency() != RotatingFileSinkConfig::RotationFrequency::Daily) ||
+    if ((_config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Disabled) ||
         (_config.open_mode().find('a') == std::string::npos) || _config.rotation_on_creation() ||
         (_get_file_size(this->_filename) == 0))
     {
@@ -468,7 +471,10 @@ private:
     uint64_t const missed_rotation_time = _calculate_initial_rotation_tp(last_write_time_ns, _config);
     if (missed_rotation_time <= start_time_ns)
     {
-      _next_rotation_time = missed_rotation_time;
+      // Due now. The next hourly or minutely rotation counts whole intervals from this time
+      _next_rotation_time = (_config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Daily)
+        ? missed_rotation_time
+        : _next_rotation_time - _rotation_interval_ns(_config);
       _open_file_timestamp = last_write_time_ns;
     }
   }
@@ -1512,14 +1518,22 @@ private:
     return _seconds_to_nanoseconds_saturated(static_cast<uint64_t>(rotation_time));
   }
 
-  /***/
+  /**
+   * @return the first rotation after the given time: the next daily one, or one interval after the
+   * start of the current minute or hour
+   */
   QUILL_ATTRIBUTE_COLD static uint64_t _calculate_initial_rotation_tp(uint64_t start_time_ns,
                                                                       RotatingFileSinkConfig const& config)
   {
     time_t const time_now = _timestamp_ns_to_time_t(start_time_ns);
+
+    if (config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Daily)
+    {
+      return _calculate_next_daily_rotation_tp(time_now, config);
+    }
+
     tm date;
 
-    // here we do this because of `daily_rotation_time_str` that might have specified the time in UTC
     if (config.timezone() == Timezone::GmtTime)
     {
       detail::gmtime_rs(&time_now, &date);
@@ -1529,43 +1543,28 @@ private:
       detail::localtime_rs(&time_now, &date);
     }
 
-    // update to the desired date
-    if (config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Minutely)
+    // Count in seconds, because mktime() can fail for a local time that a clock change skips
+    uint64_t elapsed_seconds = static_cast<uint64_t>(date.tm_sec);
+
+    if (config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Hourly)
     {
-      date.tm_min += static_cast<decltype(date.tm_min)>(config.rotation_interval());
-      date.tm_sec = 0;
-    }
-    else if (config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Hourly)
-    {
-      date.tm_hour += static_cast<decltype(date.tm_hour)>(config.rotation_interval());
-      date.tm_min = 0;
-      date.tm_sec = 0;
-    }
-    else if (config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Daily)
-    {
-      return _calculate_next_daily_rotation_tp(time_now, config);
-    }
-    else
-    {
-      QUILL_THROW(QuillError{"Invalid rotation frequency"});
+      elapsed_seconds += static_cast<uint64_t>(date.tm_min) * 60u;
     }
 
-    // convert back to timestamp
-    time_t const rotation_time =
-      (config.timezone() == Timezone::GmtTime) ? detail::timegm(&date) : detail::mktime(&date);
+    uint64_t const interval_seconds = _rotation_interval_ns(config) / 1'000'000'000u;
 
-    auto const interval_seconds =
+    return _seconds_to_nanoseconds_saturated(static_cast<uint64_t>(time_now) + interval_seconds - elapsed_seconds);
+  }
+
+  /** @return the interval of an hourly or minutely rotation */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_COLD static uint64_t _rotation_interval_ns(RotatingFileSinkConfig const& config)
+  {
+    std::chrono::nanoseconds const interval =
       (config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Minutely)
-      ? std::chrono::duration_cast<std::chrono::seconds>(std::chrono::minutes{config.rotation_interval()})
-          .count()
-      : std::chrono::duration_cast<std::chrono::seconds>(std::chrono::hours{config.rotation_interval()})
-          .count();
+      ? std::chrono::nanoseconds{std::chrono::minutes{config.rotation_interval()}}
+      : std::chrono::nanoseconds{std::chrono::hours{config.rotation_interval()}};
 
-    uint64_t const rotation_time_seconds = (rotation_time > time_now)
-      ? static_cast<uint64_t>(rotation_time)
-      : static_cast<uint64_t>(rotation_time + interval_seconds);
-
-    return _seconds_to_nanoseconds_saturated(rotation_time_seconds);
+    return static_cast<uint64_t>(interval.count());
   }
 
   /***/
@@ -1576,12 +1575,7 @@ private:
     if ((config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Minutely) ||
         (config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Hourly))
     {
-      uint64_t const interval_ns =
-        (config.rotation_frequency() == RotatingFileSinkConfig::RotationFrequency::Minutely)
-        ? static_cast<uint64_t>(
-            std::chrono::nanoseconds{std::chrono::minutes{config.rotation_interval()}}.count())
-        : static_cast<uint64_t>(
-            std::chrono::nanoseconds{std::chrono::hours{config.rotation_interval()}}.count());
+      uint64_t const interval_ns = _rotation_interval_ns(config);
 
       // Advance from the previous boundary in whole intervals so that a late-triggered rotation
       // (e.g. sparse logging past a missed boundary) does not permanently shift the following

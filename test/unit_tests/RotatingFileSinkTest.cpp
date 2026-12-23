@@ -14,6 +14,8 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #if defined(_WIN32)
   #include <winioctl.h>
@@ -3544,6 +3546,14 @@ TEST_CASE("time_rotation_daily_at_time_rotating_file_sink_index")
 
 namespace
 {
+void set_last_write_time(fs::path const& filename, std::chrono::system_clock::time_point last_write_time)
+{
+  fs::last_write_time(filename,
+                      fs::file_time_type::clock::now() +
+                        std::chrono::duration_cast<fs::file_time_type::duration>(
+                          last_write_time - std::chrono::system_clock::now()));
+}
+
 /** Creates the file of an earlier run that was last written at the given time */
 void create_file_of_earlier_run(fs::path const& filename, std::chrono::system_clock::time_point last_write_time)
 {
@@ -3552,30 +3562,37 @@ void create_file_of_earlier_run(fs::path const& filename, std::chrono::system_cl
     file << "Earlier run\n";
   }
 
-  fs::last_write_time(filename,
-                      fs::file_time_type::clock::now() +
-                        std::chrono::duration_cast<fs::file_time_type::duration>(
-                          last_write_time - std::chrono::system_clock::now()));
+  set_last_write_time(filename, last_write_time);
 }
 
-/** Appends one record in a run that starts at the given time, with a daily rotation */
+/** Appends the records in a run that starts at the time of the first one */
+void append_records(fs::path const& filename, RotatingFileSinkConfig cfg,
+                    std::vector<std::pair<std::chrono::system_clock::time_point, std::string>> const& records)
+{
+  cfg.set_open_mode('a');
+
+  RotatingFileSink sink{filename, cfg, FileEventNotifier{}, records.front().first};
+
+  for (auto const& [record_time, message] : records)
+  {
+    write_log_statement(
+      sink,
+      static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(record_time.time_since_epoch()).count()),
+      message);
+  }
+}
+
 void append_record_with_daily_rotation(fs::path const& filename, std::string const& rotation_time,
                                        std::chrono::system_clock::time_point start_time,
                                        std::string const& message)
 {
   RotatingFileSinkConfig cfg;
-  cfg.set_open_mode('a');
   cfg.set_rotation_time_daily(rotation_time);
   cfg.set_rotation_naming_scheme(RotatingFileSinkConfig::RotationNamingScheme::Date);
   cfg.set_timezone(Timezone::GmtTime);
 
-  RotatingFileSink sink{filename, cfg, FileEventNotifier{}, start_time};
-
-  uint64_t const timestamp = static_cast<uint64_t>(
-    std::chrono::duration_cast<std::chrono::nanoseconds>(start_time.time_since_epoch()).count());
-
-  sink.write_log(LogRecord{
-    nullptr, timestamp, {}, {}, {}, {}, LogLevel::Info, "INFO", "I", nullptr, {}, message, {}});
+  append_records(filename, cfg, {{start_time, message}});
 }
 } // namespace
 
@@ -3675,6 +3692,144 @@ TEST_CASE("time_rotation_daily_append_uses_configured_rotation_time")
 
   testing::remove_file(filename);
   testing::remove_file(backup);
+}
+
+/***/
+TEST_CASE("time_rotation_hourly_append_rotates_file_of_previous_hour")
+{
+  // A job that starts every few minutes and never runs at the full hour still gets one file per hour
+  fs::path const filename = "time_rotation_hourly_append_rotates_file_of_previous_hour.log";
+  fs::path const backup = "time_rotation_hourly_append_rotates_file_of_previous_hour.1.log";
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+
+  RotatingFileSinkConfig cfg;
+  cfg.set_rotation_frequency_and_interval('H', 1);
+  cfg.set_timezone(Timezone::GmtTime);
+
+  // 2023-01-01 09:00:00 UTC
+  std::chrono::system_clock::time_point const nine{std::chrono::seconds{1672563600}};
+
+  create_file_of_earlier_run(filename, nine + std::chrono::minutes{10});
+  append_records(filename, cfg, {{nine + std::chrono::minutes{40}, "Record A\n"}});
+  REQUIRE_FALSE(fs::exists(backup));
+
+  set_last_write_time(filename, nine + std::chrono::minutes{40});
+  append_records(filename, cfg, {{nine + std::chrono::minutes{70}, "Record B\n"}});
+
+  std::vector<std::string> const backup_contents = testing::file_contents(backup);
+  REQUIRE_EQ(backup_contents.size(), 2u);
+  REQUIRE_EQ(backup_contents[0], "Earlier run");
+  REQUIRE_EQ(backup_contents[1], "Record A");
+
+  std::vector<std::string> const file_contents = testing::file_contents(filename);
+  REQUIRE_EQ(file_contents.size(), 1u);
+  REQUIRE_EQ(file_contents[0], "Record B");
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+}
+
+/***/
+TEST_CASE("time_rotation_minutely_append_keeps_schedule_after_missed_rotation")
+{
+  std::string const stem = "time_rotation_minutely_append_keeps_schedule_after_missed_rotation";
+  fs::path const filename = stem + ".log";
+  fs::path const backup_1 = stem + ".1.log";
+  fs::path const backup_2 = stem + ".2.log";
+
+  testing::remove_file(filename);
+  testing::remove_file(backup_1);
+  testing::remove_file(backup_2);
+
+  RotatingFileSinkConfig cfg;
+  cfg.set_rotation_frequency_and_interval('M', 15);
+  cfg.set_timezone(Timezone::GmtTime);
+
+  // 2023-01-01 09:00:00 UTC
+  std::chrono::system_clock::time_point const nine{std::chrono::seconds{1672563600}};
+
+  // The first record is written after the rotation that was missed at 09:15, the next rotation of
+  // this run is at 09:35
+  create_file_of_earlier_run(filename, nine);
+  append_records(filename, cfg,
+                 {{nine + std::chrono::minutes{20}, "Record A\n"},
+                  {nine + std::chrono::minutes{34}, "Record B\n"},
+                  {nine + std::chrono::minutes{35}, "Record C\n"}});
+
+  std::vector<std::string> const backup_2_contents = testing::file_contents(backup_2);
+  REQUIRE_EQ(backup_2_contents.size(), 1u);
+  REQUIRE_EQ(backup_2_contents[0], "Earlier run");
+
+  std::vector<std::string> const backup_1_contents = testing::file_contents(backup_1);
+  REQUIRE_EQ(backup_1_contents.size(), 2u);
+  REQUIRE_EQ(backup_1_contents[0], "Record A");
+  REQUIRE_EQ(backup_1_contents[1], "Record B");
+
+  std::vector<std::string> const file_contents = testing::file_contents(filename);
+  REQUIRE_EQ(file_contents.size(), 1u);
+  REQUIRE_EQ(file_contents[0], "Record C");
+
+  testing::remove_file(filename);
+  testing::remove_file(backup_1);
+  testing::remove_file(backup_2);
+}
+
+/***/
+TEST_CASE("time_rotation_hourly_append_when_local_time_skips_an_hour")
+{
+#if defined(_WIN32)
+  // The name of the time zone this test sets is not supported
+  return;
+#else
+  // Greenland changed its standard time on 2023-03-25 and skipped the hour from 22:00. That is the
+  // next full hour of a file last written at 21:35, and mktime() fails for it
+  char const* const current_tz = std::getenv("TZ");
+  bool const had_previous_tz = current_tz != nullptr;
+  std::string const previous_tz = had_previous_tz ? current_tz : "";
+
+  setenv("TZ", "America/Nuuk", 1);
+  tzset();
+
+  fs::path const filename = "time_rotation_hourly_append_when_local_time_skips_an_hour.log";
+  fs::path const backup = "time_rotation_hourly_append_when_local_time_skips_an_hour.1.log";
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+
+  RotatingFileSinkConfig cfg;
+  cfg.set_rotation_frequency_and_interval('H', 1);
+  cfg.set_timezone(Timezone::LocalTime);
+
+  // 2023-03-26 00:35:00 UTC
+  std::chrono::system_clock::time_point const last_write_time{std::chrono::seconds{1679790900}};
+
+  create_file_of_earlier_run(filename, last_write_time);
+  append_records(filename, cfg, {{last_write_time + std::chrono::hours{1}, "Record A\n"}});
+
+  std::vector<std::string> const backup_contents = testing::file_contents(backup);
+  std::vector<std::string> const file_contents = testing::file_contents(filename);
+
+  testing::remove_file(filename);
+  testing::remove_file(backup);
+
+  if (had_previous_tz)
+  {
+    setenv("TZ", previous_tz.c_str(), 1);
+  }
+  else
+  {
+    unsetenv("TZ");
+  }
+
+  tzset();
+
+  REQUIRE_EQ(backup_contents.size(), 1u);
+  REQUIRE_EQ(backup_contents[0], "Earlier run");
+  REQUIRE_EQ(file_contents.size(), 1u);
+  REQUIRE_EQ(file_contents[0], "Record A");
+#endif
 }
 
 /***/
@@ -7839,8 +7994,8 @@ TEST_CASE("rotating_file_sink_size_rotation_with_the_write_buffer_disabled")
 }
 
 /**
- * The rotation times of a sink that uses local time come from mktime(), which returns -1 for a
- * time that it cannot represent
+ * The daily rotation times of a sink that uses local time come from mktime(), which returns -1 for
+ * a time that it cannot represent
  */
 TEST_CASE("mktime_throws_for_a_time_that_cannot_be_represented")
 {
