@@ -112,8 +112,6 @@
   <span>&nbsp;·&nbsp;</span>
   <a href="#-design">Design</a>
   <span>&nbsp;·&nbsp;</span>
-  <a href="#-caveats">Caveats</a>
-  <span>&nbsp;·&nbsp;</span>
   <a href="#-license">License</a>
 </p>
 
@@ -679,16 +677,6 @@ samples to `Sink::write_metric()` and fans each log or metric event out to the `
 The end-to-end flow from hot frontend threads to the backend worker and sinks:
 
 ![design diagram](docs/design.drawio.svg)
-
----
-
-## 🚨 Caveats
-
-> [!WARNING]
-> **Do not log from destructors of static or global objects.** Quill's internal singletons are
-> function-local statics destroyed in reverse construction order. If a static object's constructor
-> triggers the first log call, the library singletons are constructed *after* that object and
-> destroyed *before* it. Logging from that destructor will then touch already-destroyed state.
 
 ---
 

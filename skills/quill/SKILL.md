@@ -189,8 +189,11 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
 9. `flush_log()` and `remove_logger_blocking()` wait for the backend. Called with no backend running
    they return at once, the removal only requested. Never call them from a sink, filter,
    `error_notifier` or the thread that polls a `ManualBackendWorker`: they throw, or hang.
-10. Do not log from destructors of static or global objects. After `fork()`, call
-    `Backend::start()` again in a child that logs.
+10. A static or global object that logs in its destructor must be constructed after
+    `Backend::start()`: in its constructor, call the one function that starts the backend, with all
+    its options, and do not call `Backend::stop()`. In a Windows DLL, never start the backend in the
+    constructor of a global object and never log from the destructor of a static object. After
+    `fork()`, call `Backend::start()` again in a child that logs.
 11. A pattern is checked on the backend. An unknown or repeated attribute only prints
     `Invalid format pattern` to stderr, and that logger then writes nothing.
 12. In a message with a string, `char` or user-type argument, ASCII control characters other than

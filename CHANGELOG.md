@@ -246,6 +246,8 @@ Changes what still compiles but behaves differently.
   `BackendOptions::log_timestamp_ordering_grace_period` when the newer record reached its deadline first.
 - With the default TSC clock, log lines could be dated 1970-01-01 when the backend started on a machine where the
   system clock is slow to read, such as an emulated or overloaded virtual machine.
+- A static or global object that logs in its destructor could crash the program at exit, also when the backend started
+  before the object was constructed. In that case its messages are now written.
 - Continuous MDC updates on other threads could keep a log record, `Logger::flush_log()` or
   `Frontend::remove_logger_blocking()` waiting indefinitely with a low `BackendOptions::transit_events_soft_limit` or
   a backlog of records.

@@ -9,6 +9,7 @@
 #include "quill/backend/BackendOptions.h"
 #include "quill/backend/BackendUtilities.h"
 #include "quill/backend/BackendWorker.h"
+#include "quill/backend/FrontendDefinitions.h"
 #include "quill/backend/ManualBackendWorker.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/LoggerBase.h"
@@ -182,6 +183,12 @@ private:
   /** Called in fork() after the process is copied, in the parent and in the child process */
   QUILL_ATTRIBUTE_COLD void finish_fork(bool is_child) noexcept
   {
+    if (is_child)
+    {
+      // This thread destroys the static objects of the child, also when no backend was running
+      exit_thread_id.store(std::this_thread::get_id(), std::memory_order_relaxed);
+    }
+
     if (!is_thread_in_fork())
     {
       return;
