@@ -19,6 +19,10 @@
 #include <string_view>
 #include <vector>
 
+// As GoogleTest's EXPECT_DEATH, which passes the statement it is given on to other macros
+#define TEST_STATEMENT(statement) TEST_STATEMENT_IMPL(statement)
+#define TEST_STATEMENT_IMPL(statement) statement
+
 /***/
 TEST_CASE("macros")
 {
@@ -195,6 +199,13 @@ TEST_CASE("macros")
   LOGJ_WARNING_TAGS(logger, TAGS("tag"), "K WRN", var);
   LOGJ_ERROR_TAGS(logger, TAGS("tag"), "K ERR", var);
   LOGJ_CRITICAL_TAGS(logger, TAGS("tag"), "K CRT", var);
+
+  TEST_STATEMENT({
+    LOG_INFO(logger, "L INF: {} {}", 1, 2);
+    LOG_INFO_LIMIT(std::chrono::nanoseconds{0}, logger, "L LIM: {} {}", 3, 4);
+    LOG_DYNAMIC(logger, quill::LogLevel::Info, "L DYN: {} {}", 5, 6);
+    LOG_BINARY(logger, "L BIN\n", 6);
+  });
 
   logger->flush_log();
   quill::Frontend::remove_logger(logger);
@@ -445,6 +456,11 @@ TEST_CASE("macros")
     file_contents, std::string{"E LOG_ERROR     logger       K ERR 1337 [ #tag ] [var: 1337]"}));
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"C LOG_CRITICAL  logger       K CRT 1337 [ #tag ] [var: 1337]"}));
+
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"I LOG_INFO      logger       L INF: 1 2"}));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"I LOG_INFO      logger       L LIM: 3 4 (1x)"}));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"I LOG_INFO      logger       L DYN: 5 6"}));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"L BIN"}));
 
   quill::testing::remove_file(filename);
 }

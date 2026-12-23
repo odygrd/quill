@@ -272,6 +272,8 @@ Changes what still compiles but behaves differently.
   `%(mdc)`, which could overwrite the beginning of a line on a console.
 - Logging a map with a const key type, such as `std::map<std::string const, int>` or
   `std::unordered_map<std::string const, int, std::hash<std::string>>`, failed to compile with "Missing Codec".
+- A log macro inside a GoogleTest death test, e.g. `EXPECT_DEATH({ LOG_INFO(logger, "Closing"); std::abort(); }, "")`,
+  or in the argument of another macro that passes it on, failed to compile.
 - Logging a copy-only object with an explicitly deleted move constructor now compiles with `MemberwiseCodec` and
   the trivially copyable path of `DeferredFormatCodec`. A `std::pair` of copy-only objects also compiles with
   nvcc 12.0 and libstdc++ 12 in C++20.
