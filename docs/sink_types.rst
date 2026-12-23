@@ -86,6 +86,9 @@ RotatingFileSink
   retries failed deletions on later rotations, e.g. after a Windows reader closes the file.
   ``set_overwrite_rolled_files(false)`` preserves existing files. ``FilenameAppendOption::StartDateTime`` uses
   whole seconds, so runs started within the same second can share a filename.
+- In append mode with ``set_rotation_time_daily()``, a rotation that was missed because the application was not
+  running is done before the first record of the next run. The file's last write time decides whether a rotation
+  was missed, and dates the backup.
 - If a rotation fails, Quill tries to restore the backup names. A reader that prevents a rename back
   can leave a gap in the numbering. The next rotation still accounts for those backups.
 - If cleanup or recovery requires a scan and the directory cannot be listed (even if writable), the sink

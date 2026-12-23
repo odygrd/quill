@@ -127,6 +127,9 @@ public:
 
   /**
    * @brief Sets the time of day for daily log file rotation.
+   * In append mode, a daily rotation that was missed because the application was not running is
+   * done before the first record of the next run. The file's last write time decides whether a
+   * rotation was missed, and dates the backup.
    * @param daily_rotation_time_str The time of day for rotation (format: "HH:MM")
    */
   QUILL_ATTRIBUTE_COLD void set_rotation_time_daily(std::string const& daily_rotation_time_str)
@@ -413,6 +416,7 @@ private:
     }
 
     _open_file_timestamp = start_time_ns;
+    _recover_missed_daily_rotation(start_time_ns);
     _created_files.emplace(_created_files.begin(), this->_filename, 0, std::string{});
 
     // Rotate an existing startup file before the initial open so mode='w' does not truncate it.
@@ -438,6 +442,34 @@ private:
     if (!this->is_null())
     {
       this->_file_size = _get_file_size(this->_filename);
+    }
+  }
+
+  /**
+   * Makes the daily rotation due when an earlier run last wrote to the file before the most recent
+   * rotation time, so that the first record rotates it. An application that never runs at the
+   * rotation time would otherwise append to the same file forever.
+   */
+  QUILL_ATTRIBUTE_COLD void _recover_missed_daily_rotation(uint64_t start_time_ns)
+  {
+    if ((_config.rotation_frequency() != RotatingFileSinkConfig::RotationFrequency::Daily) ||
+        (_config.open_mode().find('a') == std::string::npos) || _config.rotation_on_creation() ||
+        (_get_file_size(this->_filename) == 0))
+    {
+      return;
+    }
+
+    uint64_t const last_write_time_ns = _get_last_write_time(this->_filename);
+    if ((last_write_time_ns == 0) || (last_write_time_ns >= start_time_ns))
+    {
+      return;
+    }
+
+    uint64_t const missed_rotation_time = _calculate_initial_rotation_tp(last_write_time_ns, _config);
+    if (missed_rotation_time <= start_time_ns)
+    {
+      _next_rotation_time = missed_rotation_time;
+      _open_file_timestamp = last_write_time_ns;
     }
   }
 
@@ -1150,6 +1182,25 @@ private:
     std::error_code ec;
     uint64_t const size = fs::file_size(filename, ec);
     return ec ? 0 : size;
+  }
+
+  /** @return the last write time in nanoseconds since the epoch, or 0 if it is not available */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_COLD static uint64_t _get_last_write_time(fs::path const& filename)
+  {
+    std::error_code ec;
+    fs::file_time_type const last_write_time = fs::last_write_time(filename, ec);
+    if (ec)
+    {
+      return 0;
+    }
+
+    // C++17 has no conversion between the file clock and the system clock, so use the file's age
+    auto const age =
+      std::chrono::duration_cast<std::chrono::nanoseconds>(fs::file_time_type::clock::now() - last_write_time);
+    auto const now = std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::system_clock::now().time_since_epoch());
+
+    return (now > age) ? static_cast<uint64_t>((now - age).count()) : 0;
   }
 
   struct ParsedRotatedFileInfo
