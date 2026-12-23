@@ -258,9 +258,12 @@ Changes what still compiles but behaves differently.
   through `BackendOptions::error_notifier` instead of losing the record silently.
 - `PrometheusSink::register_gauge_family()` and the other `register_*_family()` functions now apply their settings to
   a family's new runtime labels also when a metric of that name was registered by pointer first.
-- In append mode, a `RotatingFileSink` with `set_rotation_time_daily()` never rotated in an application that is not
-  running at the rotation time, e.g. on a device switched off every night. The missed rotation is now done before
-  the first record of the next run.
+- In append mode, a `RotatingFileSink` never rotated by time in an application that is not running at the rotation
+  time, e.g. with `set_rotation_time_daily()` on a device switched off every night, or with
+  `set_rotation_frequency_and_interval('H', 1)` in a short job that runs several times an hour. The missed rotation is
+  now done before the first record of the next run.
+- Creating a `RotatingFileSink` with `set_rotation_frequency_and_interval()` in local time could throw
+  "mktime failed." shortly before a country moved its standard time forward, e.g. Greenland in March 2023.
 - On NetBSD, creating a `RotatingFileSink` could throw "Cannot list the directory of the rotating sink" when another
   process changed the log directory at the same time.
 - A `LogRecord` built outside the backend, e.g. in a sink test, can leave `log_metadata` unset when the pattern uses
