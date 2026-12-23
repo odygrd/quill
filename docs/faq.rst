@@ -228,9 +228,23 @@ deterministic shutdown.
 Can I log from destructors of static/global objects?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Avoid it. ``LoggerManager``, ``SinkManager`` and ``ThreadContextManager`` are function-local statics. A global
-object initialized before those managers can outlive them in reverse destruction order. Logging then accesses
-destroyed state. Logging from static constructors and starting the backend before ``main()`` are supported.
+Yes, when the backend started before the object was constructed, as static objects are destroyed in reverse order,
+and you do not call ``Backend::stop()`` yourself. For a global object, start the backend in its constructor. When all
+such objects call one function that starts it, this also works across source files, whose global objects are
+constructed in an unspecified order:
+
+.. literalinclude:: snippets/quill_docs_static_objects.cpp
+   :language: cpp
+   :linenos:
+
+An object constructed earlier logs after the backend has stopped: its message is lost, or the program crashes
+because the logger is already destroyed. The program can also crash when a thread other than the main thread calls
+``std::exit()``, calls ``fork()`` before the backend has started, or loads a plugin that has its own copy of Quill.
+
+**Windows DLLs.** Do not log from the destructors of a DLL's static objects. When the process exits, they run after
+the backend thread has ended: messages can be lost, and ``flush_log()`` can hang. Starting the backend in the
+constructor of a global object of a DLL hangs as well. Start and stop it in functions that the DLL exports, see
+:ref:`unloading a shared library <faq:can i unload a shared library or plugin that logs with quill?>`.
 
 Can I log from destructors of thread-local objects?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

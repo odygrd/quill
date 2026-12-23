@@ -1061,15 +1061,17 @@ public:
    * 0 always yields. A full blocking queue is retried as for a log record, every
    * FrontendOptions::blocking_queue_retry_interval_ns.
    *
-   * @warning Do not call this function from the destructor of a static object. This may lead to application crashes if the thread-local ThreadContext is destroyed before the static object invoking `flush_log`.
+   * @warning From the destructor of a static object, call this function only when the backend
+   *          started before the object was constructed, and never in a Windows DLL.
    * @note Returns at once, without flushing, when no backend worker is running: before
-   *       Backend::start(...), after Backend::stop(), or in a DLL or shared library with its own copy
-   *       of Quill (see QUILL_DLL_EXPORT). Queued records stay queued until a backend runs. A call
-   *       that has queued its request, or waits for space in a full blocking queue, when the
+   *       Backend::start(...), after Backend::stop(), or in a DLL or shared library with its own
+   *       copy of Quill (see QUILL_DLL_EXPORT). Queued records stay queued until a backend runs. A
+   *       call that has queued its request, or waits for space in a full blocking queue, when the
    *       backend stops keeps waiting for a backend, as a log call on that queue does.
-   * @note This function will block the calling thread until the flush message is processed by the backend thread,
-   *       with no timeout. An idle backend reads the message when its backend_options.sleep_duration ends: with a
-   *       long sleep duration, e.g. std::chrono::minutes{1}, avoid calling this function or wake the backend with
+   * @note This function will block the calling thread until the flush message is processed by the
+   *       backend thread, with no timeout. An idle backend reads the message when its
+   *       backend_options.sleep_duration ends: with a long sleep duration, e.g.
+   *       std::chrono::minutes{1}, avoid calling this function or wake the backend with
    *       Backend::notify() from another thread.
    */
   // Not inlined: every log statement reaches this through the immediate-flush check, and inlining

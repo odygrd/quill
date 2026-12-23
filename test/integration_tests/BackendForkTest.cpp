@@ -10,6 +10,7 @@
 #include "quill/core/PatternFormatterOptions.h"
 #include "quill/sinks/FileSink.h"
 
+#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <istream>
@@ -50,6 +51,22 @@ int run_in_child(TFunction const& function)
 
   return WIFEXITED(status) ? WEXITSTATUS(status) : -WTERMSIG(status);
 }
+
+/** Logs at the exit of the process */
+struct StaticObject
+{
+  explicit StaticObject(Logger* logger) : _logger(logger) {}
+
+  ~StaticObject()
+  {
+    // Meanwhile the backend frees the queues of the threads that have finished
+    std::this_thread::sleep_for(std::chrono::milliseconds{100});
+
+    LOG_INFO(_logger, "{} {} static object", getpid(), detail::get_thread_id());
+  }
+
+  Logger* _logger;
+};
 } // namespace
 #endif
 
@@ -139,6 +156,25 @@ TEST_CASE("backend_fork")
 
   // Wait until the backend thread stops for test stability
   Backend::stop();
+
+  // The thread that forks is the main thread of the child, which destroys the static objects. The
+  // backend does not have to run
+  std::thread{[logger, &log]()
+              {
+                CHECK_EQ(run_in_child(
+                           [logger, &log]()
+                           {
+                             Backend::start();
+                             static StaticObject const static_object{logger};
+                             log("child of a thread");
+                             return EXIT_SUCCESS;
+                           }),
+                         EXIT_SUCCESS);
+              }}
+    .join();
+
+  expected.insert(expected.end(), {"child of a thread", "static object"});
+
   Frontend::remove_logger(logger);
 
   std::vector<std::string> const file_contents = testing::file_contents(filename);

@@ -13,6 +13,7 @@
 #include "quill/core/PatternFormatterOptions.h"
 #include "quill/core/QuillError.h"
 #include "quill/core/Spinlock.h"
+#include "quill/core/ThreadContextManager.h"
 
 #ifndef QUILL_MODULE
   #include <algorithm>
@@ -456,7 +457,8 @@ public:
 private:
   friend class BackendWorker;
 
-  LoggerManager() = default;
+  // Constructed first and so destroyed last: a static object can log in its destructor
+  LoggerManager() { (void)ThreadContextManager::instance(); }
 
   ~LoggerManager() = default;
 

@@ -205,4 +205,39 @@ TEST_CASE("invalid_context_is_already_counted")
   }
 }
 
+TEST_CASE("exit_thread_context_stays_valid")
+{
+  // Destroyed after the thread_local objects of Quill, as a static object at exit
+  struct LateObject
+  {
+    ~LateObject() { *late_context = get_local_thread_context<FrontendOptions>(); }
+
+    ThreadContext** late_context;
+  };
+
+  ThreadContext* context{nullptr};
+  ThreadContext* late_context{nullptr};
+
+  std::thread exit_thread{[&context, &late_context]()
+                          {
+                            thread_local LateObject const late_object{&late_context};
+                            exit_thread_id.store(std::this_thread::get_id());
+                            context = get_local_thread_context<FrontendOptions>();
+                          }};
+  exit_thread.join();
+
+  auto& manager = ThreadContextManager::instance();
+  REQUIRE(context->is_valid());
+  REQUIRE_EQ(late_context, context);
+  REQUIRE_FALSE(manager.has_invalid_thread_context());
+
+  // A new thread can get the id of the finished thread, and its context must not stay valid
+  bool const is_id_reset{exit_thread_id.load() == std::thread::id{}};
+  REQUIRE(is_id_reset);
+
+  context->mark_invalid();
+  manager.add_invalid_thread_context();
+  manager.remove_shared_invalidated_thread_context(context);
+}
+
 TEST_SUITE_END();
