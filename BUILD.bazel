@@ -223,10 +223,8 @@ quill_module(
         ":config_std_module_empty": [],
         "//conditions:default": ["QUILL_IMPORT_STD"],
     }),
-    # rules_cc 0.2.22 uses the same module metadata path for PIC and non-PIC outputs.
     features = [
         "cpp_modules",
-        "prefer_pic_for_opt_binaries",
     ],
     module_interfaces = ["src/quill.cc"],
     # Prevent users without --experimental_cpp_modules support from accidentally building this
