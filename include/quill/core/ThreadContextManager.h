@@ -461,6 +461,8 @@ public:
   }
 
 private:
+  friend class BackendWorker;
+
   ThreadContextManager() = default;
   ~ThreadContextManager() = default;
 

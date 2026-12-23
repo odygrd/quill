@@ -4,7 +4,14 @@
 #include "quill/core/Filesystem.h"
 #include "quill/core/QuillError.h"
 
+#include <cstdlib>
+#include <memory>
 #include <string>
+
+#if !defined(_WIN32)
+  #include <sys/wait.h>
+  #include <unistd.h>
+#endif
 
 TEST_SUITE_BEGIN("BackendWorkerLock");
 
@@ -67,6 +74,36 @@ TEST_CASE("lock_file_cleaned_up_on_destruction")
   }
 
   // Lock file should be cleaned up after destruction
+  REQUIRE_FALSE(fs::exists(path));
+#endif
+}
+
+/**
+ * Verifies that a forked child does not remove the lock file of its parent, which other processes
+ * and libraries still have to find.
+ */
+TEST_CASE("lock_file_not_removed_by_forked_child")
+{
+#if !defined(_WIN32) && !defined(__ANDROID__)
+  std::string const pid = "test_" + std::to_string(99996);
+  std::string const path = "/tmp/QuillBackendLock" + pid;
+
+  auto lock = std::make_unique<BackendWorkerLock>(pid);
+
+  pid_t const child_pid = fork();
+  REQUIRE_NE(child_pid, -1);
+
+  if (child_pid == 0)
+  {
+    lock.reset();
+    std::_Exit(EXIT_SUCCESS);
+  }
+
+  int status{0};
+  REQUIRE_EQ(waitpid(child_pid, &status, 0), child_pid);
+  REQUIRE(fs::exists(path));
+
+  lock.reset();
   REQUIRE_FALSE(fs::exists(path));
 #endif
 }

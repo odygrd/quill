@@ -27,6 +27,13 @@ QUILL_BEGIN_NAMESPACE
 
 namespace detail
 {
+/** @return the context of the calling thread, nullptr when it has none. For fork(), see BackendWorker */
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE ThreadContext*& current_thread_context() noexcept
+{
+  static QUILL_THREAD_LOCAL ThreadContext* thread_context{nullptr};
+  return thread_context;
+}
+
 class ScopedThreadContext
 {
 public:
@@ -39,6 +46,7 @@ public:
   {
     // One thread context per thread: get_scoped_thread_context_impl() owns the only thread_local.
     ThreadContextManager::instance().register_thread_context(_thread_context);
+    current_thread_context() = _thread_context.get();
   }
 
   /***/
@@ -55,6 +63,7 @@ public:
     // There is only exception for the thread who owns the ThreadContextManager the
     // main thread. The thread context of the main thread can get deleted before getting invalidated
     // Count retirement before publishing invalidity: the backend may remove it immediately.
+    current_thread_context() = nullptr;
     ThreadContextManager::instance().add_invalid_thread_context();
     _thread_context->mark_invalid();
   }

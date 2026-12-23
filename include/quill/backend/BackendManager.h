@@ -7,14 +7,21 @@
 #pragma once
 
 #include "quill/backend/BackendOptions.h"
+#include "quill/backend/BackendUtilities.h"
 #include "quill/backend/BackendWorker.h"
 #include "quill/backend/ManualBackendWorker.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/LoggerBase.h"
 
 #ifndef QUILL_MODULE
   #include <atomic>
   #include <cstdint>
   #include <mutex>
+  #include <thread>
+#endif
+
+#if !defined(_WIN32)
+  #include <signal.h>
 #endif
 
 QUILL_BEGIN_NAMESPACE
@@ -86,6 +93,8 @@ private:
   template <typename TStart>
   QUILL_ATTRIBUTE_COLD void start_once(TStart&& start, Mode mode = Mode::Automatic)
   {
+    finish_pending_fork();
+
     std::lock_guard<std::mutex> const start_lock{_start_mutex};
 
     if (_mode == Mode::Stopped)
@@ -134,6 +143,91 @@ private:
     return &_manual_backend_worker;
   }
 
+#if !defined(_WIN32)
+  /**
+   * Called in fork() before the process is copied, see BackendWorker::pause_for_fork(). Holds the
+   * mutexes and blocks the signals of the calling thread until finish_fork()
+   */
+  QUILL_ATTRIBUTE_COLD void prepare_fork() noexcept
+  {
+    // The backend thread cannot wait for itself, e.g. when a sink starts a program
+    if (!LoggerBase::is_backend_running() || LoggerBase::is_current_thread_backend_thread())
+    {
+      return;
+    }
+
+    // Also waits for a stop() or a fork() of another thread
+    _stop_mutex.lock();
+    _start_mutex.lock();
+
+    if (!_backend_worker.is_running())
+    {
+      _start_mutex.unlock();
+      _stop_mutex.unlock();
+      return;
+    }
+
+    _thread_in_fork.store(std::this_thread::get_id());
+    _parent_process_id = get_process_id();
+
+    // A signal handler could wait for the paused backend thread, see
+    // Backend::flush_from_signal_handler()
+    sigset_t all_signals;
+    sigfillset(&all_signals);
+    pthread_sigmask(SIG_SETMASK, &all_signals, &_signal_mask_before_fork);
+
+    _backend_worker.pause_for_fork();
+  }
+
+  /** Called in fork() after the process is copied, in the parent and in the child process */
+  QUILL_ATTRIBUTE_COLD void finish_fork(bool is_child) noexcept
+  {
+    if (!is_thread_in_fork())
+    {
+      return;
+    }
+
+    _thread_in_fork.store(std::thread::id{});
+
+    if (is_child)
+    {
+      _backend_worker.reset_in_forked_child();
+      _mode = Mode::Stopped;
+    }
+    else
+    {
+      _backend_worker.resume_after_fork();
+    }
+
+    // Read first, as another thread can fork once the mutexes are free. Restored last: a signal
+    // that arrived meanwhile then runs its handler, which can use the backend
+    sigset_t const signal_mask = _signal_mask_before_fork;
+    _start_mutex.unlock();
+    _stop_mutex.unlock();
+    pthread_sigmask(SIG_SETMASK, &signal_mask, nullptr);
+  }
+
+  /** @return true from prepare_fork() to finish_fork(), also in the child process */
+  QUILL_NODISCARD bool is_thread_in_fork() const noexcept
+  {
+    return _thread_in_fork.load() == std::this_thread::get_id();
+  }
+#endif
+
+  /**
+   * Called first by start() and stop(): a pthread_atfork() handler of the application can call
+   * them in fork(), before finish_fork() has run
+   */
+  QUILL_ATTRIBUTE_COLD void finish_pending_fork() noexcept
+  {
+#if !defined(_WIN32)
+    if (is_thread_in_fork())
+    {
+      finish_fork(get_process_id() != _parent_process_id);
+    }
+#endif
+  }
+
 private:
   /***/
   QUILL_NODISCARD bool is_atexit_registered() const noexcept { return _atexit_registered.load(); }
@@ -147,6 +241,12 @@ private:
   // spinning. Spinlock exists so the frontend headers avoid <mutex>; the backend already uses it.
   std::mutex _stop_mutex;
   std::mutex _start_mutex;
+#if !defined(_WIN32)
+  // Set by prepare_fork(). The std::thread::id of the thread stays the same in the child process
+  std::atomic<std::thread::id> _thread_in_fork{std::thread::id{}};
+  uint32_t _parent_process_id{0};      /**< Protected by the mutexes, as the next one */
+  sigset_t _signal_mask_before_fork{}; /**< Of the thread in fork() */
+#endif
   BackendWorker _backend_worker;
   ManualBackendWorker _manual_backend_worker{&_backend_worker};
   std::atomic<bool> _atexit_registered{false};

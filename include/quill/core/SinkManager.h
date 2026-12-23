@@ -39,6 +39,8 @@ namespace detail
 class SinkManager
 {
 private:
+  friend class BackendWorker;
+
   // Returns the id of the file of a normalized path, and whether the path led to an existing file.
   // With an error string, a failure sets it and returns an empty id instead of throwing
   using FileSinkIdFunction = std::string (*)(fs::path const&, bool&, std::string*);

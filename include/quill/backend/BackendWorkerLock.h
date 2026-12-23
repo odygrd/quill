@@ -180,7 +180,11 @@ public:
       // Unlink while the lock is still held so the file is removed before anyone else
       // can acquire the same path. On kill -9 the kernel releases the flock but the
       // file remains on disk — harmless, /tmp is cleaned on reboot.
-      unlink(_path.data());
+      // After fork() the child has a copy of this lock, and the file is still the one of the parent
+      if (_pid == getpid())
+      {
+        unlink(_path.data());
+      }
 
       // Closing the fd releases the flock automatically.
       close(_fd);
@@ -207,6 +211,7 @@ private:
   // disabled
 #else
   int _fd{-1};
+  pid_t _pid{getpid()}; /**< The process that opened the file */
   std::string _path;
 #endif
 };

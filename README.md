@@ -690,54 +690,6 @@ The end-to-end flow from hot frontend threads to the backend worker and sinks:
 > triggers the first log call, the library singletons are constructed *after* that object and
 > destroyed *before* it. Logging from that destructor will then touch already-destroyed state.
 
-> [!WARNING]
-> **Use `fork()` with care.** Quill starts a background thread, and `fork()` interacts poorly with
-> multithreaded processes. If you need logging in child processes, call `quill::Backend::start()`
-> after `fork()` in each process that should log, and write parent and child output to different
-> files.
-
-<details>
-<summary><b>Example</b>: starting the backend after <code>fork()</code></summary>
-
-```c++
-#include "quill/Backend.h"
-#include "quill/Frontend.h"
-#include "quill/LogMacros.h"
-#include "quill/Logger.h"
-#include "quill/sinks/FileSink.h"
-
-int main()
-{
-  // DO NOT CALL THIS BEFORE FORK
-  // quill::Backend::start();
-
-  if (fork() == 0)
-  {
-    quill::Backend::start();
-
-    // Write child output to its own file.
-    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("child.log");
-    
-    quill::Logger* logger = quill::Frontend::create_or_get_logger("root", std::move(file_sink));
-
-    LOG_INFO(logger, "Hello from Child {}", 123);
-  }
-  else
-  {
-    quill::Backend::start();
-
-    // Write parent output to its own file.
-    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("parent.log");
-
-    quill::Logger* logger = quill::Frontend::create_or_get_logger("root", std::move(file_sink));
-
-    LOG_INFO(logger, "Hello from Parent {}", 123);
-  }
-}
-```
-
-</details>
-
 ---
 
 ## 📝 License

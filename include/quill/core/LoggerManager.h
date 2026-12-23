@@ -454,6 +454,8 @@ public:
   }
 
 private:
+  friend class BackendWorker;
+
   LoggerManager() = default;
 
   ~LoggerManager() = default;

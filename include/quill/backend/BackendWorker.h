@@ -73,6 +73,7 @@
   #include <limits>
   #include <memory>
   #include <mutex>
+  #include <new>
   #include <optional>
   #include <string>
   #include <string_view>
@@ -554,6 +555,9 @@ public:
       backend_worker_lock = std::make_unique<BackendWorkerLock>(_process_id);
     }
 
+    // After a fork() without a running backend, e.g. the second one of a daemon
+    _update_thread_id();
+
     std::thread worker(
       [this, options]()
       {
@@ -626,6 +630,13 @@ public:
         {
           // main loop
           _run_guarded([&]() { _poll(); });
+
+#if !defined(_WIN32)
+          if (QUILL_UNLIKELY(_fork_state.load(std::memory_order_relaxed) == ForkState::PauseRequested))
+          {
+            _pause_until_forked();
+          }
+#endif
         }
 
         // Synchronise with BackendWorker::stop() before tearing down backend-owned state. The loop
@@ -725,7 +736,151 @@ public:
 #endif
   }
 
+#if !defined(_WIN32)
+  /**
+   * Called in fork() before the process is copied. Returns once the backend thread has written
+   * the records logged so far, flushed the sinks and paused between two polls. The child process
+   * then gets no record or file buffer that it would write a second time, and nothing that the
+   * backend thread was changing.
+   *
+   * Returns after 5 seconds in any case: the backend thread cannot pause e.g. while a sink waits
+   * for a lock that the calling thread holds.
+   */
+  QUILL_ATTRIBUTE_COLD void pause_for_fork()
+  {
+    _fork_state.store(ForkState::PauseRequested, std::memory_order_release);
+    notify();
+
+    auto const deadline = std::chrono::steady_clock::now() + std::chrono::seconds{5};
+    uint32_t attempt{0};
+
+    while ((_fork_state.load(std::memory_order_acquire) != ForkState::Paused) &&
+           (std::chrono::steady_clock::now() < deadline))
+    {
+      backoff_wait(attempt, 10'000);
+    }
+
+    // So that no other thread is changing the loggers, sinks, queues or metrics when the process
+    // is copied. No thread runs a sink or a callback with one of these locks
+    _logger_manager._spinlock.lock();
+    _sink_manager._spinlock.lock();
+    _thread_context_manager._spinlock.lock();
+    MetricManager::instance()._spinlock.lock();
+  }
+
+  /** Called in fork() in the parent process: the backend thread goes on */
+  QUILL_ATTRIBUTE_COLD void resume_after_fork() noexcept
+  {
+    _unlock_managers_after_fork();
+    _fork_state.store(ForkState::None, std::memory_order_release);
+  }
+
+  /**
+   * Called in fork() in the child process, which has only the thread that forked. Leaves the
+   * worker as before its first start, and of the queues only the one of that thread: the parent
+   * writes what the others had logged.
+   */
+  QUILL_ATTRIBUTE_COLD void reset_in_forked_child()
+  {
+    _unlock_managers_after_fork();
+
+    // Of the threads that were creating a sink
+    _sink_manager._pending_sink_ids.clear();
+
+    std::vector<std::shared_ptr<ThreadContext>>& thread_contexts = _thread_context_manager._thread_contexts;
+    thread_contexts.erase(std::remove_if(thread_contexts.begin(), thread_contexts.end(),
+                                         [](std::shared_ptr<ThreadContext> const& thread_context)
+                                         { return thread_context.get() != current_thread_context(); }),
+                          thread_contexts.end());
+    _thread_context_manager._invalid_thread_context_count.store(0);
+
+    _update_thread_id();
+
+    LoggerBase::set_backend_running(false);
+    _backend_worker_lock.reset();
+
+    // These cannot be destroyed: the thread is not in this process to join it, and threads of the
+    // parent can have been in notify()
+    new (&_worker_thread) std::thread{};
+    new (&_wake_up_mutex) std::mutex{};
+    new (&_wake_up_cv) std::condition_variable{};
+    _is_worker_running.store(false);
+
+    // The thread can have been changing the rest if it did not pause
+    if (_fork_state.load() == ForkState::Paused)
+    {
+      this->~BackendWorker();
+    }
+
+    new (this) BackendWorker{};
+  }
+#endif
+
 private:
+#if !defined(_WIN32)
+  enum class ForkState : uint8_t
+  {
+    None,
+    PauseRequested,
+    Paused
+  };
+
+  /** Writes the records logged before fork(), flushes the sinks and pauses, see pause_for_fork() */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _pause_until_forked()
+  {
+    // Pairs with pause_for_fork(), so that the marks cover what its thread logged
+    (void)_fork_state.load(std::memory_order_acquire);
+
+    _run_guarded([this]() { _mark_logged_records(); });
+
+    // The process goes on after the fork, so normal polls write the records: they keep the order
+    // of the timestamps across the threads
+    while (!_has_processed_marked_records())
+    {
+      _run_guarded([this]() { _poll(); });
+    }
+
+    _run_guarded(
+      [this]()
+      {
+  #if defined(QUILL_NO_EXCEPTIONS)
+        ErrorReceiverScope const error_receiver_scope{*this};
+  #endif
+
+        _flush_and_run_active_sinks(false, std::chrono::milliseconds{0}, SinkFlushReason::Explicit, true);
+      });
+
+    // Fails if the fork did not wait any longer and is over
+    ForkState requested{ForkState::PauseRequested};
+    _fork_state.compare_exchange_strong(requested, ForkState::Paused);
+
+    while (_fork_state.load(std::memory_order_acquire) == ForkState::Paused)
+    {
+      sleep_for_ns(50'000);
+    }
+  }
+
+  /***/
+  QUILL_ATTRIBUTE_COLD void _unlock_managers_after_fork() noexcept
+  {
+    MetricManager::instance()._spinlock.unlock();
+    _thread_context_manager._spinlock.unlock();
+    _sink_manager._spinlock.unlock();
+    _logger_manager._spinlock.unlock();
+  }
+#endif
+
+  /** For a thread that logged and then called fork(): it has another id in the child process */
+  QUILL_ATTRIBUTE_COLD static void _update_thread_id()
+  {
+    ThreadContext* const thread_context = current_thread_context();
+
+    if (thread_context)
+    {
+      thread_context->_thread_id = std::to_string(get_thread_id());
+    }
+  }
+
   /**
    * Frees the worker's own state once the backend has stopped, so a later start() begins clean
    * and the memory grown during the run is released. The queues, sinks and loggers belong to the
@@ -4527,6 +4682,9 @@ private:
   std::chrono::steady_clock::time_point _next_error_notification_time{std::chrono::steady_clock::now()};
   std::atomic<uint32_t> _worker_thread_id{0};  /** cached backend worker thread id */
   std::atomic<bool> _is_worker_running{false}; /** The spawned backend thread status */
+#if !defined(_WIN32)
+  std::atomic<ForkState> _fork_state{ForkState::None}; /** See pause_for_fork() */
+#endif
   std::atomic<bool> _has_worker_thread_exited{true}; /** Set to true when the backend thread completes its exit sequence */
   std::atomic<bool> _is_rdtsc_clock_config_valid{true}; /** Cached for concurrent clock conversions. */
   bool _thread_context_cache_refresh_pending{false};
