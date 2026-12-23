@@ -1,7 +1,7 @@
 .. title:: Installing
 
 .. meta::
-   :description: Install Quill for C++ with vcpkg, Conan, Homebrew, Conda, Meson, Bazel, CMake, or directly from source.
+   :description: Install Quill for C++ with vcpkg, Conan, Homebrew, Conda, Meson, Bazel, CMake, a Linux distribution package, or directly from source.
 
 Installing
 ==========
@@ -12,19 +12,26 @@ inside your project. The optional C++20 module requires a source build.
 Package Managers
 ----------------
 
-=================  ============================================
-Package Manager    Installation Command
-=================  ============================================
-vcpkg              ``vcpkg install quill``
-Conan              ``conan install quill``
-Homebrew           ``brew install quill``
-Meson WrapDB       ``meson wrap install quill``
-Conda              ``conda install -c conda-forge quill``
-Bzlmod             ``bazel_dep(name = "quill", version = "x.y.z")``
-xmake              ``xrepo install quill``
-nix                ``nix-shell -p quill-log``
-build2             ``libquill``
-=================  ============================================
+===========================  ================================================
+Package Manager              Installation Command
+===========================  ================================================
+vcpkg                        ``vcpkg install quill``
+Conan                        ``conan install quill``
+Homebrew                     ``brew install quill``
+Meson WrapDB                 ``meson wrap install quill``
+Conda                        ``conda install -c conda-forge quill``
+Bzlmod                       ``bazel_dep(name = "quill", version = "x.y.z")``
+xmake                        ``xrepo install quill``
+nix                          ``nix-shell -p quill-log``
+build2                       ``libquill``
+Arch Linux                   ``pacman -S quill``
+Debian 14+, Ubuntu 26.10+    ``apt install quill-dev``
+Fedora 43+                   ``dnf install quill-devel``
+Alpine 3.25+                 ``apk add quill-dev``
+FreeBSD                      ``pkg install quill-logging-library``
+===========================  ================================================
+
+The packages of Linux distributions and FreeBSD can be older than the latest release.
 
 Some targets need ``libatomic``. CMake and Meson link it when a test program needs it. Bazel cannot test the
 toolchain: build for such a target with ``--@quill//:link_libatomic``.

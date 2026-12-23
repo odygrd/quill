@@ -264,17 +264,24 @@ it costs your thread.
 
 Install Quill with the package manager of your choice:
 
-| Package Manager |              Installation Command              |
-|:---------------:|:----------------------------------------------:|
-|      vcpkg      |             `vcpkg install quill`              |
-|      Conan      |             `conan install quill`              |
-|    Homebrew     |              `brew install quill`              |
-|  Meson WrapDB   |           `meson wrap install quill`           |
-|      Conda      |      `conda install -c conda-forge quill`      |
-|     Bzlmod      | `bazel_dep(name = "quill", version = "x.y.z")` |
-|      xmake      |             `xrepo install quill`              |
-|       nix       |            `nix-shell -p quill-log`            |
-|     build2      |                   `libquill`                   |
+|      Package Manager      |              Installation Command              |
+|:-------------------------:|:----------------------------------------------:|
+|           vcpkg           |             `vcpkg install quill`              |
+|           Conan           |             `conan install quill`              |
+|         Homebrew          |              `brew install quill`              |
+|       Meson WrapDB        |           `meson wrap install quill`           |
+|           Conda           |      `conda install -c conda-forge quill`      |
+|          Bzlmod           | `bazel_dep(name = "quill", version = "x.y.z")` |
+|           xmake           |             `xrepo install quill`              |
+|            nix            |            `nix-shell -p quill-log`            |
+|          build2           |                   `libquill`                   |
+|        Arch Linux         |               `pacman -S quill`                |
+| Debian 14+, Ubuntu 26.10+ |            `apt install quill-dev`             |
+|        Fedora 43+         |           `dnf install quill-devel`            |
+|       Alpine 3.25+        |              `apk add quill-dev`               |
+|          FreeBSD          |      `pkg install quill-logging-library`       |
+
+The packages of Linux distributions and FreeBSD can be older than the latest release.
 
 ### Setup
 

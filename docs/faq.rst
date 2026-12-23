@@ -205,7 +205,8 @@ Advanced Configuration
 How do I ensure logs aren't lost on application crash?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Enable the built-in handler with ``SignalHandlerOptions`` at startup. Preservation is best effort. Follow
+Enable the built-in handler with ``SignalHandlerOptions`` at startup, or call
+``simple_logger_with_signal_handler()`` instead of ``simple_logger()``. Preservation is best effort. Follow
 :ref:`overview:handling application crashes` for Windows CRT setup, supported signals and custom-handler
 constraints.
 
@@ -330,6 +331,14 @@ My log messages are not appearing
 
 Call ``quill::Backend::start()`` early in ``main()`` so the worker can process queued records. ``simple_logger()``
 starts it automatically.
+
+Linker error: undefined reference to ``backend_running_flag`` or ``get_scoped_thread_context_impl``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The linker reports these functions of ``quill::detail``, with MSVC as LNK2019, when no source file of the program
+includes ``quill/Backend.h`` and calls ``Backend::start()``. One file is enough: the files that log do not need that
+header. With a :ref:`setup library <faq:what is the best way to setup quill?>`, link it to every executable,
+tests included.
 
 I see ``LOG_INFO`` macro conflicts with syslog.h, SyslogSink or SystemdSink
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
