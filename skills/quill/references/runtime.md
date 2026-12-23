@@ -129,8 +129,8 @@ A `LOG_*` call checks the level, copies each argument into the queue and reads t
 | `logger->set_immediate_flush(1)` | every log call of that logger waits for the backend: synchronous logging for debugging; `0` turns it off |
 
 - Without a running backend `flush_log()` returns at once and the records stay queued: before
-  `Backend::start()`, after `Backend::stop()`, and in a DLL with its own copy of Quill. In a child
-  forked while the backend runs it never returns.
+  `Backend::start()`, after `Backend::stop()`, in a child process of `fork()` and in a DLL with its
+  own copy of Quill.
 - Normal exit (`return` from `main`, `std::exit`) drains the queues and flushes the sinks, with the
   limits of rule 7 of [SKILL.md](../SKILL.md#rules) (with MinGW also a sink's first `printf("%f")`):
   `Backend::stop()` before `main` returns drains earlier.
@@ -171,9 +171,10 @@ quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
   once for `SIGINT` and `SIGTERM`, and on each application thread for `SIGSEGV`, `SIGFPE` and
   `SIGILL`. Quill exits with 0 on `SIGINT` and `SIGTERM`, and with 3 on a crash of a registered
   thread.
-- `fork()`: start the backend after the fork, in each process that logs, with different files. In
-  a child forked while the backend runs there is no backend thread, yet `Backend::is_running()` is
-  `true` and `Backend::start()` does nothing: its records are never written.
+- `fork()` (v15): the child has the parent's loggers and sinks and no backend, so call
+  `Backend::start()` again in a child that logs. A rotating file must have one writer: give the child
+  its own. Before v15, start the backend only after the fork, in each process: in a child forked
+  while it runs, `flush_log()` and `exit()` hang.
 
 ## Clocks
 

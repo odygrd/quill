@@ -29,6 +29,10 @@
   #include <vector>
 #endif
 
+#if !defined(_WIN32)
+  #include <pthread.h>
+#endif
+
 QUILL_BEGIN_NAMESPACE
 
 QUILL_BEGIN_EXPORT
@@ -49,6 +53,9 @@ public:
    * signal except those that it causes itself, e.g. SIGSEGV or SIGPIPE, and SIGPROF. A signal sent
    * to the process, e.g. SIGTERM, then runs its handler on another thread, which can wait for the
    * backend thread, see flush_from_signal_handler().
+   * @note A child process of fork() has the loggers and sinks of its parent but no backend thread,
+   * and calls start() itself to log. While the backend runs, fork() waits until the records logged
+   * so far are written, for 5 seconds at most, so that the child does not write them again.
    * @note Concurrent calls to start() and stop() from different threads are not supported.
    */
   QUILL_ATTRIBUTE_COLD static void start(BackendOptions const& options = BackendOptions{})
@@ -78,14 +85,7 @@ public:
         detail::SignalHandlerContext::instance().backend_thread_id.store(
           detail::BackendManager::instance().get_backend_thread_id());
 
-        // Set up an exit handler to call stop when the main application exits.
-        // always call stop on destruction to log everything. std::atexit seems to be
-        // working better with dll on windows compared to using ~LogManagerSingleton().
-        if (!detail::BackendManager::instance().is_atexit_registered())
-        {
-          detail::BackendManager::instance().set_atexit_registered();
-          std::atexit([]() { Backend::stop(); });
-        }
+        _register_process_handlers();
       });
   }
 
@@ -151,14 +151,7 @@ public:
           signal_handler_context.backend_thread_id.store(
             detail::BackendManager::instance().get_backend_thread_id());
 
-          // Set up an exit handler to call stop when the main application exits.
-          // always call stop on destruction to log everything. std::atexit seems to be
-          // working better with dll on windows compared to using ~LogManagerSingleton().
-          if (!detail::BackendManager::instance().is_atexit_registered())
-          {
-            detail::BackendManager::instance().set_atexit_registered();
-            std::atexit([]() { Backend::stop(); });
-          }
+          _register_process_handlers();
         }
 #if !defined(QUILL_NO_EXCEPTIONS)
         QUILL_CATCH(...)
@@ -193,6 +186,8 @@ public:
     {
       QUILL_THROW(QuillError{"Backend::stop() cannot be called from the backend worker thread"});
     }
+
+    backend_manager.finish_pending_fork();
 
     std::lock_guard<std::mutex> const stop_lock{backend_manager._stop_mutex};
 
@@ -415,6 +410,28 @@ public:
   }
 
 private:
+  /** Registers the handlers for the exit of the process and for fork(), at the first start */
+  QUILL_ATTRIBUTE_COLD static void _register_process_handlers()
+  {
+    if (detail::BackendManager::instance().is_atexit_registered())
+    {
+      return;
+    }
+
+    detail::BackendManager::instance().set_atexit_registered();
+
+    // Set up an exit handler to call stop when the main application exits.
+    // always call stop on destruction to log everything. std::atexit seems to be
+    // working better with dll on windows compared to using ~LogManagerSingleton().
+    std::atexit([]() { Backend::stop(); });
+
+#if !defined(_WIN32)
+    pthread_atfork([]() { detail::BackendManager::instance().prepare_fork(); },
+                   []() { detail::BackendManager::instance().finish_fork(false); },
+                   []() { detail::BackendManager::instance().finish_fork(true); });
+#endif
+  }
+
   /** @return true if the thread `thread_id` can wait for a running backend thread to flush */
   QUILL_NODISCARD static bool _can_wait_for_backend_thread(uint32_t thread_id) noexcept
   {

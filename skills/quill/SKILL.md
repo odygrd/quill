@@ -189,8 +189,8 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
 9. `flush_log()` and `remove_logger_blocking()` wait for the backend. Called with no backend running
    they return at once, the removal only requested. Never call them from a sink, filter,
    `error_notifier` or the thread that polls a `ManualBackendWorker`: they throw, or hang.
-10. Do not log from destructors of static or global objects. With `fork()`, start the backend
-    after the fork, in each process.
+10. Do not log from destructors of static or global objects. After `fork()`, call
+    `Backend::start()` again in a child that logs.
 11. A pattern is checked on the backend. An unknown or repeated attribute only prints
     `Invalid format pattern` to stderr, and that logger then writes nothing.
 12. In a message with a string, `char` or user-type argument, ASCII control characters other than

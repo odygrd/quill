@@ -279,8 +279,8 @@ exports, such as a C facade.
 Can I use Quill with fork()?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Call ``Backend::start()`` after ``fork()`` in each process that logs. The child does not inherit the running
-backend thread. Give parent and child separate files.
+Yes. The child process has the loggers and sinks of its parent, but no backend thread: call ``Backend::start()``
+again in a child that logs.
 
 .. literalinclude:: snippets/quill_docs_fork.cpp
    :language: cpp
