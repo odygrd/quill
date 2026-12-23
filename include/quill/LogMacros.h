@@ -385,17 +385,15 @@
 
 /** -- LOGJ_ helpers end -- **/
 
+// The macros below initialize the metadata with parentheses, not braces: the commas between braces
+// would split a log statement given to a macro that passes it on, such as GoogleTest's EXPECT_DEATH
 #define QUILL_DEFINE_MACRO_METADATA(caller_function, fmt, tags, log_level)                         \
-  static constexpr quill::MacroMetadata quill_macro_metadata_                                      \
-  {                                                                                                \
-    QUILL_FILE_INFO, caller_function, fmt, tags, log_level, quill::MacroMetadata::Event::Log       \
-  }
+  static constexpr quill::MacroMetadata quill_macro_metadata_(                                     \
+    QUILL_FILE_INFO, caller_function, fmt, tags, log_level, quill::MacroMetadata::Event::Log)
 
 #define QUILL_DEFINE_RATE_LIMIT_MACRO_METADATA(caller_function, fmt, tags, log_level)              \
-  static constexpr quill::MacroMetadata quill_macro_metadata_                                      \
-  {                                                                                                \
-    QUILL_FILE_INFO, caller_function, fmt, tags, log_level, quill::MacroMetadata::Event::Log, true \
-  }
+  static constexpr quill::MacroMetadata quill_macro_metadata_(                                     \
+    QUILL_FILE_INFO, caller_function, fmt, tags, log_level, quill::MacroMetadata::Event::Log, true)
 
 /**
  * The macros from here to the end of the file pass their arguments on with `, ##__VA_ARGS__`,
@@ -1204,8 +1202,8 @@
     quill::LogLevel const quill_macro_log_level_ = (log_level);                                                 \
     if (quill_macro_logger_->should_log_statement(quill_macro_log_level_))                                      \
     {                                                                                                           \
-      static constexpr quill::MacroMetadata quill_macro_metadata_{                                              \
-        "[placeholder]", "[placeholder]", "[placeholder]", nullptr, quill::LogLevel::None, event};              \
+      static constexpr quill::MacroMetadata quill_macro_metadata_(                                              \
+        "[placeholder]", "[placeholder]", "[placeholder]", nullptr, quill::LogLevel::None, event);              \
                                                                                                                 \
       quill_macro_logger_->log_statement_runtime_metadata(                                                      \
         &quill_macro_metadata_, fmt, file, function, tags, line_number, quill_macro_log_level_, ##__VA_ARGS__); \
@@ -1262,9 +1260,9 @@
           break;                                                                                   \
         }                                                                                          \
       }                                                                                            \
-      static constexpr quill::MacroMetadata quill_macro_metadata_{                                 \
-        QUILL_FILE_INFO, QUILL_FUNCTION_NAME,   "",                                                \
-        nullptr,         quill::LogLevel::None, quill::MacroMetadata::Event::Binary};              \
+      static constexpr quill::MacroMetadata quill_macro_metadata_(                                 \
+        QUILL_FILE_INFO, QUILL_FUNCTION_NAME, "", nullptr, quill::LogLevel::None,                  \
+        quill::MacroMetadata::Event::Binary);                                                      \
       quill_macro_logger_->enqueue_binary(&quill_macro_metadata_, (data), (size));                 \
     } while (0)
 #endif
