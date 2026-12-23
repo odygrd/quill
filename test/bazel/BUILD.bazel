@@ -23,7 +23,6 @@ cc_test(
     ],
     features = [
         "cpp_modules",
-        "prefer_pic_for_opt_binaries",
     ],
     local_defines = ["QUILL_TEST_MODULE"],
     tags = ["manual"],
