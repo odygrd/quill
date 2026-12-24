@@ -253,6 +253,8 @@ Changes what still compiles but behaves differently.
   a backlog of records.
 - `Frontend::shrink_thread_local_queue(0)` between jobs that logged nothing allocated an empty queue for each job and
   delayed the records of other threads.
+- `AndroidSink` cut every message at 1 KiB, e.g. a stack trace or a JSON document. It now writes up to about 4 KB, the
+  limit of the Android log.
 - A `StreamSink` with a line-buffered stream, such as a `FileSink` with `set_write_buffer_size(0)` made line-buffered
   in `FileEventNotifier::after_open`, now reports a write that fails at the end of a line, e.g. at a disk quota,
   through `BackendOptions::error_notifier` instead of losing the record silently.

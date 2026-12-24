@@ -13,7 +13,6 @@
 #include "quill/sinks/Sink.h" // IWYU pragma: export
 
 #include <array>
-#include <limits>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -109,18 +108,10 @@ public:
   {
     // Choose between formatted log statement or raw log message
     std::string_view const message = _config.should_format_message() ? record.log_statement : record.log_message;
-    size_t message_length = message.size();
 
-    // Clamp to INT_MAX to avoid signed conversion overflow when passing the length to the
-    // C-style "%.*s" format specifier (matches Syslog/Systemd sinks).
-    if (message_length > static_cast<size_t>((std::numeric_limits<int>::max)()))
-    {
-      message_length = static_cast<size_t>((std::numeric_limits<int>::max)());
-    }
-
-    // Android's printf-style logging call truncates messages at about 1 KiB.
-    __android_log_print(_config.get_android_level(record.log_level), _config.tag().data(), "%.*s",
-                        static_cast<int>(message_length), message.data());
+    // Needs a null-terminated string, but __android_log_print() would cut the message at 1 KiB
+    _message = message;
+    __android_log_write(_config.get_android_level(record.log_level), _config.tag().data(), _message.data());
   }
 
   /***/
@@ -128,6 +119,7 @@ public:
 
 private:
   AndroidSinkConfig _config;
+  std::string _message;
 };
 
 QUILL_END_EXPORT

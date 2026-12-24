@@ -58,6 +58,7 @@ endfunction()
 
 include(Doctest)
 
+quill_add_test(TEST_AndroidSink AndroidSinkTest.cpp)
 quill_add_test(TEST_BackendUtilities BackendUtilitiesTest.cpp)
 quill_add_test(TEST_BackendWorkerLock BackendWorkerLockTest.cpp)
 quill_add_test(TEST_BoundedQueueTest BoundedQueueTest.cpp)
