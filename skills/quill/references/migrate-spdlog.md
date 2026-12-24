@@ -9,7 +9,7 @@ write `"{0}:{0}"`). What changes:
 | Call | function or macro, default logger implied | macro with the logger first |
 | Logger | `std::shared_ptr<spdlog::logger>`, a default one exists | `quill::Logger*`, created in the setup; no default |
 | Formatting | on the calling thread, also with `async_logger` | on the backend thread |
-| Format check | compile time | run time |
+| Format check | compile time in C++20, run time in C++17 | run time |
 | Threads | `_mt` and `_st` variants | everything is thread-safe: drop the suffix |
 | Pattern | per sink or global, flags such as `%l` | per logger, attributes such as `%(log_level)` |
 

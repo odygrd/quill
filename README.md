@@ -390,7 +390,8 @@ In addition to the highlights of the [Introduction](#-introduction):
   call site.
 - **Configurable Queue Modes**: `bounded/unbounded` and `blocking/dropping` options with monitoring on dropped messages,
   queue reallocations, and blocked hot threads.
-- **Crash Handling**: Built-in signal handler for log preservation during crashes.
+- **Crash Handling**: Optional signal handler, off by default, that writes pending messages when the program crashes.
+  See [Handling Application Crashes](https://quillcpp.readthedocs.io/en/latest/overview.html#handling-application-crashes).
 - **Huge Pages Support (Linux)**: Use huge pages on the hot path for optimized performance.
 - **Wide Character Support (Windows)**: Logs wide strings by converting them to UTF-8 on the backend, with support for
   STL containers consisting of wide strings.
