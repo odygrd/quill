@@ -847,6 +847,8 @@ private:
         ErrorReceiverScope const error_receiver_scope{*this};
   #endif
 
+        // Reported here, or the child process would report the dropped events once more
+        _check_failure_counter();
         _flush_and_run_active_sinks(false, std::chrono::milliseconds{0}, SinkFlushReason::Explicit, true);
       });
 

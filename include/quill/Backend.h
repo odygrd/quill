@@ -428,7 +428,12 @@ private:
 #if !defined(_WIN32)
     pthread_atfork([]() { detail::BackendManager::instance().prepare_fork(); },
                    []() { detail::BackendManager::instance().finish_fork(false); },
-                   []() { detail::BackendManager::instance().finish_fork(true); });
+                   []()
+                   {
+                     // A thread that was in the signal handler is not in the child process
+                     detail::SignalHandlerContext::instance().lock.store(0);
+                     detail::BackendManager::instance().finish_fork(true);
+                   });
 #endif
   }
 
