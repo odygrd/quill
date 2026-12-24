@@ -162,8 +162,7 @@ has an `operator<<` by adding one line, `QUILL_LOGGABLE_DIRECT_FORMAT(Type)`.
 **Easy to Adopt**<br>
 Format strings written for spdlog carry over, and
 [Migrating from spdlog](https://quillcpp.readthedocs.io/en/latest/migrating_from_spdlog.html) maps the rest of its API
-to Quill's. For debugging, `set_immediate_flush()` simulates synchronous logging: each call waits until its
-message is written.
+to Quill's.
 
 </td>
 </tr>
@@ -198,6 +197,22 @@ in the files that log. See the
 
 **Production-Focused Testing**<br>
 Continuously tested across Linux, macOS, Windows, and BSD, with sanitizers and fuzzing.
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+**Asynchronous, and Synchronous When You Need It**<br>
+Quill is made for asynchronous logging, the default and the recommended mode. The same log statements can also write
+their message before they return:
+
+- To debug, `logger->set_immediate_flush()` simulates synchronous logging: the calls of a logger wait until the
+  backend thread has written their message.
+- In small tools, in tests, or where a second thread is not wanted, `BackendOptions::synchronous` logs without a
+  backend thread: the threads that log also format and write.
+
+See [Logging Modes](https://quillcpp.readthedocs.io/en/latest/overview.html#logging-modes) to choose one.
 
 </td>
 </tr>

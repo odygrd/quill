@@ -209,6 +209,44 @@ inline void restore_signal_handlers()
 }
 #endif
 
+#if !defined(_WIN32)
+/**
+ * Stores the signal and sets up an alarm that ends the process by redelivering it after
+ * timeout_seconds, in case its handler cannot finish. 0 leaves an alarm of the application alone
+ */
+inline void start_signal_handler_alarm(int32_t signal_number) noexcept
+{
+  SignalHandlerContext::instance().signal_number.store(signal_number);
+
+  uint32_t const timeout_seconds = SignalHandlerContext::instance().signal_handler_timeout_seconds.load();
+  if (timeout_seconds != 0)
+  {
+    alarm(timeout_seconds);
+  }
+}
+
+/**
+ * With BackendOptions::synchronous, a signal sent to the process, e.g. SIGTERM, can interrupt the
+ * thread that is writing a record. The thread raises it again when it has written the record, see
+ * BackendWorker::run_on_calling_thread().
+ * @return false for a fault, which would occur again, and while another signal waits
+ */
+inline bool defer_signal(int32_t signal_number, uint32_t thread_id) noexcept
+{
+  uint64_t no_signal{0};
+
+  if (is_synchronous_fault_signal(signal_number) ||
+      !SignalHandlerFlushContext::instance().deferred_signal.compare_exchange_strong(
+        no_signal, make_signal_message(signal_number, thread_id, false)))
+  {
+    return false;
+  }
+
+  start_signal_handler_alarm(signal_number);
+  return true;
+}
+#endif
+
 /**
  * Lets one thread at a time run on_signal(), which uses `signal_number` and the alarm: waits while
  * another thread runs it.
@@ -265,7 +303,14 @@ inline void on_signal(int32_t signal_number)
   // Also during the final drain of Backend::stop(), which clears backend_thread_id first
   bool const is_backend_thread = LoggerBase::is_current_thread_backend_thread();
 #else
-  bool const is_backend_thread = (backend_thread_id != 0) && (thread_id == backend_thread_id);
+  bool const is_backend_thread =
+    (backend_thread_id != 0) && !can_wait_for_backend_thread(thread_id, backend_thread_id);
+
+  if (is_backend_thread && (backend_thread_id == synchronous_backend_thread_id) &&
+      defer_signal(signal_number, thread_id))
+  {
+    return;
+  }
 #endif
 
   if (is_backend_thread)
@@ -306,19 +351,9 @@ inline void on_signal(int32_t signal_number)
     return;
   }
 
-#if defined(_WIN32)
-  // nothing to do, windows do not have alarm
-#else
-  // Store the original signal number for the alarm
-  SignalHandlerContext::instance().signal_number.store(signal_number);
-
-  // Set up an alarm to crash after timeout_seconds by redelivering the original signal, in case
-  // anything else goes wrong. 0 leaves an alarm of the application alone
-  uint32_t const timeout_seconds = SignalHandlerContext::instance().signal_handler_timeout_seconds.load();
-  if (timeout_seconds != 0)
-  {
-    alarm(timeout_seconds);
-  }
+#if !defined(_WIN32)
+  // Windows does not have an alarm
+  start_signal_handler_alarm(signal_number);
 #endif
 
   bool const should_reraise_signal = SignalHandlerContext::instance().should_reraise_signal.load();
@@ -413,7 +448,7 @@ inline BOOL WINAPI on_console_signal(DWORD signal)
 
   uint32_t const backend_thread_id = SignalHandlerContext::instance().backend_thread_id.load();
   uint32_t const current_thread_id = get_thread_id();
-  if ((backend_thread_id == 0) || (current_thread_id == backend_thread_id))
+  if (!can_wait_for_backend_thread(current_thread_id, backend_thread_id))
   {
     return FALSE;
   }
@@ -441,7 +476,7 @@ inline LONG WINAPI on_exception(EXCEPTION_POINTERS* exception_p)
   uint32_t const current_thread_id = get_thread_id();
 
   // Log only when the exception is raised outside the backend thread
-  if ((backend_thread_id != 0) && (current_thread_id != backend_thread_id))
+  if (can_wait_for_backend_thread(current_thread_id, backend_thread_id))
   {
     // The backend thread logs the exception and flushes. Windows passes valid EXCEPTION_POINTERS
     // to the installed top-level filter

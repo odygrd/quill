@@ -13,6 +13,8 @@
 #include "quill/backend/ManualBackendWorker.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/LoggerBase.h"
+#include "quill/core/LoggerManager.h"
+#include "quill/core/ThreadContextManager.h"
 
 #ifndef QUILL_MODULE
   #include <atomic>
@@ -76,6 +78,11 @@ private:
   {
     // Start the backend worker
     _backend_worker.run(options);
+
+    if (options.synchronous)
+    {
+      _set_synchronous(true);
+    }
   }
 
   /** How the backend was started. A manual worker stays claimed: stop() does not release it */
@@ -96,18 +103,28 @@ private:
   {
     finish_pending_fork();
 
+    // Called by a sink. fork() can hold the mutex while it waits for this thread
+    if (LoggerBase::is_current_thread_backend_thread())
+    {
+      return;
+    }
+
     std::lock_guard<std::mutex> const start_lock{_start_mutex};
 
     if (_mode == Mode::Stopped)
     {
       start();
       _mode = mode;
+
+      // With BackendOptions::synchronous, writes what the threads logged before
+      LoggerBase::run_synchronous_backend();
     }
   }
 
   /***/
   QUILL_ATTRIBUTE_COLD void stop_backend_thread() noexcept
   {
+    _set_synchronous(false);
     _backend_worker.stop();
 
     std::lock_guard<std::mutex> const start_lock{_start_mutex};
@@ -161,9 +178,6 @@ private:
     _stop_mutex.lock();
     _start_mutex.lock();
 
-    _thread_in_fork.store(std::this_thread::get_id());
-    _parent_process_id = get_process_id();
-
     // A signal handler could wait for the paused backend thread, see
     // Backend::flush_from_signal_handler()
     sigset_t all_signals;
@@ -174,6 +188,10 @@ private:
     {
       _backend_worker.pause_for_fork();
     }
+
+    // Last, as a sink that runs on this thread in pause_for_fork() can call start()
+    _thread_in_fork.store(std::this_thread::get_id());
+    _parent_process_id = get_process_id();
   }
 
   /** Called in fork() after the process is copied, in the parent and in the child process */
@@ -197,6 +215,7 @@ private:
       if (is_child)
       {
         _backend_worker.reset_in_forked_child();
+        _set_synchronous(false);
         _mode = Mode::Stopped;
       }
       else
@@ -235,6 +254,16 @@ private:
   }
 
 private:
+  /** Makes the log calls of every logger run the backend, see BackendOptions::synchronous */
+  QUILL_ATTRIBUTE_COLD static void _set_synchronous(bool value) noexcept
+  {
+    synchronous_backend().store(value ? &_run_on_calling_thread : nullptr);
+    LoggerManager::instance().set_synchronous(value);
+  }
+
+  /***/
+  static void _run_on_calling_thread() { instance()._backend_worker.run_on_calling_thread(); }
+
   /***/
   QUILL_NODISCARD bool is_atexit_registered() const noexcept { return _atexit_registered.load(); }
 

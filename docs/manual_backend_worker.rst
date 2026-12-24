@@ -7,7 +7,8 @@ Manual Backend Worker
 =====================
 
 Use :cpp:class:`ManualBackendWorker` when your framework owns the polling thread or event loop. For a
-library-managed thread, use :cpp:func:`Backend::start()`.
+library-managed thread, use :cpp:func:`Backend::start()`. To log without a backend thread, use
+:ref:`synchronous logging <backend_options:synchronous logging>`.
 
 Basic Usage
 -----------

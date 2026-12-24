@@ -15,6 +15,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
+#include <thread>
 
 #if !defined(_WIN32)
   #include <fcntl.h>
@@ -821,6 +822,37 @@ TEST_CASE("renamed_file_replaced_at_its_path_is_reopened")
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
   REQUIRE_EQ(file_contents.size(), 1);
   REQUIRE_EQ(file_contents[0], "third");
+
+  testing::remove_file(filename);
+  testing::remove_file(renamed_filename);
+}
+
+/***/
+TEST_CASE("synchronous_flush_reopens_a_file_replaced_at_its_path")
+{
+  fs::path const filename = "synchronous_flush_reopens_a_file_replaced_at_its_path.log";
+  fs::path const renamed_filename = "synchronous_flush_reopens_a_file_replaced_at_its_path.log.1";
+
+  {
+    FileSinkTestHarness file_sink{filename};
+
+    write_log_statement(file_sink, "first\n");
+    file_sink.flush_sink(SinkFlushReason::AfterRecord);
+
+    fs::rename(filename, renamed_filename);
+    testing::create_file(filename);
+
+    // The flushes after each record look for the file every 10 ms at most
+    std::this_thread::sleep_for(std::chrono::milliseconds{20});
+    write_log_statement(file_sink, "second\n");
+    file_sink.flush_sink(SinkFlushReason::AfterRecord);
+
+    write_log_statement(file_sink, "third\n");
+    file_sink.flush_sink(SinkFlushReason::AfterRecord);
+  }
+
+  CHECK_EQ(testing::file_contents(renamed_filename), (std::vector<std::string>{"first", "second"}));
+  CHECK_EQ(testing::file_contents(filename), (std::vector<std::string>{"third"}));
 
   testing::remove_file(filename);
   testing::remove_file(renamed_filename);

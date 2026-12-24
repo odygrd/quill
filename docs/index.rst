@@ -76,6 +76,15 @@ Asynchronous logging features
    levels. Use ``quill::info()`` for plain function-call syntax.
 
 .. container:: quill-card
+   :name: synchronous-when-you-need-it
+
+   .. rubric:: :si-icon:`octicons/arrow-switch-16` :ref:`Synchronous when you need it <overview:Logging Modes>`
+      :heading-level: 3
+
+   Asynchronous logging is the recommended mode. To debug, or in a small tool, the same
+   log statements can also write their message before they return.
+
+.. container:: quill-card
    :name: fast-to-compile
 
    .. rubric:: :si-icon:`octicons/file-code-16` :doc:`Fast compilation <benchmarks_compile_time>`

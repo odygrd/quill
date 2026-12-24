@@ -60,6 +60,7 @@
   #include <algorithm>
   #include <array>
   #include <atomic>
+  #include <cerrno>
   #include <chrono>
   #include <condition_variable>
   #include <csignal>
@@ -421,7 +422,11 @@ public:
   ~BackendWorker()
   {
     // This destructor will run during static destruction as the thread is part of the singleton
-    stop();
+    if (!is_writing_on_calling_thread())
+    {
+      stop();
+    }
+
     _rdtsc_clock.store(nullptr, std::memory_order_release);
   }
 
@@ -557,6 +562,23 @@ public:
 
     // After a fork() without a running backend, e.g. the second one of a daemon
     _update_thread_id();
+
+    if (options.synchronous)
+    {
+      // No record waits for an older one of another thread, so a late one is not reported, and
+      // there is no thread that sleeps, which would make the TSC clock of the backend invalid
+      BackendOptions synchronous_options{options};
+      synchronous_options.log_timestamp_ordering_grace_period = std::chrono::microseconds{0};
+      synchronous_options.sleep_duration = std::chrono::nanoseconds{0};
+
+      // Initialization can invoke callbacks
+      BackendThreadScope const scope;
+      _init(synchronous_options, true);
+      _worker_thread_id.store(synchronous_backend_thread_id);
+      _backend_worker_lock = std::move(backend_worker_lock);
+      _is_worker_running.store(true);
+      return;
+    }
 
     std::thread worker(
       [this, options]()
@@ -694,13 +716,13 @@ public:
 
     if (!_has_worker_thread_exited.load())
     {
-      // The backend thread was terminated externally without completing its exit sequence.
-      // This can happen on Windows when Quill is used inside a DLL
-      // Drain any remaining log messages on this thread as a best-effort fallback, marked as the
-      // backend thread so a sink callback that logs does not wait for itself.
-      LoggerBase::set_current_thread_is_backend_thread(true);
+      // There is no backend thread with BackendOptions::synchronous, or it was terminated externally
+      // without completing its exit sequence. The latter can happen on Windows when Quill is used
+      // inside a DLL.
+      // Drain any remaining log messages on this thread, in the latter case as a best-effort fallback
+      BackendThreadScope const scope;
+      std::lock_guard<std::mutex> const lock{_synchronous_mutex};
       _run_guarded([&]() { _exit(); });
-      _clear_backend_thread_flag();
       _clear_backend_running_flag();
     }
 
@@ -710,6 +732,44 @@ public:
     // The worker thread has joined, so nothing else accesses this state
     _release_scratch_state();
     _release_option_callables();
+  }
+
+  /**
+   * @return true with BackendOptions::synchronous in a sink, or in a signal handler that interrupts
+   * the thread that writes
+   */
+  QUILL_NODISCARD bool is_writing_on_calling_thread() const noexcept
+  {
+    return _options.synchronous && LoggerBase::is_current_thread_backend_thread();
+  }
+
+  /**
+   * With BackendOptions::synchronous, writes the queued records of every thread and flushes the
+   * sinks on the calling thread
+   */
+  void run_on_calling_thread()
+  {
+    if (LoggerBase::is_current_thread_backend_thread())
+    {
+      // Called by a sink or a formatter that logs: the loop that called it writes the record
+      return;
+    }
+
+    {
+      // Marked before it takes the lock: a signal handler on this thread cannot wait for it
+      BackendThreadScope const scope;
+      std::unique_lock<std::mutex> const lock{_lock_synchronous_mutex()};
+
+      // Another thread can have stopped the backend meanwhile, and started one with a thread
+      if (lock && synchronous_backend().load())
+      {
+        _write_logged_records();
+      }
+    }
+
+#if !defined(_WIN32)
+    _raise_deferred_signal();
+#endif
   }
 
   /**
@@ -743,13 +803,21 @@ public:
    * then gets no record or file buffer that it would write a second time, and nothing that the
    * backend thread was changing.
    *
-   * Returns after 5 seconds in any case: the backend thread cannot pause e.g. while a sink waits
-   * for a lock that the calling thread holds.
+   * Waits for another thread for 5 seconds at most: it cannot pause e.g. while a sink waits for a
+   * lock that the calling thread holds.
    */
   QUILL_ATTRIBUTE_COLD void pause_for_fork()
   {
     _fork_state.store(ForkState::PauseRequested, std::memory_order_release);
-    notify();
+
+    if (_options.synchronous)
+    {
+      LoggerBase::set_current_thread_is_backend_thread(true);
+    }
+    else
+    {
+      notify();
+    }
 
     auto const deadline = std::chrono::steady_clock::now() + std::chrono::seconds{5};
     uint32_t attempt{0};
@@ -757,7 +825,16 @@ public:
     while ((_fork_state.load(std::memory_order_acquire) != ForkState::Paused) &&
            (std::chrono::steady_clock::now() < deadline))
     {
-      backoff_wait(attempt, 10'000);
+      if (_options.synchronous && _synchronous_mutex.try_lock())
+      {
+        // No other thread runs the backend until _unlock_managers_after_fork()
+        _write_logged_records();
+        _fork_state.store(ForkState::Paused);
+      }
+      else
+      {
+        backoff_wait(attempt, 10'000);
+      }
     }
 
     // So that no other thread is changing the loggers, sinks, queues or metrics when the process
@@ -834,7 +911,6 @@ public:
 #endif
 
 private:
-#if !defined(_WIN32)
   enum class ForkState : uint8_t
   {
     None,
@@ -842,6 +918,7 @@ private:
     Paused
   };
 
+#if !defined(_WIN32)
   /** Writes the records logged before fork(), flushes the sinks and pauses, see pause_for_fork() */
   QUILL_ATTRIBUTE_COLD QUILL_NOINLINE void _pause_until_forked()
   {
@@ -886,8 +963,59 @@ private:
     _thread_context_manager._spinlock.unlock();
     _sink_manager._spinlock.unlock();
     _logger_manager._spinlock.unlock();
+
+    if (_options.synchronous)
+    {
+      // Another thread still holds it when pause_for_fork() did not wait any longer
+      if (_fork_state.load() == ForkState::Paused)
+      {
+        _synchronous_mutex.unlock();
+      }
+
+      _clear_backend_thread_flag();
+    }
+  }
+
+  /** Runs the handler of the signal that interrupted this thread in the backend, see defer_signal() */
+  void _raise_deferred_signal()
+  {
+    std::atomic<uint64_t>& deferred_signal = _signal_handler_flush_context.deferred_signal;
+    uint64_t const signal = deferred_signal.load(std::memory_order_relaxed);
+
+    // See make_signal_message()
+    if (QUILL_UNLIKELY(signal != 0) && (static_cast<uint32_t>(signal) == get_thread_id()))
+    {
+      deferred_signal.store(0);
+      std::raise(static_cast<int>(signal >> 32));
+    }
   }
 #endif
+
+  /**
+   * Marks the calling thread as the backend thread while it lives, and keeps its last error: the
+   * program can still need that after a log call, e.g. to return the error that it has just logged
+   */
+  struct BackendThreadScope
+  {
+    BackendThreadScope() noexcept { LoggerBase::set_current_thread_is_backend_thread(true); }
+
+    ~BackendThreadScope()
+    {
+      LoggerBase::set_current_thread_is_backend_thread(false);
+      errno = saved_errno;
+#if defined(_WIN32)
+      ::SetLastError(saved_last_error);
+#endif
+    }
+
+    BackendThreadScope(BackendThreadScope const&) = delete;
+    BackendThreadScope& operator=(BackendThreadScope const&) = delete;
+
+#if defined(_WIN32)
+    DWORD const saved_last_error{::GetLastError()};
+#endif
+    int const saved_errno{errno};
+  };
 
   /** For a thread that logged and then called fork(): it has another id in the child process */
   QUILL_ATTRIBUTE_COLD static void _update_thread_id()
@@ -1145,6 +1273,114 @@ private:
   }
 
   /**
+   * Waits while another thread writes, for two writes at most. It polls: a thread that logs without
+   * a pause would lock the mutex again each time before a thread that sleeps on it wakes up
+   * @return a lock that does not own the mutex if another thread has written the records of this one
+   */
+  QUILL_NODISCARD std::unique_lock<std::mutex> _lock_synchronous_mutex()
+  {
+    std::unique_lock<std::mutex> lock{_synchronous_mutex, std::defer_lock};
+
+    // The number of the next write to start, which includes the records of this thread. Read with
+    // fetch_add(), as after a load that write could still miss them
+    uint64_t const next_write = _started_writes.fetch_add(0) + 1;
+    uint32_t attempt{0};
+
+    while (_finished_write.load() < next_write)
+    {
+      // A fork() goes first. It would wait too long for threads that log all the time
+      if ((_fork_state.load() == ForkState::None) && lock.try_lock())
+      {
+        break;
+      }
+
+      // Not marked while it waits: a signal handler on this thread can then stop the backend, e.g.
+      // with exit()
+      LoggerBase::set_current_thread_is_backend_thread(false);
+
+      if (attempt < 64)
+      {
+        yield_thread();
+      }
+      else
+      {
+        // Windows yields for the short time. Its sleeps can take 16 ms
+        sleep_for_ns((attempt < 500) ? 20'000 : 1'000'000);
+      }
+
+      LoggerBase::set_current_thread_is_backend_thread(true);
+      ++attempt;
+    }
+
+    return lock;
+  }
+
+  /**
+   * The poll of BackendOptions::synchronous: writes the records that the threads have logged so far
+   * and flushes the sinks. It does not wait for empty queues, as other threads can keep logging.
+   */
+  void _write_logged_records()
+  {
+#if defined(QUILL_NO_EXCEPTIONS)
+    ErrorReceiverScope const error_receiver_scope{*this};
+#endif
+
+    // The second pass is for what the sinks logged in the first one, which is in the queue of this
+    // thread
+    for (uint32_t pass = 0; pass < 2; ++pass)
+    {
+      _run_guarded(
+        [this, pass]()
+        {
+          if (_signal_handler_flush_context.flush_requests.load(std::memory_order_relaxed) !=
+              _signal_handler_flush_context.flush_requests_served.load(std::memory_order_relaxed))
+          {
+            _flush_for_signal_handler();
+          }
+
+          uint64_t const write_number = _started_writes.fetch_add(1) + 1;
+          _mark_logged_records();
+          _write_marked_records();
+
+          bool const run_periodic_tasks{pass == 0};
+          _flush_and_run_active_sinks(run_periodic_tasks, std::chrono::milliseconds{0},
+                                      SinkFlushReason::AfterRecord, true);
+          _finished_write.store(write_number);
+
+          _check_failure_counter(nullptr, true);
+          _resync_rdtsc_clock();
+          _try_shrink_empty_transit_event_buffers();
+
+          _cleanup_invalidated_loggers();
+          _new_thread_contexts.clear(); // Only a batch needs them
+
+          if (current_thread_context())
+          {
+            // Not without a context: a thread that finishes has none, and can log again from the
+            // destructor of another thread-local object
+            _cleanup_invalidated_thread_contexts();
+          }
+        });
+
+      ThreadContext const* const thread_context = current_thread_context();
+      if (!thread_context || (_queue_bytes_read(*thread_context) == _queue_bytes_written(*thread_context)))
+      {
+        return;
+      }
+    }
+
+    // What the sinks logged in the second one is only written, as a log call can wait for the space
+    // in the queue, and the next call flushes it: a sink that logs about each flush, or fails each
+    // time with an error_notifier that logs, would never let this one return
+    _run_guarded(
+      [this]()
+      {
+        _mark_logged_records();
+        _write_marked_records();
+      });
+  }
+
+  /**
    * Backend worker thread main function
    */
   QUILL_ATTRIBUTE_HOT void _poll()
@@ -1353,17 +1589,19 @@ private:
 
     (void)get_thread_name();
 
-    // Keeps get_scoped_thread_context_impl() and the two flags of LoggerBase emitted with the
-    // backend, in both worker modes, for compilers without QUILL_ATTRIBUTE_USED (MSVC). The
+    // Keeps get_scoped_thread_context_impl() and the shared state of LoggerBase emitted with the
+    // backend, in every worker mode, for compilers without QUILL_ATTRIBUTE_USED (MSVC). The
     // pointers must be volatile: MSVC drops an unused address and then does not emit the function,
     // so the files that log fail to link. The first is not called, which would give this thread a
-    // thread context, and calls of the flags below can be inlined
+    // thread context, and calls of the others below can be inlined
     auto const volatile scoped_thread_context_impl{&get_scoped_thread_context_impl};
     auto const volatile backend_thread_flag_impl{&backend_thread_flag};
     auto const volatile backend_running_flag_impl{&backend_running_flag};
+    auto const volatile synchronous_backend_impl{&synchronous_backend};
     (void)scoped_thread_context_impl;
     (void)backend_thread_flag_impl;
     (void)backend_running_flag_impl;
+    (void)synchronous_backend_impl;
 
     // Zero limits make no sense as we can't process anything; normalize them to 1
     if (_options.transit_events_hard_limit == 0)
@@ -1657,6 +1895,16 @@ private:
       // A poll can have left the first of these records waiting for the grace period. Its
       // deadline is not the deadline of the record that the thread logs next
       thread_context._timestamp_ordering_grace_deadline = 0;
+    }
+
+    if constexpr (std::is_same_v<TFrontendQueue, UnboundedSPSCQueue>)
+    {
+      if (!thread_context.is_valid())
+      {
+        // The queue of a thread that has finished is freed when it is empty. This skips an empty
+        // node at its end, see Frontend::shrink_thread_local_queue()
+        (void)_read_unbounded_frontend_queue(frontend_queue, &thread_context);
+      }
     }
   }
 
@@ -4701,11 +4949,9 @@ private:
   std::chrono::steady_clock::time_point _next_error_notification_time{std::chrono::steady_clock::now()};
   std::atomic<uint32_t> _worker_thread_id{0};  /** cached backend worker thread id */
   std::atomic<bool> _is_worker_running{false}; /** The spawned backend thread status */
-#if !defined(_WIN32)
-  std::atomic<ForkState> _fork_state{ForkState::None}; /** See pause_for_fork() */
-#endif
   std::atomic<bool> _has_worker_thread_exited{true}; /** Set to true when the backend thread completes its exit sequence */
   std::atomic<bool> _is_rdtsc_clock_config_valid{true}; /** Cached for concurrent clock conversions. */
+  std::atomic<ForkState> _fork_state{ForkState::None}; /** See pause_for_fork() */
   bool _thread_context_cache_refresh_pending{false};
   bool _draining_shutdown_diagnostics{false};
   bool _marked_records_in_queues{false}; /** See _has_processed_marked_records() */
@@ -4715,6 +4961,12 @@ private:
   alignas(QUILL_CACHE_LINE_ALIGNED) std::mutex _wake_up_mutex;
   std::condition_variable _wake_up_cv;
   bool _wake_up_flag{false};
+  // Held by the thread in run_on_calling_thread(). Not a Spinlock: a sink can take long, and at the
+  // end of a program with Quill in a DLL, Windows first ends the other threads. It then also ends a
+  // process that waits for the mutex of such a thread, while a Spinlock would stay locked
+  std::mutex _synchronous_mutex;
+  std::atomic<uint64_t> _started_writes{0}; /** Of _write_logged_records(), which numbers them */
+  std::atomic<uint64_t> _finished_write{0}; /** The last one that has written and flushed its records */
 };
 
 #if defined(_WIN32) && defined(_MSC_VER) && !defined(__GNUC__)

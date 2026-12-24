@@ -14,7 +14,8 @@
 #include "quill/core/Codec.h"
 #include "quill/core/Common.h"
 #include "quill/core/FrontendOptions.h" // IWYU pragma: export
-#include "quill/core/LogLevel.h"        // IWYU pragma: export
+#include "quill/core/InlinedVector.h"
+#include "quill/core/LogLevel.h" // IWYU pragma: export
 #include "quill/core/LoggerBase.h"
 #include "quill/core/MacroMetadata.h"           // IWYU pragma: export
 #include "quill/core/Metric.h"                  // IWYU pragma: export
@@ -544,6 +545,8 @@ public:
 
     // Commit from the reserved position, so that the write position is not loaded again
     queue.finish_and_commit_write_reservation(reservation.writer_pos + total_size);
+    _flush_after_log_statement_if_needed(metric_metadata);
+
     return true;
   }
 
@@ -1121,7 +1124,7 @@ public:
         return;
       }
 
-      detail::backoff_wait(attempt, sleep_duration_ns);
+      detail::LoggerBase::wait_for_backend(attempt, sleep_duration_ns);
     }
 
     // The caller thread keeps checking the flag until the backend thread flushes. The queued
@@ -1130,7 +1133,7 @@ public:
     attempt = 0;
     while (!backend_thread_flushed.load())
     {
-      detail::backoff_wait(attempt, sleep_duration_ns);
+      detail::LoggerBase::wait_for_backend(attempt, sleep_duration_ns);
     }
   }
 
@@ -1165,7 +1168,7 @@ private:
       }
 
       // The backend can be slow to make room, e.g. while a sink waits for its file or console
-      detail::backoff_wait(attempt, 100);
+      detail::LoggerBase::wait_for_backend(attempt, 100);
     }
     return true;
   }
@@ -1296,6 +1299,7 @@ private:
     _encode_header(write_begin, metric_metadata, value_bits);
 
     queue.finish_and_commit_write(total_size);
+    _flush_after_log_statement_if_needed(metric_metadata);
 
     return true;
   }
@@ -1331,6 +1335,7 @@ private:
     _encode_header(write_begin, metric_metadata, value_bits);
 
     queue.finish_and_commit_write(total_size);
+    _flush_after_log_statement_if_needed(metric_metadata);
 
     return true;
   }
@@ -1559,6 +1564,8 @@ private:
     _encode_header(write_begin, &macro_metadata, value_bits);
 
     queue.finish_and_commit_write(total_size);
+    _flush_after_log_statement_if_needed(&macro_metadata);
+
     return true;
   }
 
@@ -1699,7 +1706,22 @@ private:
 
       do
       {
-        if constexpr (frontend_options_t::blocking_queue_retry_interval_ns > 0)
+        if (detail::synchronous_backend().load(std::memory_order_acquire))
+        {
+          // The caller still needs the argument sizes that it has cached, and a sink that logs on
+          // this thread meanwhile uses the same cache
+          SizeCacheVector& size_cache = thread_context->get_conditional_arg_size_cache();
+          SizeCacheVector saved_size_cache;
+          saved_size_cache.append_bytes(size_cache.data(),
+                                        size_cache.size() * sizeof(SizeCacheVector::value_type));
+
+          detail::LoggerBase::run_synchronous_backend();
+
+          size_cache.clear();
+          size_cache.append_bytes(saved_size_cache.data(),
+                                  saved_size_cache.size() * sizeof(SizeCacheVector::value_type));
+        }
+        else if constexpr (frontend_options_t::blocking_queue_retry_interval_ns > 0)
         {
           detail::sleep_for_ns(frontend_options_t::blocking_queue_retry_interval_ns);
         }
@@ -1713,7 +1735,8 @@ private:
   }
 
   /**
-   * Applies the per-logger immediate-flush policy after a log statement has been committed.
+   * Applies BackendOptions::synchronous, or else the per-logger immediate-flush policy, after a
+   * record has been committed.
    *
    * Backend callbacks are allowed to log, but the backend thread cannot wait for itself to process
    * a flush event. In that case the message remains queued and is processed after the callback
@@ -1726,9 +1749,31 @@ private:
       return;
     }
 
-    uint32_t const threshold = _message_flush_threshold.load(std::memory_order_relaxed);
-    if (QUILL_LIKELY(threshold == 0))
+    uint64_t const flush_policy = _flush_policy.load(std::memory_order_relaxed);
+    if (QUILL_LIKELY(flush_policy == 0))
     {
+      return;
+    }
+
+    _flush_after_log_statement(flush_policy, macro_metadata);
+  }
+
+  /**
+   * With BackendOptions::synchronous, runs the backend. Otherwise counts the log statement and
+   * flushes when the threshold is reached.
+   *
+   * It only runs with that option or after set_immediate_flush(), a debugging aid, so it is cold
+   * and out of line. The check above is inlined into every log statement, and inlining this code
+   * with it made every call site larger and slower to compile, e.g. 83 of the 321 bytes of a
+   * LOG_INFO with two ints on MSVC /O2.
+   */
+  QUILL_NOINLINE QUILL_ATTRIBUTE_COLD void _flush_after_log_statement(uint64_t flush_policy,
+                                                                      MacroMetadata const* macro_metadata)
+  {
+    if (flush_policy & synchronous_flush)
+    {
+      // Unlike flush_log(), this does not wait when another thread stops the backend meanwhile
+      detail::LoggerBase::run_synchronous_backend();
       return;
     }
 
@@ -1740,19 +1785,8 @@ private:
       return;
     }
 
-    _flush_after_log_statement(threshold);
-  }
+    uint32_t const threshold = static_cast<uint32_t>(flush_policy);
 
-  /**
-   * Counts the log statement and flushes when the threshold is reached.
-   *
-   * It only runs after set_immediate_flush(), a debugging aid, so it is cold and out of line. The
-   * checks above are inlined into every log statement, and inlining this code with them made every
-   * call site larger and slower to compile, e.g. 83 of the 321 bytes of a LOG_INFO with two ints on
-   * MSVC /O2.
-   */
-  QUILL_NOINLINE QUILL_ATTRIBUTE_COLD void _flush_after_log_statement(uint32_t threshold)
-  {
     if (threshold == 1)
     {
       if (QUILL_LIKELY(!detail::LoggerBase::is_current_thread_backend_thread()))

@@ -166,7 +166,7 @@ Sinks
    * - ``callback_sink_mt``, ``ostream_sink_mt``, ``tcp_sink`` and other sinks
      - a class derived from ``quill::Sink``
    * - ``async_logger``, ``spdlog::thread_pool``
-     - nothing: every logger is asynchronous
+     - nothing: every logger is asynchronous by default
 
 In a custom sink, spdlog's ``sink_it_(msg)`` becomes ``write_log(quill::LogRecord const& record)`` and ``flush_()``
 becomes ``flush_sink(quill::SinkFlushReason)``, without a mutex. See :doc:`sinks` and :doc:`sink_types`.
@@ -225,7 +225,8 @@ Flushing and Shutdown
    * - ``spdlog::enable_backtrace(32)``, ``dump_backtrace()``
      - ``logger->init_backtrace(32)``, ``flush_backtrace()``, for ``LOG_BACKTRACE`` statements
    * - a synchronous logger
-     - ``logger->set_immediate_flush()`` simulates one: each call waits until its message is written
+     - the asynchronous default is recommended; with ``BackendOptions::synchronous`` each call of every logger writes
+       its message before it returns, see :ref:`overview:logging modes`
 
 Asynchronous Settings
 ---------------------

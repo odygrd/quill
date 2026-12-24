@@ -174,6 +174,18 @@ public:
     }
   }
 
+  /** Sets BackendOptions::synchronous on every logger, also on the ones that are created later */
+  void set_synchronous(bool value) noexcept
+  {
+    LockGuard const lock{_spinlock};
+    _synchronous = value;
+
+    for (auto const& elem : _loggers)
+    {
+      elem->set_synchronous(value);
+    }
+  }
+
   /**
    * @brief Creates a new logger with the given name.
    * @throws QuillError if a logger with the same name already exists.
@@ -512,6 +524,8 @@ private:
   /***/
   void _insert_logger(std::unique_ptr<LoggerBase> new_logger)
   {
+    new_logger->set_synchronous(_synchronous);
+
     auto search_it = std::lower_bound(_loggers.begin(), _loggers.end(), new_logger->get_logger_name(),
                                       [](std::unique_ptr<LoggerBase> const& a, std::string const& b)
                                       { return a->get_logger_name() < b; });
@@ -544,6 +558,7 @@ private:
   LogLevel _env_log_level{LogLevel::None};
   bool _has_env_log_level{false};
   bool _env_log_level_parsed{false};
+  bool _synchronous{false};
 };
 } // namespace detail
 

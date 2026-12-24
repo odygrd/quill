@@ -93,12 +93,18 @@ quill::Backend::start(backend_options);
 | `wait_for_queues_to_empty_before_exit` | `true` | `stop()` may return without writing what is queued |
 | `check_printable_char` | printable ASCII, `\n`, `\t`, `\r` and UTF-8, except U+0080 to U+009F | control characters must reach the sinks: `{}` disables the `\xNN` escaping |
 | `error_notifier` | prints to stderr | Quill's own messages must go elsewhere; `{}` silences them |
+| `synchronous` (v15) | `false` | every line must be written and flushed when the log call returns: in a small tool, a test or a debugger. There is then no backend thread, a call takes microseconds, and the options of the thread have no effect. Leave it off elsewhere: Quill is made for asynchronous logging. `enable_immediate_flush = false` in the frontend options removes this mode and `set_immediate_flush()` |
 
 - `error_notifier`, sinks and filters run on the backend thread. They may log: a record they log
   into a full queue is dropped, and an immediate flush is skipped. `Backend::stop()` throws
   `QuillError` there, as `flush_log()` and `remove_logger_blocking()` do. A `ManualBackendWorker`
   with thread migration (`init(options, true)`) is not recognised as the backend: there a callback
   that logs through an immediate-flush logger, or into a full blocking queue, hangs.
+- With `synchronous` these callbacks run on the threads that log, one at a time and not always on
+  the one that logged the record, so do not read its thread-local state there. They must not lock a
+  mutex that the program holds while it logs or forks, nor wait for another thread that logs.
+  `Backend::stop()` does nothing there. The poll hooks do not run. `Backend::stop()` and
+  `Backend::start()` with the other value change the mode at run time.
 - To run the backend on a thread of your own, use `Backend::acquire_manual_backend_worker()` in
   place of `Backend::start()`:
   [Manual Backend Worker](https://quillcpp.readthedocs.io/en/latest/manual_backend_worker.html).
@@ -126,7 +132,7 @@ A `LOG_*` call checks the level, copies each argument into the queue and reads t
 |---|---|
 | none | an idle backend reads new records when it wakes, every `sleep_duration`; sinks are flushed when the backend is idle, at most every `sink_min_flush_interval`, and under constant load only when a file buffer fills |
 | `logger->flush_log()` | blocks until the backend has written and flushed the records that the calling thread logged before it; a record of another thread can still be pending |
-| `logger->set_immediate_flush(1)` | every log call of that logger waits for the backend: synchronous logging for debugging; `0` turns it off |
+| `logger->set_immediate_flush(1)` | every log call of that logger waits until the backend thread has written it, and an idle one first sleeps until the end of `sleep_duration`; `0` turns it off. Only to debug a logger; with `BackendOptions::synchronous` it has no effect |
 
 - Without a running backend `flush_log()` returns at once and the records stay queued: before
   `Backend::start()`, after `Backend::stop()`, in a child process of `fork()` and in a DLL with its
@@ -150,9 +156,10 @@ quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
   writes the built-in handler's crash message. On Windows, an own unhandled exception filter calls
   `flush_from_exception_filter(exception_code)` and an own console control handler
   `flush_from_console_handler()` (v15) for the messages of Quill's. They return `false` on the
-  backend thread, with thread migration enabled, without a running backend or if the backend
-  stops before serving it. A manual worker must poll. A lock held by the interrupted thread can
-  block the backend indefinitely. Avoid logging and `flush_log()` in the handler.
+  backend thread, with `synchronous` on a thread that was writing a record, with thread migration
+  enabled, without a running backend or if the backend stops before serving it. A manual worker
+  must poll. A lock held by the interrupted thread can block the backend indefinitely. Avoid
+  logging and `flush_log()` in the handler.
 - `BackendOptions::signal_handler_logger_name` and `signal_handler_excluded_logger_substrings`
   (v15) choose the logger of these messages, for the built-in handler and your own; a name that
   matches no logger goes to `error_notifier`. On POSIX the backend thread blocks

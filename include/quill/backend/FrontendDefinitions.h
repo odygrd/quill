@@ -134,6 +134,13 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE std::atomi
   static std::atomic<bool> is_backend_running{false};
   return is_backend_running;
 }
+
+/** Declared in quill/core/ThreadContextManager.h */
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE std::atomic<void (*)()>& synchronous_backend() noexcept
+{
+  static std::atomic<void (*)()> run_backend{nullptr};
+  return run_backend;
+}
 } // namespace detail
 
 QUILL_END_NAMESPACE

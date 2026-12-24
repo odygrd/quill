@@ -109,8 +109,8 @@
 ## v15.0.0
 
 This release adds logging of C++23 stack traces, MDC fields that end with a scope, MDC fields in JSON and logfmt
-output, different `FrontendOptions` for different threads, logging in processes forked while the backend runs, and
-flushing from your own signal handler.
+output, different `FrontendOptions` for different threads, logging without a backend thread, logging in processes
+forked while the backend runs, and flushing from your own signal handler.
 
 Most applications only need to be recompiled. Breaking Changes lists the code that must change, and API and Behaviour
 Changes what still compiles but behaves differently.
@@ -174,8 +174,8 @@ Changes what still compiles but behaves differently.
   pipe or past the file size limit now ends the program by `SIGPIPE` or `SIGXFSZ` unless the application ignores
   them.
 - On POSIX, `fork()` now waits until the backend has written the records logged so far, for 5 seconds at most, so that
-  the child does not write them again. Register a `pthread_atfork()` handler that calls `Logger::flush_log()`, or
-  creates loggers or sinks, after the first `Backend::start()`.
+  the child does not write them again. Register a `pthread_atfork()` handler that logs, calls `Logger::flush_log()`,
+  or creates loggers or sinks, after the first `Backend::start()`.
 - On Windows with `SignalHandlerOptions`, Ctrl+C and Ctrl+Break exit with status 0 only when the backend has a logger
   for the signal handler messages, and otherwise pass the event to the next console handler after the flush.
 - On Windows, `Backend::start()` with `SignalHandlerOptions` now also flushes the records and writes the signal message
@@ -205,6 +205,9 @@ Changes what still compiles but behaves differently.
   uses a thread's queue with other `FrontendOptions` values, such as logging, throws `QuillError`, and with RTTI
   `FrontendImpl<T>::get_all_loggers()` and `get_valid_logger()` return only the loggers of `T`.
   ([#1067](https://github.com/odygrd/quill/issues/1067))
+- Set `BackendOptions::synchronous` to log without a backend thread, e.g. in a small tool, a test or a debugger: each
+  log call writes its record and flushes the sinks before it returns, unless `FrontendOptions::enable_immediate_flush`
+  is `false`. Custom sinks get these flushes with the new `SinkFlushReason::AfterRecord`.
 - A process that is forked while the backend runs, e.g. by a pre-forking server, `daemon()` or a GoogleTest death test,
   now works: it has the loggers and sinks of its parent, and logs after calling `Backend::start()` again. Before, it
   hung in `Logger::flush_log()` and at `exit()`.

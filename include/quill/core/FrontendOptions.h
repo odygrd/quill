@@ -50,8 +50,9 @@ struct FrontendOptions
   using clock_type = ClockSource;
 
   /**
-   * Compile in support for Logger::set_immediate_flush(). Disable to remove its hot-path check.
-   * Explicit flush_log() calls and internal control events remain available.
+   * Compile in support for Logger::set_immediate_flush() and BackendOptions::synchronous. false
+   * removes both from the loggers with these options, with the check that they need in each log
+   * call. Explicit flush_log() calls and internal control events remain available.
    */
   static constexpr bool enable_immediate_flush = true;
 

@@ -28,10 +28,11 @@ sees the file before the header is written.
 
 If an external tool renames the file and creates a regular file at its path, a flush following a
 write detects the replacement. It writes buffered records to the renamed file, then reopens the
-configured path with the original open mode and callbacks. With ``fsync`` enabled, it syncs the
-renamed file before closing it even if the minimum interval has not elapsed. Retargeting a symbolic
-link leaves the original sink attached to the file it opened. If that file is then removed, the sink
-reports through ``BackendOptions::error_notifier`` that it cannot open it again. If reopening the original target
+configured path with the original open mode and callbacks. With
+:ref:`synchronous logging <backend_options:synchronous logging>` it looks for one every 10 ms at most.
+With ``fsync`` enabled, it syncs the renamed file before closing it even if the minimum interval has not elapsed.
+Retargeting a symbolic link leaves the original sink attached to the file it opened. If that file is then removed, the
+sink reports through ``BackendOptions::error_notifier`` that it cannot open it again. If reopening the original target
 fails, later writes retry it periodically without waiting for the backend to become idle.
 
 **Buffered writes.** The sink writes when its own buffer fills or the worker flushes it.

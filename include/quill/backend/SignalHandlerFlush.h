@@ -31,6 +31,12 @@ QUILL_BEGIN_NAMESPACE
 namespace detail
 {
 /**
+ * The id of the backend thread with BackendOptions::synchronous, where each thread that logs runs
+ * the backend. No thread has this id
+ */
+inline constexpr uint32_t synchronous_backend_thread_id{0xFFFF'FFFFu};
+
+/**
  * What a signal handler, the built-in one or one of the application, shares with the backend
  * thread: its requests to write the queued records and flush the sinks, and its messages
  */
@@ -54,7 +60,10 @@ public:
   // The messages that wait for the backend thread to write them, see make_signal_message(), 0 for
   // a free entry. Threads can wait for theirs at the same time, see flush_with_message()
   std::array<std::atomic<uint64_t>, 4> signal_messages{};
-#if defined(_WIN32)
+#if !defined(_WIN32)
+  // The signal that waits for its thread to raise it again, as a message, see defer_signal()
+  std::atomic<uint64_t> deferred_signal{0};
+#else
   // The message of a console control handler: the id of its thread, which is never 0 on Windows
   std::atomic<uint64_t> console_signal_message{0};
   // The messages of an exception filter, see flush_with_exception_message()
@@ -82,6 +91,24 @@ inline void sleep_in_signal_handler(uint32_t nanoseconds) noexcept
 #else
   detail::sleep_for_ns(nanoseconds);
 #endif
+}
+
+/**
+ * @return true if a handler that runs on the calling thread can wait for the backend to write its
+ * message. The thread that writes cannot wait for itself
+ * @param thread_id the id of the calling thread
+ * @param backend_thread_id the id of the backend thread, 0 without one
+ */
+QUILL_NODISCARD inline bool can_wait_for_backend_thread(uint32_t thread_id, uint32_t backend_thread_id) noexcept
+{
+  if (backend_thread_id == synchronous_backend_thread_id)
+  {
+    // Not read for another backend: the first use of the thread-local flag of a shared library
+    // can allocate, which a handler must not
+    return !LoggerBase::is_current_thread_backend_thread();
+  }
+
+  return (backend_thread_id != 0) && (backend_thread_id != thread_id);
 }
 
 /**
@@ -139,7 +166,10 @@ inline bool flush_through_backend(std::atomic<uint64_t>* message = nullptr, uint
       return false;
     }
 
-    sleep_in_signal_handler(100'000);
+    if (!LoggerBase::run_synchronous_backend())
+    {
+      sleep_in_signal_handler(100'000);
+    }
   }
 }
 

@@ -118,11 +118,13 @@ quill::Logger* create_memory_logger()
   `log_timestamp`, `named_args`, `mdc`, `mdc_fields`, `log_metadata->tags()`, ...) are in `quill/sinks/LogRecord.h`.
 - `record.log_metadata->has_no_braces()` reports a format known to contain no braces. Use
   `record.log_message` for the rendered text, which can also include a rate-limit count.
+- `flush_sink` gets the reason: `Periodic` from an idle backend, `Explicit` for `flush_log()`, `Final` for
+  `Backend::stop()`, `Synchronous` (v15) in each log call with `BackendOptions::synchronous`.
 - Optional overrides: `write_metric(quill::MetricRecord const&)`,
   `write_binary(quill::BinaryRecord const&)`, `run_periodic_tasks()`.
-- Only the backend thread calls a sink or filter: no mutex is needed for these functions. If a
-  filter throws, the backend reports it through `BackendOptions::error_notifier` and skips the
-  record for that sink.
+- One thread at a time calls a sink or filter: no mutex is needed for these functions. If a filter
+  throws, the backend reports it through `BackendOptions::error_notifier` and skips the record for
+  that sink.
 
 ## Patterns
 

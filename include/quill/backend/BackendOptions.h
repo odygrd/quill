@@ -517,6 +517,25 @@ struct BackendOptions
    * This option is effective only when sleep_duration is 0 and enable_yield_when_idle is false.
    */
   std::chrono::nanoseconds spin_wait_duration = std::chrono::microseconds{10};
+
+  /**
+   * Runs the backend without a thread: each log call formats its record, writes it to the sinks
+   * and flushes them before it returns, on the calling thread. For small tools, tests and
+   * debugging: a log call then takes microseconds instead of nanoseconds, and threads that log at
+   * the same time wait for each other.
+   *
+   * Sinks, filters, formatters and error_notifier run on the threads that log, one at a time and
+   * not always on the one that logged the record. They can log, but must not lock a mutex that the
+   * program holds while it logs or forks, nor wait for another thread that logs. Nothing runs
+   * while no thread logs, e.g. Sink::run_periodic_tasks().
+   *
+   * It applies to every logger, except those whose FrontendOptions set enable_immediate_flush to
+   * false. The options that configure the thread and its idle waits, the poll hooks,
+   * log_timestamp_ordering_grace_period and sink_min_flush_interval have no effect. Backend::stop()
+   * and another Backend::start() change the mode while the program runs. ManualBackendWorker
+   * ignores it.
+   */
+  bool synchronous = false;
 };
 
 QUILL_END_EXPORT

@@ -47,7 +47,7 @@ The state of each library in December 2026.
    * - `Quill <https://github.com/odygrd/quill>`__
      - Active
      - Linux · Windows · macOS
-     - Async; sync simulated by immediate flush
+     - Sync or async
      - Text, JSON
      - Backend
      - Yes
@@ -166,8 +166,9 @@ logging, as listed below. A log call encodes its arguments into the calling thre
 backend formats them and writes them in timestamp order across threads.
 
 **Threading:** One backend thread per process, by design, with no option for more. A log call never wakes the
-backend; an application can wake it at once by calling ``Backend::notify()`` after logging. Asynchronous only; the
-backend can also run on a thread of your own (:doc:`ManualBackendWorker <manual_backend_worker>`).
+backend; an application can wake it at once by calling ``Backend::notify()`` after logging. The backend can also run
+on a thread of your own (:doc:`ManualBackendWorker <manual_backend_worker>`) or, without a thread, inside each log
+call (:ref:`synchronous logging <backend_options:synchronous logging>`).
 
 **The good**
 
@@ -206,8 +207,6 @@ backend can also run on a thread of your own (:doc:`ManualBackendWorker <manual_
   ``Frontend::shrink_thread_local_queue()``; a bounded queue keeps memory fixed from the start.
 - One backend thread, so its formatting and I/O rate is the ceiling: it keeps up with high throughput from many
   producer threads, but cannot scale past it. An application that needs more splits its logging across processes.
-- No separate synchronous logger: synchronous behaviour is simulated by flushing after each message with
-  ``set_immediate_flush()``.
 
 **As benchmarked**
 

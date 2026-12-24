@@ -4,6 +4,7 @@
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
+#include "quill/core/QuillError.h"
 #include "quill/sinks/FileSink.h"
 
 #include <atomic>
@@ -16,6 +17,7 @@ using namespace quill;
 namespace
 {
 std::atomic<bool> logged_on_thread_exit{false};
+std::atomic<bool> stop_threw{false};
 
 /** Logs from its destructor, which runs when the backend thread exits after its final drain */
 struct LogsOnThreadExit
@@ -24,6 +26,18 @@ struct LogsOnThreadExit
   {
     LOG_INFO(logger, "logged on backend thread exit");
     logged_on_thread_exit.store(true);
+
+#if !defined(QUILL_NO_EXCEPTIONS)
+    try
+    {
+      // The thread that stops the backend waits for this one, which cannot wait for it
+      Backend::stop();
+    }
+    catch (QuillError const&)
+    {
+      stop_threw.store(true);
+    }
+#endif
   }
 
   Logger* logger;
@@ -68,6 +82,9 @@ TEST_CASE("backend_thread_exit_immediate_flush")
 
   Backend::stop();
   REQUIRE(logged_on_thread_exit.load());
+#if !defined(QUILL_NO_EXCEPTIONS)
+  REQUIRE(stop_threw.load());
+#endif
 
   // The record of the destructor stays queued until a backend runs
   Backend::start();

@@ -38,7 +38,8 @@ Architecture Overview
 ---------------------
 
 Quill is header-only. Application threads enqueue records and one worker writes them to sinks.
-The :doc:`overview` shows the queue and record layout.
+The :doc:`overview` shows the queue and record layout. A small tool or a test can also log without the worker, see
+:ref:`overview:logging modes`.
 
 Detailed Setup
 --------------

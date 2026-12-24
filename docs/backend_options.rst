@@ -63,6 +63,36 @@ Calling ``logger->flush_log()``, ``Backend::stop()`` or ``Frontend::remove_logge
 worker throws ``QuillError`` because it would wait for itself. Logging is allowed. A logger with immediate
 flush still enqueues the record and skips the implicit wait.
 
+Synchronous Logging
+-------------------
+
+With :cpp:member:`BackendOptions::synchronous` there is no backend thread: each log call formats its record, writes
+it to the sinks and flushes them before it returns. Use it in small tools, in tests, to debug, or where a second
+thread is not wanted. Elsewhere the asynchronous default is recommended, see :ref:`overview:logging modes`. The rest of
+the code stays the same:
+
+.. literalinclude:: snippets/quill_docs_synchronous_logging.cpp
+   :language: cpp
+   :linenos:
+
+- A log call takes microseconds instead of nanoseconds, more in a program with many threads, and threads that log at
+  the same time wait for each other. The first one calibrates the TSC, which takes about 10 ms on x86.
+  ``ClockSource::system()`` avoids that, see :doc:`timestamp_types`.
+- Sinks, filters, formatters and ``error_notifier`` run on the threads that log, flush or remove a logger, one at a
+  time and not always on the thread that logged the record. They can log with the
+  :doc:`FrontendOptions <frontend_options>` of these threads, but must not lock a mutex that the program holds while
+  it logs or forks, nor wait for another thread that logs. ``Backend::stop()`` does nothing there.
+- Nothing runs between these calls: the periodic tasks of a sink, an ``fsync`` that ``minimum_fsync_interval`` delays
+  and the synchronization of ``BackendTscClock`` wait for the next one.
+- Records that threads log at the same moment can be written slightly out of timestamp order.
+- The options of the backend thread and of its idle waits, the poll hooks, ``sink_min_flush_interval`` and
+  ``Logger::set_immediate_flush()`` have no effect.
+- ``FrontendOptions`` with ``enable_immediate_flush = false`` remove this mode: their loggers write their records only
+  when another call needs the backend, such as ``flush_log()``.
+
+To change the mode while the program runs, call ``Backend::stop()``, then ``Backend::start()`` with the other value.
+The records that other threads log meanwhile are kept.
+
 Character Sanitization
 -----------------------
 

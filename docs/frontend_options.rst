@@ -36,6 +36,10 @@ Set ``check_runtime_log_level = false`` to remove the logger's log level check (
 binary writes and from the text macros that ``QUILL_COMPILE_ACTIVE_LOG_LEVEL`` can compile out. Macro-free
 functions always check it. See :doc:`log_levels`.
 
+Set ``enable_immediate_flush = false`` to remove both ``Logger::set_immediate_flush()`` and
+:ref:`synchronous logging <backend_options:synchronous logging>`, with the check that they need in each log call.
+The records are then only queued. ``flush_log()`` still works.
+
 Multiple ``FrontendOptions`` specializations can coexist within the same application, e.g. a bounded queue
 on latency-critical threads and the default one elsewhere. Each thread must consistently use one specialization
 throughout its lifetime, as all loggers used by that thread share the same queue. This restriction also applies

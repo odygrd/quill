@@ -95,7 +95,7 @@ a level, a logger name, MDC or a `quill::Filter`.
 | `keywords::format = "[%TimeStamp%] [%Severity%] %Message%"` | `quill::PatternFormatterOptions{"[%(time)] [%(log_level)] %(message)", "%Y-%m-%d %H:%M:%S.%Qus"}` |
 | `core::get()->set_filter(trivial::severity >= trivial::info)` | `logger->set_log_level(quill::LogLevel::Info)` on each logger |
 | `sink->set_filter(...)` | attach the sink only to the loggers it serves, `sink->set_log_level_filter(...)`, or a `quill::Filter` |
-| `sinks::asynchronous_sink<...>`, `sinks::synchronous_sink<...>` | nothing: every sink runs on the backend thread |
+| `sinks::asynchronous_sink<...>`, `sinks::synchronous_sink<...>` | nothing: every sink runs on the backend thread, unless `BackendOptions::synchronous` is set |
 | `sinks::text_ostream_backend`, `sinks::debug_output_backend`, `sinks::event_log_backend`, `sinks::syslog_backend` | a class derived from `quill::Sink`, `quill::SyslogSink` |
 | `core::get()->flush();` | `logger->flush_log();` on each thread that logged, as it writes the calling thread's records, or `Backend::stop()` once they have stopped |
 | `core::get()->set_logging_enabled(false)` | a `std::atomic<bool>` that the project's logging macros check first: `set_log_level(quill::LogLevel::None)` covers one logger and loses its level |

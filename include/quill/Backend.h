@@ -47,7 +47,8 @@ class Backend
 {
 public:
   /**
-   * Starts the backend thread.
+   * Starts the backend thread. With BackendOptions::synchronous there is no thread, and the log
+   * calls write their records themselves.
    * @param options Backend options to configure the backend behavior.
    * @note On POSIX the backend thread blocks BackendOptions::blocked_signals, by default every
    * signal except those that it causes itself, e.g. SIGSEGV or SIGPIPE, and SIGPROF. A signal sent
@@ -101,9 +102,10 @@ public:
    *
    * @note The signal handler does not log on the thread that receives the signal. It asks the
    * backend thread to write the queued records, then the messages of the handler, and to flush the
-   * sinks, and waits until it has. A thread needs no preparation for it, such as logging once or
-   * calling Frontend::preallocate(). The built-in handler should still be treated as a best-effort
-   * crash-preservation facility rather than a general async-signal-safe logging API.
+   * sinks, and waits until it has. With BackendOptions::synchronous the handler does this itself.
+   * A thread needs no preparation for it, such as logging once or calling Frontend::preallocate().
+   * The built-in handler should still be treated as a best-effort crash-preservation facility
+   * rather than a general async-signal-safe logging API.
    *
    * @note On Windows, Backend::start() installs structured exception and console control handlers
    *       and, of catchable_signals, only the handler of SIGABRT, which abort() raises, e.g. when
@@ -175,19 +177,28 @@ public:
    * installed its own. This restores those saved handlers on the calling thread only.
    * @note Concurrent calls to start() and stop() from different threads are not supported.
    * @note This function must not be called from backend-thread callbacks because it joins the
-   *       backend worker thread.
+   *       backend worker thread. With BackendOptions::synchronous it does nothing in a sink or in a
+   *       signal handler that interrupts the thread that writes.
    * @note thread-safe
    */
   QUILL_ATTRIBUTE_COLD static void stop()
   {
     detail::BackendManager& backend_manager = detail::BackendManager::instance();
-    uint32_t const backend_thread_id = backend_manager.get_backend_thread_id();
-    if (QUILL_UNLIKELY((backend_thread_id != 0) && (backend_thread_id == detail::get_thread_id())))
+    backend_manager.finish_pending_fork();
+
+    if (backend_manager._backend_worker.is_writing_on_calling_thread())
+    {
+      // E.g. a signal handler calls exit() during a log call, which then never goes on
+      return;
+    }
+
+    // The id also covers the thread-local destructors that run when the backend thread finishes
+    uint32_t const backend_thread_id = get_thread_id();
+    if (QUILL_UNLIKELY(detail::LoggerBase::is_current_thread_backend_thread() ||
+                       ((backend_thread_id != 0) && (backend_thread_id == detail::get_thread_id()))))
     {
       QUILL_THROW(QuillError{"Backend::stop() cannot be called from the backend worker thread"});
     }
-
-    backend_manager.finish_pending_fork();
 
     std::lock_guard<std::mutex> const stop_lock{backend_manager._stop_mutex};
 
@@ -210,6 +221,8 @@ public:
    * The caller waits without using its queue, even if the signal interrupted a log statement.
    * This is best effort and has no timeout. The call can wait indefinitely if the interrupted
    * thread holds a lock that the backend needs, e.g. the lock of a stream that a sink writes to.
+   * With BackendOptions::synchronous the sinks run in this call: if the program goes on after the
+   * handler, they must not log in it.
    *
    * @param signal_number the signal that the handler received, to also write the crash message of
    * the built-in handler after the queued records: "Received signal: SIGSEGV (signum: 11)" and,
@@ -217,8 +230,9 @@ public:
    * (signum: 11)", to the logger of BackendOptions::signal_handler_logger_name. 0, the default,
    * writes no message.
    * @return true when the backend has served the request. Returns false if the backend stops
-   * before it serves the request, without a running backend, on the backend thread or with a
-   * migratable ManualBackendWorker.
+   * before it serves the request, without a running backend, on the backend thread, with a
+   * migratable ManualBackendWorker or, with BackendOptions::synchronous, on a thread that the
+   * signal interrupted while it was writing a record.
    * @note An idle backend thread reads the request when its BackendOptions::sleep_duration ends.
    *       With a ManualBackendWorker the call waits for the next poll.
    * @note thread-safe
@@ -305,13 +319,14 @@ public:
 
   /**
    * Retrieves the ID of the backend thread.
-   * @note Returns zero when a `ManualBackendWorker` is initialized with thread migration enabled,
-   * because there is no persistent backend thread in that mode.
+   * @note Returns zero with BackendOptions::synchronous, and when a `ManualBackendWorker` is
+   * initialized with thread migration enabled, because there is no persistent backend thread.
    * @return The ID of the backend thread.
    */
   QUILL_NODISCARD static uint32_t get_thread_id() noexcept
   {
-    return detail::BackendManager::instance().get_backend_thread_id();
+    uint32_t const backend_thread_id = detail::BackendManager::instance().get_backend_thread_id();
+    return (backend_thread_id == detail::synchronous_backend_thread_id) ? 0 : backend_thread_id;
   }
 
   /**
@@ -430,8 +445,10 @@ private:
                    []() { detail::BackendManager::instance().finish_fork(false); },
                    []()
                    {
-                     // A thread that was in the signal handler is not in the child process
+                     // A thread that was in the signal handler, or that has to raise a signal
+                     // again, is not in the child process
                      detail::SignalHandlerContext::instance().lock.store(0);
+                     detail::SignalHandlerFlushContext::instance().deferred_signal.store(0);
                      detail::BackendManager::instance().finish_fork(true);
                    });
 #endif
@@ -440,13 +457,8 @@ private:
   /** @return true if the thread `thread_id` can wait for a running backend thread to flush */
   QUILL_NODISCARD static bool _can_wait_for_backend_thread(uint32_t thread_id) noexcept
   {
-    if (!detail::LoggerBase::is_backend_running())
-    {
-      return false;
-    }
-
-    uint32_t const backend_thread_id = detail::BackendManager::instance().get_backend_thread_id();
-    return (backend_thread_id != 0) && (backend_thread_id != thread_id);
+    return detail::LoggerBase::is_backend_running() &&
+      detail::can_wait_for_backend_thread(thread_id, detail::BackendManager::instance().get_backend_thread_id());
   }
 };
 
