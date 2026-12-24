@@ -135,8 +135,8 @@ message, use these three frontend options together.
 - Set ``clock_type`` to the concrete ``TscClock`` below to remove the runtime clock-selection branch.
   Its ``now()`` reads the same counter as ``ClockSource::tsc()``. Returning ``TimestampType::TscTicks``
   preserves the default backend conversion and timestamp ordering.
-- Set ``enable_immediate_flush`` to ``false`` to compile out the per-log-call flush threshold check.
-  Explicit ``flush_log()`` calls still work.
+- Set ``enable_immediate_flush`` to ``false`` to compile out ``set_immediate_flush()`` and synchronous
+  logging, with their check in each log call. Explicit ``flush_log()`` calls still work.
 - Set ``queue_type`` to ``QueueType::BoundedDropping``. Each producer thread uses a fixed-capacity
   queue. If a log record cannot fit, the caller drops it immediately without waiting for the backend
   or growing the queue.

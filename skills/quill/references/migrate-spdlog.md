@@ -87,7 +87,7 @@ which it keeps; or accept that those statements can now be enabled at run time.
 | `msvc_sink_mt`, `windebug_sink_mt` | a `quill::Sink` whose `write_log` copies `record.log_statement` into a `std::string` member and passes its `c_str()` to `OutputDebugStringA`: the view is not NUL-terminated |
 | `ostream_sink_mt`, `callback_sink_mt`, `ringbuffer_sink_mt`, `win_eventlog_sink_mt`, `tcp_sink`, `udp_sink` and other sinks | a class derived from `quill::Sink` |
 | `sink->set_pattern(pattern)` | `set_override_pattern_formatter_options(options)` on the sink's config |
-| `async_logger`, `spdlog::thread_pool`, `spdlog::async_factory` | delete: every logger is asynchronous |
+| `async_logger`, `spdlog::thread_pool`, `spdlog::async_factory` | delete: every logger is asynchronous, unless `BackendOptions::synchronous` is set |
 
 In a custom sink `sink_it_(msg)` becomes `write_log(quill::LogRecord const& record)` and `flush_()`
 becomes `flush_sink(quill::SinkFlushReason)`, without a mutex. `msg.payload` is

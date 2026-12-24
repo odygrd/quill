@@ -92,8 +92,8 @@ Use ``__PRETTY_FUNCTION__`` (GCC/Clang) or ``__FUNCSIG__`` (MSVC) for ``%(caller
 :ref:`formatters:advanced pattern formatter configuration` for ``PatternFormatterOptions::process_function_name``.
 
 **Immediate flush.** CSV rows follow their logger's flush policy. Internal control events never trigger it.
-The following example compiles out the check, making runtime ``set_immediate_flush()`` calls ineffective. See
-:ref:`overview:synchronized logs for debugging` for runtime and explicit flushing.
+The following example compiles out the check, making runtime ``set_immediate_flush()`` calls and
+``BackendOptions::synchronous`` ineffective. See :ref:`overview:logging modes` for both.
 
 .. literalinclude:: snippets/quill_docs_immediate_flush.cpp
    :language: cpp

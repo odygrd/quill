@@ -625,7 +625,8 @@ struct DiscardedErrorsScope
  * On a flush following a write, the sink checks that its file is still at its path. When the file
  * was removed, or renamed and another regular file was created at its path, e.g. by logrotate
  * without copytruncate, the sink closes it and reopens the path with the configured open mode and
- * callbacks. Retargeting a symbolic link keeps the sink attached to its original file.
+ * callbacks. Retargeting a symbolic link keeps the sink attached to its original file. With
+ * BackendOptions::synchronous it checks this every 10 ms at most.
  *
  * The two platforms differ in the functions of the last section of the class only. They share
  * this class and not a base class: a previous attempt to share a base class across all platforms
@@ -736,7 +737,7 @@ public:
       return;
     }
 
-    bool const reopen_file = _is_file_removed();
+    bool const reopen_file = _is_file_removed_at_flush(flush_reason);
     if (_config.fsync_enabled())
     {
       // A renamed file can only be synced until its handle is closed. A failed sync leaves the
@@ -1172,6 +1173,26 @@ protected:
     return fsynced_before &&
       (std::chrono::duration_cast<std::chrono::milliseconds>(now - _last_fsync_timestamp) <
        _config.minimum_fsync_interval());
+  }
+
+  /**
+   * @return true if the file is no longer at its path. This check takes longer than writing a
+   * record, so with a flush in each log call it is only made once in a while
+   */
+  QUILL_NODISCARD bool _is_file_removed_at_flush(SinkFlushReason flush_reason)
+  {
+    if (flush_reason == SinkFlushReason::AfterRecord)
+    {
+      auto const now = std::chrono::steady_clock::now();
+      if ((now - _last_removal_check) < removal_check_interval)
+      {
+        return false;
+      }
+
+      _last_removal_check = now;
+    }
+
+    return _is_file_removed();
   }
 
   /** @return the number of bytes that write_binary() writes for the record, with its frame */
@@ -2152,9 +2173,11 @@ protected:
 
 private:
   static constexpr std::chrono::seconds replacement_retry_interval{1};
+  static constexpr std::chrono::milliseconds removal_check_interval{10};
 
   fs::path _opened_target;
   std::chrono::steady_clock::time_point _next_replacement_attempt{};
+  std::chrono::steady_clock::time_point _last_removal_check{};
   bool _recovering_replacement{false};
 
 protected:

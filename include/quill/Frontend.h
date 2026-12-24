@@ -22,7 +22,6 @@
 #include "quill/core/QuillError.h"              // IWYU pragma: export
 #include "quill/core/SinkManager.h"
 #include "quill/core/ThreadContextManager.h"
-#include "quill/core/ThreadPrimitives.h"
 #include "quill/sinks/Sink.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
@@ -477,6 +476,7 @@ public:
     }
 
     detail::LoggerManager::instance().remove_logger(logger_arg);
+    detail::LoggerBase::run_synchronous_backend();
   }
 
   /**
@@ -551,7 +551,7 @@ public:
         return;
       }
 
-      detail::backoff_wait(attempt, sleep_duration_ns);
+      detail::LoggerBase::wait_for_backend(attempt, sleep_duration_ns);
     }
 
     detail::LoggerManager::instance().remove_logger(logger_arg);
@@ -562,7 +562,7 @@ public:
     attempt = 0;
     while (!logger_removal_complete.load())
     {
-      detail::backoff_wait(attempt, sleep_duration_ns);
+      detail::LoggerBase::wait_for_backend(attempt, sleep_duration_ns);
     }
   }
 

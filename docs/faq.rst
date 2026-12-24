@@ -45,11 +45,9 @@ Core Concepts & Behavior
 Does Quill offer synchronous/sync mode?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Not natively: the backend thread does all I/O, and all formatting except for types with a
-:ref:`DirectFormatCodec <recipes:directformatcodec>`. For debugging,
-``logger->set_immediate_flush(1)`` makes the caller wait for each backend write.
-``set_immediate_flush(N)`` waits every N messages, preserving some batching. See
-:ref:`overview:synchronized logs for debugging` for the cost and compile-time switch.
+Yes. Quill is made for asynchronous logging, the recommended mode, but with :cpp:member:`BackendOptions::synchronous`
+there is no backend thread, and each log call writes its message before it returns. To debug one logger,
+``logger->set_immediate_flush()`` makes its calls wait for the backend thread. See :ref:`overview:logging modes`.
 
 Does Quill drop log messages?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

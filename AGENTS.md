@@ -62,7 +62,9 @@ When reviewing or changing code, always ask:
 
 ## Important Contracts
 
-- Single backend worker thread.
+- Single backend worker thread. With `BackendOptions::synchronous` there is none: each log call does the work of the
+  backend on its own thread, one thread at a time. A loop that waits for the backend therefore calls
+  `LoggerBase::wait_for_backend()`, which does that work, and never only sleeps.
 - `Logger` objects are thread-safe for logging.
 - Logger configuration is effectively immutable after creation; recreate a logger instead of mutating it in place.
 - `Frontend::remove_logger_blocking()` and `flush_log()` called without a running backend return at once, and the
