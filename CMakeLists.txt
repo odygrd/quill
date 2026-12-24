@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.12...4.0)
 
 option(QUILL_NO_EXCEPTIONS "Enable this option to build without exception handling support." OFF)
 
-option(QUILL_NO_THREAD_NAME_SUPPORT "Enable this option to disable features that require thread name retrieval, ensuring compatibility with older Windows versions (e.g., Windows Server 2012/2016) and Android." OFF)
+option(QUILL_NO_THREAD_NAME_SUPPORT "Enable this option to disable thread names, for toolchains that do not support them. Android and old Windows versions do not need it." OFF)
 
 option(QUILL_USE_SEQUENTIAL_THREAD_ID "Enable this option to use a sequential counter for thread IDs instead of OS-assigned thread IDs. Requires defining QUILL_DEFINE_SEQUENTIAL_THREAD_ID (from quill/Utility.h) in exactly one translation unit, except with the C++20 module, which defines it." OFF)
 
