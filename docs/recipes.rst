@@ -37,7 +37,8 @@ Build Quill without exception support.
 
     add_compile_definitions(QUILL_NO_THREAD_NAME_SUPPORT)
 
-Disable thread-name retrieval on toolchains that lack it, such as older Windows Server (2012/2016) or Android.
+Build without thread names, for a toolchain that does not support them. Android and old Windows versions do not
+need it: ``%(thread_name)`` prints ``ThreadNameDisabled`` where the system has no thread names to read.
 
 .. code:: cmake
 

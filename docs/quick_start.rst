@@ -22,8 +22,8 @@ For one or two default loggers, call ``simple_logger()`` and use the recommended
 
 **Windows.** With MSVC, compile UTF-8 source files with ``/utf-8`` to keep narrow string literals in UTF-8.
 For :ref:`console output <sink_types:consolesink>`, call ``SetConsoleOutputCP(CP_UTF8)``.
-For :ref:`filenames <sink_types:filesink>` outside the active code page, pass a ``std::filesystem::path``
-built from a wide string.
+``simple_logger()`` takes a filename in the active code page. For other characters create a
+:ref:`FileSink <sink_types:filesink>` with a ``std::filesystem::path`` built from a wide string.
 
 For function-call syntax, include ``quill/LogFunctions.h``.
 
