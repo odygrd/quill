@@ -54,6 +54,27 @@ TEST_CASE("backend_fork_dropped_events")
   auto* logger = CustomFrontend::create_or_get_logger(
     logger_name, CustomFrontend::create_or_get_sink<NullSink>("backend_fork_dropped_events_sink"));
 
+  // Returns the number of reports in a child process that logs nothing
+  auto const get_reports_of_child = [&reports, &backend_options]()
+  {
+    pid_t const child_pid = fork();
+
+    if (child_pid == 0)
+    {
+      // Ends a child that hangs
+      alarm(30);
+
+      reports.store(0);
+      Backend::start(backend_options);
+      Backend::stop();
+      std::exit(reports.load());
+    }
+
+    int status{-1};
+    waitpid(child_pid, &status, 0);
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+  };
+
   std::string const too_large_message(8192, 'x');
   LOG_INFO(logger, "{}", too_large_message);
 
@@ -64,29 +85,21 @@ TEST_CASE("backend_fork_dropped_events")
 
   // Without the fork, the backend waits a second for the next report
   LOG_INFO(logger, "{}", too_large_message);
+  CHECK_EQ(get_reports_of_child(), 0);
 
-  pid_t const child_pid = fork();
+  Backend::stop();
+  CHECK_EQ(reports.load(), 2);
 
-  if (child_pid == 0)
-  {
-    // Ends a child that hangs
-    alarm(30);
+  // The child does not report them either when the parent has no error_notifier
+  BackendOptions options_without_notifier;
+  options_without_notifier.error_notifier = {};
+  Backend::start(options_without_notifier);
 
-    reports.store(0);
-    Backend::start(backend_options);
-    Backend::stop();
-    std::exit(reports.load());
-  }
-
-  int status{-1};
-  CHECK_EQ(waitpid(child_pid, &status, 0), child_pid);
-  CHECK(WIFEXITED(status));
-  CHECK_EQ(WEXITSTATUS(status), 0);
+  LOG_INFO(logger, "{}", too_large_message);
+  CHECK_EQ(get_reports_of_child(), 0);
 
   // Wait until the backend thread stops for test stability
   Backend::stop();
   CustomFrontend::remove_logger(logger);
-
-  CHECK_EQ(reports.load(), 2);
 #endif
 }

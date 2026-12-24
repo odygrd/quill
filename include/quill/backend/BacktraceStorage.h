@@ -116,13 +116,13 @@ public:
       // Clear before propagating, otherwise the records dispatched before the failure would be
       // written again by the next flush. The remaining records are dropped and the error is
       // reported through the backend error notifier
-      _clear();
+      clear();
       throw;
     }
 #endif
 
     // finally, clean all messages
-    _clear();
+    clear();
   }
 
   /***/
@@ -133,20 +133,20 @@ public:
       // Reserved first: when it throws the storage is unchanged, and setting the capacity again
       // reserves again. store() relies on the reservation, as it adds an event after its message.
       _stored_events.reserve(capacity);
-      _clear();
+      clear();
       _capacity = capacity;
     }
   }
 
-private:
-  /** Removes the stored events and frees the memory of their messages */
-  void _clear() noexcept
+  /** Removes the stored events and frees the memory of their messages. Keeps the capacity */
+  void clear() noexcept
   {
     _stored_events.clear();
     _message_arena.reset();
     _index = 0;
   }
 
+private:
   struct StoredTransitEvent
   {
     StoredTransitEvent(std::string stored_thread_id, std::string stored_thread_name, TransitEvent event)

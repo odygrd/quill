@@ -778,7 +778,7 @@ public:
   /**
    * Called in fork() in the child process, which has only the thread that forked. Leaves the
    * worker as before its first start, and of the queues only the one of that thread: the parent
-   * writes what the others had logged.
+   * writes what the others had logged and the stored backtraces, and reports what was dropped.
    */
   QUILL_ATTRIBUTE_COLD void reset_in_forked_child()
   {
@@ -793,6 +793,12 @@ public:
                                          { return thread_context.get() != current_thread_context(); }),
                           thread_contexts.end());
     _thread_context_manager._invalid_thread_context_count.store(0);
+
+    for (std::shared_ptr<ThreadContext> const& thread_context : thread_contexts)
+    {
+      (void)thread_context->get_and_reset_failure_counter();
+      (void)thread_context->get_and_reset_oversized_drop_counter();
+    }
 
     _update_thread_id();
 
@@ -809,6 +815,17 @@ public:
     // The thread can have been changing the rest if it did not pause
     if (_fork_state.load() == ForkState::Paused)
     {
+      _logger_manager.for_each_logger(
+        [](LoggerBase* logger)
+        {
+          if (logger->_backtrace_storage)
+          {
+            logger->_backtrace_storage->clear();
+          }
+
+          return false;
+        });
+
       this->~BackendWorker();
     }
 
@@ -847,7 +864,7 @@ private:
         ErrorReceiverScope const error_receiver_scope{*this};
   #endif
 
-        // Reported here, or the child process would report the dropped events once more
+        // The parent can end right after the fork, e.g. in daemon()
         _check_failure_counter();
         _flush_and_run_active_sinks(false, std::chrono::milliseconds{0}, SinkFlushReason::Explicit, true);
       });
