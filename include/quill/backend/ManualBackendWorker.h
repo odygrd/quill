@@ -33,6 +33,8 @@ QUILL_BEGIN_EXPORT
  *   thread.
  * - In the default mode, the thread that calls `init()` must also call `shutdown()` explicitly
  *   before it exits. Do not rely on the destructor to perform shutdown for you.
+ * - Call `fork()` before `Backend::acquire_manual_backend_worker()`. A later child process cannot
+ *   log: `Backend::start()` does nothing there and `logger->flush_log()` never returns.
  *
  * `init(options, true)` enables thread migration for externally managed executors and task pools.
  * In that mode, successive worker operations may run on different threads, but the caller must

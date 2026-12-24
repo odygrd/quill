@@ -152,21 +152,14 @@ private:
   QUILL_ATTRIBUTE_COLD void prepare_fork() noexcept
   {
     // The backend thread cannot wait for itself, e.g. when a sink starts a program
-    if (!LoggerBase::is_backend_running() || LoggerBase::is_current_thread_backend_thread())
+    if (LoggerBase::is_current_thread_backend_thread())
     {
       return;
     }
 
-    // Also waits for a stop() or a fork() of another thread
+    // Also waits for a start(), a stop() or a fork() of another thread
     _stop_mutex.lock();
     _start_mutex.lock();
-
-    if (!_backend_worker.is_running())
-    {
-      _start_mutex.unlock();
-      _stop_mutex.unlock();
-      return;
-    }
 
     _thread_in_fork.store(std::this_thread::get_id());
     _parent_process_id = get_process_id();
@@ -177,7 +170,10 @@ private:
     sigfillset(&all_signals);
     pthread_sigmask(SIG_SETMASK, &all_signals, &_signal_mask_before_fork);
 
-    _backend_worker.pause_for_fork();
+    if (_backend_worker.is_running())
+    {
+      _backend_worker.pause_for_fork();
+    }
   }
 
   /** Called in fork() after the process is copied, in the parent and in the child process */
@@ -196,14 +192,17 @@ private:
 
     _thread_in_fork.store(std::thread::id{});
 
-    if (is_child)
+    if (_backend_worker.is_running())
     {
-      _backend_worker.reset_in_forked_child();
-      _mode = Mode::Stopped;
-    }
-    else
-    {
-      _backend_worker.resume_after_fork();
+      if (is_child)
+      {
+        _backend_worker.reset_in_forked_child();
+        _mode = Mode::Stopped;
+      }
+      else
+      {
+        _backend_worker.resume_after_fork();
+      }
     }
 
     // Read first, as another thread can fork once the mutexes are free. Restored last: a signal
