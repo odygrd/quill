@@ -199,7 +199,7 @@ error, so retrying ``fwrite()`` cannot recover those bytes reliably.
 AndroidSink
 ~~~~~~~~~~~
 
-:cpp:class:`AndroidSink` writes to the Android log through the NDK logging API.
+:cpp:class:`AndroidSink` writes to the Android log through the NDK logging API. Android cuts a message at about 4 KB.
 
 NullSink
 ~~~~~~~~
