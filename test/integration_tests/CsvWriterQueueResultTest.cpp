@@ -52,6 +52,7 @@ TEST_CASE("csv_writer_reports_queue_acceptance")
   CHECK(writer.write_header());
   CHECK(writer.append_row(3, "ok"));
   writer.disable();
+  CHECK_FALSE(writer.write_header());
   CHECK_FALSE(writer.append_row(4, "ok"));
 
   writer.close();

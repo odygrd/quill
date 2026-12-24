@@ -226,12 +226,9 @@ public:
   {
     _throw_if_closed("append_row()");
 
-    if constexpr (TFrontendOptions::check_runtime_log_level)
+    if (_is_disabled())
     {
-      if (_logger->get_log_level() == LogLevel::None)
-      {
-        return false;
-      }
+      return false;
     }
 
     return _logger->log_statement(&_line_metadata, static_cast<Args&&>(fields)...);
@@ -239,11 +236,17 @@ public:
 
   /**
    * Queues the CSV header as an ordinary row. This can fail on a full dropping queue.
-   * @return true if the header was queued, false if it was dropped.
+   * @return true if the header was queued, false if it was disabled or dropped.
    */
   bool write_header()
   {
     _throw_if_closed("write_header()");
+
+    if (_is_disabled())
+    {
+      return false;
+    }
+
     return _logger->log_statement(&_header_metadata, TCsvSchema::header);
   }
 
@@ -262,9 +265,9 @@ public:
   }
 
   /**
-   * Sets this writer's logger level to None, so that append_row() skips later rows. Thread-safe
-   * with concurrent append_row() calls. Rows that already passed the level check may finish.
-   * Queued rows are still delivered.
+   * Sets this writer's logger level to None, so that append_row() and write_header() skip later
+   * rows. Thread-safe with concurrent calls of both. Rows that already passed the level check may
+   * finish. Queued rows are still delivered.
    * @throws QuillError if the writer is closed or FrontendOptions::check_runtime_log_level is false.
    */
   void disable()
@@ -356,6 +359,19 @@ private:
     if (QUILL_UNLIKELY(!_logger))
     {
       QUILL_THROW(QuillError{"CsvWriter::" + std::string{api_name} + " called after close()"});
+    }
+  }
+
+  /***/
+  QUILL_NODISCARD bool _is_disabled() const noexcept
+  {
+    if constexpr (TFrontendOptions::check_runtime_log_level)
+    {
+      return _logger->get_log_level() == LogLevel::None;
+    }
+    else
+    {
+      return false;
     }
   }
 
