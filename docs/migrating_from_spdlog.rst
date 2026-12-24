@@ -31,7 +31,7 @@ What Changes
      - on the calling thread, also with ``async_logger``
      - on the backend thread
    * - Format string check
-     - at compile time
+     - at compile time in C++20, at run time in C++17
      - at run time
    * - Threads
      - ``_mt`` and ``_st`` variants
