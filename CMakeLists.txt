@@ -302,6 +302,7 @@ set(HEADER_FILES
         include/quill/sinks/MetricRecord.h
         include/quill/sinks/metrics/PrometheusSink.h
         include/quill/sinks/NullSink.h
+        include/quill/sinks/QtSink.h
         include/quill/sinks/RotatingFileSink.h
         include/quill/sinks/RotatingJsonFileSink.h
         include/quill/sinks/RotatingSink.h

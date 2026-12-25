@@ -275,6 +275,9 @@ cleanup **before** ``dlclose()`` or ``FreeLibrary()``, outside ``DllMain`` and o
 3. If the library started the backend, call ``Backend::stop()``. Stopping alone preserves logger and sink
    registrations for restart. See ``examples/shared_library``.
 
+Do not unload a library that creates a ``QtSink``: Qt can still have lines of it to show. Create the sink in the
+application instead.
+
 **Application-owned logger.** Keep the logger registered. On each library thread, call ``flush_log()`` after
 its final library statement. Another thread's flush can miss a record with an equal timestamp. After those
 calls return, the unloading thread calls ``flush_backtrace()`` if the logger stores a backtrace, then

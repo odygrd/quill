@@ -1,7 +1,7 @@
 .. title:: Sink Types
 
 .. meta::
-   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, logfmt, syslog, systemd, Android and null sinks, and their configuration options.
+   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, logfmt, syslog, systemd, Android, Qt and null sinks, and their configuration options.
 
 Sink Types
 ==========
@@ -229,5 +229,22 @@ journal's native protocol, as ``sd_journal_send()`` does, so it needs no ``libsy
 ``SystemdSink.h`` shares the :ref:`syslog macro names <sink_types:syslogsink>`. This example uses prefixed macros.
 
 .. literalinclude:: snippets/quill_docs_systemd_sink.cpp
+   :language: cpp
+   :linenos:
+
+QtSink
+~~~~~~
+
+:cpp:class:`QtSink` shows the log in a ``QPlainTextEdit`` or a ``QTextEdit`` of a Qt application, each log level in its
+colour. It can also hand the lines to a function of your own on the thread that a ``QObject`` has when the sink is
+created, e.g. to fill the model of a list view. The backend hands the lines over in batches, and the event loop of that
+thread shows them. The widget can be destroyed before the logger.
+
+``QtSink.h`` needs Qt 5.10 or later, and the application links Qt Widgets. Limit the number of lines with
+``QPlainTextEdit::setMaximumBlockCount()``, and call ``set_log_level_filter()`` on the sink if the application logs more
+than a window can show. Log a ``QString`` with ``qUtf8Printable(text)``. This example also sends the messages of Qt
+itself to the logger.
+
+.. literalinclude:: snippets/quill_docs_qt_sink.cpp
    :language: cpp
    :linenos:

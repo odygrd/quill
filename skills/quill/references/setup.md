@@ -134,4 +134,5 @@ target_compile_definitions(app_log PRIVATE QUILL_DLL_EXPORT INTERFACE QUILL_DLL_
   `Frontend::remove_logger_blocking()` each one and stop the backend if it started it (`FreeLibrary`
   does not unload a DLL whose backend runs; with MinGW it hangs); for a host logger, each thread of
   the library calls `flush_log()` after its last statement, then the unloading thread calls
-  `flush_backtrace()` (if a backtrace is stored) and `flush_log()`.
+  `flush_backtrace()` (if a backtrace is stored) and `flush_log()`. Never unload a library that
+  created a `QtSink`: Qt can still have lines of it to show.
