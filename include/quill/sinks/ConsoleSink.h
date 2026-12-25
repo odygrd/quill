@@ -179,6 +179,22 @@ public:
   QUILL_ATTRIBUTE_COLD void set_colour_mode(ColourMode colour_mode) { _colour_mode = colour_mode; }
 
   /**
+   * @brief Colours only the log level instead of the whole statement.
+   *
+   * The sink looks for the name of the log level in the statement, and skips the name of the
+   * logger. A statement that does not have it, e.g. as its pattern has %(log_level_short_code)
+   * instead of %(log_level), is coloured as a whole.
+   *
+   * The default value is false.
+   *
+   * @param colour_log_level_only Whether to colour only the log level.
+   */
+  QUILL_ATTRIBUTE_COLD void set_colour_log_level_only(bool colour_log_level_only)
+  {
+    _colour_log_level_only = colour_log_level_only;
+  }
+
+  /**
    * @brief Sets the output stream for console logging.
    *
    * This function allows selecting the output stream where log messages should be printed.
@@ -209,6 +225,7 @@ public:
   /** Getters **/
   QUILL_NODISCARD Colours const& colours() const noexcept { return _colours; }
   QUILL_NODISCARD ColourMode colour_mode() const noexcept { return _colour_mode; }
+  QUILL_NODISCARD bool colour_log_level_only() const noexcept { return _colour_log_level_only; }
   QUILL_NODISCARD std::string const& stream() const noexcept { return _stream; }
   QUILL_NODISCARD std::optional<PatternFormatterOptions> const& override_pattern_formatter_options() const noexcept
   {
@@ -220,6 +237,7 @@ private:
   std::string _stream = "stdout";
   Colours _colours;
   ColourMode _colour_mode{ColourMode::Automatic};
+  bool _colour_log_level_only{false};
 };
 
 /***/
@@ -277,12 +295,16 @@ public:
 
       // Build the coloured record and write it with one call: on unbuffered streams each write
       // is a syscall, and separate writes let other output land between colour and reset.
-      std::string_view const colour_code = _config.colours().log_level_colour(record.log_level);
       _coloured_statement.clear();
-      _coloured_statement.append(colour_code.data(), colour_code.size());
-      _coloured_statement.append(statement.data(), statement.size());
-      _coloured_statement.append(ConsoleSinkConfig::Colours::reset.data(),
-                                 ConsoleSinkConfig::Colours::reset.size());
+
+      if (_config.colour_log_level_only())
+      {
+        _append_with_coloured_log_level(statement, record);
+      }
+      else
+      {
+        _append_coloured(statement, record.log_level);
+      }
 
       if (has_trailing_newline)
       {
@@ -324,6 +346,57 @@ private:
     }
 
     return stream;
+  }
+
+  /***/
+  void _append_coloured(std::string_view text, LogLevel log_level)
+  {
+    std::string_view const colour_code = _config.colours().log_level_colour(log_level);
+    _coloured_statement.append(colour_code.data(), colour_code.size());
+    _coloured_statement.append(text.data(), text.size());
+    _coloured_statement.append(ConsoleSinkConfig::Colours::reset.data(),
+                               ConsoleSinkConfig::Colours::reset.size());
+  }
+
+  /** See ConsoleSinkConfig::set_colour_log_level_only() */
+  void _append_with_coloured_log_level(std::string_view statement, LogRecord const& record)
+  {
+    std::string_view const log_level = record.log_level_description;
+    size_t log_level_pos = statement.find(log_level);
+
+    // The logger can come before the level and have the level in its name, e.g. "error_log"
+    size_t const logger_name_pos = statement.find(record.logger_name);
+    size_t const logger_name_end = logger_name_pos + record.logger_name.size();
+
+    if ((logger_name_pos <= log_level_pos) && (log_level_pos < logger_name_end))
+    {
+      log_level_pos = statement.find(log_level, logger_name_end);
+    }
+
+    if (log_level_pos == std::string_view::npos)
+    {
+      _append_coloured(statement, record.log_level);
+      return;
+    }
+
+    // Each line of a message can start with the metadata, which is the same text up to the level
+    std::string_view const line_start = statement.substr(0, log_level_pos + log_level.size());
+    size_t appended_size{0};
+    size_t line_pos{0};
+
+    do
+    {
+      if (statement.compare(line_pos, line_start.size(), line_start) == 0)
+      {
+        _coloured_statement.append(statement.data() + appended_size, line_pos + log_level_pos - appended_size);
+        _append_coloured(log_level, record.log_level);
+        appended_size = line_pos + line_start.size();
+      }
+
+      line_pos = statement.find('\n', line_pos) + 1;
+    } while (line_pos != 0);
+
+    _coloured_statement.append(statement.data() + appended_size, statement.size() - appended_size);
   }
 
   /** Whether to write colour codes to the stream for the configured colour mode */

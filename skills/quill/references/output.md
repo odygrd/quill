@@ -18,7 +18,7 @@ creates it.
 
 | Sink | Header under `quill/sinks/` | Arguments after the name |
 |---|---|---|
-| `ConsoleSink` | `ConsoleSink.h` | `ConsoleSinkConfig` (optional) |
+| `ConsoleSink` | `ConsoleSink.h` | `ConsoleSinkConfig` (optional); `set_colour_log_level_only(true)` colours only the level, not the whole line |
 | `FileSink` | `FileSink.h` | `FileSinkConfig` (optional) |
 | `RotatingFileSink` | `RotatingFileSink.h` | `RotatingFileSinkConfig` |
 | `JsonConsoleSink`, `JsonFileSink` | `JsonSink.h` | `JsonSinkConfig` (optional); `FileSinkConfig`, then `JsonSinkConfig` (optional) |

@@ -12,7 +12,8 @@ ConsoleSink
 ~~~~~~~~~~~
 
 ``ConsoleSink`` writes to ``stdout`` or ``stderr``. ``ConsoleSinkConfig::ColourMode::Automatic`` enables colour
-on supported terminals, including Windows consoles, unless ``NO_COLOR`` has a value.
+on supported terminals, including Windows consoles, unless ``NO_COLOR`` has a value. It colours the whole line, or
+only the log level with ``ConsoleSinkConfig::set_colour_log_level_only(true)``.
 
 For UTF-8 on a Windows console, call ``SetConsoleOutputCP(CP_UTF8)``. Redirection to a pipe or file
 writes the bytes without console code-page conversion.
