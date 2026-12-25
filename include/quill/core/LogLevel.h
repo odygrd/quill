@@ -45,6 +45,9 @@ enum class LogLevel : uint8_t
 
 inline constexpr size_t LogLevelCount = static_cast<size_t>(LogLevel::None) + 1u;
 
+/** @private LogLevel::None for the log macros, which also work after X11 headers define a macro None */
+inline constexpr LogLevel LogLevelNone{LogLevel::None};
+
 QUILL_END_EXPORT
 
 namespace detail

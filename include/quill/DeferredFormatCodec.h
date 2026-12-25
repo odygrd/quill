@@ -118,8 +118,8 @@ private:
   // This check takes a `friend struct quill::DeferredFormatCodec<T>` declaration into account,
   // unlike std::is_default_constructible. It supports the documented trivially-copyable recipe
   // whose default constructor is private.
-  template <typename U>
-  static auto is_default_constructible(int) -> decltype(U(), std::true_type{});
+  template <typename Value>
+  static auto is_default_constructible(int) -> decltype(Value(), std::true_type{});
 
   template <typename>
   static auto is_default_constructible(...) -> std::false_type;

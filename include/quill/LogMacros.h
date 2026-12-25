@@ -1195,7 +1195,7 @@
     if (quill_macro_logger_->should_log_statement(quill_macro_log_level_))                                      \
     {                                                                                                           \
       static constexpr quill::MacroMetadata quill_macro_metadata_(                                              \
-        "[placeholder]", "[placeholder]", "[placeholder]", nullptr, quill::LogLevel::None, event);              \
+        "[placeholder]", "[placeholder]", "[placeholder]", nullptr, quill::LogLevelNone, event);                \
                                                                                                                 \
       quill_macro_logger_->log_statement_runtime_metadata(                                                      \
         &quill_macro_metadata_, fmt, file, function, tags, line_number, quill_macro_log_level_, ##__VA_ARGS__); \
@@ -1247,7 +1247,7 @@
       if (quill_macro_logger_->is_binary_enabled())                                                \
       {                                                                                            \
         static constexpr quill::MacroMetadata quill_macro_metadata_(                               \
-          QUILL_FILE_INFO, QUILL_FUNCTION_NAME, "", nullptr, quill::LogLevel::None,                \
+          QUILL_FILE_INFO, QUILL_FUNCTION_NAME, "", nullptr, quill::LogLevelNone,                  \
           quill::MacroMetadata::Event::Binary);                                                    \
         quill_macro_logger_->enqueue_binary(&quill_macro_metadata_, (data), (size));               \
       }                                                                                            \
