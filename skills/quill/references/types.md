@@ -158,8 +158,8 @@ Quill never uses `fmt::formatter<T>` or `std::formatter<T>`: it formats with its
 | The type has | Do |
 |---|---|
 | `format_as(T)` | nothing for formatting; add the codec |
-| `fmt::formatter<T>` | move the body to a struct with templated `parse` and `format`, derive `fmt::formatter<T>` and `fmtquill::formatter<T>` from it, add the codec |
-| `std::formatter<T>` | add a `fmtquill::formatter<T>`, which may call `std::format`, and the codec |
+| `fmt::formatter<T>` or `std::formatter<T>` | move the body to a struct with templated `parse` and `format`, derive the formatter and `fmtquill::formatter<T>` from it, add the codec |
+| one of them that you cannot change | add `inline std::string format_as(T const& value) { return std::format("{}", value); }`, with `fmt::format` for `fmt`, to the namespace of `T`; add the codec |
 | `operator<<` | `QUILL_LOGGABLE_*` above |
 
 ## Arguments that are not loggable

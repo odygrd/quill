@@ -280,6 +280,19 @@ its final library statement. Another thread's flush can miss a record with an eq
 calls return, the unloading thread calls ``flush_backtrace()`` if the logger stores a backtrace, then
 ``flush_log()``. Unload only after this final flush returns.
 
+**Several plugins that each contain Quill, on Linux.** The dynamic loader merges their copies of Quill when GCC
+compiles them, also with ``RTLD_LOCAL`` and ``-fvisibility=hidden``: ``Backend::stop()`` in one plugin stops the logging
+of the others, and unloading one without the cleanup above crashes the program. To give each plugin its own Quill, link
+it with a version script, ``-Wl,--version-script=plugin.map``, that exports only its entry points, here the functions
+named ``plugin_*``:
+
+.. code-block:: text
+
+   { global: plugin_*; local: *; };
+
+Also set ``BackendOptions::check_backend_singleton_instance = false``, as a second backend in the process is an error
+otherwise. ``dlclose()`` unloads such a plugin only after the threads that logged in it have ended.
+
 **Backend in a Windows DLL.** When the backend runs in a DLL, stop it explicitly before the process exits
 and before ``FreeLibrary()``, e.g. with a function that the DLL exports and that the executable registers
 with ``std::atexit`` after starting the backend. The ``std::atexit`` handlers of a DLL, such as the one
