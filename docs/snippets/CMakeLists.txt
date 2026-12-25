@@ -50,6 +50,14 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     list(APPEND EXAMPLE_TARGETS quill_docs_systemd_sink)
 endif ()
 
+# std::format needs C++20 and a standard library that has it
+include(CheckCXXSourceCompiles)
+check_cxx_source_compiles("#include <format>
+int main() { return std::format(\"{}\", 1).empty(); }" QUILL_HAS_STD_FORMAT)
+if (QUILL_HAS_STD_FORMAT)
+    list(APPEND EXAMPLE_TARGETS quill_docs_std_formatter)
+endif ()
+
 # Add example executables
 foreach (example_target ${EXAMPLE_TARGETS})
     # Determine the source file from the target name

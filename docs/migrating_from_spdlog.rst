@@ -257,8 +257,8 @@ A type you log needs a formatter and a ``quill::Codec``, which tells Quill how t
 
 - A type with an ``operator<<``, which spdlog logs through ``spdlog/fmt/ostr.h``: add
   ``QUILL_LOGGABLE_DIRECT_FORMAT(Type)`` from ``quill/HelperMacros.h``.
-- A type with an ``fmt::formatter``: write it as a ``fmtquill::formatter`` and add a codec, as
-  :ref:`recipes:Logging User Defined Types` shows.
+- A type with an ``fmt::formatter`` or a ``std::formatter``: share its body with a ``fmtquill::formatter`` and add a
+  codec, as :ref:`recipes:sharing formatting with external fmt` and :ref:`recipes:types with a std::formatter` show.
 - Standard library types, which spdlog logs through ``spdlog/fmt/ranges.h`` and ``fmt/std.h``: include
   ``quill/std/Vector.h``, ``quill/std/Map.h`` and the other headers, one per type.
 

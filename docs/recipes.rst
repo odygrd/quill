@@ -779,6 +779,24 @@ For ``ostream_formatter``, keep one specialization per namespace.
     {
     };
 
+Types With a std::formatter
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Quill does not use ``std::formatter``. A formatter of your own can share its body with a ``fmtquill::formatter``, as
+shown above for ``fmt``. For one that you cannot change, add a codec and a ``format_as`` that calls ``std::format``, or
+``fmt::format`` for an ``fmt::formatter``. A format spec in the log statement, such as ``{:>12}``, then applies to the
+text.
+
+.. literalinclude:: snippets/quill_docs_std_formatter.cpp
+   :language: cpp
+   :linenos:
+
+Outputs:
+
+.. code-block:: text
+
+    Moved to (3, 4)
+
 Helper Macros for Logging User Defined Types
 --------------------------------------------
 Include ``quill/HelperMacros.h`` to generate a codec specialization for a streamable type.

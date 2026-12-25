@@ -123,6 +123,11 @@ target_compile_definitions(app_log PRIVATE QUILL_DLL_EXPORT INTERFACE QUILL_DLL_
   `extern "C" void app_log_info(char const* text);`.
 - Linux: do not link with `-Bsymbolic` or `-Bsymbolic-functions`, which give a library its own copy
   of Quill's state.
+- Linux plugins that each contain Quill share its state when GCC builds them, also with `RTLD_LOCAL`
+  and `-fvisibility=hidden`: `Backend::stop()` in one stops the logging of the others. To give each
+  its own, link it with `-Wl,--version-script=plugin.map`, a file with
+  `{ global: plugin_*; local: *; };` that exports only its entry points, and set
+  `BackendOptions::check_backend_singleton_instance = false`.
 - Queued and backtrace records refer to metadata inside the library that logged them. Before a
   library is unloaded, from a function that it exports, not from `DllMain` or another unload
   callback: for the loggers it created, release its sink pointers,
