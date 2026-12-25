@@ -154,7 +154,7 @@ spdlog's unnamed default logger prints no `[name]`: drop `[%(logger)]` for it.
 |---|---|
 | `logger->flush()` | `logger->flush_log()`, which covers the calling thread's records: for other threads', each calls it after its last record, or join them and `Backend::stop()` ([runtime.md](runtime.md#flushing-shutdown-crashes)) |
 | `spdlog::flush_every(interval)` | `BackendOptions::sink_min_flush_interval`, which applies while the backend is idle; under constant load, a timer of yours that calls `logger->flush_log()` |
-| `logger->flush_on(spdlog::level::err)` | no flush by level: call `logger->flush_log()` after the statements that must reach the file at once, or derive from the sink and flush in `write_log` for those levels. Installing Quill's signal handler is a separate decision |
+| `logger->flush_on(spdlog::level::err)` | `sink->set_flush_level(quill::LogLevel::Error)` on each of its sinks: the backend flushes the sink right after such a record |
 | `spdlog::shutdown()` | delete: the backend stops at exit (in a DLL: [setup.md](setup.md#shared-libraries-and-dlls)). `quill::Backend::stop()` stops it earlier |
 | `spdlog::set_error_handler(fn)` | `backend_options.error_notifier = [](std::string const& message) { ... };` |
 | `spdlog::enable_backtrace(32)`, `spdlog::dump_backtrace()` | `logger->init_backtrace(32)`, `logger->flush_backtrace()`. spdlog stores every message, Quill only `LOG_BACKTRACE(...)` statements: convert the statements that belong in the ring |

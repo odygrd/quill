@@ -385,7 +385,8 @@ struct BackendOptions
    * flushes the output buffers (flush_sink()) for all sinks in the application.
    *
    * The backend thread will ensure that no sink is flushed more frequently than this interval.
-   * Explicit calls to `logger->flush_log()` override this interval and trigger an immediate flush.
+   * `logger->flush_log()` and `Sink::set_flush_level()` override this interval and trigger an
+   * immediate flush.
    *
    * However, if the backend thread is actively processing messages, flushing may occur less
    * frequently than the specified interval.

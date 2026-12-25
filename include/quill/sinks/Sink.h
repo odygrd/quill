@@ -87,6 +87,17 @@ public:
   }
 
   /**
+   * @brief Flushes the sink right after each record at or above this level, e.g. LogLevel::Error so
+   * that an error does not wait in the buffer of a file. LogLevel::None, the default, turns it off.
+   * @note Thread safe. The backend flushes: the thread that logs does not wait.
+   * @param log_level The lowest log level that flushes the sink.
+   */
+  void set_flush_level(LogLevel log_level)
+  {
+    _flush_level.store(log_level, std::memory_order_relaxed);
+  }
+
+  /**
    * @brief Adds a new filter to the sink.
    * @note Thread safe.
    * @param filter Unique pointer to the filter instance.
@@ -240,6 +251,7 @@ private:
   std::atomic<bool> _new_filter{false};
 
   std::atomic<LogLevel> _log_level{LogLevel::TraceL3};
+  std::atomic<LogLevel> _flush_level{LogLevel::None};
 };
 
 QUILL_END_EXPORT

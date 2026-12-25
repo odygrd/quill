@@ -79,8 +79,8 @@ database, Parquet file or another target. The worker calls these methods. ``LogR
 message and statement, metadata, thread, logger, level, named arguments and MDC. Its views expire on return.
 Copy fields the sink will retain.
 
-The flush reason distinguishes idle flushes, explicit ``logger->flush_log()``, backend shutdown and the flushes of
-log calls with :ref:`synchronous logging <backend_options:synchronous logging>`.
+The flush reason distinguishes idle flushes, explicit flushes (``logger->flush_log()``), backend shutdown and flushes
+after a record, with ``Sink::set_flush_level()`` or :ref:`synchronous logging <backend_options:synchronous logging>`.
 Two optional callbacks let the sink handle other record types. Both default to doing nothing.
 
 - ``write_metric(MetricRecord const&)`` receives samples when a logger uses the sink. See :doc:`metrics`

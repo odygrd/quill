@@ -102,7 +102,7 @@ enum class SinkFlushReason : uint8_t
   Periodic,   /**< Backend idle/maintenance flush. */
   Explicit,   /**< Explicit flush requested through logger->flush_log(). */
   Final,      /**< Final flush requested during backend shutdown. */
-  AfterRecord /**< Flush before a log call returns, with BackendOptions::synchronous. */
+  AfterRecord /**< Flush after a record: BackendOptions::synchronous, Sink::set_flush_level(). */
 };
 
 /** Runtime clock selection for a logger. */

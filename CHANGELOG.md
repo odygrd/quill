@@ -208,6 +208,8 @@ Changes what still compiles but behaves differently.
 - Set `BackendOptions::synchronous` to log without a backend thread, e.g. in a small tool, a test or a debugger: each
   log call writes its record and flushes the sinks before it returns, unless `FrontendOptions::enable_immediate_flush`
   is `false`. Custom sinks get these flushes with the new `SinkFlushReason::AfterRecord`.
+- `Sink::set_flush_level(LogLevel::Error)` flushes a sink as soon as the backend has written an error, so that it is in
+  the log file if the program is killed later. The thread that logs does not wait.
 - A process that is forked while the backend runs, e.g. by a pre-forking server, `daemon()` or a GoogleTest death test,
   now works: it has the loggers and sinks of its parent, and logs after calling `Backend::start()` again. Before, it
   hung in `Logger::flush_log()` and at `exit()`.

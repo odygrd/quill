@@ -94,6 +94,15 @@ Manual Log Flushing
 that the calling thread logged before it. Without a running backend it returns at once, and the records
 stay queued until a backend runs.
 
+The backend also flushes the sinks itself when it is idle, at most every ``BackendOptions::sink_min_flush_interval``,
+200 ms by default. With a flush level, it also flushes a sink right after each record at or above that level. The log
+call does not wait for it, and an idle backend :ref:`wakes up <backend_options:idle waits>` first, on Windows after up
+to 16 ms:
+
+.. code-block:: cpp
+
+   file_sink->set_flush_level(quill::LogLevel::Error);
+
 Handling Application Crashes
 ----------------------------
 

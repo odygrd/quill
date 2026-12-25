@@ -625,8 +625,8 @@ struct DiscardedErrorsScope
  * On a flush following a write, the sink checks that its file is still at its path. When the file
  * was removed, or renamed and another regular file was created at its path, e.g. by logrotate
  * without copytruncate, the sink closes it and reopens the path with the configured open mode and
- * callbacks. Retargeting a symbolic link keeps the sink attached to its original file. With
- * BackendOptions::synchronous it checks this every 10 ms at most.
+ * callbacks. Retargeting a symbolic link keeps the sink attached to its original file. When it is
+ * flushed after each record, see SinkFlushReason::AfterRecord, it checks this every 10 ms at most.
  *
  * The two platforms differ in the functions of the last section of the class only. They share
  * this class and not a base class: a previous attempt to share a base class across all platforms
@@ -1177,7 +1177,7 @@ protected:
 
   /**
    * @return true if the file is no longer at its path. This check takes longer than writing a
-   * record, so with a flush in each log call it is only made once in a while
+   * record, so with a flush after each record it is only made once in a while
    */
   QUILL_NODISCARD bool _is_file_removed_at_flush(SinkFlushReason flush_reason)
   {

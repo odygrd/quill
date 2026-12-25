@@ -31,6 +31,7 @@ glog also asserts (`CHECK`) and terminates (`FATAL`). Quill does neither.
 | `FLAGS_stderrthreshold = 2` | `console_sink->set_log_level_filter(quill::LogLevel::Error)` |
 | `FLAGS_log_dir`, `google::SetLogDestination(severity, prefix)` | the path of the `quill::FileSink`. glog writes a file per severity, and an error also to the files below it: use one file, or a sink per file with `set_log_level_filter` |
 | `FLAGS_max_log_size` (MB), `FLAGS_logbufsecs` | `RotatingFileSinkConfig::set_rotation_max_file_size(bytes)`, `BackendOptions::sink_min_flush_interval`, which applies while the backend is idle (under constant load, a timer of yours that calls `flush_log()`) |
+| `FLAGS_logbuflevel = 0`, the default: warnings and errors are flushed at once | `file_sink->set_flush_level(quill::LogLevel::Warning)` |
 | `FLAGS_colorlogtostderr`, `FLAGS_log_prefix = false` | `ConsoleSinkConfig::set_colour_mode`, the pattern `"%(message)"` |
 | `google::InitGoogleLogging(argv[0]);` | `quill::Backend::start();` and the loggers, in the setup |
 | `google::ShutdownGoogleLogging();`, `google::FlushLogFiles(google::INFO);` | nothing (before a library that logs is unloaded: [setup.md](setup.md#shared-libraries-and-dlls)); `logger->flush_log();` on each thread that logged, or `Backend::stop()` once they have stopped |

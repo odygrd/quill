@@ -216,6 +216,8 @@ Flushing and Shutdown
      - Quill
    * - ``logger->flush()``
      - ``logger->flush_log()``, which waits for the records the calling thread logged
+   * - ``logger->flush_on(level)``
+     - ``sink->set_flush_level(level)`` on each of its sinks: the backend flushes the sink right after such a record
    * - ``spdlog::flush_every(interval)``
      - ``BackendOptions::sink_min_flush_interval``: the backend flushes when it is idle, at most this often
    * - ``spdlog::shutdown()``
