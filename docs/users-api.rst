@@ -305,6 +305,24 @@ SystemdSinkConfig Class
 .. doxygenclass:: SystemdSinkConfig
    :members:
 
+QtSink Class
+------------
+
+.. doxygenclass:: QtSink
+   :members:
+
+QtSinkConfig Class
+------------------
+
+.. doxygenclass:: QtSinkConfig
+   :members:
+
+QtLogLine Struct
+----------------
+
+.. doxygenstruct:: QtLogLine
+   :members:
+
 PrometheusSink Class
 --------------------
 

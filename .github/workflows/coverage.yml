@@ -110,7 +110,13 @@ jobs:
           cmake -E rm -rf build/profiles
           ctest --test-dir build --parallel 4 --output-on-failure
 
-      # The Syslog and Prometheus sinks are a separate project, which needs prometheus-cpp
+      # The Syslog, Prometheus and Qt sinks are a separate project, which needs prometheus-cpp and Qt
+      - name: Install Qt
+        if: matrix.optional_sinks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt6-base-dev
+
       - name: Build prometheus-cpp
         if: matrix.optional_sinks
         run: |

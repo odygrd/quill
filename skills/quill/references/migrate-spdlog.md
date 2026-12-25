@@ -82,6 +82,7 @@ which it keeps; or accept that those statements can now be enabled at run time.
 | `daily_file_sink_mt(path, hour, minute)` | `RotatingFileSink` with `set_rotation_time_daily("HH:MM")`. Names differ: spdlog writes `app_2025-01-31.log`; Quill writes `app.log` and renames it at rotation (`RotationNamingScheme::Date`: `app.20250131.log`). Adjust log shippers |
 | `hourly_file_sink_mt` | `set_rotation_frequency_and_interval('H', 1)`. spdlog writes `app_2025-01-31_13.log`; Quill writes `app.log` and renames it at rotation, with `RotationNamingScheme::DateAndTime` after the time it was opened (`app.20250131_130002.log`) |
 | `null_sink_mt`, `syslog_sink_mt`, `systemd_sink_mt`, `android_sink_mt` | `quill::NullSink`, `SyslogSink`, `SystemdSink`, `AndroidSink` |
+| `qt_sink_mt(object, "method")`, `qt_color_sink_mt(text_edit, max_lines)` | `quill::QtSink` with the widget, which shows each level in its colour, and `text_edit->document()->setMaximumBlockCount(max_lines)`; another object: `QtSink(object, function)` |
 | `dist_sink_mt` | a logger with several sinks |
 | `dup_filter_sink_mt` | a `quill::Filter` that drops a record whose `log_message` repeats the previous one within the interval, without spdlog's `Skipped N duplicate messages..` line |
 | `msvc_sink_mt`, `windebug_sink_mt` | a `quill::Sink` whose `write_log` copies `record.log_statement` into a `std::string` member and passes its `c_str()` to `OutputDebugStringA`: the view is not NUL-terminated |

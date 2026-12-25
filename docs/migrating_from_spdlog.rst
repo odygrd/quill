@@ -162,6 +162,8 @@ Sinks
      - ``RotatingFileSink`` with ``set_rotation_time_daily("HH:MM")``; it writes ``app.log`` and renames it at rotation
    * - ``null_sink_mt``, ``syslog_sink_mt``, ``systemd_sink_mt``, ``android_sink_mt``
      - ``quill::NullSink``, ``SyslogSink``, ``SystemdSink``, ``AndroidSink``
+   * - ``qt_color_sink_mt(text_edit, max_lines)``
+     - ``quill::QtSink`` with the widget, and ``setMaximumBlockCount(max_lines)`` on its ``document()``
    * - ``dist_sink_mt``
      - a logger with several sinks
    * - ``callback_sink_mt``, ``ostream_sink_mt``, ``tcp_sink`` and other sinks
