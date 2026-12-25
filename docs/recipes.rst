@@ -322,6 +322,14 @@ Outputs:
     Two vectors ["One", "Two", "Three"] ["Four", "Five", "Six"] and a vector of vectors [["One", "Two", "Three"], ["Four", "Five", "Six"]]
     Two vectors and a vector of vectors [v1: ["One", "Two", "Three"], v2: ["Four", "Five", "Six"], vv: [["One", "Two", "Three"], ["Four", "Five", "Six"]]]
 
+With C++20, ``quill/std/Span.h`` copies the elements of a ``std::span``, e.g. the bytes of a buffer:
+
+.. code:: cpp
+
+    #include "quill/std/Span.h"
+
+    LOG_INFO(logger, "Received {::02x}", std::span<std::byte const>{buffer, size});
+
 Logging Atomic Values
 ---------------------
 Include ``quill/std/Atomic.h`` for ``std::atomic<T>`` with arithmetic ``T`` (bool, integer or floating point).
@@ -400,25 +408,31 @@ Outputs:
     string wide and vector ["wide", "string"]
     string and vector [w: wide, wv: ["wide", "string"]]
 
-Logging std::variant, std::bitset, std::complex, std::error_code
-----------------------------------------------------------------
-Include the matching ``quill/std/`` header for these non-container types.
+Logging Other Standard Library Types
+------------------------------------
+Include the matching ``quill/std/`` header for these non-container types. ``std::expected`` needs C++23.
 
 .. code:: cpp
 
     #include "quill/std/Variant.h"
     #include "quill/std/Bitset.h"
     #include "quill/std/Complex.h"
+    #include "quill/std/Expected.h"
     #include "quill/std/SystemError.h"
+    #include "quill/std/ThreadId.h"
 
     std::variant<int, std::string> v{"active"};
     std::bitset<8> flags{0b10110010};
     std::complex<double> z{1.5, -2.0};
     std::error_code ec = std::make_error_code(std::errc::timed_out);
+    std::expected<int, std::string> result = std::unexpected{"no connection"};
 
     LOG_INFO(logger, "variant {} bitset {} complex {} error {}", v, flags, z, ec);
+    LOG_INFO(logger, "result {} on thread {}", result, std::this_thread::get_id());
 
-Their codecs also work inside supported containers, e.g. ``std::vector<std::variant<...>>``.
+Their codecs also work inside supported containers, e.g. ``std::vector<std::variant<...>>``. A ``std::expected``
+prints as ``expected(5)`` or ``unexpected("no connection")``, and a ``std::thread::id`` as with ``operator<<``, which
+on Linux is not the number of ``%(thread_id)``.
 
 Logging a C++23 Stacktrace
 --------------------------

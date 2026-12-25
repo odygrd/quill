@@ -188,8 +188,8 @@ or `std::string_view` members was safe there: give it a `DirectFormatCodec`.
 | `fmt::ptr(p)` | `static_cast<void const*>(p)` |
 | `fmt::join(range, ", ")` | log the container with its `quill/std/` header, or `fmtquill::join(range, ", ")` with `quill/DirectFormatCodec.h` and `quill/bundled/fmt/ranges.h` |
 | `fmt::format(...)` to build an argument | pass the pieces as arguments |
-| `spdlog/fmt/ranges.h`, `chrono.h`, `std.h` | `quill/std/Vector.h`, `Map.h`, ..., `Chrono.h`, `Optional.h`, `Variant.h`, `FilesystemPath.h`, `SystemError.h`: one per type |
-| `std::thread::id`, `std::exception` through `fmt/std.h` | not loggable ([types.md](types.md#arguments-that-are-not-loggable)), `e.what()` |
+| `spdlog/fmt/ranges.h`, `chrono.h`, `std.h` | `quill/std/Vector.h`, `Map.h`, ..., `Chrono.h`, `Optional.h`, `Variant.h`, `FilesystemPath.h`, `SystemError.h`, `ThreadId.h`: one per type |
+| `std::exception` through `fmt/std.h` | not loggable, `e.what()` |
 
 ```cpp
 #include "quill/DeferredFormatCodec.h"
