@@ -77,8 +77,8 @@ In an exception-enabled build, a bad format produces a ``[Could not format log s
 and notifies :cpp:member:`BackendOptions::error_notifier`. The application and backend continue. An empty
 notifier (``{}``) suppresses the callback only.
 
-With ``-fno-exceptions`` and ``QUILL_NO_EXCEPTIONS``, a malformed format or argument mismatch calls ``abort()``,
-even for string literals. Validate formats before deploying these builds and avoid runtime-supplied formats.
+In a ``QUILL_NO_EXCEPTIONS`` build, a malformed format or argument mismatch calls ``abort()``, even for string
+literals. Validate formats before deploying these builds and avoid runtime-supplied formats.
 
 Logging Different Types
 ------------------------
@@ -127,9 +127,9 @@ For embedded Linux and other size-constrained deployments, apply any of these in
 - Define ``FMTQUILL_USE_LOCALE=0`` for every Quill translation unit, e.g. with ``target_compile_definitions``.
   Numeric ``{:L}`` then ignores the application's locale. With static libstdc++, this can save hundreds of KB
   if nothing else uses ``std::locale`` or iostreams, including chrono or ``operator<<`` formatting.
-- Define ``QUILL_NO_EXCEPTIONS`` with ``-fno-exceptions`` (MSVC ``/EHs-c- /D_HAS_EXCEPTIONS=0``). An error that
-  would throw ``QuillError`` then prints a message and aborts. I/O failures of the file, stream and systemd sinks
-  are still reported to ``BackendOptions::error_notifier`` (see :doc:`sinks`).
+- Compile with ``-fno-exceptions`` (MSVC ``/EHs-c- /D_HAS_EXCEPTIONS=0`` with ``QUILL_NO_EXCEPTIONS`` defined). An
+  error that would throw ``QuillError`` then prints a message and aborts. I/O failures of the file, stream and
+  systemd sinks are still reported to ``BackendOptions::error_notifier`` (see :doc:`sinks`).
 - Let ELF linkers discard unused code with ``-ffunction-sections -fdata-sections`` and ``-Wl,--gc-sections``.
   On Apple platforms use ``-Wl,-dead_strip``.
 - For MSVC, compile setup with ``/O1`` and use ``/GL`` with ``/LTCG``. With ``/DEBUG`` (e.g. ``RelWithDebInfo``),

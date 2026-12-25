@@ -227,6 +227,14 @@
 #endif
 
 /**
+ * Check exceptions are available. The application defines QUILL_NO_EXCEPTIONS itself with MSVC,
+ * which also compiles throw and try without /EHsc
+ */
+#if !defined(QUILL_NO_EXCEPTIONS) && !defined(__cpp_exceptions) && (defined(__GNUC__) || defined(__clang__))
+  #define QUILL_NO_EXCEPTIONS
+#endif
+
+/**
  * Thread-local storage specifier
  */
 #if !defined(QUILL_THREAD_LOCAL)

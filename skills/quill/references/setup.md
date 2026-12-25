@@ -80,7 +80,7 @@ options of the same name.
 | `QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_<LEVEL>` | removes the `LOG_<LEVEL>` macros below `<LEVEL>` and their arguments from the binary; `LOG_DYNAMIC` and `quill::info()` calls stay |
 | `QUILL_DISABLE_LOG_BINARY` | removes both binary logging macros and their arguments; explicit `BinaryWriter::write()` and `Logger::log_binary()` calls stay |
 | `QUILL_DISABLE_NON_PREFIXED_MACROS` | only `QUILL_LOG_*` names exist; needed next to `<syslog.h>` (included by `SyslogSink.h` and `SystemdSink.h`) or a library that defines `LOG_INFO` |
-| `QUILL_NO_EXCEPTIONS` | for `-fno-exceptions` (MSVC: `/EHs-c- /D_HAS_EXCEPTIONS=0` in place of `/EHsc`): what would throw `QuillError` prints and aborts, an invalid format string included; an I/O error of a sink on the backend thread goes to `error_notifier` and the backend continues |
+| `QUILL_NO_EXCEPTIONS` | defined by Quill with `-fno-exceptions`; with MSVC define it next to `/EHs-c- /D_HAS_EXCEPTIONS=0` in place of `/EHsc`: what would throw `QuillError` prints and aborts, an invalid format string included; an I/O error of a sink on the backend thread goes to `error_notifier` and the backend continues |
 | `QUILL_DISABLE_FUNCTION_NAME`, `QUILL_DISABLE_FILE_INFO` | no function names, no file names and line numbers in the binary |
 | `QUILL_DETAILED_FUNCTION_NAME` | `%(caller_function)` of the macros gets the full signature |
 | `QUILL_USE_SEQUENTIAL_THREAD_ID` | thread ids 1, 2, 3; one `.cpp` must contain `QUILL_DEFINE_SEQUENTIAL_THREAD_ID` from `quill/Utility.h` (the C++20 module has it) |

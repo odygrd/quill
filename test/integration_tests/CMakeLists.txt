@@ -345,6 +345,11 @@ if (QUILL_TESTS_REPLACE_OPERATOR_NEW)
     quill_add_test(TEST_LogBinaryAllocationFailure LogBinaryAllocationFailureTest.cpp)
 endif ()
 
+if (NOT MSVC)
+    quill_add_test(TEST_NoExceptionsDetection NoExceptionsDetectionTest.cpp)
+    set_source_files_properties(NoExceptionsDetectionTest.cpp PROPERTIES COMPILE_OPTIONS -fno-exceptions)
+endif ()
+
 if (WIN32)
     quill_add_test(TEST_ConsoleSinkNoConsole ConsoleSinkNoConsoleTest.cpp)
     quill_add_test(TEST_WideStdTypesLogging WideStdTypesLoggingTest.cpp)
