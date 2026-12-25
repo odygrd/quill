@@ -200,6 +200,8 @@ Changes what still compiles but behaves differently.
   can read the fields from `LogRecord::mdc_fields`.
 - `JsonSinkConfig::set_formatted_message_key("body")` adds the formatted message, including positional arguments,
   alongside the JSON message template.
+- `JsonSinkConfig::set_typed_values(true)` writes named arguments that are numbers or bools without quotes, e.g.
+  `"status":200` instead of `"status":"200"`.
 - Loggers of different `FrontendOptions` can now be used in one application, e.g. `LoggerImpl<CustomFrontendOptions>`
   on latency-critical threads and `quill::Logger` on the others, as long as each thread uses one of them. A call that
   uses a thread's queue with other `FrontendOptions` values, such as logging, throws `QuillError`, and with RTTI

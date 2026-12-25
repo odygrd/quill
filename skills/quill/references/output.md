@@ -159,7 +159,7 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 `JsonFileSink` and `JsonConsoleSink` write one object per line:
 `{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036","logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST","status":"200"}`.
 
-- `message` is the format string. Each named argument becomes a field with a string value. With
+- `message` is the format string. Each named argument becomes a field, a string by default. With
   only `{}` placeholders no value is written by default. Statements and argument
   names: [features.md](features.md).
 - The built-in JSON layouts write Quill's handler messages in full. In a custom JSON layout, use
@@ -177,6 +177,11 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
     `formatted_message_key()` defaults to empty.
   - `set_mdc_key("context")` adds a nested object of string values when the thread has MDC fields.
     `mdc_key()` defaults to empty.
+  - `set_typed_values(true)` (v15) writes named arguments that are numbers or bools without quotes,
+    `"status":200`. Only a precision and `d`, `e`, `f` or `g` keep a value a number, `{ratio:.2f}`;
+    with any other format, `{status:x}`, it stays a string, as do `nan` and `inf`. `1.0` is written
+    as `1`: use `{ratio:.2f}` where the log store takes a field's type from its first value.
+    `{id:<}` keeps a 64-bit id a string. `typed_values()` defaults to `false`.
   - `set_log_level_description(quill::LogLevel::Warning, "WARN")` and
     `log_level_description(level)`: the name of a level in this sink; an empty one keeps the
     backend's name.
