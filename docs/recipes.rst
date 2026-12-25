@@ -31,7 +31,8 @@ Set the flags you need in the build system.
 
     add_compile_definitions(QUILL_NO_EXCEPTIONS)
 
-Build Quill without exception support.
+Build Quill without exception support. With GCC and Clang, ``-fno-exceptions`` is enough: Quill then defines it.
+Compile every file that includes Quill in the same way.
 
 .. code:: cmake
 

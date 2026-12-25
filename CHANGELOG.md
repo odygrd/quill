@@ -228,6 +228,7 @@ Changes what still compiles but behaves differently.
 - Added `disable()` to `CsvWriter`, `BinaryWriter` and `PcapWriter` to stop a writer at runtime, also while other
   threads write to it. It needs `FrontendOptions::check_runtime_log_level`, enabled by default.
 - Define `QUILL_DISABLE_LOG_BINARY` to compile out `LOG_BINARY` calls, including their arguments.
+- Quill compiles with GCC's and Clang's `-fno-exceptions` without defining `QUILL_NO_EXCEPTIONS`.
 - Log a C array or `std::array` of arithmetic atomics by including `quill/std/Array.h` and `quill/std/Atomic.h`.
   The calling thread reads each counter separately.
 - clang-tidy's `misc-include-cleaner` and include-what-you-use accept code that includes only Quill's public headers,
