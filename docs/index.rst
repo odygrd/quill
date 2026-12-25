@@ -127,7 +127,7 @@ Asynchronous logging features
    .. rubric:: :si-icon:`octicons/shield-check-16` :doc:`Cross-platform builds <installing>`
       :heading-level: 3
 
-   Quill runs CI on Linux, macOS, Windows and BSD, with sanitizers and fuzzing.
+   Quill runs CI on Linux, macOS, Windows, Wine and BSD, with sanitizers and fuzzing.
 
 .. _logs-metrics-and-data-through-one-backend:
 

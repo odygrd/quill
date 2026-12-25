@@ -1,0 +1,63 @@
+name: Wine
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Programs built for Windows that run on Linux with Wine. With the win32 threads of MinGW, as its
+    # POSIX threads free the thread_local objects of a thread before their destructors run
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    env:
+      LC_ALL: C.UTF-8 # for Unicode file names
+      WINEDEBUG: -all # no messages about the missing display
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        # A program that starts while the idle server of Wine stops fails, so the server stays
+        run: |
+          sudo apt -o Acquire::Retries=5 update
+          sudo apt -o Acquire::Retries=5 install wine g++-mingw-w64-x86-64-win32
+          mkdir ~/.wine
+          /usr/lib/x86_64-linux-gnu/wine/wineserver --persistent
+          wineboot
+
+      - name: Configure
+        run: |
+          cmake -S . -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 \
+                -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-win32 \
+                -DCMAKE_EXE_LINKER_FLAGS=-static -DCMAKE_CROSSCOMPILING_EMULATOR=wine \
+                -DQUILL_BUILD_TESTS=ON -DQUILL_VERBOSE_MAKEFILE=ON
+
+      - name: Build
+        run: cmake --build ../build --parallel $(nproc)
+
+      - name: Test
+        # Wine does not report that an open file was deleted, and reports the root of drive Z: as a link
+        run: |
+          ctest --test-dir ../build --parallel $(nproc) --output-on-failure \
+                --exclude-regex "deleted_file_retries_failed|windows_deleted_file|windows_plain_target_fallback"

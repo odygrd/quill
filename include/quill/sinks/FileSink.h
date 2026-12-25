@@ -1375,17 +1375,12 @@ private:
       }
 
       // FileCaseSensitiveInfo (23) has a single ULONG flag; older SDKs omit the declarations.
+      // Where the query fails, e.g. on some file systems and under Wine, names ignore the case.
       DWORD flags{0};
       bool const queried =
         ::GetFileInformationByHandleEx(directory.handle, static_cast<FILE_INFO_BY_HANDLE_CLASS>(23),
                                        &flags, sizeof(flags)) != 0;
-      DWORD const query_error = queried ? ERROR_SUCCESS : ::GetLastError();
-      if (!queried && query_error != ERROR_INVALID_PARAMETER &&
-          query_error != ERROR_NOT_SUPPORTED && query_error != ERROR_INVALID_FUNCTION)
-      {
-        return _file_sink_id_error(
-          "Cannot query file sink directory case sensitivity. GetLastError: " + std::to_string(query_error), error);
-      }
+      bool const is_case_sensitive = queried && ((flags & 1u) != 0);
 
       // Spell the directory as the filesystem stores it, so that its case aliases share the key:
       // MinGW's fs::canonical() keeps the requested case in the normalized path. A filesystem
@@ -1396,7 +1391,7 @@ private:
         path = stored_directory / path.filename();
       }
 
-      if ((flags & 1u) == 0)
+      if (!is_case_sensitive)
       {
         std::wstring const name = path.filename().native();
         // An empty filename is rejected here on a case-insensitive path, before the file is opened.
