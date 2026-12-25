@@ -1,0 +1,48 @@
+Qt: emit foreach forever signals slots
+X11: Above AllHints AllocAll AllocNone AllowExposures AllPlanes AllTemporary AllValues AlreadyGrabbed Always AnyButton
+X11: AnyKey AnyModifier ArcChord AsyncBoth AsyncKeyboard AsyncPointer BadAccess BadAlloc BadAtom BadColor BadCursor
+X11: BadDrawable BadFont BadGC BadGlyph BadImplementation BadLength BadMatch BadName BadPicture BadPixmap BadRequest
+X11: BadValue BadWindow Below BitmapPad() BitmapSuccess BitmapUnit() BlackPixel() Bool BottomIf Button1 Button1Mask
+X11: Button2 Button2Mask Button3 Button3Mask Button4 Button4Mask Button5 Button5Mask ButtonPress ButtonRelease CapButt
+X11: CapProjecting CapRound CenterGravity CirculateNotify CirculateRequest ClientMessage ColormapInstalled
+X11: ColormapNotify ColormapUninstalled Complex ConfigureNotify ConfigureRequest ConnectionNumber() ControlMask Convex
+X11: CreateNotify CurrentTime CursorShape DefaultBlanking DefaultColormap() DefaultDepth() DefaultExposures DefaultGC()
+X11: DefaultScreen() DefaultVisual() DestroyAll DestroyNotify DirectColor DisableAccess DisplayCells() DisplayHeight()
+X11: DisplayPlanes() DisplayString() DisplayWidth() DoBlue DoGreen DoRed EastGravity EnableAccess EnterNotify Expose
+X11: ExposureMask False FamilyChaos FamilyInternet FamilyInternet6 FillSolid FillStippled FillTiled FilterBest
+X11: FilterBilinear FilterConvolution FilterFast FilterGood FilterNearest FocusIn FocusOut FontChange ForgetGravity
+X11: GenericEvent GrabFrozen GrabSuccess GraphicsExpose GravityNotify GrayScale HeightValue HostDelete HostInsert
+X11: IconicState InactiveState IncludeInferiors InputFocus InputHint InputOnly InputOutput IsUnmapped IsUnviewable
+X11: IsViewable JoinBevel JoinMiter JoinRound KeymapNotify KeyPress KeyRelease LASTEvent LeaveNotify LineSolid LockMask
+X11: LowerHighest LSBFirst MapNotify MappingBusy MappingFailed MappingKeyboard MappingModifier MappingNotify
+X11: MappingPointer MappingSuccess MapRequest Mod1Mask Mod2Mask Mod3Mask Mod4Mask Mod5Mask MotionNotify MSBFirst
+X11: NextRequest() NoExpose Nonconvex None NormalState NorthGravity NoSymbol NotifyAncestor NotifyGrab NotifyHint
+X11: NotifyInferior NotifyNonlinear NotifyNormal NotifyPointer NotifyUngrab NotifyVirtual NotUseful NoValue Opposite
+X11: ParentRelative PAspect PointerRoot PointerWindow PPosition PreferBlanking PropertyDelete PropertyNotify
+X11: ProtocolRevision() ProtocolVersion() PseudoColor PSize QLength() QueuedAlready RaiseLowest RectangleIn RectangleOut
+X11: RectanglePart ReparentNotify RepeatNone RepeatNormal RepeatPad RepeatReflect ReplayKeyboard ReplayPointer
+X11: ResizeRequest RetainPermanent RetainTemporary RootWindow() ScreenCount() SelectionClear SelectionNotify
+X11: SelectionRequest ServerVendor() ShiftMask SouthGravity StateHint StaticColor StaticGravity StaticGray Status
+X11: StippleShape Success SyncBoth SyncKeyboard SyncPointer TileShape TopIf True TrueColor UnmapGravity UnmapNotify
+X11: Unsorted USPosition USSize VendorRelease() VisibilityNotify VisibilityUnobscured WestGravity WhenMapped
+X11: WhitePixel() WidthValue WindingRule WithdrawnState YNegative YSorted YValue YXBanded YXSorted ZoomState ZPixmap
+ncurses: add_wch() add_wchnstr() add_wchstr() addch() addchnstr() addchstr() addnstr() addnwstr() addstr() addwstr()
+ncurses: attr_get() attr_off() attr_on() attr_set() attroff() attron() attrset() bkgd() bkgdset() bkgrnd() bkgrndset()
+ncurses: border() border_set() box_set() chgat() clrtobot() clrtoeol() color_set() crmode() delch() deleteln()
+ncurses: echo_wchar() echochar() fixterm() get_wch() get_wstr() getbegyx() getbkgrnd() getch() getmaxyx() getn_wstr()
+ncurses: getnstr() getparyx() getstr() getsyx() gettmode() getyx() hline() hline_set() in_wch() in_wchnstr() in_wchstr()
+ncurses: inch() inchnstr() inchstr() innstr() innwstr() ins_nwstr() ins_wch() ins_wstr() insch() insdelln() insertln()
+ncurses: insnstr() insstr() instr() inwstr() is_linetouched() mouse_trafo() nocrmode() resetterm() saveterm() scrl()
+ncurses: scroll() setscrreg() setsyx() setterm() standend() standout() timeout() touchline() touchwin() untouchwin()
+ncurses: vline() vline_set()
+<complex.h>: I
+<sys/sysmacros.h>: major() makedev() minor()
+cpprestsdk: U() ucerr ucin ucout
+GSL: Ensures() Expects()
+Apple <AssertMacros.h>: check() check_noerr() check_string() debug_string() ncheck() ncheck_string() nrequire()
+Apple <AssertMacros.h>: nrequire_action() nrequire_quiet() nrequire_string() nverify() nverify_string() require()
+Apple <AssertMacros.h>: require_action() require_noerr() require_quiet() require_string() verify() verify_action()
+Apple <AssertMacros.h>: verify_noerr() verify_string()
+Unreal Engine: check() checkCode() checkf() checkSlow() ensure() ensureAlways() ensureMsgf() unimplemented() verify()
+Unreal Engine: verifyf() verifySlow()
+Windows: cdecl far hyper interface max() min() near pascal small Yield()
