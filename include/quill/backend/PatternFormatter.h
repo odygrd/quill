@@ -701,11 +701,11 @@ private:
   /**
    * @return the size of the value, which is added to the room the statement takes
    */
-  template <size_t I, typename T>
+  template <size_t Index, typename T>
   size_t _set_arg_val(T const& arg)
   {
-    _attribute_values[I] = arg;
-    return _attribute_values[I].size();
+    _attribute_values[Index] = arg;
+    return _attribute_values[Index].size();
   }
 
   /**

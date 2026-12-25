@@ -361,6 +361,13 @@ I see ``LOG_INFO`` macro conflicts with syslog.h, SyslogSink or SystemdSink
 ``<syslog.h>``, which ``SyslogSink.h`` and ``SystemdSink.h`` include, defines names such as ``LOG_INFO`` and
 ``LOG_WARNING``. See :ref:`sink_types:syslogsink` for header isolation and prefixed macros.
 
+I get compile errors with X11 headers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+X11, which the native headers of SDL, GLFW and FLTK include, defines macros named ``None`` and ``Always``. Include
+Quill before these headers, or ``#undef`` both names first. Code after them that uses such a name, e.g.
+``quill::LogLevel::None``, needs the ``#undef`` as well.
+
 Compile error when logging an STL container
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

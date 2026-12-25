@@ -219,43 +219,43 @@ private:
       // for each cached index we have, replace it when the new value
       switch (index.second)
       {
-      case format_type::H:
+      case format_type::hours:
         if (hours_changed)
         {
           fmtquill::format_to(&_pre_formatted_ts[index.first], "{:02}", hours);
         }
         break;
-      case format_type::M:
+      case format_type::minutes:
         if (minutes_changed)
         {
           fmtquill::format_to(&_pre_formatted_ts[index.first], "{:02}", minutes);
         }
         break;
-      case format_type::S:
+      case format_type::seconds:
         if (seconds_changed)
         {
           fmtquill::format_to(&_pre_formatted_ts[index.first], "{:02}", seconds);
         }
         break;
-      case format_type::I:
+      case format_type::hours_12:
         if (hours_changed)
         {
           fmtquill::format_to(&_pre_formatted_ts[index.first], "{:02}", hours_12);
         }
         break;
-      case format_type::l:
+      case format_type::padded_hours_12:
         if (hours_changed)
         {
           fmtquill::format_to(&_pre_formatted_ts[index.first], "{:2}", hours_12);
         }
         break;
-      case format_type::k:
+      case format_type::padded_hours:
         if (hours_changed)
         {
           fmtquill::format_to(&_pre_formatted_ts[index.first], "{:2}", hours);
         }
         break;
-      case format_type::s:
+      case format_type::epoch_seconds:
         fmtquill::format_to(&_pre_formatted_ts[index.first], "{}", _cached_timestamp);
         break;
       default:
@@ -366,15 +366,16 @@ public:
   }
 
 protected:
+  // Not named after the modifiers of strftime: <complex.h> defines a macro I
   enum class format_type : uint8_t
   {
-    H,
-    M,
-    S,
-    I,
-    k,
-    l,
-    s
+    hours,           /**< %H */
+    minutes,         /**< %M */
+    seconds,         /**< %S */
+    hours_12,        /**< %I */
+    padded_hours,    /**< %k */
+    padded_hours_12, /**< %l */
+    epoch_seconds    /**< %s */
   };
 
   /***/
@@ -448,7 +449,7 @@ protected:
         // so we format the raw timestamp directly
         std::string const formatted_epoch = std::to_string(_cached_timestamp);
         _pre_formatted_ts.append(formatted_epoch);
-        _cached_indexes.emplace_back(_pre_formatted_ts.size() - formatted_epoch.size(), format_type::s);
+        _cached_indexes.emplace_back(_pre_formatted_ts.size() - formatted_epoch.size(), format_type::epoch_seconds);
         _cached_epoch_seconds_width = formatted_epoch.size();
         continue;
       }
@@ -460,27 +461,27 @@ protected:
       // current index in the string
       if (format_part == "%H")
       {
-        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::H);
+        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::hours);
       }
       else if (format_part == "%M")
       {
-        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::M);
+        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::minutes);
       }
       else if (format_part == "%S")
       {
-        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::S);
+        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::seconds);
       }
       else if (format_part == "%I")
       {
-        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::I);
+        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::hours_12);
       }
       else if (format_part == "%k")
       {
-        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::k);
+        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::padded_hours);
       }
       else if (format_part == "%l")
       {
-        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::l);
+        _cached_indexes.emplace_back(_pre_formatted_ts.size() - 2, format_type::padded_hours_12);
       }
     }
   }

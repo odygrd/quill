@@ -293,6 +293,8 @@ Changes what still compiles but behaves differently.
   `std::unordered_map<std::string const, int, std::hash<std::string>>`, failed to compile with "Missing Codec".
 - A log macro inside a GoogleTest death test, e.g. `EXPECT_DEATH({ LOG_INFO(logger, "Closing"); std::abort(); }, "")`,
   or in the argument of another macro that passes it on, failed to compile.
+- Quill's headers failed to compile after the C `<complex.h>` or cpprestsdk, which define macros `I` and `U`, and
+  `LOG_DYNAMIC` and `LOG_BINARY` when X11 headers, which define `None`, were included after Quill.
 - Logging a copy-only object with an explicitly deleted move constructor now compiles with `MemberwiseCodec` and
   the trivially copyable path of `DeferredFormatCodec`. A `std::pair` of copy-only objects also compiles with
   nvcc 12.0 and libstdc++ 12 in C++20.
