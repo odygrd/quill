@@ -143,6 +143,82 @@ TEST_CASE("coloured_console_applies_before_write_before_newline_handling")
 }
 
 /***/
+TEST_CASE("colour_log_level_only_on_each_line_with_metadata")
+{
+  ConsoleSinkConfig config;
+  config.set_colour_mode(ConsoleSinkConfig::ColourMode::Always);
+  config.set_colour_log_level_only(true);
+
+  TestConsoleSink sink{config, FileEventNotifier{}};
+  REQUIRE(sink.has_file());
+
+  // The last line has no metadata, so the word there is a part of the message
+  LogRecord record{};
+  record.logger_name = "root";
+  record.log_level = LogLevel::Info;
+  record.log_level_description = "INFO";
+  record.log_statement = "10:15:00 LOG_INFO root INFO 1\n10:15:00 LOG_INFO root line 2\nINFO 3\n";
+  sink.write_log(record);
+
+  std::string coloured_log_level{ConsoleSinkConfig::Colours::green};
+  coloured_log_level += "INFO";
+  coloured_log_level += ConsoleSinkConfig::Colours::reset;
+
+  std::string const expected = "10:15:00 LOG_" + coloured_log_level +
+    " root INFO 1\n10:15:00 LOG_" + coloured_log_level + " root line 2\nINFO 3\n";
+  REQUIRE_EQ(sink.contents(), expected);
+}
+
+/***/
+TEST_CASE("colour_log_level_only_skips_the_name_of_the_logger")
+{
+  ConsoleSinkConfig config;
+  config.set_colour_mode(ConsoleSinkConfig::ColourMode::Always);
+  config.set_colour_log_level_only(true);
+
+  TestConsoleSink sink{config, FileEventNotifier{}};
+  REQUIRE(sink.has_file());
+
+  LogRecord record{};
+  record.logger_name = "info_server";
+  record.log_level = LogLevel::Info;
+  record.log_level_description = "info";
+  record.log_statement = "[info_server] [info] started\n";
+  sink.write_log(record);
+
+  std::string expected{"[info_server] ["};
+  expected += ConsoleSinkConfig::Colours::green;
+  expected += "info";
+  expected += ConsoleSinkConfig::Colours::reset;
+  expected += "] started\n";
+  REQUIRE_EQ(sink.contents(), expected);
+}
+
+/***/
+TEST_CASE("colour_log_level_only_colours_a_statement_without_the_log_level")
+{
+  ConsoleSinkConfig config;
+  config.set_colour_mode(ConsoleSinkConfig::ColourMode::Always);
+  config.set_colour_log_level_only(true);
+
+  TestConsoleSink sink{config, FileEventNotifier{}};
+  REQUIRE(sink.has_file());
+
+  LogRecord record{};
+  record.logger_name = "root";
+  record.log_level = LogLevel::Info;
+  record.log_level_description = "INFO";
+  record.log_statement = "I started\n";
+  sink.write_log(record);
+
+  std::string expected{ConsoleSinkConfig::Colours::green};
+  expected += "I started";
+  expected += ConsoleSinkConfig::Colours::reset;
+  expected += '\n';
+  REQUIRE_EQ(sink.contents(), expected);
+}
+
+/***/
 TEST_CASE("automatic_colour_mode_follows_the_no_color_environment_variable")
 {
 #if defined(_WIN32)

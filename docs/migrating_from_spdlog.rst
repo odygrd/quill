@@ -46,7 +46,8 @@ Setup
 spdlog logs through its default logger without any setup. With Quill, start the backend and create your loggers
 once, early in ``main()``.
 ``quill::simple_logger()`` does both for a console or file logger, as the :doc:`quick_start` shows. To keep
-spdlog's default output, ``[2025-01-31 10:15:00.123] [net] [info] message``, set its level names and pattern:
+spdlog's default output, ``[2025-01-31 10:15:00.123] [net] [info] message`` with only the level in colour, set its
+level names, pattern and colours:
 
 .. literalinclude:: snippets/quill_docs_spdlog_migration.cpp
    :language: cpp
@@ -150,7 +151,7 @@ Sinks
    * - spdlog
      - Quill
    * - ``stdout_color_sink_mt``
-     - ``quill::ConsoleSink``, which colours the whole line
+     - ``quill::ConsoleSink``, with ``ConsoleSinkConfig::set_colour_log_level_only(true)`` for spdlog's colours
    * - ``stderr_color_sink_mt``
      - ``ConsoleSink`` with ``ConsoleSinkConfig::set_stream("stderr")``
    * - ``basic_file_sink_mt(path, truncate)``
@@ -199,7 +200,7 @@ timestamp pattern.
    * - ``%-8l``, ``%8l``
      - ``%(log_level:<8)``, ``%(log_level:>8)``
    * - ``%^``, ``%$``
-     - nothing: ``ConsoleSink`` colours the whole line
+     - nothing: ``ConsoleSink`` colours the whole line, or only the log level
    * - ``%+``, spdlog's default pattern
      - the program in `Setup`_
 

@@ -21,7 +21,10 @@ int main()
                                          "%Y-%m-%d %H:%M:%S.%Qms", quill::Timezone::LocalTime};
   pattern.add_metadata_to_multi_line_logs = false; // spdlog prefixes only the first line
 
-  auto console_sink = quill::Frontend::create_or_get_sink<quill::ConsoleSink>("console");
+  quill::ConsoleSinkConfig console_config;
+  console_config.set_colour_log_level_only(true); // the default colours the whole line
+
+  auto console_sink = quill::Frontend::create_or_get_sink<quill::ConsoleSink>("console", console_config);
   quill::Logger* net = quill::Frontend::create_or_get_logger("net", console_sink, pattern);
 
   LOG_INFO(net, "Connected to {}:{}", "example.org", 443);

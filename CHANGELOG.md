@@ -211,6 +211,7 @@ Changes what still compiles but behaves differently.
   log call writes its record and flushes the sinks before it returns, unless `FrontendOptions::enable_immediate_flush`
   is `false`. Custom sinks get these flushes with the new `SinkFlushReason::AfterRecord`.
 - `Frontend::set_log_level()` sets the log level of every logger, and of the loggers created later.
+- `ConsoleSinkConfig::set_colour_log_level_only(true)` colours only the log level on the console, not the whole line.
 - `Sink::set_flush_level(LogLevel::Error)` flushes a sink as soon as the backend has written an error, so that it is in
   the log file if the program is killed later. The thread that logs does not wait.
 - A process that is forked while the backend runs, e.g. by a pre-forking server, `daemon()` or a GoogleTest death test,

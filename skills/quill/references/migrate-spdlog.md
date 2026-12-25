@@ -74,7 +74,7 @@ which it keeps; or accept that those statements can now be enabled at run time.
 
 | spdlog | Quill |
 |---|---|
-| `stdout_color_sink_mt`, `stdout_color_mt`, `wincolor_stdout_sink_mt` | `quill::ConsoleSink`; it colours the whole line, not a `%^...%$` range |
+| `stdout_color_sink_mt`, `stdout_color_mt`, `wincolor_stdout_sink_mt` | `quill::ConsoleSink`; it colours the whole line, or only the level (spdlog's default) with `ConsoleSinkConfig::set_colour_log_level_only(true)`, not a `%^...%$` range |
 | `stderr_color_sink_mt`, `wincolor_stderr_sink_mt` | `ConsoleSink` with `ConsoleSinkConfig::set_stream("stderr")` |
 | `stdout_sink_mt` | `ConsoleSink` with `set_colour_mode(quill::ConsoleSinkConfig::ColourMode::Never)` |
 | `basic_file_sink_mt(path, truncate)` | `quill::FileSink`; `FileSinkConfig::set_open_mode('w')` when `truncate`. Both append by default |
