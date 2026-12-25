@@ -193,8 +193,8 @@ QUILL_NODISCARD inline size_t find_json_escape_candidate(char const* data, size_
 template <unsigned char Last, unsigned char A, unsigned char B, unsigned char C>
 QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline size_t find_logfmt_byte(char const* data, size_t pos, size_t size) noexcept
 {
-  auto const matches = [](unsigned char byte)
-  { return (byte <= Last) || (byte == A) || (byte == B) || (byte == C); };
+  auto const matches = [](unsigned char c)
+  { return (c <= Last) || (c == A) || (c == B) || (c == C); };
 #if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
   auto const mask = [](__m128i bytes)
   {

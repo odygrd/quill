@@ -248,7 +248,7 @@ struct SignalHandlerMessages
   {
     bool any_message{false};
 
-    for (uint64_t const signal : signals)
+    for (uint64_t const signal : signal_messages)
     {
       any_message = any_message || (signal != 0);
     }
@@ -265,7 +265,7 @@ struct SignalHandlerMessages
     return any_message;
   }
 
-  std::array<uint64_t, 4> signals{};
+  std::array<uint64_t, 4> signal_messages{};
 #if defined(_WIN32)
   uint64_t console_signal{0};
   std::array<uint64_t, 4> exceptions{};
@@ -282,9 +282,9 @@ inline SignalHandlerMessages pending_signal_handler_messages() noexcept
   SignalHandlerFlushContext const& ctx = SignalHandlerFlushContext::instance();
 
   SignalHandlerMessages messages;
-  for (size_t i = 0; i < messages.signals.size(); ++i)
+  for (size_t i = 0; i < messages.signal_messages.size(); ++i)
   {
-    messages.signals[i] = ctx.signal_messages[i].load(std::memory_order_acquire);
+    messages.signal_messages[i] = ctx.signal_messages[i].load(std::memory_order_acquire);
   }
 
 #if defined(_WIN32)
@@ -303,9 +303,9 @@ inline void clear_signal_handler_messages(SignalHandlerMessages const& messages)
 {
   SignalHandlerFlushContext& ctx = SignalHandlerFlushContext::instance();
 
-  for (size_t i = 0; i < messages.signals.size(); ++i)
+  for (size_t i = 0; i < messages.signal_messages.size(); ++i)
   {
-    clear_signal_handler_message(ctx.signal_messages[i], messages.signals[i]);
+    clear_signal_handler_message(ctx.signal_messages[i], messages.signal_messages[i]);
   }
 
 #if defined(_WIN32)
@@ -325,7 +325,7 @@ inline void clear_signal_handler_messages(SignalHandlerMessages const& messages)
 template <typename TWrite>
 void write_signal_handler_messages(SignalHandlerMessages const& messages, TWrite&& write)
 {
-  for (uint64_t const signal_message : messages.signals)
+  for (uint64_t const signal_message : messages.signal_messages)
   {
     if (signal_message != 0)
     {
@@ -382,13 +382,13 @@ void write_signal_handler_messages(SignalHandlerMessages const& messages, TWrite
 }
 
 #if !defined(_WIN32)
-/** Blocks `signals` on the calling thread, in addition to the signals it already blocks */
-inline void block_signals(std::vector<int> const& signals) noexcept
+/** Blocks `signal_numbers` on the calling thread, in addition to the signals it already blocks */
+inline void block_signals(std::vector<int> const& signal_numbers) noexcept
 {
   sigset_t signal_set;
   sigemptyset(&signal_set);
 
-  for (int const signal_number : signals)
+  for (int const signal_number : signal_numbers)
   {
     sigaddset(&signal_set, signal_number);
   }
@@ -3148,10 +3148,6 @@ private:
 
     ThreadContext* thread_context = oldest->thread_context;
     TransitEvent* transit_event = thread_context->_transit_event_buffer->front();
-    QUILL_ASSERT(
-      transit_event,
-      "transit_event is nullptr in BackendWorker::_process_lowest_timestamp_transit_event() for a "
-      "thread context of _thread_contexts_with_cached_transit_events");
 
     if constexpr (!InBatch)
     {

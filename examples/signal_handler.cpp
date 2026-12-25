@@ -20,7 +20,7 @@ void cause_segfault(quill::Logger* logger)
 {
   LOG_INFO(logger, "Crashing");
 
-  int* p = (int*)0x12345678;
+  int* p = reinterpret_cast<int*>(0x12345678);
   *p = 0;
 }
 

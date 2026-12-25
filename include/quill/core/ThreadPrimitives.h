@@ -19,6 +19,11 @@
  */
 
 #if defined(_WIN32)
+  #if defined(__MINGW32__)
+    #pragma GCC diagnostic push
+    #pragma GCC diagnostic ignored "-Wredundant-decls"
+  #endif
+
 // Avoid <windows.h>. Forward-declare the two Win32 functions we need.
 // MSVC STL itself avoids <windows.h> here (it routes through UCRT _Thrd_*
 // shims); we go directly to Win32 so we don't depend on UCRT internals,
@@ -29,6 +34,10 @@ extern "C"
   __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
   __declspec(dllimport) int __stdcall SwitchToThread(void);
 }
+
+  #if defined(__MINGW32__)
+    #pragma GCC diagnostic pop
+  #endif
 #else
   #include <errno.h>
   #include <sched.h>

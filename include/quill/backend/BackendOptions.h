@@ -58,26 +58,26 @@ inline std::vector<int> backend_options_default_blocked_signals()
   std::vector<int> blocked_signals;
 
 #if !defined(_WIN32)
-  sigset_t signals;
-  sigfillset(&signals);
-  sigdelset(&signals, SIGSEGV);
-  sigdelset(&signals, SIGFPE);
-  sigdelset(&signals, SIGILL);
+  sigset_t signal_set;
+  sigfillset(&signal_set);
+  sigdelset(&signal_set, SIGSEGV);
+  sigdelset(&signal_set, SIGFPE);
+  sigdelset(&signal_set, SIGILL);
   #if defined(SIGBUS)
-  sigdelset(&signals, SIGBUS);
+  sigdelset(&signal_set, SIGBUS);
   #endif
   #if defined(SIGTRAP)
-  sigdelset(&signals, SIGTRAP);
+  sigdelset(&signal_set, SIGTRAP);
   #endif
   #if defined(SIGSYS)
-  sigdelset(&signals, SIGSYS);
+  sigdelset(&signal_set, SIGSYS);
   #endif
-  sigdelset(&signals, SIGPIPE);
+  sigdelset(&signal_set, SIGPIPE);
   #if defined(SIGXFSZ)
-  sigdelset(&signals, SIGXFSZ);
+  sigdelset(&signal_set, SIGXFSZ);
   #endif
   #if defined(SIGPROF)
-  sigdelset(&signals, SIGPROF);
+  sigdelset(&signal_set, SIGPROF);
   #endif
 
   int max_signal{NSIG - 1};
@@ -91,7 +91,7 @@ inline std::vector<int> backend_options_default_blocked_signals()
 
   for (int signal_number = 1; signal_number <= max_signal; ++signal_number)
   {
-    if (sigismember(&signals, signal_number) == 1)
+    if (sigismember(&signal_set, signal_number) == 1)
     {
       blocked_signals.push_back(signal_number);
     }

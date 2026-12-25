@@ -188,12 +188,9 @@ public:
     do
     {
       version = _version.load(std::memory_order_acquire);
-      wall_ts = _convert(_base[version & (_base.size() - 1)], rdtsc_value);
 
-      // The fence prevents the relaxed data loads above from being reordered after the version
-      // re-check below on weakly-ordered architectures; an acquire load alone does not stop
-      // earlier loads from sinking past it
-      std::atomic_thread_fence(std::memory_order_acquire);
+      // The base is loaded with acquire, so that the second load of the version stays after it
+      wall_ts = _convert(_base[version & (_base.size() - 1)], rdtsc_value, std::memory_order_acquire);
     } while (version != _version.load(std::memory_order_relaxed));
 
     return wall_ts;
@@ -277,24 +274,22 @@ protected:
     auto const index = (_version.load(std::memory_order_relaxed) + 1) & (_base.size() - 1);
 
     // The slot was the one of the version before the current one, and a reader that loaded that
-    // version can still be reading it. The fence orders the stores below after the increment that
-    // ended that version: a reader that sees one of them then also finds the version changed, and
-    // reads again. Without it only the increment below is ordered, after these stores
-    std::atomic_thread_fence(std::memory_order_release);
-
-    _base[index].base_time.store(base_time, std::memory_order_relaxed);
-    _base[index].base_tsc.store(base_tsc, std::memory_order_relaxed);
-    _base[index].ns_per_tick.store(ns_per_tick, std::memory_order_relaxed);
+    // version can still be reading it. The stores are ordered after the increment that ended that
+    // version: a reader that sees one of them then also finds the version changed, and reads again.
+    // GCC does not support a fence in place of them with -fsanitize=thread
+    _base[index].base_time.store(base_time, std::memory_order_release);
+    _base[index].base_tsc.store(base_tsc, std::memory_order_release);
+    _base[index].ns_per_tick.store(ns_per_tick, std::memory_order_release);
     _version.fetch_add(1, std::memory_order_release);
   }
 
   /** Converts a tick value using a published base; the caller ensures the base is consistent */
-  QUILL_NODISCARD static uint64_t _convert(BaseTimeTsc const& base, uint64_t rdtsc_value) noexcept
+  QUILL_NODISCARD static uint64_t _convert(BaseTimeTsc const& base, uint64_t rdtsc_value,
+                                           std::memory_order order = std::memory_order_relaxed) noexcept
   {
-    auto const diff = static_cast<int64_t>(rdtsc_value - base.base_tsc.load(std::memory_order_relaxed));
-    return static_cast<uint64_t>(
-      base.base_time.load(std::memory_order_relaxed) +
-      static_cast<int64_t>(static_cast<double>(diff) * base.ns_per_tick.load(std::memory_order_relaxed)));
+    auto const diff = static_cast<int64_t>(rdtsc_value - base.base_tsc.load(order));
+    return static_cast<uint64_t>(base.base_time.load(order) +
+                                 static_cast<int64_t>(static_cast<double>(diff) * base.ns_per_tick.load(order)));
   }
 
   /**

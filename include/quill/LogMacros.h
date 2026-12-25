@@ -396,32 +396,32 @@
     QUILL_FILE_INFO, caller_function, fmt, tags, log_level, quill::MacroMetadata::Event::Log, true)
 
 /**
- * The macros from here to the end of the file pass their arguments on with `, ##__VA_ARGS__`,
- * which every supported compiler implements. Clang reports each expansion of it under -Wpedantic,
- * at the definition of the macro, so the warning is disabled for these definitions only.
+ * The macros from here to the end of the file pass their arguments on with `, ##__VA_ARGS__`, which
+ * every supported compiler implements. Clang, and GCC with -std=c++17, report each use of it with
+ * -pedantic, unless the macro is from a system header. GCC then no longer reports a missing break
+ * after a log statement, so its other modes do not do this. Such a macro also replaces another one
+ * without a warning, so the warning for a header that defines the same names, e.g. <syslog.h>,
+ * comes from here.
  */
-#if defined(__clang__)
-  #pragma clang diagnostic push
-  #pragma clang diagnostic ignored "-Wgnu-zero-variadic-macro-arguments"
+#if defined(__clang__) || (defined(__GNUC__) && defined(__STRICT_ANSI__) && (__cplusplus == 201703L))
+  #if !defined(QUILL_DISABLE_NON_PREFIXED_MACROS) &&                                               \
+    (defined(LOG_DEBUG) || defined(LOG_INFO) || defined(LOG_ERROR))
+    #pragma GCC warning "LOG_ macros are already defined, see QUILL_DISABLE_NON_PREFIXED_MACROS"
+  #endif
+
+  #pragma GCC system_header
 #endif
 
 // Public logger/level arguments may be stateful expressions, so capture them before reuse.
-// The options type is named by an alias: MSVC in C++17 mode loses the implicit captures of an
-// enclosing lambda when the if constexpr condition itself uses decltype on a local.
-#define QUILL_LOGGER_CALL(likelyhood, logger, tags, log_level, fmt, ...)                                        \
-  do                                                                                                            \
-  {                                                                                                             \
-    auto&& quill_macro_logger_ = (logger);                                                                      \
-    using quill_macro_options_t_ = decltype(quill_macro_logger_->frontend_options_tag());                       \
-    if constexpr ((log_level) == quill::LogLevel::Backtrace || quill_macro_options_t_::check_runtime_log_level) \
-    {                                                                                                           \
-      if (!likelyhood(quill_macro_logger_->template should_log_statement<log_level>()))                         \
-      {                                                                                                         \
-        break;                                                                                                  \
-      }                                                                                                         \
-    }                                                                                                           \
-    QUILL_DEFINE_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);                                     \
-    quill_macro_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__);                                  \
+#define QUILL_LOGGER_CALL(likelyhood, logger, tags, log_level, fmt, ...)                           \
+  do                                                                                               \
+  {                                                                                                \
+    auto&& quill_macro_logger_ = (logger);                                                         \
+    if (likelyhood(quill_macro_logger_->template is_statement_enabled<log_level>()))               \
+    {                                                                                              \
+      QUILL_DEFINE_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);                      \
+      quill_macro_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__);                   \
+    }                                                                                              \
   } while (0)
 
 // Zero allows every call. A negative interval does too if the resulting deadline is non-negative.
@@ -435,13 +435,9 @@
   do                                                                                                 \
   {                                                                                                  \
     auto&& quill_macro_rate_limit_logger_ = (logger);                                                \
-    using quill_macro_options_t_ = decltype(quill_macro_rate_limit_logger_->frontend_options_tag()); \
-    if constexpr (quill_macro_options_t_::check_runtime_log_level)                                   \
+    if (!likelyhood(quill_macro_rate_limit_logger_->template is_statement_enabled<log_level>()))     \
     {                                                                                                \
-      if (!likelyhood(quill_macro_rate_limit_logger_->template should_log_statement<log_level>()))   \
-      {                                                                                              \
-        break;                                                                                       \
-      }                                                                                              \
+      break;                                                                                         \
     }                                                                                                \
     thread_local unsigned long long quill_next_log_time_{0};                                         \
     thread_local unsigned long long quill_suppressed_log_count_{0};                                  \
@@ -466,13 +462,9 @@
   do                                                                                                  \
   {                                                                                                   \
     auto&& quill_macro_rate_limit_logger_ = (logger);                                                 \
-    using quill_macro_options_t_ = decltype(quill_macro_rate_limit_logger_->frontend_options_tag());  \
-    if constexpr (quill_macro_options_t_::check_runtime_log_level)                                    \
+    if (!likelyhood(quill_macro_rate_limit_logger_->template is_statement_enabled<log_level>()))      \
     {                                                                                                 \
-      if (!likelyhood(quill_macro_rate_limit_logger_->template should_log_statement<log_level>()))    \
-      {                                                                                               \
-        break;                                                                                        \
-      }                                                                                               \
+      break;                                                                                          \
     }                                                                                                 \
     thread_local unsigned long long quill_call_count_ = 0;                                            \
     thread_local unsigned long long quill_next_log_at_ = 0;                                           \
@@ -1252,18 +1244,13 @@
     do                                                                                             \
     {                                                                                              \
       auto&& quill_macro_logger_ = (logger);                                                       \
-      using quill_macro_options_t_ = decltype(quill_macro_logger_->frontend_options_tag());        \
-      if constexpr (quill_macro_options_t_::check_runtime_log_level)                               \
+      if (quill_macro_logger_->is_binary_enabled())                                                \
       {                                                                                            \
-        if (quill_macro_logger_->get_log_level() == quill::LogLevel::None)                         \
-        {                                                                                          \
-          break;                                                                                   \
-        }                                                                                          \
+        static constexpr quill::MacroMetadata quill_macro_metadata_(                               \
+          QUILL_FILE_INFO, QUILL_FUNCTION_NAME, "", nullptr, quill::LogLevel::None,                \
+          quill::MacroMetadata::Event::Binary);                                                    \
+        quill_macro_logger_->enqueue_binary(&quill_macro_metadata_, (data), (size));               \
       }                                                                                            \
-      static constexpr quill::MacroMetadata quill_macro_metadata_(                                 \
-        QUILL_FILE_INFO, QUILL_FUNCTION_NAME, "", nullptr, quill::LogLevel::None,                  \
-        quill::MacroMetadata::Event::Binary);                                                      \
-      quill_macro_logger_->enqueue_binary(&quill_macro_metadata_, (data), (size));                 \
     } while (0)
 #endif
 
@@ -1555,8 +1542,4 @@
   #define LOG_RUNTIME_METADATA_SHALLOW(logger, log_level, file, line_number, function, tags, fmt, ...) \
     QUILL_LOG_RUNTIME_METADATA_SHALLOW(logger, log_level, file, line_number, function, tags, fmt, ##__VA_ARGS__)
 
-#endif
-
-#if defined(__clang__)
-  #pragma clang diagnostic pop
 #endif
