@@ -175,7 +175,7 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
 5. Format strings are literals with `{}`. `%d` is printed as it is. They are checked on the backend,
    not by the compiler: a mismatch prints `[Could not format log statement ...]` at run time.
 6. `Missing Codec for Type` means the argument needs a row of the Arguments table;
-   `type_is_unformattable_for` means its formatter or `format_as` is missing.
+   `Missing Formatter for Type` means its formatter or `format_as` is missing.
 7. Never log inside a formatter, a codec, a copy constructor used by a codec, or a user clock. A
    `static` with a destructor that a sink or formatter uses must exist before `Backend::start()`:
    the drain at exit runs after the destructors of statics constructed later, and on Windows one

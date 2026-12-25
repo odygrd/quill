@@ -61,7 +61,7 @@ old library is gone: two writers to one file interleave and break rotation.
 
 ## Verify
 
-1. Build every configuration. `Missing Codec for Type` and `type_is_unformattable_for` appear only
+1. Build every configuration. `Missing Codec for Type` and `Missing Formatter for Type` appear only
    where a type is logged: [types.md](types.md).
 2. Run a representative scenario with the old and the new build and compare level and message of
    every line, after `flush_log()` or a normal exit.

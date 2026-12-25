@@ -231,6 +231,8 @@ Changes what still compiles but behaves differently.
 - Quill compiles with GCC's and Clang's `-fno-exceptions` without defining `QUILL_NO_EXCEPTIONS`.
 - Include `quill/std/Span.h`, `quill/std/Expected.h` or `quill/std/ThreadId.h` to log a C++20 `std::span`, a C++23
   `std::expected` or a `std::thread::id`.
+- Logging an enum without `format_as()`, a pointer or another type that Quill cannot print gives a compile error that
+  says what to add, or what to log instead.
 - Log a C array or `std::array` of arithmetic atomics by including `quill/std/Array.h` and `quill/std/Atomic.h`.
   The calling thread reads each counter separately.
 - clang-tidy's `misc-include-cleaner` and include-what-you-use accept code that includes only Quill's public headers,

@@ -8,7 +8,7 @@ An argument needs a `quill::Codec<T>`, which copies it into the queue on the cal
 | Error | Cause | Fix |
 |---|---|---|
 | `static assertion failed` ... `Missing Codec for Type 'Arg'` | no codec: an STL type without its `quill/std/` header, a class without a codec, a `T*`, a smart pointer | include the header, add a codec, or convert the argument |
-| `type_is_unformattable_for<T, char>` has incomplete type | codec found, formatter missing: an enum without `format_as`, a class without `fmtquill::formatter<T>` | add one of the two |
+| `Missing Formatter for Type 'T'`; in a `fmtquill` call of your own, `type_is_unformattable_for<T, char>` | codec found, formatter missing: an enum without `format_as`, a class without `fmtquill::formatter<T>` | add one of the two |
 | in `quill::Codec<X> : quill::DeferredFormatCodec<X>`: `type/value mismatch at argument 1` (GCC), `must be a type` (Clang) or `is not a valid template type argument` (MSVC) for an `X` named `Version`; `cannot convert 'const X'` or `no viable conversion` for `Logger` or `Sink` | inside the specialisation `X` names a Quill entity | write `::X` or the qualified name |
 | `'msg' is not a constant expression` or `call to non-'constexpr' function` (GCC), `constexpr variable 'quill_macro_metadata_' must be initialized by a constant expression` (Clang), `C2131: expression did not evaluate to a constant` (MSVC) | the format is a variable, not a literal | `LOG_INFO(logger, "{}", msg)` |
 
@@ -169,7 +169,7 @@ Quill never uses `fmt::formatter<T>` or `std::formatter<T>`: it formats with its
 |---|---|
 | `T*` other than `char*`, a smart pointer | `static_cast<void const*>(p)` for the address (`p.get()` for a smart pointer), `*p` for the value |
 | another range, `fmt::join` | `fmtquill::join(range, ", ")` with `quill/DirectFormatCodec.h` and `quill/bundled/fmt/ranges.h`, or a `std::vector` |
-| `std::chrono::steady_clock::time_point` | a duration, such as `time_since_epoch()`; with `Chrono.h` the error is `type_is_unformattable_for` |
+| `std::chrono::steady_clock::time_point` | a duration, such as `time_since_epoch()`; with `Chrono.h` the error is `Missing Formatter for Type` |
 | `std::wstring` outside Windows | a UTF-8 `std::string` |
 
 `int8_t` and `uint8_t` print as numbers and `char` as a character; `{:d}` prints a `char` or a
