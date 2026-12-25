@@ -102,6 +102,9 @@ Respect the library layering:
   so a file that includes only that header passes clang-tidy's `misc-include-cleaner` and include-what-you-use.
   The `Check includes` step of `ubuntu.yml` checks every example and docs snippet, and the integration tests for
   missing includes, new files included, but not `include/` itself or the unit tests.
+- Do not name anything in a header like a macro of a popular library, such as Qt's `signals`: a program that includes
+  that library first would not compile. The `Check macro names` step of `ubuntu.yml` finds such names with
+  `python3 scripts/check_macro_names.py`.
 
 ## Updating Bundled libfmt
 

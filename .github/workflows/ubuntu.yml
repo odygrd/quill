@@ -200,6 +200,11 @@ jobs:
               "$GITHUB_WORKSPACE/test/integration_tests/"
           fi
 
+      # Names that a popular library, such as Qt or X11, defines as macros
+      - name: Check macro names
+        if: matrix.clang_tidy
+        run: python3 scripts/check_macro_names.py
+
       - name: Test
         working-directory: ${{github.workspace}}/../build
         run: |
