@@ -316,6 +316,9 @@ Changes what still compiles but behaves differently.
   reader blocked rotation and another reader prevented restoring a backup name.
 - On Windows, `RotatingFileSink` now retries removing an expired dated backup on later rotations if a reader kept
   the file open past the `max_backup_files` limit.
+- With GCC, Quill's headers no longer give warnings with `-Wnull-dereference`, with `-fsanitize=thread`, with
+  `-Wsign-conversion`, `-Wshadow` or `-Wredundant-decls` on MinGW or, for log statements without arguments, with
+  `-std=c++17 -pedantic`.
 - With MSVC `/W4 /WX`, a program with a global variable named `logger` or `logger_ptr` no longer fails to compile
   with C4459 in Quill's headers, e.g. when it calls the macro-free functions or `Frontend::remove_logger()`. The
   bundled fmt no longer gives this warning with Visual Studio 2019 in C++20.

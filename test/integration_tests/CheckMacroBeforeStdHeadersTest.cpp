@@ -4,9 +4,12 @@
 
 #include <cstdlib>
 
-// Unreal Engine and Apple's <AssertMacros.h> define a function-like macro named check, which can be
-// defined before an application includes Quill
+// Unreal Engine and Apple's <AssertMacros.h> define a function-like macro named check, and Qt
+// defines signals, slots and emit, which can all be defined before an application includes Quill
 #define check(expr) ((expr) ? static_cast<void>(0) : std::abort())
+#define signals public
+#define slots
+#define emit
 
 #include "quill/Backend.h"
 #include "quill/Frontend.h"

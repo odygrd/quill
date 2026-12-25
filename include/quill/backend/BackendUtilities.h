@@ -157,7 +157,7 @@ QUILL_ATTRIBUTE_COLD inline void set_cpu_affinity(QUILL_MAYBE_UNUSED std::vector
   auto ret = SetThreadAffinityMask(GetCurrentThread(), mask);
   if (ret == 0)
   {
-    auto const last_error = std::error_code(GetLastError(), std::system_category());
+    auto const last_error = std::error_code(static_cast<int>(GetLastError()), std::system_category());
 
     QUILL_THROW(
       QuillError{std::string{"Failed to set cpu affinity - errno: " + std::to_string(last_error.value()) +
@@ -173,7 +173,8 @@ QUILL_ATTRIBUTE_COLD inline void set_cpu_affinity(QUILL_MAYBE_UNUSED std::vector
   // Get the mach thread bound to this thread
   thread_port_t mach_thread = pthread_mach_thread_np(pthread_self());
 
-  auto const err = thread_policy_set(mach_thread, THREAD_AFFINITY_POLICY, (thread_policy_t)&policy, 1);
+  auto const err =
+    thread_policy_set(mach_thread, THREAD_AFFINITY_POLICY, reinterpret_cast<thread_policy_t>(&policy), 1);
   if (QUILL_UNLIKELY(err != KERN_SUCCESS))
   {
     QUILL_THROW(QuillError{std::string{"Failed to set cpu affinity - error: "} +

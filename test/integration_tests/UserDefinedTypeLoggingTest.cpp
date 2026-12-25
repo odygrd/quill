@@ -190,8 +190,10 @@ struct quill::Codec<TaggedType>
 
     // std::vector<std::string> decodes as std::vector<std::string_view>, which decode_members()
     // cannot assign to the member, so decode it separately, in the encoded order
-    auto const tags = Codec<std::vector<std::string>>::decode_arg(buffer);
-    tagged.tags.assign(tags.begin(), tags.end());
+    for (std::string_view const tag : Codec<std::vector<std::string>>::decode_arg(buffer))
+    {
+      tagged.tags.emplace_back(tag);
+    }
 
     decode_members(buffer, tagged, tagged.value, tagged.venue);
     return tagged;

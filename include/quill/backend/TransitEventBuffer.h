@@ -10,6 +10,7 @@
 #include "quill/backend/TransitEvent.h"
 #include "quill/bundled/fmt/format.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/Common.h"
 #include "quill/core/LogLevel.h"
 #include "quill/core/MacroMetadata.h"
 #include "quill/core/MathUtilities.h"
@@ -89,12 +90,10 @@ public:
     return *this;
   }
 
+  /** @return the oldest event. The buffer must not be empty */
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT TransitEvent* front() noexcept
   {
-    if (_reader_pos == _writer_pos)
-    {
-      return nullptr;
-    }
+    QUILL_ASSERT(!empty(), "TransitEventBuffer::front() called on an empty buffer");
     return &_storage[_reader_pos & _mask];
   }
 

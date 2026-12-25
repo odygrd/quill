@@ -1,3 +1,9 @@
+// The test uses the writer after close(), and GCC sees that its logger is a null pointer then
+#if defined(__GNUC__) && !defined(__clang__)
+  #pragma GCC diagnostic ignored "-Wnull-dereference"
+  #pragma GCC diagnostic ignored "-Wstringop-overflow"
+#endif
+
 #include "doctest/doctest.h"
 
 #include "misc/TestUtilities.h"

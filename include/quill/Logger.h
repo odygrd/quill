@@ -208,10 +208,27 @@ public:
                 "Custom frontend options must derive from quill::FrontendOptions");
 
   /**
-   * @private Declared only. The log macros read the frontend options of a logger handle with
-   * decltype(logger->frontend_options_tag()), which needs its `operator->` and no `operator*`.
+   * @private The level check of the log macros. Without FrontendOptions::check_runtime_log_level
+   * it is always true, except for LogLevel::Backtrace.
    */
-  static frontend_options_t frontend_options_tag();
+  template <LogLevel log_statement_level>
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT bool is_statement_enabled() const noexcept
+  {
+    if constexpr (frontend_options_t::check_runtime_log_level || (log_statement_level == LogLevel::Backtrace))
+    {
+      return this->template should_log_statement<log_statement_level>();
+    }
+    else
+    {
+      return true;
+    }
+  }
+
+  /** @private The check of LOG_BINARY: LogLevel::None mutes the logger, if it checks its level */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT bool is_binary_enabled() const noexcept
+  {
+    return !frontend_options_t::check_runtime_log_level || (get_log_level() != LogLevel::None);
+  }
 
   using clock_type = typename frontend_options_t::clock_type;
 
