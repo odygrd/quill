@@ -3625,9 +3625,20 @@ private:
           {
             // Forward the message using the computed log statement that passed the filter
             sink->write_log(record);
+
+            if (record.log_level >= sink->_flush_level.load(std::memory_order_relaxed))
+            {
+              _flush_after_record(*sink);
+            }
           }
         });
     }
+  }
+
+  /** Not inlined into the function above, which writes each record and would get slower */
+  QUILL_NOINLINE QUILL_ATTRIBUTE_COLD static void _flush_after_record(Sink& sink)
+  {
+    sink.flush_sink(SinkFlushReason::AfterRecord);
   }
 
   /**

@@ -132,6 +132,7 @@ A `LOG_*` call checks the level, copies each argument into the queue and reads t
 |---|---|
 | none | an idle backend reads new records when it wakes, every `sleep_duration`; sinks are flushed when the backend is idle, at most every `sink_min_flush_interval`, and under constant load only when a file buffer fills |
 | `logger->flush_log()` | blocks until the backend has written and flushed the records that the calling thread logged before it; a record of another thread can still be pending |
+| `sink->set_flush_level(quill::LogLevel::Error)` (v15) | the backend flushes that sink right after each record at or above the level, and the log call does not wait. `LogLevel::None`, the default, turns it off |
 | `logger->set_immediate_flush(1)` | every log call of that logger waits until the backend thread has written it, and an idle one first sleeps until the end of `sleep_duration`; `0` turns it off. Only to debug a logger; with `BackendOptions::synchronous` it has no effect |
 
 - Without a running backend `flush_log()` returns at once and the records stay queued: before
