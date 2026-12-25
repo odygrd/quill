@@ -21,6 +21,30 @@ QUILL_BEGIN_NAMESPACE
 
 namespace detail
 {
+/** Tells how to make a type printable, in place of the errors of {fmt} */
+template <typename T>
+constexpr bool assert_formattable()
+{
+  constexpr bool is_formattable = fmtquill::is_formattable<T>::value;
+
+  static_assert(
+    is_formattable,
+    "\n"
+    "+------------------------------------------------------------------------------+\n"
+    "|                       Missing Formatter for Type 'T'                         |\n"
+    "+------------------------------------------------------------------------------+\n"
+    "\n"
+    "The compiler shows the type as 'T', e.g. [with T = Color]. If it is, or contains:\n"
+    "1. An enum: define format_as() next to it to log its name or its number, e.g.\n"
+    "   inline int format_as(Color color) { return static_cast<int>(color); }\n"
+    "   or cast the value to a number in the log statement.\n"
+    "2. A type of your own: specialize fmtquill::formatter or define format_as() for it.\n"
+    "\n"
+    "For more information see https://quillcpp.readthedocs.io/en/latest/recipes.html\n");
+
+  return is_formattable;
+}
+
 // The nodes are not nested in DynamicArgList: nvcc 12 makes GCC warn with -Wall ("declared with
 // greater visibility than the type of its field") when a class template nested in a class is
 // instantiated with a type from an anonymous namespace
@@ -110,7 +134,10 @@ private:
   template <typename T>
   void emplace_arg(T&& arg)
   {
-    _data.emplace_back(static_cast<T&&>(arg));
+    if constexpr (detail::assert_formattable<std::remove_reference_t<T>>())
+    {
+      _data.emplace_back(static_cast<T&&>(arg));
+    }
   }
 
 public:
