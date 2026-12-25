@@ -173,7 +173,8 @@ The writer's logger starts at ``Info`` independently of ``QUILL_LOG_LEVEL``. Res
 writes. ``Frontend::get_all_loggers()`` also returns the loggers of binary, pcap and CSV writers, whose
 names start with ``__binary__`` or ``__csv__``. Skip them in a loop that logs text, or the text is
 interleaved with their data, and in a loop that sets log levels: ``LogLevel::None`` stops a writer, and any
-other level starts a disabled writer again. ``Frontend::get_valid_logger()`` never returns them.
+other level starts a disabled writer again. ``Frontend::set_log_level()`` and ``Frontend::get_valid_logger()``
+skip them.
 
 With ``FrontendOptions::check_runtime_log_level`` enabled (the default), call ``writer.disable()`` to set its
 logger to ``None``.

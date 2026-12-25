@@ -151,6 +151,31 @@ public:
       });
   }
 
+  /** Sets the level of every logger that takes log statements, and of those created later */
+  QUILL_ATTRIBUTE_COLD void set_log_level(LogLevel log_level)
+  {
+    if (log_level == LogLevel::Backtrace)
+    {
+      // Before the lock is taken: if nobody catches this error, the crash handler needs the lock
+      QUILL_THROW(QuillError{"LogLevel::Backtrace is only used internally. Please don't use it."});
+    }
+
+    LockGuard const lock{_spinlock};
+
+    for (auto const& elem : _loggers)
+    {
+      if (!_is_writer_logger(*elem))
+      {
+        elem->set_log_level(log_level);
+      }
+    }
+
+    // In place of the level of QUILL_LOG_LEVEL
+    _env_log_level = log_level;
+    _has_env_log_level = true;
+    _env_log_level_parsed = true;
+  }
+
   /***/
   QUILL_NODISCARD size_t get_number_of_loggers() const noexcept
   {
