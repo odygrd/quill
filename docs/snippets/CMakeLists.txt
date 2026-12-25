@@ -37,6 +37,7 @@ set(EXAMPLE_TARGETS
         quill_docs_synchronous_logging
         quill_docs_timestamp_types
         quill_docs_trivially_copyable_codec
+        quill_docs_unit_test_logs
 )
 
 # Snippets that need a platform API

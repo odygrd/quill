@@ -82,7 +82,7 @@ The fixed severity levels support these forms:
 - ``LOG_<LEVEL>_LIMIT_AT(min_interval, now, logger, fmt, ...)`` applies the same limit using the
   caller's clock reading.
 - ``LOG_<LEVEL>_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)`` logs once every ``n_occurrences`` calls
-  of its call site on each thread.
+  of its call site on each thread, and with ``0`` only the first call.
 - ``LOG_<LEVEL>_TAGS(logger, tags, fmt, ...)``
 
 Include ``<chrono>`` for the duration passed to ``_LIMIT``. For ``_LIMIT_AT``, pass non-negative integer

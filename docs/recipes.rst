@@ -867,3 +867,14 @@ Include ``quill/HelperMacros.h`` to generate a codec specialization for a stream
     QUILL_LOGGABLE_DEFERRED_FORMAT(Product)
 
 Both helpers require an ``operator<<`` for the type.
+
+Checking Logs in Unit Tests
+---------------------------
+Log to a sink that keeps the messages, and start the backend once for the test program with
+:ref:`synchronous logging <backend_options:synchronous logging>`. Each log call then writes its message before it
+returns. With a backend thread, call ``logger->flush_log()`` before reading the messages. Give the logger of each test
+its own name, as an existing name returns the existing logger with its sinks.
+
+.. literalinclude:: snippets/quill_docs_unit_test_logs.cpp
+   :language: cpp
+   :linenos:

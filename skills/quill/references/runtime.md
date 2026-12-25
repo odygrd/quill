@@ -229,4 +229,5 @@ quill::Logger* create_simulation_logger(std::shared_ptr<quill::Sink> sink, Simul
 - Without a backend, log calls only fill the queue, which grows: tests that never read the output
   can skip it only when they log little.
 - To assert on output, log to the `MemorySink` of [output.md](output.md), which stores each message
-  without the pattern, and read it after each thread that logged has called `logger->flush_log()`.
+  without the pattern, and read it after each thread that logged has called `logger->flush_log()`. With
+  `BackendOptions::synchronous` (v15) the message is there when the log call returns.

@@ -72,6 +72,17 @@ TEST_CASE("log_arguments_evaluation")
   LOG_INFO_LIMIT_EVERY_N(1, logger_expression(), "Every N logger expression {}", 1);
   REQUIRE_EQ(logger_evaluation_count, 3);
 
+  // Only a call that logs evaluates its arguments
+  size_t every_third_count{0};
+  size_t first_call_count{0};
+  for (size_t i = 0; i < 7; ++i)
+  {
+    LOG_INFO_LIMIT_EVERY_N(3, logger, "Every third call {}", ++every_third_count);
+    LOG_INFO_LIMIT_EVERY_N(0, logger, "First call {}", ++first_call_count);
+  }
+  REQUIRE_EQ(every_third_count, 3);
+  REQUIRE_EQ(first_call_count, 1);
+
   logger->init_backtrace(1, LogLevel::Error);
   LOG_BACKTRACE(logger_expression(), "Backtrace logger expression");
   REQUIRE_EQ(logger_evaluation_count, 4);
@@ -97,7 +108,7 @@ TEST_CASE("log_arguments_evaluation")
 
   // Read file and check
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 7);
+  REQUIRE_EQ(file_contents.size(), 11);
 
   testing::remove_file(filename);
 }
