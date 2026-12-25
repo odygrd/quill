@@ -590,8 +590,8 @@ public:
    * @note If `remove_logger()` is called from this or another thread, the return value
    *       of this function will become invalid.
    * @note The loggers that CsvWriter, BinaryWriter and PcapWriter create for their records are
-   *       included. Their names start with `__csv__` or `__binary__`: do not log text to them, and
-   *       skip them when setting the level of every logger.
+   *       included. Their names start with `__csv__` or `__binary__`: do not log text to them.
+   *       set_log_level() skips them.
    * @note Only the loggers of TFrontendOptions are returned. Without RTTI their type cannot be
    *       checked: the loggers of other FrontendOptions are returned too, cast to the wrong type,
    *       so an application built without RTTI that uses several FrontendOptions must not call it.
@@ -627,6 +627,18 @@ public:
   QUILL_NODISCARD static logger_t* get_valid_logger()
   {
     return static_cast<logger_t*>(detail::LoggerManager::instance().get_valid_logger_if(&_has_frontend_options));
+  }
+
+  /**
+   * @brief Sets the log level of every logger, and of the loggers created later in place of the
+   * default or of the level of QUILL_LOG_LEVEL. Logger::set_log_level() still changes one logger.
+   * @note It applies to the loggers of every FrontendOptions, except those that CsvWriter,
+   * BinaryWriter and PcapWriter create for their records.
+   * @param log_level The new log level.
+   */
+  QUILL_ATTRIBUTE_COLD static void set_log_level(LogLevel log_level)
+  {
+    detail::LoggerManager::instance().set_log_level(log_level);
   }
 
   /**

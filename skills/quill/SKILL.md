@@ -120,7 +120,8 @@ target_link_libraries(app PRIVATE app_log) # every target that logs
 
 `<LEVEL>` is `TRACE_L3` (most verbose), `TRACE_L2`, `TRACE_L1`, `DEBUG`, `INFO`, `NOTICE`,
 `WARNING`, `ERROR` or `CRITICAL`. A logger starts at `Info`:
-`logger->set_log_level(quill::LogLevel::Debug)`.
+`logger->set_log_level(quill::LogLevel::Debug)`, or for every logger, also those created later,
+`quill::Frontend::set_log_level(quill::LogLevel::Debug)` (v15).
 
 | Statement | Result |
 |---|---|

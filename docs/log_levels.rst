@@ -21,14 +21,20 @@ admits Info, Notice, Warning, Error and Critical.
    logger->set_log_level(quill::LogLevel::TraceL3);
 
 Change the threshold at any time, for example from command-line arguments, a configuration file or application code.
+``quill::Frontend::set_log_level()`` sets it for every logger, and for the loggers created later:
+
+.. code-block:: cpp
+
+   quill::Frontend::set_log_level(quill::LogLevel::Debug);
+
 With ``FrontendOptions::check_runtime_log_level`` enabled, the default, ``LogLevel::None`` suppresses text and
 binary writes on that logger. Every other level admits binary records.
 
 Setting the Log Level from the Environment
 -------------------------------------------
 
-``QUILL_LOG_LEVEL`` overrides the default at logger creation. Existing loggers keep their levels. You can
-still change them with ``set_log_level()``.
+``QUILL_LOG_LEVEL`` overrides the default at logger creation, until ``Frontend::set_log_level()`` is called.
+Existing loggers keep their levels. You can still change them with ``set_log_level()``.
 
 The accepted, case-insensitive values are ``tracel3``/``trace_l3``, ``tracel2``/``trace_l2``, ``tracel1``/``trace_l1``, ``debug``,
 ``info``, ``notice``, ``warning``/``warn``, ``error``/``err``, ``critical`` and ``none``. The internal ``backtrace`` level

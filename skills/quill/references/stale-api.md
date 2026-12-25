@@ -105,13 +105,13 @@ Apply the rows marked v15, then re-check behaviour that changed without a compil
 set to `LogLevel::None` also stops its `LOG_BINARY` records and CSV rows, unless
 `FrontendOptions::check_runtime_log_level` is `false`; the loggers of `CsvWriter`, `BinaryWriter`
 and `PcapWriter` start at `LogLevel::Info`, `get_valid_logger()` no longer returns them, and code
-that logs to or sets the level of every logger of `get_all_loggers()` must skip their `__csv__` and
-`__binary__` names; every `Backend::start()` on POSIX blocks `BackendOptions::blocked_signals` on
-the backend thread; with `SignalHandlerOptions` the backend writes the signal message after the
-queued records, with its own timestamp, a sink writing to a closed pipe or past the file
-size limit ends the program by `SIGPIPE` or `SIGXFSZ` unless the application ignores them, and on
-Windows Ctrl+C exits with status 0 only when the backend has a logger for the message, and `abort()`
-flushes and ends as without Quill, not with exit code 3 as after `init_signal_handler()`; a rotating
+that logs to every logger of `get_all_loggers()` must skip their `__csv__` and `__binary__` names
+(`Frontend::set_log_level()` sets the level of the others); every `Backend::start()` on POSIX blocks
+`BackendOptions::blocked_signals` on the backend thread; with `SignalHandlerOptions` the backend
+writes the signal message after the queued records, with its own timestamp, a sink writing to a
+closed pipe or past the file size limit ends the program by `SIGPIPE` or `SIGXFSZ` unless the
+application ignores them, and on Windows Ctrl+C exits with status 0 only when the backend has a
+logger for the message, and `abort()` flushes and ends as without Quill, not with exit code 3 as after `init_signal_handler()`; a rotating
 sink with rotation configured throws `QuillError` when its file name is a symbolic link; with
 `add_metadata_to_multi_line_logs`, the default, a multi-line message with named arguments gets the
 metadata on every line, unless the pattern has `%(named_args)`; the logfmt sinks write the thread's

@@ -161,7 +161,7 @@ Changes what still compiles but behaves differently.
 - The loggers of `CsvWriter`, `BinaryWriter` and `PcapWriter` now start at `LogLevel::Info`, whatever
   `QUILL_LOG_LEVEL` sets, and `Frontend::get_valid_logger()` no longer returns them. Code that logs text to, or sets
   the level of, every logger of `Frontend::get_all_loggers()` must skip them: their names start with `__csv__` or
-  `__binary__`.
+  `__binary__`. To set the levels, call the new `Frontend::set_log_level()` instead.
 - `LogfmtFileSink` and `LogfmtConsoleSink` now write the thread's MDC fields after the named arguments, e.g.
   `msg="Request done" status=200 request_id=42`. Before, a logfmt line had none of the fields set with
   `Logger::set_mdc()`.
@@ -210,6 +210,7 @@ Changes what still compiles but behaves differently.
 - Set `BackendOptions::synchronous` to log without a backend thread, e.g. in a small tool, a test or a debugger: each
   log call writes its record and flushes the sinks before it returns, unless `FrontendOptions::enable_immediate_flush`
   is `false`. Custom sinks get these flushes with the new `SinkFlushReason::AfterRecord`.
+- `Frontend::set_log_level()` sets the log level of every logger, and of the loggers created later.
 - `Sink::set_flush_level(LogLevel::Error)` flushes a sink as soon as the backend has written an error, so that it is in
   the log file if the program is killed later. The thread that logs does not wait.
 - A process that is forked while the backend runs, e.g. by a pre-forking server, `daemon()` or a GoogleTest death test,
