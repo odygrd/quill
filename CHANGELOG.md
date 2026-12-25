@@ -307,6 +307,8 @@ Changes what still compiles but behaves differently.
   backend thread that aborts while writing the last records no longer hangs the exit.
 - On Windows, the crash messages name an uncaught C++ exception, `Uncaught C++ exception` instead of
   `Unrecognized Exception`.
+- When a Windows program runs under Wine, creating a `FileSink` or another file sink no longer throws "Cannot query
+  file sink directory case sensitivity".
 - On Windows, a `RotatingFileSink` whose file another process holds open without delete sharing, e.g. a log viewer,
   no longer stops the backend for 250 ms at each rotation attempt. As on the other platforms, a failed size or time
   rotation is retried by a write at least a second later.
