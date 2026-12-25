@@ -264,13 +264,17 @@ struct TransitEvent
     ExtraData() = default;
 
     /** Copies the named args and the MDC. TransitEvent::copy_to() copies the runtime metadata */
-    ExtraData(ExtraData const& other) : named_args(other.named_args), mdc(other.mdc) {}
+    ExtraData(ExtraData const& other)
+      : named_args(other.named_args), unquoted_named_args(other.unquoted_named_args), mdc(other.mdc)
+    {
+    }
 
     ExtraData& operator=(ExtraData const& other) = delete;
 
     // Additional fields that are used for some features as a separate structure to keep
     // TransitEvent size smaller for the main scenarios
     std::vector<std::pair<std::string, std::string>> named_args;
+    uint64_t unquoted_named_args{0}; /**< see LogRecord::unquoted_named_args */
     std::shared_ptr<MdcSnapshot const> mdc;
 
     /**

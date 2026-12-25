@@ -147,6 +147,16 @@ public:
     _timestamp_format = timestamp_format;
   }
 
+  /**
+   * @brief Writes the named arguments that are numbers or bools without quotes, e.g. "status":200
+   * rather than "status":"200". False by default.
+   * @note Only a precision and the types d, e, f and g keep a value a number, e.g. "{ratio:.2f}".
+   * With any other format, e.g. "{status:x}" or "{status:04}", it stays a string, and so do "nan"
+   * and "inf", and the named arguments after the first 64 of a statement.
+   * @param typed_values True to write them without quotes.
+   */
+  QUILL_ATTRIBUTE_COLD void set_typed_values(bool typed_values) { _typed_values = typed_values; }
+
   /** Getters **/
   QUILL_NODISCARD std::string const& timestamp_key() const noexcept { return _timestamp_key; }
   QUILL_NODISCARD std::string const& file_name_key() const noexcept { return _file_name_key; }
@@ -165,6 +175,7 @@ public:
     return _log_level_descriptions[static_cast<size_t>(log_level)];
   }
   QUILL_NODISCARD TimestampFormat timestamp_format() const noexcept { return _timestamp_format; }
+  QUILL_NODISCARD bool typed_values() const noexcept { return _typed_values; }
 
 private:
   std::string _timestamp_key{"timestamp"};
@@ -178,6 +189,7 @@ private:
   std::string _mdc_key;
   std::array<std::string, LogLevelCount> _log_level_descriptions;
   TimestampFormat _timestamp_format{TimestampFormat::EpochNanoseconds};
+  bool _typed_values{false};
 };
 
 namespace detail
@@ -395,13 +407,15 @@ protected:
    * Appends a `,"key":"value"` field for each named argument. A key that `is_field_key` finds among
    * the fields of the record gets the first of `_1`, `_2` and so on that neither a
    * field nor another named argument has
+   * @param unquoted_args bit i is set for a value without quotes, see LogRecord::unquoted_named_args
    */
   template <typename TIsFieldKey>
-  QUILL_ATTRIBUTE_HOT static void _append_json_named_args(fmtquill::memory_buffer& out,
-                                                          std::vector<std::pair<std::string, std::string>> const& named_args,
-                                                          TIsFieldKey const& is_field_key)
+  QUILL_ATTRIBUTE_HOT static void _append_json_named_args(
+    fmtquill::memory_buffer& out, std::vector<std::pair<std::string, std::string>> const& named_args,
+    TIsFieldKey const& is_field_key, uint64_t const unquoted_args = 0)
   {
     size_t const args_offset = out.size();
+    uint64_t unquoted = unquoted_args;
     for (auto const& [key, value] : named_args)
     {
       append_to_buffer(out, std::string_view{",\""});
@@ -422,11 +436,12 @@ protected:
       {
         // Repair can turn distinct byte strings into the same key, including keys already emitted.
         out.try_resize(args_offset);
-        _append_repaired_json_named_args(out, named_args, is_field_key);
+        _append_repaired_json_named_args(out, named_args, is_field_key, unquoted_args);
         return;
       }
 
-      _append_json_named_arg_value(out, value);
+      _append_json_named_arg_value(out, value, (unquoted & 1) != 0);
+      unquoted >>= 1;
     }
   }
 
@@ -449,17 +464,31 @@ protected:
     }
   }
 
-  static void _append_json_named_arg_value(fmtquill::memory_buffer& out, std::string_view value)
+  static void _append_json_named_arg_value(fmtquill::memory_buffer& out, std::string_view value,
+                                           bool unquoted = false)
   {
+    if (QUILL_UNLIKELY(unquoted))
+    {
+      _append_unquoted_json_named_arg_value(out, value);
+      return;
+    }
+
     append_to_buffer(out, std::string_view{"\":\""});
     append_json_escaped(out, value);
     append_to_buffer(out, std::string_view{"\""});
   }
 
+  /** Kept out of line, so that the compiler still inlines the short copies of a quoted value */
+  QUILL_NOINLINE static void _append_unquoted_json_named_arg_value(fmtquill::memory_buffer& out, std::string_view value)
+  {
+    append_to_buffer(out, std::string_view{"\":"});
+    append_to_buffer(out, value);
+  }
+
   template <typename TIsFieldKey>
   QUILL_ATTRIBUTE_COLD QUILL_NOINLINE static void _append_repaired_json_named_args(
     fmtquill::memory_buffer& out, std::vector<std::pair<std::string, std::string>> const& named_args,
-    TIsFieldKey const& is_field_key)
+    TIsFieldKey const& is_field_key, uint64_t unquoted_args)
   {
     std::vector<std::string> keys;
     keys.reserve(named_args.size());
@@ -493,7 +522,8 @@ protected:
 
       append_to_buffer(out, std::string_view{",\""});
       append_json_escaped(out, emitted_keys.back());
-      _append_json_named_arg_value(out, named_args[i].second);
+      _append_json_named_arg_value(out, named_args[i].second, (unquoted_args & 1) != 0);
+      unquoted_args >>= 1;
     }
   }
 
@@ -777,7 +807,7 @@ private:
      * key is empty
      */
     explicit ConfiguredJsonLayout(JsonSinkConfig const& config)
-      : _timestamp_format(config.timestamp_format())
+      : _timestamp_format(config.timestamp_format()), _typed_values(config.typed_values())
     {
       // Every record has a message. A config that was moved from can have an empty key too
       if (config.message_key().empty())
@@ -883,8 +913,10 @@ private:
 
       if (record.named_args)
       {
-        _append_json_named_args(json_message, *record.named_args,
-                                [this](std::string_view key) { return _is_field_key(key); });
+        _append_json_named_args(
+          json_message, *record.named_args,
+          [this](std::string_view key) { return _is_field_key(key); },
+          _typed_values ? record.unquoted_named_args : 0);
       }
     }
 
@@ -940,6 +972,7 @@ private:
     /** RFC 3339 in UTC with nanoseconds, without the Z of UTC that follows it */
     TimestampFormatter _timestamp_formatter{"%Y-%m-%dT%H:%M:%S.%Qns", Timezone::GmtTime};
     JsonSinkConfig::TimestampFormat _timestamp_format;
+    bool _typed_values;
   };
 
   // Only the built-in layouts substitute the diagnostic text. Custom generate_json_message()

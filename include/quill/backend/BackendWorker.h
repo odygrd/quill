@@ -3516,6 +3516,7 @@ private:
     record.log_level_short_code = log_level_to_string(
       record.log_level, _options.log_level_short_codes.data(), _options.log_level_short_codes.size());
     record.named_args = transit_event.get_named_args();
+    record.unquoted_named_args = record.named_args ? transit_event.extra_data->unquoted_named_args : 0;
     record.log_message = transit_event.formatted_msg;
     auto const* mdc = transit_event.mdc();
     record.mdc = mdc ? std::string_view{mdc->formatted} : std::string_view{};
@@ -4508,6 +4509,46 @@ private:
     }
   }
 
+  /** @return LogRecord::unquoted_named_args for the values of `named_args` */
+  QUILL_NODISCARD uint64_t _get_unquoted_named_args(std::vector<std::pair<std::string, std::string>> const& named_args,
+                                                    std::vector<std::pair<std::string, std::string>> const& arg_names) const
+  {
+    uint64_t unquoted_named_args{0};
+
+    // The occurrence count of a rate-limited record is the last argument and the last value
+    for (size_t i = 0; (i < static_cast<size_t>(_format_args_store.size())) && (i < 64); ++i)
+    {
+      std::string const& value = named_args[i].second;
+      auto const type = _format_args_store.data()[i].type();
+      bool const is_number_or_bool =
+        fmtquill::detail::is_arithmetic_type(type) && (type != fmtquill::detail::type::char_type);
+
+      // Not for "nan" and "inf", which JSON does not have. "true" and "false" end with an e. A
+      // value is empty when the statement has fewer arguments than names
+      if (is_number_or_bool && !value.empty() && (_is_digit(value.back()) || (value.back() == 'e')) &&
+          ((i >= arg_names.size()) || _is_json_number_spec(arg_names[i].second)))
+      {
+        unquoted_named_args |= uint64_t{1} << i;
+      }
+    }
+
+    return unquoted_named_args;
+  }
+
+  /**
+   * @param format_spec empty, or starts with a colon, e.g. ":.2f"
+   * @return true if the spec writes a number in decimal and without padding, as JSON has it
+   */
+  QUILL_NODISCARD static bool _is_json_number_spec(std::string const& format_spec)
+  {
+    // A digit after the colon is a width
+    return (format_spec.size() < 2) ||
+      (!_is_digit(format_spec[1]) &&
+       (format_spec.find_first_not_of(".0123456789deEfFgG", 1) == std::string::npos));
+  }
+
+  QUILL_NODISCARD static bool _is_digit(char c) { return (c >= '0') && (c <= '9'); }
+
   /**
    * Formats the value of each named argument. The values are sanitized after the message is built
    * from them, see _sanitize_named_arg_values()
@@ -4521,6 +4562,7 @@ private:
     transit_event->ensure_extra_data();
 
     auto* named_args = &transit_event->extra_data->named_args;
+    transit_event->extra_data->unquoted_named_args = 0;
 
     if (arg_names.empty())
     {
@@ -4563,6 +4605,7 @@ private:
     QUILL_TRY
     {
       _format_and_split_arguments(arg_names, *named_args, _format_args_store, user_arg_count, _named_arg_value_buffer);
+      transit_event->extra_data->unquoted_named_args = _get_unquoted_named_args(*named_args, arg_names);
       values_formatted = true;
     }
 #if !defined(QUILL_NO_EXCEPTIONS)
@@ -4586,9 +4629,13 @@ private:
       return;
     }
 
+    uint64_t named_arg_bit{1};
+
     for (auto& named_arg : transit_event->extra_data->named_args)
     {
-      QUILL_TRY { sanitize_non_printable_chars(named_arg.second, _printable_chars); }
+      bool is_changed{true};
+
+      QUILL_TRY { is_changed = sanitize_non_printable_chars(named_arg.second, _printable_chars); }
 #if !defined(QUILL_NO_EXCEPTIONS)
       QUILL_CATCH_ALL()
       {
@@ -4597,6 +4644,14 @@ private:
         named_arg.second.clear();
       }
 #endif
+
+      if (is_changed)
+      {
+        // JSON cannot have the value without quotes anymore, e.g. when -1 became \x2D1
+        transit_event->extra_data->unquoted_named_args &= ~named_arg_bit;
+      }
+
+      named_arg_bit <<= 1;
     }
   }
 
