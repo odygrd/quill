@@ -318,6 +318,7 @@ set(HEADER_FILES
         include/quill/std/Complex.h
         include/quill/std/Deque.h
         include/quill/std/detail/SequenceCodec.h
+        include/quill/std/Expected.h
         include/quill/std/FilesystemPath.h
         include/quill/std/ForwardList.h
         include/quill/std/List.h
@@ -325,8 +326,10 @@ set(HEADER_FILES
         include/quill/std/Optional.h
         include/quill/std/Pair.h
         include/quill/std/Set.h
+        include/quill/std/Span.h
         include/quill/std/Stacktrace.h
         include/quill/std/SystemError.h
+        include/quill/std/ThreadId.h
         include/quill/std/Tuple.h
         include/quill/std/UnorderedMap.h
         include/quill/std/UnorderedSet.h

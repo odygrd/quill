@@ -229,6 +229,8 @@ Changes what still compiles but behaves differently.
   threads write to it. It needs `FrontendOptions::check_runtime_log_level`, enabled by default.
 - Define `QUILL_DISABLE_LOG_BINARY` to compile out `LOG_BINARY` calls, including their arguments.
 - Quill compiles with GCC's and Clang's `-fno-exceptions` without defining `QUILL_NO_EXCEPTIONS`.
+- Include `quill/std/Span.h`, `quill/std/Expected.h` or `quill/std/ThreadId.h` to log a C++20 `std::span`, a C++23
+  `std::expected` or a `std::thread::id`.
 - Log a C array or `std::array` of arithmetic atomics by including `quill/std/Array.h` and `quill/std/Atomic.h`.
   The calling thread reads each counter separately.
 - clang-tidy's `misc-include-cleaner` and include-what-you-use accept code that includes only Quill's public headers,

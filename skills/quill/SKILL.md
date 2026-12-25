@@ -145,7 +145,7 @@ target_link_libraries(app PRIVATE app_log) # every target that logs
 | Your type that owns its data | `fmtquill::formatter<T>` or `format_as(T)`, plus `template <> struct quill::Codec<T> : quill::DeferredFormatCodec<T> {};` (`quill/DeferredFormatCodec.h`) |
 | Your type with pointer, reference or `std::string_view` members | the same with `quill::DirectFormatCodec<T>` (`quill/DirectFormatCodec.h`), which formats on the calling thread. A `DeferredFormatCodec` copies the object and the backend formats the copy later, when such members dangle |
 | Your type with only `operator<<` | `QUILL_LOGGABLE_DEFERRED_FORMAT(T)` or `QUILL_LOGGABLE_DIRECT_FORMAT(T)` (`quill/HelperMacros.h`) |
-| `T*`, smart pointers, `std::thread::id`, exceptions | not loggable: pass `static_cast<void const*>(p)`, `*p`, `e.what()` |
+| `T*`, smart pointers, exceptions | not loggable: pass `static_cast<void const*>(p)`, `*p`, `e.what()` |
 
 ## Decisions
 
