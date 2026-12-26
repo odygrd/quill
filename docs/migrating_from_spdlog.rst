@@ -196,7 +196,8 @@ Loggers
    * - ``spdlog::drop("name")``
      - ``quill::Frontend::remove_logger(logger)``; the pointer must not be used afterwards
    * - ``logger->sinks().push_back(sink)``
-     - create the logger with all its sinks
+     - create the logger with all its sinks, or :ref:`change the output at run time
+       <sinks:changing the output at run time>`
 
 See :doc:`loggers`.
 
@@ -228,7 +229,10 @@ Sinks
    * - ``win_eventlog_sink_mt(source)``
      - ``quill::WindowsEventLogSink`` with the source, and ``set_format_message(true)`` to write more than the message
    * - ``dist_sink_mt``
-     - a logger with several sinks
+     - a logger with several sinks, or :ref:`a sink whose output changes at run time
+       <sinks:changing the output at run time>`
+   * - ``dup_filter_sink_mt``
+     - :ref:`a filter that drops repeated messages <filters:creating a custom log filter>`
    * - ``callback_sink_mt``, ``ostream_sink_mt``, ``tcp_sink`` and other sinks
      - a class derived from ``quill::Sink``
    * - ``async_logger``, ``spdlog::thread_pool``

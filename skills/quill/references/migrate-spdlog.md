@@ -68,7 +68,7 @@ which it keeps; or accept that those statements can now be enabled at run time.
 | `logger->name()` | `logger->get_logger_name()` |
 | `spdlog::apply_all(fn)` | `for (quill::Logger* l : quill::Frontend::get_all_loggers()) { fn(l); }`, skipping the writers' loggers (names starting with `__csv__` or `__binary__`); with several `FrontendOptions` types, repeat it with the `FrontendImpl` of each |
 | `spdlog::drop("name")`, `spdlog::drop_all()` | `quill::Frontend::remove_logger(logger)`; no thread may use the pointer afterwards |
-| `logger->sinks().push_back(sink)` | not possible: create the logger with all its sinks, or remove and recreate it |
+| `logger->sinks().push_back(sink)` | create the logger with all its sinks; to change the output at run time, a [sink that passes its records on](https://quillcpp.readthedocs.io/en/latest/sinks.html#changing-the-output-at-run-time) |
 
 ## Sinks
 
@@ -83,7 +83,7 @@ which it keeps; or accept that those statements can now be enabled at run time.
 | `hourly_file_sink_mt` | `set_rotation_frequency_and_interval('H', 1)`. spdlog writes `app_2025-01-31_13.log`; Quill writes `app.log` and renames it at rotation, with `RotationNamingScheme::DateAndTime` after the time it was opened (`app.20250131_130002.log`) |
 | `null_sink_mt`, `syslog_sink_mt`, `systemd_sink_mt`, `android_sink_mt` | `quill::NullSink`, `SyslogSink`, `SystemdSink`, `AndroidSink` |
 | `qt_sink_mt(object, "method")`, `qt_color_sink_mt(text_edit, max_lines)` | `quill::QtSink` with the widget, which shows each level in its colour, and `text_edit->document()->setMaximumBlockCount(max_lines)`; another object: `QtSink(object, function)` |
-| `dist_sink_mt` | a logger with several sinks |
+| `dist_sink_mt` | a logger with several sinks; for `add_sink()` and `set_sinks()` at run time, a [sink that passes its records on](https://quillcpp.readthedocs.io/en/latest/sinks.html#changing-the-output-at-run-time) |
 | `dup_filter_sink_mt` | a `quill::Filter` that drops a record whose `log_message` repeats the previous one within the interval, without spdlog's `Skipped N duplicate messages..` line |
 | `msvc_sink_mt(check_debugger_present)`, `windebug_sink_mt` | `quill::WindowsDebuggerSink`; `WindowsDebuggerSinkConfig::set_check_debugger_present(false)` for `false` |
 | `win_eventlog_sink_mt(source, event_id)` | `quill::WindowsEventLogSink` with `source`; `WindowsEventLogSinkConfig::set_event_id(event_id)` unless 1000, and `set_format_message(true)`, as spdlog writes the whole line and Quill only the message |
