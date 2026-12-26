@@ -3433,6 +3433,14 @@ private:
   QUILL_NOINLINE QUILL_ATTRIBUTE_COLD void _report_out_of_order_timestamp(uint64_t late_ns)
   {
     uint64_t const late_us = late_ns / 1'000u;
+
+    if (late_us >= 1'000'000u)
+    {
+      // The clock was set back, which no grace period repairs. Compare the next records with its new time
+      _last_output_timestamp -= late_ns;
+      return;
+    }
+
     uint64_t const needed_grace_period_us =
       static_cast<uint64_t>(_options.log_timestamp_ordering_grace_period.count()) + late_us;
 

@@ -111,6 +111,15 @@ TEST_CASE("out_of_order_timestamp_notification")
   clock.set_timestamp(newest_ticks - ticks_of_microseconds_and_a_half(0));
   LOG_INFO(logger, "late by less than a microsecond");
 
+  // The clock was set back by two seconds, which no grace period repairs. The records that follow
+  // are compared with its new time
+  clock.set_timestamp(newest_ticks - ticks_of_microseconds_and_a_half(2'000'000));
+  LOG_INFO(logger, "clock set back");
+  clock.set_timestamp(newest_ticks - ticks_of_microseconds_and_a_half(900'000));
+  LOG_INFO(logger, "after the clock was set back");
+  clock.set_timestamp(newest_ticks);
+  LOG_INFO(logger, "newest again");
+
   // The default grace period of 5 us and 571 us make 576 us, reported as 600 us
   clock.set_timestamp(newest_ticks - ticks_of_microseconds_and_a_half(571));
   LOG_INFO(logger, "late by 571 us");
@@ -173,11 +182,12 @@ TEST_CASE("out_of_order_timestamp_notification")
 
   // The records are written as they are, in the order of the calls
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), 13);
+  REQUIRE_EQ(file_contents.size(), 16);
   REQUIRE_EQ(file_contents[1], "epoch clock moved backwards");
   REQUIRE_EQ(file_contents[2], "newest");
-  REQUIRE_EQ(file_contents[5], "late by 571 us");
-  REQUIRE_EQ(file_contents[10], "late by 5000 us");
+  REQUIRE_EQ(file_contents[5], "clock set back");
+  REQUIRE_EQ(file_contents[8], "late by 571 us");
+  REQUIRE_EQ(file_contents[13], "late by 5000 us");
 
   testing::remove_file(filename);
 }

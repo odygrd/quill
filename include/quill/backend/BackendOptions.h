@@ -239,7 +239,7 @@ struct BackendOptions
    * If regular output records arrive out of timestamp order, `error_notifier` suggests a larger
    * grace period based on the observed difference. Another message is emitted only when the
    * suggestion increases. User clocks that return `TimestampType::EpochNanoseconds` are excluded
-   * from the comparison.
+   * from the comparison, and a difference of a second or more is taken for a clock that was set back.
    *
    * A grace period of zero disables both the delay and the notification. The notification is
    * also suppressed when `ensure_monotonic_output_timestamps` corrects the output.

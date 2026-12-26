@@ -262,6 +262,8 @@ Changes what still compiles but behaves differently.
 - Fixed the backend occasionally writing records of different threads out of order: after a large
   `Logger::set_mdc()` grew a queue, after some `Frontend::shrink_thread_local_queue()` calls, or with
   `BackendOptions::log_timestamp_ordering_grace_period` when the newer record reached its deadline first.
+- When the system clock is set back by a second or more, `BackendOptions::error_notifier` no longer suggests a
+  `log_timestamp_ordering_grace_period` of that length, which also hid the suggestions that followed.
 - With the default TSC clock, log lines could be dated 1970-01-01 when the backend started on a machine where the
   system clock is slow to read, such as an emulated or overloaded virtual machine.
 - A static or global object that logs in its destructor could crash the program at exit, also when the backend started
