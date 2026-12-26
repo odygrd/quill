@@ -122,7 +122,7 @@ quill::Logger* create_memory_logger()
 - `record.log_metadata->has_no_braces()` reports a format known to contain no braces. Use
   `record.log_message` for the rendered text, which can also include a rate-limit count.
 - `flush_sink` gets the reason: `Periodic` from an idle backend, `Explicit` for `flush_log()`,
-  `Final` for `Backend::stop()`, `Synchronous` (v15) after a record, with
+  `Final` for `Backend::stop()`, `AfterRecord` (v15) after a record, with
   `Sink::set_flush_level()` or `BackendOptions::synchronous`.
 - Optional overrides: `write_metric(quill::MetricRecord const&)`,
   `write_binary(quill::BinaryRecord const&)`, `run_periodic_tasks()`.
