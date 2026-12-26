@@ -515,7 +515,7 @@ cd quill
 mkdir cmake_build
 cd cmake_build
 cmake ..
-make install
+cmake --build . --target install
 ```
 
 - **Custom Installation**: Specify a custom directory with `-DCMAKE_INSTALL_PREFIX=/path/to/install/dir`.

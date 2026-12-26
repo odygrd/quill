@@ -92,6 +92,18 @@ MDC Is Per Thread
 All loggers on a thread see its MDC. Other threads start with empty context and retain their own fields
 when one thread clears its map.
 
+A task that a thread pool runs therefore logs without the fields of the thread that created it. Pass it the values
+and set them in the task:
+
+.. code-block:: cpp
+
+   thread_pool.submit(
+     [logger, request_id]
+     {
+       auto request = logger->scoped_mdc("request_id", request_id);
+       LOG_INFO(logger, "Resizing the image");
+     });
+
 When the backend fails to apply a ``set_mdc()`` or ``erase_mdc()`` call, for example because a value's
 formatter throws or memory runs out, it reports the error through ``BackendOptions::error_notifier`` and does
 not apply the call again.

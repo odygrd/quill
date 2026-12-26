@@ -58,8 +58,8 @@ logger->erase_mdc("user");
 logger->clear_mdc();
 ```
 
-- The fields belong to the calling thread, whichever logger sets them, and are not inherited by
-  threads it starts. Clear them when a pooled thread finishes a request.
+- The fields belong to the calling thread, whichever logger sets them. A thread it starts and a task it
+  hands to a thread pool do not have them: pass the values and call `scoped_mdc()` there.
 - `auto request = logger->scoped_mdc("request_id", 42);` restores all previous fields on scope
   exit. Keep guards local, nested and on the same thread. End them before logger removal or backend stop.
 - The default pattern, `simple_logger()` and `simple_logger_with_signal_handler()` print the fields
