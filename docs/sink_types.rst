@@ -1,7 +1,7 @@
 .. title:: Sink Types
 
 .. meta::
-   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, logfmt, syslog, systemd, Android, Qt and null sinks, and their configuration options.
+   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, logfmt, syslog, systemd, Android, Qt, Windows debugger, Windows Event Log and null sinks, and their configuration options.
 
 Sink Types
 ==========
@@ -247,5 +247,32 @@ than a window can show. Log a ``QString`` with ``qUtf8Printable(text)``. This ex
 itself to the logger.
 
 .. literalinclude:: snippets/quill_docs_qt_sink.cpp
+   :language: cpp
+   :linenos:
+
+WindowsDebuggerSink
+~~~~~~~~~~~~~~~~~~~
+
+:cpp:class:`WindowsDebuggerSink` writes to the Output window of Visual Studio, or to another debugger, with
+``OutputDebugString()``. Without a debugger it writes nothing, unless
+``WindowsDebuggerSinkConfig::set_check_debugger_present(false)`` is called for a tool such as DebugView.
+
+WindowsEventLogSink
+~~~~~~~~~~~~~~~~~~~
+
+:cpp:class:`WindowsEventLogSink` writes events to the Windows Event Log: errors, warnings, and information for the
+levels below them. The Event Log is for the few messages that an administrator has to see, so set a log level filter.
+
+The name of the event source is typically that of the program. Register it once with administrator rights, e.g. in the
+installer. Without this the Event Viewer shows a note that the description of the event cannot be found, followed by the
+message, and ``Get-WinEvent`` shows an empty message. In Windows PowerShell:
+
+.. code-block:: powershell
+
+   New-EventLog -LogName Application -Source MyService
+
+This example uses both sinks.
+
+.. literalinclude:: snippets/quill_docs_windows_sinks.cpp
    :language: cpp
    :linenos:

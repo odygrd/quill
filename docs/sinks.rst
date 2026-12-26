@@ -32,7 +32,7 @@ rotation configured cannot be created through a link to its file, see
    It may create a sink for a different file.
 
 In ``QUILL_NO_EXCEPTIONS`` builds, conditions that throw ``QuillError`` usually invoke Quill's fatal error path.
-Backend file, stream or systemd sink I/O failures (such as a full disk or a failed reopen) still go to
+I/O failures of a file, stream, systemd or Event Log sink (such as a full disk or a failed reopen) still go to
 ``BackendOptions::error_notifier``, and the worker continues. A file sink destroyed on another thread, including
 at process exit, gives up records it cannot write.
 
