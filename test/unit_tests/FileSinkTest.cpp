@@ -281,6 +281,24 @@ TEST_CASE("append_custom_timestamp_to_file")
 }
 
 /***/
+TEST_CASE("append_custom_timestamp_with_a_colon_to_file")
+{
+  // Windows would write the records to a hidden stream of the file
+  fs::path const filename = "append_custom_timestamp_with_a_colon_to_file.log";
+
+  FileSinkConfig fsc;
+  fsc.set_filename_append_option(FilenameAppendOption::StartCustomTimestampFormat, "_%H:%M");
+
+#if !defined(_WIN32)
+  FileSink file_sink{filename, fsc};
+  REQUIRE(fs::exists(file_sink.get_filename()));
+  testing::remove_file(file_sink.get_filename());
+#elif !defined(QUILL_NO_EXCEPTIONS)
+  REQUIRE_THROWS_AS((FileSink{filename, fsc}), QuillError);
+#endif
+}
+
+/***/
 TEST_CASE("append_epoch_to_gmt_time_file_name")
 {
 #if !defined(_WIN32)

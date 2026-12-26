@@ -149,7 +149,8 @@ public:
    *
    * @param value The append type to set. Valid options are None, StartDate, StartDateTime, and StartCustomTimestampFormat.
    * @param append_filename_format_pattern Specifies a custom `strftime` format pattern to use for the filename. This parameter is
-   *                                       only applicable when `FilenameAppendOption::StartCustomTimestampFormat` is selected
+   *                                       only applicable when `FilenameAppendOption::StartCustomTimestampFormat` is selected.
+   *                                       On Windows, a pattern that gives a ':', e.g. `_%H:%M`, throws when the sink is created
    */
   QUILL_ATTRIBUTE_COLD void set_filename_append_option(
     FilenameAppendOption value, std::string_view append_filename_format_pattern = std::string_view{})
@@ -438,9 +439,21 @@ QUILL_NODISCARD inline fs::path append_datetime_to_filename(fs::path const& file
   uint64_t const timestamp_ns = static_cast<uint64_t>(
     std::chrono::duration_cast<std::chrono::nanoseconds>(timestamp.time_since_epoch()).count());
 
+  std::string const datetime = format_datetime_string(timestamp_ns, time_zone, append_filename_format_pattern);
+
+#if defined(_WIN32)
+  if (datetime.find(':') != std::string::npos)
+  {
+    // Windows would write the records to a hidden stream of a file that looks empty
+    QUILL_THROW(
+      QuillError{"A Windows file name cannot contain ':', change the format pattern that gives \"" +
+                 datetime + "\""});
+  }
+#endif
+
   // Compose as paths rather than strings so non-ASCII names round-trip on every platform
   fs::path result = filename.parent_path() / filename.stem();
-  result += format_datetime_string(timestamp_ns, time_zone, append_filename_format_pattern);
+  result += datetime;
   result += filename.extension();
   return result;
 }
