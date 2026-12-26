@@ -1,7 +1,7 @@
-.. title:: Overview of Quill's Asynchronous Logging
+.. title:: Overview of Quill: Design and Logging Modes
 
 .. meta::
-   :description: How Quill logs asynchronously: the calling thread copies the arguments into a lock-free queue, and one C++ backend thread formats, orders and writes them.
+   :description: How Quill logs: the calling thread copies the arguments into a lock-free queue, and one C++ backend thread formats, orders and writes them. Synchronous modes exist for debugging and small tools.
 
 .. _overview:
 

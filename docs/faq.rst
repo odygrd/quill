@@ -23,6 +23,12 @@ Where to look next
 
 See :ref:`recipes` for examples organized by task.
 
+Should I use Quill or spdlog?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Quill suits most applications written in C++17 or later. :doc:`migrating_from_spdlog` lists when to choose spdlog
+instead.
+
 What is the best way to setup Quill?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
