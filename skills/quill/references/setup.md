@@ -62,11 +62,12 @@ void on_tick(int id) { APP_LOG_INFO("tick {}", id); }
 - `remove_logger(logger)` is asynchronous. `remove_logger_blocking(logger)` waits, with one calling
   thread per logger; without a running backend it only requests the removal. After either, no
   thread may use the pointer. A file closes when no logger and no `shared_ptr` holds its sink.
-- `QUILL_LOG_LEVEL=debug ./app` sets the initial level of application loggers created afterwards.
+- `QUILL_LOG_LEVEL=debug ./app` sets the initial level of application loggers created afterwards,
+  `QUILL_LOG_LEVEL=info,net=debug ./app` also that of the logger with the exact name `net`.
   `quill::log_level_from_string("warning")` converts a configuration value in any letter case
-  (`tracel3` or `trace_l3`, ..., `tracel1`, `debug`, `info`, `notice`, `warning` or `warn`, `error`
-  or `err`, `critical`, `backtrace`, `none`) and throws `QuillError` for anything else, `"trace"`
-  and `"off"` included. `set_log_level()` and `QUILL_LOG_LEVEL` reject `backtrace`.
+  (`tracel3`, `trace_l3` or `trace`, ..., `tracel1`, `debug`, `info`, `notice`, `warning` or `warn`,
+  `error` or `err`, `critical`, `backtrace`, `none` or `off`) and throws `QuillError` for anything
+  else. `set_log_level()` and `QUILL_LOG_LEVEL` reject `backtrace`.
 
 ## Compile definitions
 

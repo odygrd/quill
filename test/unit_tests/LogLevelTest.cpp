@@ -310,6 +310,16 @@ TEST_CASE("log_level_from_string")
   }
 
   {
+    std::string log_level{"Trace"};
+    REQUIRE_EQ(log_level_from_string(log_level), LogLevel::TraceL3);
+  }
+
+  {
+    std::string log_level{"Off"};
+    REQUIRE_EQ(log_level_from_string(log_level), LogLevel::None);
+  }
+
+  {
     std::string log_level{"Warn"};
     REQUIRE_EQ(log_level_from_string(log_level), LogLevel::Warning);
   }

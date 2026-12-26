@@ -33,10 +33,13 @@ TEST_CASE("frontend_set_log_level")
   testing::remove_file(filename);
 
   // This test has its own executable, so the variable is set before the first logger is created
+  static constexpr char const* env_log_levels =
+    "debug,frontend_set_log_level_other_options=critical,frontend_set_log_level_later=critical";
+
 #if defined(_WIN32)
-  _putenv_s("QUILL_LOG_LEVEL", "debug");
+  _putenv_s("QUILL_LOG_LEVEL", env_log_levels);
 #else
-  setenv("QUILL_LOG_LEVEL", "debug", 1);
+  setenv("QUILL_LOG_LEVEL", env_log_levels, 1);
 #endif
 
   Backend::start();
@@ -52,12 +55,13 @@ TEST_CASE("frontend_set_log_level")
     "frontend_set_log_level_other_options", sink);
   CsvWriter<FrontendSetLogLevelCsvSchema, FrontendOptions> csv_writer{filename};
   REQUIRE_EQ(logger->get_log_level(), LogLevel::Debug);
+  REQUIRE_EQ(other_options_logger->get_log_level(), LogLevel::Critical);
 
   Frontend::set_log_level(LogLevel::Error);
   REQUIRE_EQ(logger->get_log_level(), LogLevel::Error);
   REQUIRE_EQ(other_options_logger->get_log_level(), LogLevel::Error);
 
-  // A logger created later has the level too, in place of the one of the environment
+  // A logger created later has the level too, in place of its own one of the environment
   Logger* later_logger = Frontend::create_or_get_logger("frontend_set_log_level_later", sink);
   REQUIRE_EQ(later_logger->get_log_level(), LogLevel::Error);
 

@@ -170,9 +170,10 @@ public:
       }
     }
 
-    // In place of the level of QUILL_LOG_LEVEL
+    // In place of the levels of QUILL_LOG_LEVEL
     _env_log_level = log_level;
     _has_env_log_level = true;
+    _env_logger_levels.clear();
     _env_log_level_parsed = true;
   }
 
@@ -431,12 +432,13 @@ public:
   {
     constexpr char const* field = "QUILL_LOG_LEVEL";
 
-    std::string log_level;
+    std::string value;
     std::optional<LogLevel> env_log_level;
+    std::vector<EnvLoggerLevel> env_logger_levels;
 
 #if defined(_MSC_VER)
     size_t len = 0;
-    char buf[128]{};
+    char buf[1024]{};
     errno_t const result = ::getenv_s(&len, buf, sizeof(buf), field);
 
     if (result == ERANGE)
@@ -447,47 +449,61 @@ public:
 
     if (result == 0 && len > 0)
     {
-      log_level = buf;
+      value = buf;
     }
 #else // revert to getenv
     char* buf = ::getenv(field);
     if (buf)
     {
-      log_level = buf;
+      value = buf;
     }
 #endif
 
-    if (!log_level.empty())
+    QUILL_TRY
     {
-      QUILL_TRY
+      while (!value.empty())
       {
-        LogLevel const parsed_log_level = log_level_from_string(log_level);
+        // Cuts the next entry off the value, without the space that can follow a comma
+        std::string entry = value.substr(0, value.find(','));
+        value.erase(0, entry.size() + 1);
+        entry.erase(0, entry.find_first_not_of(' '));
 
-        if (parsed_log_level == LogLevel::Backtrace)
+        // "info" is for all loggers, "net=debug" for the logger "net"
+        size_t const equals = entry.rfind('=');
+        bool const has_logger_name = (equals != std::string::npos);
+        LogLevel const log_level = log_level_from_string(has_logger_name ? entry.substr(equals + 1) : entry);
+
+        if (log_level == LogLevel::Backtrace)
         {
-          // set_log_level() rejects Backtrace, but by the time it runs the logger is already
-          // registered, leaving a half-configured logger behind. Fail here instead so the
-          // error is attributed to the environment variable
+          // set_log_level() rejects it too, but without the name of the environment variable
           QUILL_THROW(QuillError{"LogLevel::Backtrace is only used internally"});
         }
 
-        env_log_level = parsed_log_level;
+        if (has_logger_name)
+        {
+          env_logger_levels.push_back({entry.substr(0, equals), log_level});
+        }
+        else
+        {
+          env_log_level = log_level;
+        }
       }
-#if !defined(QUILL_NO_EXCEPTIONS)
-      QUILL_CATCH(QuillError const& e)
-      {
-        // Add the environment variable name to the error, otherwise the failure surfaces from
-        // the first logger creation with no hint about where the invalid value came from
-        QUILL_THROW(QuillError{
-          std::string{"invalid \"QUILL_LOG_LEVEL\" environment variable value - "} + e.what()});
-      }
-#endif
     }
+#if !defined(QUILL_NO_EXCEPTIONS)
+    QUILL_CATCH(QuillError const& e)
+    {
+      // Add the environment variable name to the error, otherwise the failure surfaces from
+      // the first logger creation with no hint about where the invalid value came from
+      QUILL_THROW(
+        QuillError{std::string{"invalid \"QUILL_LOG_LEVEL\" environment variable value - "} + e.what()});
+    }
+#endif
 
     // Commit only after parsing and validation succeed. If parsing throws, first logger creation
     // can be retried after the environment is corrected without retaining partial state.
     _has_env_log_level = env_log_level.has_value();
     _env_log_level = env_log_level.value_or(LogLevel::None);
+    _env_logger_levels.swap(env_logger_levels);
     _env_log_level_parsed = true;
   }
 
@@ -525,9 +541,20 @@ private:
     {
       new_logger->set_log_level(*initial_log_level);
     }
-    else if (_has_env_log_level)
+    else
     {
-      new_logger->set_log_level(_env_log_level);
+      if (_has_env_log_level)
+      {
+        new_logger->set_log_level(_env_log_level);
+      }
+
+      for (EnvLoggerLevel const& env_logger_level : _env_logger_levels)
+      {
+        if (env_logger_level.logger_name == logger_name)
+        {
+          new_logger->set_log_level(env_logger_level.log_level);
+        }
+      }
     }
 
     LoggerBase* const inserted_logger = new_logger.get();
@@ -572,11 +599,20 @@ private:
   }
 
 private:
+  /** The level of one logger in QUILL_LOG_LEVEL */
+  struct EnvLoggerLevel
+  {
+    std::string logger_name;
+    LogLevel log_level;
+  };
+
   std::vector<std::unique_ptr<LoggerBase>> _loggers;
   std::atomic<uint64_t> _next_unique_logger_id{0};
   std::atomic<uint64_t> _loggers_generation{1}; /**< Changes with each logger that is added to _loggers, invalidated or erased */
   mutable Spinlock _spinlock;
   std::atomic<bool> _has_invalidated_loggers{false};
+
+  std::vector<EnvLoggerLevel> _env_logger_levels;
 
   // Not a std::optional: MSVC 19.44 crashes (C1001) emitting the function-local singleton of a
   // class with a std::optional member in a Release build of the named module.
