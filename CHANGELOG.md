@@ -320,6 +320,8 @@ Changes what still compiles but behaves differently.
   backend thread that aborts while writing the last records no longer hangs the exit.
 - On Windows, the crash messages name an uncaught C++ exception, `Uncaught C++ exception` instead of
   `Unrecognized Exception`.
+- On Windows, a `FileSink` whose file name got a time with a `:`, e.g. with the pattern `_%H:%M` for
+  `FileSinkConfig::set_filename_append_option()`, left an empty log file. Creating it now throws `QuillError`.
 - When a Windows program runs under Wine, creating a `FileSink` or another file sink no longer throws "Cannot query
   file sink directory case sensitivity".
 - On Windows, a `RotatingFileSink` whose file another process holds open without delete sharing, e.g. a log viewer,
