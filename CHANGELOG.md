@@ -162,6 +162,11 @@ Changes what still compiles but behaves differently.
   `QUILL_LOG_LEVEL` sets, and `Frontend::get_valid_logger()` no longer returns them. Code that logs text to, or sets
   the level of, every logger of `Frontend::get_all_loggers()` must skip them: their names start with `__csv__` or
   `__binary__`. To set the levels, call the new `Frontend::set_log_level()` instead.
+- `JsonFileSink`, `JsonConsoleSink` and `RotatingJsonFileSink` now write the formatted message as `message` when the
+  arguments have no names, e.g. with `LOG_INFO(logger, "Request {} done", id)` or `LOGV_INFO`. Before, it was the format
+  string and no field had the values.
+- In a log statement with both `{}` and `{name}`, the value of a `{}` now has its position as the key, `"_0":"42"`, in
+  the JSON and logfmt sinks and in `%(named_args)`. Before, its JSON key was empty, which some log systems reject.
 - `LogfmtFileSink` and `LogfmtConsoleSink` now write the thread's MDC fields after the named arguments, e.g.
   `msg="Request done" status=200 request_id=42`. Before, a logfmt line had none of the fields set with
   `Logger::set_mdc()`.
@@ -198,8 +203,8 @@ Changes what still compiles but behaves differently.
   including after an early return or exception.
 - `JsonSinkConfig::set_mdc_key("context")` writes the thread's MDC fields as a nested JSON object. Custom sinks
   can read the fields from `LogRecord::mdc_fields`.
-- `JsonSinkConfig::set_formatted_message_key("body")` adds the formatted message, including positional arguments,
-  alongside the JSON message template.
+- `JsonSinkConfig::set_formatted_message_key("body")` adds the formatted message to each JSON record, and `message` is
+  then always the format string.
 - `JsonSinkConfig::set_typed_values(true)` writes named arguments that are numbers or bools without quotes, e.g.
   `"status":200` instead of `"status":"200"`.
 - Loggers of different `FrontendOptions` can now be used in one application, e.g. `LoggerImpl<CustomFrontendOptions>`
@@ -313,8 +318,6 @@ Changes what still compiles but behaves differently.
   intended for manual release. The error now uses the threshold in effect when it was logged.
 - With a small bounded queue, `Frontend::remove_logger_blocking()` and a writer's `close()` could throw for a long
   logger name or filename even after flushing successfully.
-- `JsonFileSink` and `JsonConsoleSink` now include signal, console event and exception details in Quill's handler
-  messages instead of writing empty placeholders.
 - On Windows, `quill::init_signal_handler()` now flushes the logs after a `Backend::start()` without
   `SignalHandlerOptions`, Ctrl+C or Ctrl+Break during the removal of the last logger flushes its records first, and a
   backend thread that aborts while writing the last records no longer hangs the exit.

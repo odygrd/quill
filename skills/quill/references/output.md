@@ -160,11 +160,10 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 `JsonFileSink` and `JsonConsoleSink` write one object per line:
 `{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036","logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST","status":"200"}`.
 
-- `message` is the format string. Each named argument becomes a field, a string by default. With
-  only `{}` placeholders no value is written by default. Statements and argument
-  names: [features.md](features.md).
-- The built-in JSON layouts write Quill's handler messages in full. In a custom JSON layout, use
-  `record.log_message` when `record.log_metadata->is_rendered_diagnostic()` is true.
+- `message` is the format string when the arguments have names, and each named argument becomes a
+  field, a string by default. With `{}` or `LOGV_*` it is the formatted message (before v15 the
+  format string, and no field had the values). Statements and argument names:
+  [features.md](features.md).
 - JSON sinks ignore the pattern and omit MDC fields and tags by default. Give a logger that has only
   JSON sinks `quill::PatternFormatterOptions{""}`, so that no unused text line is formatted.
 - For other field names pass a `quill::JsonSinkConfig`, after the `FileSinkConfig` of
@@ -174,8 +173,8 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
     `set_logger_key`, `set_log_level_key`, `set_message_key` rename a field, read back by
     `timestamp_key()` to `message_key()`. An empty key leaves the field out. An empty message
     key, or two equal keys that are written, make the sink constructor throw `QuillError`.
-  - `set_formatted_message_key("body")` adds the rendered text, including positional arguments.
-    `formatted_message_key()` defaults to empty.
+  - `set_formatted_message_key("body")` adds the formatted message, and `message` is then always the
+    format string. `formatted_message_key()` defaults to empty.
   - `set_mdc_key("context")` adds a nested object of string values when the thread has MDC fields.
     `mdc_key()` defaults to empty.
   - `set_typed_values(true)` (v15) writes named arguments that are numbers or bools without quotes,
@@ -192,7 +191,8 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 - An argument named like a key of the record gets the first free suffix of `_1`, `_2`, ...
 - For another layout derive from the sink and override
   `generate_json_message(quill::LogRecord const& record, char const* message_format)`:
-  [JSON Logging](https://quillcpp.readthedocs.io/en/latest/json_logging.html).
+  [JSON Logging](https://quillcpp.readthedocs.io/en/latest/json_logging.html). `message_format` is
+  the format string: write `record.log_message` instead when `record.named_args` is null.
 - In such an override, write `record.log_metadata->message_format()` unescaped only when
   `record.log_metadata->has_json_safe_format()` is true; escape any other string, including a
   `message_format` argument that is not that pointer, with `append_json_escaped`.

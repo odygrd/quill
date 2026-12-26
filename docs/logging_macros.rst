@@ -24,7 +24,8 @@ Arguments are always matched to placeholders **by position**, not by name lookup
 each ``{...}`` placeholder is used only as a label — it does not influence which argument fills it —
 so arguments must be passed in the same order as their placeholders appear in the format string.
 If the same label appears more than once, later occurrences are suffixed (for example, ``id_1``)
-in the structured ``named_args`` output so JSON fields remain distinct.
+in the structured ``named_args`` output so JSON fields remain distinct. A ``{}`` next to named placeholders
+gets its position as the label: ``_0`` for the first argument.
 
 .. code-block:: cpp
 

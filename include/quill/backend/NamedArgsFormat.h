@@ -215,7 +215,10 @@ QUILL_ATTRIBUTE_HOT inline void process_named_args_format_message(
     fmt_str += normalized_arg_syntax;
     fmt_str += "}";
 
-    keys.emplace_back(make_unique_named_arg_key(keys, arg_name), std::move(normalized_arg_syntax));
+    // A field without a name is called by its position, as some readers of JSON reject an empty key
+    std::string const key = arg_name.empty() ? fmtquill::format("_{}", keys.size()) : std::string{arg_name};
+    keys.emplace_back(make_unique_named_arg_key(keys, key), std::move(normalized_arg_syntax));
+
     // Width and precision consume argument slots before the next outer field.
     for (size_t i = 0; i < dynamic_arg_count; ++i)
     {

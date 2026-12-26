@@ -187,7 +187,8 @@ TEST_CASE("macro_free_json_file_logging")
     REQUIRE(quill::testing::file_contains(file_contents_s, expected_non_printable_fmt));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-    std::string expected_invalid_fmt_json = R"("log_level":"INFO","message":"invalid format [{%f}]")";
+    std::string expected_invalid_fmt_json =
+      R"("message":"[Could not format log statement. message: \"invalid format [{%f}]\", location: \")";
     std::string expected_invalid_fmt = "invalid format [{%f}]\", location: \"";
     REQUIRE(quill::testing::file_contains(file_contents, expected_invalid_fmt_json));
     REQUIRE(quill::testing::file_contains(file_contents_s, expected_invalid_fmt));

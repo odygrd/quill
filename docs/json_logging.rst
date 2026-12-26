@@ -14,10 +14,8 @@ Name fields with ``{name}`` in ``LOG_*``, or let ``LOGJ_*`` name up to 26 variab
 :ref:`logging_macros:json logging macros (logj)`. See :ref:`logging_macros:named placeholders` for positional
 matching and the difference from ``fmt::arg()``.
 
-For ordinary log statements, ``message`` holds the format string. The built-in JSON layouts write Quill's
-own handler messages in full, including the signal name and number or the Windows exception code.
-An override of ``generate_json_message()`` still receives the original template. To include the same details,
-use ``record.log_message`` when ``record.log_metadata->is_rendered_diagnostic()`` is true.
+When the arguments have names, ``message`` is the format string, the same for each record of a log statement, and
+their values are in fields of their own. Otherwise, e.g. with ``{}`` or ``LOGV_*``, it is the formatted message.
 
 The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``line``, ``thread_id``, ``logger``,
 ``log_level`` and ``message``, are reserved. A colliding argument name gets the first of ``_1``, ``_2`` and so on that
@@ -53,8 +51,8 @@ level names and timestamp that your log pipeline expects:
   ``set_logger_key()``, ``set_log_level_key()`` and ``set_message_key()`` rename a field. An empty key leaves the
   field out, except for the message. The message key cannot be empty and the keys that the sink writes must differ,
   or creating the sink throws ``QuillError``.
-- ``set_formatted_message_key("body")`` adds the formatted message alongside the template. For example,
-  ``LOG_INFO(logger, "Request {} rejected", 42)`` writes ``"message":"Request {} rejected"`` and
+- ``set_formatted_message_key("body")`` adds the formatted message, and ``message`` is then always the format string.
+  For example, ``LOG_INFO(logger, "Request {} rejected", 42)`` writes ``"message":"Request {} rejected"`` and
   ``"body":"Request 42 rejected"``. An empty key (the default) omits this field.
 - ``set_mdc_key("context")`` adds a nested object such as ``"context":{"request_id":"42","user":"alice"}``
   for records with :doc:`MDC fields <mdc>`. Values are strings, independent of the text layout.

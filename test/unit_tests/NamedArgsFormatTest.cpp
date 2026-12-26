@@ -32,6 +32,15 @@ TEST_CASE("process_named_args_format_message_makes_duplicate_names_unique")
 }
 
 /***/
+TEST_CASE("process_named_args_format_message_names_other_fields_by_position")
+{
+  auto const [fmt_str, keys] = process_named_args_format_message("{} {name} {:.1f}");
+
+  REQUIRE_EQ(fmt_str, "{} {} {:.1f}");
+  REQUIRE_EQ(keys, NamedArgs{{"_0", ""}, {"name", ""}, {"_2", ":.1f"}});
+}
+
+/***/
 TEST_CASE("process_named_args_format_message_counts_nested_fields")
 {
   // The nested width consumes an argument, which gets a generated name

@@ -49,8 +49,8 @@ QUILL_BEGIN_EXPORT
  * "logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST",
  * "status":"200"}`, with the named arguments of the log statement after the message.
  *
- * For Quill's own handler diagnostics the message contains the formatted text, including
- * the signal or exception details.
+ * The message is the format string when the arguments have names, and otherwise the formatted
+ * message, e.g. "POST returned 200" for "{} returned {}", as no other field has the values.
  *
  * A sink created with a JsonSinkConfig writes its layout in place of generate_json_message(). The
  * keys that it writes must differ and the message key cannot be empty, or creating the sink throws
@@ -111,13 +111,16 @@ public:
   QUILL_ATTRIBUTE_COLD void set_log_level_key(std::string key) { _log_level_key = std::move(key); }
 
   /**
-   * @brief Sets the key of the message, the format string of the log statement, "message" by
-   * default. Every record has a message, so a sink with an empty key throws QuillError.
+   * @brief Sets the key of the message, "message" by default. Every record has a message, so a
+   * sink with an empty key throws QuillError.
    * @param key The key.
    */
   QUILL_ATTRIBUTE_COLD void set_message_key(std::string key) { _message_key = std::move(key); }
 
-  /** Sets an additional key for the message with its arguments formatted. Empty by default. */
+  /**
+   * Sets an additional key for the formatted message, and the message is then the format string of
+   * every log statement. Empty by default.
+   */
   QUILL_ATTRIBUTE_COLD void set_formatted_message_key(std::string key)
   {
     _formatted_message_key = std::move(key);
@@ -252,6 +255,9 @@ public:
    *
    * It is designed to be customizable by overriding in derived classes. Users can provide their own
    * implementation to generate a log message in a custom format or to include additional fields.
+   *
+   * `message_format` is the format string of the log statement. Write `record.log_message` instead
+   * when `record.named_args` is nullptr, as no other field has the values of the arguments then.
    */
   QUILL_ATTRIBUTE_HOT virtual void generate_json_message(LogRecord const& record, char const* message_format)
   {
@@ -895,8 +901,17 @@ private:
       }
 
       append_to_buffer(json_message, _message_prefix);
-      _append_message(json_message, record, message_format);
-      _append_field(json_message, _formatted_message_prefix, record.log_message);
+
+      if (_formatted_message_prefix.empty())
+      {
+        _append_message(json_message, record, message_format);
+      }
+      else
+      {
+        _append_json_message_format(json_message, *log_metadata, message_format);
+        _append_field(json_message, _formatted_message_prefix, record.log_message);
+      }
+
       if (!_mdc_prefix.empty() && record.mdc_fields && !record.mdc_fields->empty())
       {
         append_to_buffer(json_message, _mdc_prefix);
@@ -975,17 +990,20 @@ private:
     bool _typed_values;
   };
 
-  // Only the built-in layouts substitute the diagnostic text. Custom generate_json_message()
-  // overrides still receive the original template.
+  /**
+   * Appends the format string when the arguments have names, as their values have fields of their
+   * own, or else the formatted message, as no other field has the values
+   */
   static void _append_message(fmtquill::memory_buffer& out, LogRecord const& record, std::string_view format)
   {
-    if (QUILL_UNLIKELY(record.log_metadata->is_rendered_diagnostic()))
+    if (record.named_args)
+    {
+      _append_json_message_format(out, *record.log_metadata, format);
+    }
+    else
     {
       append_json_escaped(out, record.log_message);
-      return;
     }
-
-    _append_json_message_format(out, *record.log_metadata, format);
   }
 
   /** Appends the fields of the record, in the layout of the JsonSinkConfig of the sink if it has one */

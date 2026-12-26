@@ -528,18 +528,6 @@ TEST_CASE("has_json_safe_format")
   REQUIRE_FALSE(runtime_metadata.has_json_safe_format());
 }
 
-TEST_CASE("mark_rendered_diagnostic_preserves_format_flags")
-{
-  MacroMetadata metadata{
-    "f.cpp:1", "", "signal {}", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
-  auto const flags = metadata.format_flags();
-  REQUIRE_FALSE(metadata.is_rendered_diagnostic());
-
-  metadata.mark_rendered_diagnostic();
-  REQUIRE(metadata.is_rendered_diagnostic());
-  REQUIRE_EQ(metadata.format_flags(), flags);
-}
-
 TEST_CASE("static_runtime_metadata_packs_the_facts_of_a_call")
 {
   StaticRuntimeMetadata const largest{
