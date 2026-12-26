@@ -57,6 +57,7 @@ public:
    * @note A child process of fork() has the loggers and sinks of its parent but no backend thread,
    * and calls start() itself to log. While the backend runs, fork() waits until the records logged
    * so far are written, for 5 seconds at most, so that the child does not write them again.
+   * A pthread_atfork() handler that logs must be registered after the first start().
    * @note Concurrent calls to start() and stop() from different threads are not supported.
    */
   QUILL_ATTRIBUTE_COLD static void start(BackendOptions const& options = BackendOptions{})
