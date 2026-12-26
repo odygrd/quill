@@ -52,8 +52,8 @@ TEST_CASE("signal_handler_clock_ahead")
   static std::string const logger_name = "signal_handler_clock_ahead_logger";
   static constexpr size_t number_of_messages = 100;
 
-  // The pattern writes the time first, in 18 characters
-  static constexpr size_t time_length = 18;
+  // The pattern writes the time first, in 29 characters
+  static constexpr size_t time_length = 29;
 
   SignalHandlerOptions signal_handler_options{};
   signal_handler_options.catchable_signals = std::vector<int>{SIGABRT};

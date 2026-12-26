@@ -149,6 +149,9 @@ Changes what still compiles but behaves differently.
 
 ### API and Behaviour Changes
 
+- Each line of the default pattern and of `simple_logger()` now starts with the date,
+  `2027-01-12 20:07:18.423476231 [48917] ...`. To print only the time, set
+  `PatternFormatterOptions::timestamp_pattern` to `"%H:%M:%S.%Qns"`.
 - The default `BackendOptions::check_printable_char` no longer escapes the bytes from 0x80, so UTF-8 text in string
   arguments is written as it is, not as `\xNN`. The control characters U+0080 to U+009F, which terminals can take for
   escape sequences, are still escaped. To escape all UTF-8 text again, set `check_printable_char` to

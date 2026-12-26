@@ -144,7 +144,7 @@ int main()
 **Console output:**
 
 ```
-20:07:18.423476231 [48917] main.cpp:8                   LOG_INFO      Hello from Quill!
+2027-01-12 20:07:18.423476231 [48917] main.cpp:8                   LOG_INFO      Hello from Quill!
 ```
 
 Logging is asynchronous: a backend thread formats the messages and writes them, so a log call costs the calling thread
@@ -328,7 +328,7 @@ int main()
 **Output:**
 
 ```
-20:07:18.423476231 [48917] main.cpp:15                  LOG_INFO      root         Hello from Quill!
+2027-01-12 20:07:18.423476231 [48917] main.cpp:15                  LOG_INFO      root         Hello from Quill!
 ```
 
 <details>

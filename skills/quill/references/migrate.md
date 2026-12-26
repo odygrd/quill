@@ -52,7 +52,7 @@ Besides the rules and tables of [SKILL.md](../SKILL.md):
 | Argument evaluation | macros skip the arguments when the level is off and evaluate them in an unspecified order | where the old call evaluated them always (functions, `SPDLOG_*` at or above `SPDLOG_ACTIVE_LEVEL`, glog's `LOG()`, `printf`, streams), move side effects (`next_id()`) into locals before the statement, in their old order |
 | Statements | a `LOG_*` macro is a statement | rewrite uses as an expression (`cond ? log(a) : log(b)`); `LOG_INFO(logger, "{}", text)` for run-time text |
 | Startup order | no default logger | the `quill::Logger*` must exist before the first statement runs, static initialisers included |
-| Timestamps | time without date, local time, nanoseconds | set `timestamp_pattern` and the time zone |
+| Timestamps | date and time, local time, nanoseconds | set `timestamp_pattern` and the time zone |
 | Multi-line messages | every line gets the prefix, unless the message has named arguments and the pattern `%(named_args)` | `add_metadata_to_multi_line_logs = false` to prefix only the first |
 | Build | header-only: nothing to link | remove the old package, link lines and definitions last |
 

@@ -134,7 +134,7 @@ quill::Logger* create_memory_logger()
 argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any member,
 `{.format_pattern = "%(message)", .source_location_path_strip_prefix = "src/"}`. The defaults are
 `"%(time) [%(thread_id)] %(short_source_location:<28) LOG_%(log_level:<9) %(logger:<12) %(message)%(mdc)"`,
-`"%H:%M:%S.%Qns"` (no date) and `quill::Timezone::LocalTime`.
+`"%Y-%m-%d %H:%M:%S.%Qns"` (before v15 without the date) and `quill::Timezone::LocalTime`.
 
 - Attributes: `%(time)`, `%(message)`, `%(log_level)`, `%(log_level_short_code)`, `%(logger)`,
   `%(thread_id)`, `%(thread_name)`, `%(process_id)`, `%(file_name)`, `%(line_number)`,

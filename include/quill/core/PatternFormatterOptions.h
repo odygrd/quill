@@ -73,7 +73,7 @@ struct PatternFormatterOptions
    *
    * A pattern can have one of these specifiers, once.
    */
-  std::string timestamp_pattern{"%H:%M:%S.%Qns"};
+  std::string timestamp_pattern{"%Y-%m-%d %H:%M:%S.%Qns"};
 
   /**
    * @brief The timezone to use for timestamps.

@@ -35,10 +35,10 @@ custom pattern and several loggers sharing context. The basic example produces o
 
 .. code-block:: shell
 
-   12:34:56.123456789 app request started [request_id: 42, user: alice]
-   12:34:56.123456790 db querying database [request_id: 42, user: alice]
-   12:34:56.123456791 app user removed from context [request_id: 42]
-   12:34:56.123456792 db request finished
+   2027-01-12 12:34:56.123456789 app request started [request_id: 42, user: alice]
+   2027-01-12 12:34:56.123456790 db querying database [request_id: 42, user: alice]
+   2027-01-12 12:34:56.123456791 app user removed from context [request_id: 42]
+   2027-01-12 12:34:56.123456792 db request finished
 
 Updating the Context
 --------------------
