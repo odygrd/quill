@@ -430,9 +430,28 @@ Include the matching ``quill/std/`` header for these non-container types. ``std:
     LOG_INFO(logger, "variant {} bitset {} complex {} error {}", v, flags, z, ec);
     LOG_INFO(logger, "result {} on thread {}", result, std::this_thread::get_id());
 
-Their codecs also work inside supported containers, e.g. ``std::vector<std::variant<...>>``. A ``std::expected``
-prints as ``expected(5)`` or ``unexpected("no connection")``, and a ``std::thread::id`` as with ``operator<<``, which
-on Linux is not the number of ``%(thread_id)``.
+Their codecs also work inside supported containers, e.g. ``std::vector<std::variant<...>>``. A ``std::error_code``
+prints as ``generic:110``, or as its message with ``{:s}``, a ``std::expected`` as ``expected(5)`` or
+``unexpected("no connection")``, and a ``std::thread::id`` as with ``operator<<``, which on Linux is not the number of
+``%(thread_id)``.
+
+Logging errno
+-------------
+Log the message of an ``errno`` value with ``std::generic_category()`` from ``<system_error>``, and that of
+``::GetLastError()`` on Windows with ``std::system_category()``.
+
+.. code:: cpp
+
+    if (std::rename(old_name, new_name) != 0)
+    {
+      LOG_ERROR(logger, "Cannot rename {}: {}", old_name, std::generic_category().message(errno));
+    }
+
+Outputs:
+
+.. code-block:: text
+
+    Cannot rename report.tmp: No such file or directory
 
 Logging a C++23 Stacktrace
 --------------------------

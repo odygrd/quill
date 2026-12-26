@@ -51,7 +51,7 @@ Install from source to make Quill available to ``find_package()``.
    mkdir cmake_build
    cd cmake_build
    cmake ..
-   make install
+   cmake --build . --target install
 
 Set ``-DCMAKE_INSTALL_PREFIX=/quill/install-dir/`` for a custom install directory. Then use
 ``find_package(quill REQUIRED)`` in the consuming project.
