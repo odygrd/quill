@@ -23,7 +23,7 @@ TEST_CASE("rotating_sink_overwrite_oldest")
   static char const* base_filename_b = "rotating_sink_overwrite_oldest_b.log";
   static constexpr char const* base_filename_b_1 = "rotating_sink_overwrite_oldest_b.1.log";
 
-  static constexpr size_t max_file_size = 900;
+  static constexpr size_t max_file_size = 1000;
 
   // Start the logging backend thread
   Backend::start();

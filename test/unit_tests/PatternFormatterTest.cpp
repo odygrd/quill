@@ -1825,8 +1825,30 @@ TEST_CASE("pattern_formatter_options_is_an_aggregate")
   PatternFormatterOptions const options{"%(message)"};
   REQUIRE_EQ(options.format_pattern, "%(message)");
   // The members after the one given keep their defaults
-  REQUIRE_EQ(options.timestamp_pattern, "%H:%M:%S.%Qns");
+  REQUIRE_EQ(options.timestamp_pattern, "%Y-%m-%d %H:%M:%S.%Qns");
   REQUIRE_EQ(options.pattern_suffix, '\n');
+}
+
+TEST_CASE("default_line")
+{
+  PatternFormatterOptions options;
+  options.timestamp_timezone = Timezone::GmtTime;
+  PatternFormatter formatter{options};
+
+  static constexpr MacroMetadata metadata{
+    "src/request.cpp:42", "handle", "ready", nullptr, LogLevel::Info, MacroMetadata::Event::Log};
+  LogRecord record;
+  record.log_metadata = &metadata;
+  record.log_timestamp = 1579815761000023000;
+  record.thread_id = "7";
+  record.logger_name = "app";
+  record.log_level = LogLevel::Info;
+  record.log_level_description = "INFO";
+  record.log_message = "ready";
+
+  REQUIRE_EQ(std::string{formatter.format(record)},
+             std::string{"2020-01-23 21:42:41.000023000 [7] request.cpp:42               "
+                         "LOG_INFO      app          ready\n"});
 }
 
 TEST_CASE("plain_pattern_reads_each_record_and_each_line")
