@@ -234,7 +234,8 @@ TEST_CASE("json_file_logging")
       quill::testing::file_contains(file_contents_s, "format with \"quotes\" and a \\ backslash 7"));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-    std::string expected_invalid_fmt_json = R"("log_level":"INFO","message":"invalid format [{%f}]")";
+    std::string expected_invalid_fmt_json =
+      R"("message":"[Could not format log statement. message: \"invalid format [{%f}]\", location: \")";
     std::string expected_invalid_fmt = "invalid format [{%f}]\", location: \"";
     REQUIRE(quill::testing::file_contains(file_contents, expected_invalid_fmt_json));
     REQUIRE(quill::testing::file_contains(file_contents_s, expected_invalid_fmt));

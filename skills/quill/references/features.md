@@ -16,7 +16,8 @@ LOGJ_INFO(logger, "request done", method, status); // the names are the argument
 - A placeholder name can be UTF-8. Arguments are still matched by position, one per
   placeholder: `"{x}:{x}"` takes two. Names become the keys of JSON sinks ([output.md](output.md))
   and the content of `%(named_args)`.
-- An argument beyond the placeholders gets its zero-based index as key: `_2` for a third argument.
+- An argument of a `{}` next to named placeholders, or beyond the placeholders, gets its zero-based
+  index as key: `_2` for a third argument.
 - `fmtquill::arg("name", value)` is not loggable.
 - `LOGV_` and `LOGJ_` take up to 26 arguments and name each after its source text, so pass plain
   variables. Both have `_LIMIT`, `_LIMIT_AT`, `_LIMIT_EVERY_N`, `_TAGS` and `_DYNAMIC` forms.

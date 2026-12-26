@@ -18,7 +18,8 @@ class MyJsonConsoleSink : public quill::JsonConsoleSink
     // format json as desired; escape any text that can contain quotes, backslashes or control characters
     _json_message.append(fmtquill::format(R"({{"timestamp":"{}","log_level":"{}","message":")",
                                           std::to_string(record.log_timestamp), record.log_level_description));
-    append_json_escaped(_json_message, message_format);
+    // the values of named arguments are added below, the values of {} arguments are only in the formatted message
+    append_json_escaped(_json_message, record.named_args ? std::string_view{message_format} : record.log_message);
     _json_message.append(std::string_view{"\""});
 
     // add log statement arguments as key-values to the json

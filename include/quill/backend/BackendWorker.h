@@ -236,9 +236,7 @@ inline char const* get_error_message(DWORD ex_code)
 /** @return the metadata of a message that the backend thread writes for a handler */
 QUILL_NODISCARD constexpr MacroMetadata signal_handler_message(char const* format, LogLevel level) noexcept
 {
-  MacroMetadata metadata{"SignalHandler:~", "", format, nullptr, level, MacroMetadata::Event::Log};
-  metadata.mark_rendered_diagnostic();
-  return metadata;
+  return MacroMetadata{"SignalHandler:~", "", format, nullptr, level, MacroMetadata::Event::Log};
 }
 
 /** The messages that handlers wait for the backend thread to write, see flush_through_backend() */

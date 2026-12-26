@@ -226,8 +226,8 @@ TEST_CASE("named_args_edge_cases")
   REQUIRE(quill::testing::file_contains(json_file_contents, R"("dup":"first","dup_1":"second")"));
 
   // A named field after an unnamed field with a dynamic width (19)
-  REQUIRE(quill::testing::file_contains(text_file_contents, "  7 ms [:   7, _1: 3, unit: ms]"));
-  REQUIRE(quill::testing::file_contains(json_file_contents, R"("":"  7","_1":"3","unit":"ms")"));
+  REQUIRE(quill::testing::file_contains(text_file_contents, "  7 ms [_0:   7, _1: 3, unit: ms]"));
+  REQUIRE(quill::testing::file_contains(json_file_contents, R"("_0":"  7","_1":"3","unit":"ms")"));
 
   // Extra arguments get a suffixed key instead of repeating a named field's key (20)
   REQUIRE(quill::testing::file_contains(text_file_contents, "31 [_1: 31, _1_1: 42]"));

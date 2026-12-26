@@ -137,7 +137,7 @@ LogfmtFileSink/LogfmtConsoleSink
   ``BackendOptions::log_level_descriptions``, ``caller`` the file and line of the log statement and ``thread`` the
   id of the thread that logged it. ``time`` reads the timestamp as nanoseconds since the Unix epoch, so a
   :ref:`custom clock <timestamp_types:providing a custom timestamp>` with another epoch shows another date.
-- ``msg`` is the formatted message, for the people who read the line, where a JSON sink writes the format string.
+- ``msg`` is always the formatted message, for the people who read the line, also when the arguments have names.
   Each :ref:`named argument <logging_macros:named placeholders>` follows as a key of its own, then each
   :doc:`MDC field <mdc>` of the thread. A name that is empty, is a key above or has a space, ``=``, ``"`` or control
   character is renamed, and so is an MDC field with the name of an argument: each such byte becomes ``_``, an empty
