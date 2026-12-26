@@ -1,18 +1,83 @@
-.. title:: Migrating from spdlog to Quill
+.. title:: Quill vs spdlog: Which to Use and How to Migrate
 
 .. meta::
-   :description: Move a C++ project from spdlog to Quill: the {fmt} format strings stay, and a mapping of spdlog's calls, loggers, sinks, patterns and settings to Quill's covers the rest.
+   :description: Quill or spdlog? What each C++ logging library offers, when to use which, and how to move a project from spdlog to Quill: most log statements change only in name, and tables map the rest of the API.
 
-Migrating from spdlog
-=====================
+Quill vs spdlog
+===============
 
-Both libraries use {fmt} format strings, so most log statements change only in name. The tables below map the rest
-of spdlog's API to Quill's.
+Quill suits most applications written in C++17 or later. One call sets up a console or file logger, and a backend
+thread formats the messages and writes them, so your threads do not:
 
-The :doc:`Quill agent skill <ai_agents>` holds the same mapping, so a coding agent can migrate a project for you.
+.. code-block:: cpp
+
+   auto* logger = quill::simple_logger(); // or quill::simple_logger("app.log")
+   LOG_INFO(logger, "Request {} done", 42);
+
+With spdlog the calling thread formats each message, even with an asynchronous logger.
+
+Quill v15 adds four features that spdlog already had: synchronous logging without a second thread, Qt sinks, flushing
+by severity, and levels per logger from an environment variable.
+
+**Choose Quill** for a new application, above all if
+
+- formatting and file I/O should stay off a thread, such as the UI thread of a desktop application, a game loop or a
+  request handler,
+- several threads log at the same time: each has its own queue, while spdlog's thread-safe sinks take one message at a
+  time and its asynchronous loggers share the queue of their thread pool,
+- you need the messages right before a crash, which the optional signal handler tries to write,
+- other programs read the logs, as JSON and logfmt are built in.
+
+**Choose spdlog** if
+
+- you use C++11 or C++14, or want a distribution package on Debian 13 or Ubuntu 26.04,
+- executable size comes first: 0.25 MB instead of 0.40 MB with a file logger (GCC 14 on Linux),
+- plugins that each bring their own logger are unloaded at run time,
+- a slow destination must not delay the others, as all sinks of Quill share one backend thread.
+
+This table compares Quill v15 with spdlog v1.17, in December 2026:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 38 38
+
+   * -
+     - Quill
+     - spdlog
+   * - Setup
+     - One call for the console or a file, ``simple_logger()``
+     - None for the console, one call for a file
+   * - Log file after a crash, by default
+     - Queued and buffered messages can be lost. The backend flushes about every 200 ms when it is idle
+     - Buffered messages can be lost, up to a whole small file; ``flush_on()`` and ``flush_every()`` reduce this
+   * - Each message written before the call returns
+     - ``BackendOptions::synchronous``
+     - ``flush_on(spdlog::level::trace)``
+   * - JSON and logfmt
+     - A sink for each, with named arguments, tags and MDC fields
+     - A formatter of your own, as patterns do not escape the values
+   * - Your own types
+     - One line for a type with an ``operator<<``, or a formatter and a ``Codec``
+     - An {fmt} formatter
+   * - Console, files, rotation, syslog, systemd, Android, Qt
+     - Yes
+     - Yes
+   * - TCP, UDP, the Windows debugger and Event Log
+     - A sink of your own
+     - Yes
+   * - Metrics, CSV files, raw binary files, packet captures
+     - Yes
+     - No
+   * - Format strings checked by the compiler
+     - No, at run time
+     - Literals, in C++20
 
 What Changes
 ------------
+
+Both libraries use {fmt} format strings, so most log statements change only in name. The tables below map the rest
+of spdlog's API to Quill's. The :doc:`Quill agent skill <ai_agents>` holds the same mapping, so a coding agent can
+migrate a project for you.
 
 .. list-table::
    :header-rows: 1
@@ -26,13 +91,7 @@ What Changes
      - a macro with the logger first
    * - Logger
      - ``std::shared_ptr<spdlog::logger>``, and a default one exists
-     - ``quill::Logger*``, created in your setup; there is no default
-   * - Formatting
-     - on the calling thread, also with ``async_logger``
-     - on the backend thread
-   * - Format string check
-     - at compile time in C++20, at run time in C++17
-     - at run time
+     - ``quill::Logger*``, from ``simple_logger()`` or your setup; each log call names it
    * - Threads
      - ``_mt`` and ``_st`` variants
      - everything is thread-safe: drop the suffix
@@ -43,11 +102,11 @@ What Changes
 Setup
 -----
 
-spdlog logs through its default logger without any setup. With Quill, start the backend and create your loggers
-once, early in ``main()``.
-``quill::simple_logger()`` does both for a console or file logger, as the :doc:`quick_start` shows. To keep
-spdlog's default output, ``[2025-01-31 10:15:00.123] [net] [info] message`` with only the level in colour, set its
-level names, pattern and colours:
+``quill::simple_logger()`` takes the place of spdlog's default logger: it starts the backend thread and returns a
+console logger, or a file logger when given a file name. For any other setup, start the backend and create your loggers
+once, early in ``main()``, as the :doc:`quick_start` shows. To keep spdlog's default output,
+``[2025-01-31 10:15:00.123] [net] [info] message`` with only the level in colour, set its level names, pattern and
+colours:
 
 .. literalinclude:: snippets/quill_docs_spdlog_migration.cpp
    :language: cpp

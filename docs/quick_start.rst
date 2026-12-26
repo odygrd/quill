@@ -1,7 +1,7 @@
 .. title:: Quick Start
 
 .. meta::
-   :description: Get started with Quill, an ultra-low-latency asynchronous C++ logging library, using a minimal C++ example with macros or function calls.
+   :description: Get started with Quill, a C++17 logging library for any application, using a minimal C++ example with macros or function calls.
 
 Quick Start
 ===========
@@ -89,6 +89,6 @@ Next Steps
    installing
    basic_example
    overview
-   Migrating from spdlog <migrating_from_spdlog>
+   Quill vs spdlog <migrating_from_spdlog>
    FAQ <faq>
    AI Agents <ai_agents>

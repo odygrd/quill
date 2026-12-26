@@ -9,7 +9,7 @@
     Quill
   </h1>
 
-  <p><b>Easy-to-Use, Ultra-Low-Latency Asynchronous C++17 Logging and Metrics Library</b></p>
+  <p><b>Easy-to-Use C++17 Logging and Metrics for Any Application, with Ultra-Low Latency</b></p>
 
   <p>
     <a href="https://quillcpp.readthedocs.io" title="Explore the full documentation"><b>Documentation</b></a>
@@ -147,8 +147,8 @@ int main()
 2027-01-12 20:07:18.423476231 [48917] main.cpp:8                   LOG_INFO      Hello from Quill!
 ```
 
-Logging is asynchronous: a backend thread formats the messages and writes them, so a log call costs the calling thread
-a few nanoseconds and detailed logging can stay in your fastest code paths.
+Logging is asynchronous by default: a backend thread formats the messages and writes them, so a simple log call can
+take the calling thread only a few nanoseconds and detailed logging can stay in your fastest code paths.
 
 <table>
 <tr>
@@ -163,9 +163,9 @@ has an `operator<<` by adding one line, `QUILL_LOGGABLE_DIRECT_FORMAT(Type)`.
 <td width="50%" valign="top">
 
 **Easy to Adopt**<br>
-Format strings written for spdlog carry over, and
-[Migrating from spdlog](https://quillcpp.readthedocs.io/en/latest/migrating_from_spdlog.html) maps the rest of its API
-to Quill's.
+Most format strings written for spdlog carry over.
+[Quill vs spdlog](https://quillcpp.readthedocs.io/en/latest/migrating_from_spdlog.html) shows which library fits which
+application and maps spdlog's API to Quill's.
 
 </td>
 </tr>
