@@ -216,7 +216,8 @@ quill::Logger* create_simulation_logger(std::shared_ptr<quill::Sink> sink, Simul
 
 - A clock that follows real time overrides `quill::TimestampType timestamp_type() const noexcept`
   to return `quill::TimestampType::WallClockNanoseconds`, so that its records are ordered with the
-  other loggers. The default `EpochNanoseconds` keeps a timeline of its own, for simulations.
+  other loggers. The default `EpochNanoseconds` keeps a timeline of its own, for simulations. With
+  `TscTicks`, `now()` returns `quill::rdtsc()` (v15, `quill/core/Rdtsc.h`).
 - To inline `now()`, set `using clock_type = SimulatedClock;` in the frontend options; every logger
   then needs such a clock.
 - The timestamp format and time zone belong to the pattern: [output.md](output.md). Details:

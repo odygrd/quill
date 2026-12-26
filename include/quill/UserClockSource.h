@@ -63,8 +63,8 @@ public:
    *   Keep the clock aligned with system time. If it runs ahead and grace is enabled,
    *   each new queue head can wait a full grace period from its first observation.
    *   If the clock uses TAI, subtract the difference between TAI and UTC in now().
-   * - TimestampType::TscTicks for raw TSC ticks. The backend converts them and orders the records
-   *   like those of ClockSource::tsc().
+   * - TimestampType::TscTicks for the raw TSC ticks of quill::rdtsc(). The backend converts them
+   *   and orders the records like those of ClockSource::tsc().
    */
   QUILL_NODISCARD virtual TimestampType timestamp_type() const noexcept
   {
