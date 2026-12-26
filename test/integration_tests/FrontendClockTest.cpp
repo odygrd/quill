@@ -27,7 +27,7 @@ struct AppClock : quill::UserClockSource
   uint64_t now() const noexcept override
   {
     timestamp_reads.fetch_add(1, std::memory_order_relaxed);
-    return timestamp_format == quill::TimestampType::TscTicks ? quill::detail::rdtsc()
+    return timestamp_format == quill::TimestampType::TscTicks ? quill::rdtsc()
                                                               : timestamp.load(std::memory_order_relaxed);
   }
 

@@ -31,7 +31,7 @@ public:
   uint64_t now() const noexcept override
   {
     reads.fetch_add(1, std::memory_order_relaxed);
-    return _timestamp_type == TimestampType::TscTicks ? quill::detail::rdtsc() : _ts.load();
+    return _timestamp_type == TimestampType::TscTicks ? quill::rdtsc() : _ts.load();
   }
 
   /**

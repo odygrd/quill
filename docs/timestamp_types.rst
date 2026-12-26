@@ -89,8 +89,8 @@ The option selects dispatch, and the argument supplies the instance and state.
 
 **Custom timestamp representations**
 
-- ``TimestampType::TscTicks`` returns raw counter ticks. The backend converts them to epoch nanoseconds and
-  applies the grace period as for the built-in TSC.
+- ``TimestampType::TscTicks`` returns the raw counter ticks of ``quill::rdtsc()``, from ``quill/core/Rdtsc.h``. The
+  backend converts them to epoch nanoseconds and applies the grace period as for the built-in TSC.
 - ``TimestampType::WallClockNanoseconds`` returns real Unix-epoch nanoseconds, for example from PTP, a NIC,
   ``CLOCK_REALTIME`` or a custom TSC conversion. Ordering and grace match the system clock.
   Keep the clock aligned with system time. With a nonzero grace period, a clock that runs ahead can

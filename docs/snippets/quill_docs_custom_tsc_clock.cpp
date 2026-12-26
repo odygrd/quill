@@ -9,7 +9,7 @@
 
 struct TscClock : quill::UserClockSource
 {
-  uint64_t now() const noexcept override { return quill::detail::rdtsc(); }
+  uint64_t now() const noexcept override { return quill::rdtsc(); }
 
   quill::TimestampType timestamp_type() const noexcept override
   {

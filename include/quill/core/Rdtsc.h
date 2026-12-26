@@ -123,4 +123,15 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t rdtsc() noexcept { return __
 
 } // namespace detail
 
+QUILL_BEGIN_EXPORT
+
+/**
+ * Reads the counter of ClockSource::tsc(), e.g. in UserClockSource::now() for a clock that returns
+ * TimestampType::TscTicks. Backend::convert_rdtsc_to_epoch_time() converts the value to
+ * nanoseconds since the Unix epoch.
+ */
+QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t rdtsc() noexcept { return detail::rdtsc(); }
+
+QUILL_END_EXPORT
+
 QUILL_END_NAMESPACE

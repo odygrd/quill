@@ -217,6 +217,8 @@ Changes what still compiles but behaves differently.
 - Set `BackendOptions::synchronous` to log without a backend thread, e.g. in a small tool, a test or a debugger: each
   log call writes its record and flushes the sinks before it returns, unless `FrontendOptions::enable_immediate_flush`
   is `false`. Custom sinks get these flushes with the new `SinkFlushReason::AfterRecord`.
+- `quill::rdtsc()` reads the counter of `ClockSource::tsc()`, e.g. for a `UserClockSource` that returns
+  `TimestampType::TscTicks`.
 - `Frontend::set_log_level()` sets the log level of every logger, and of the loggers created later.
 - `QUILL_LOG_LEVEL` can also set the level of single loggers, e.g. `QUILL_LOG_LEVEL=info,net=debug` for the logger
   named `net`. It and `log_level_from_string()` accept spdlog's `trace`, for `TraceL3`, and `off`.

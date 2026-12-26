@@ -26,11 +26,10 @@ int main()
   // Log an informational message which will also init the backend RdtscClock
   LOG_INFO(logger, "This is a log info example with number {}", 123);
 
-  // The function `quill::detail::BackendManager::instance().convert_rdtsc_to_epoch_time(quill::detail::rdtsc())`
-  // will return a valid timestamp only after the backend worker has started and processed
-  // at least one log with `ClockSource::tsc()`.
-  // This is because the Rdtsc clock is lazily initialized by the backend worker on the first log message.
-  // To ensure at least one log message is processed, we call flush_log here.
+  // `quill::Backend::convert_rdtsc_to_epoch_time(quill::rdtsc())` returns a valid timestamp only
+  // after the backend worker has started and processed at least one log with `ClockSource::tsc()`.
+  // This is because the Rdtsc clock is lazily initialized by the backend worker on the first log
+  // message. To ensure at least one log message is processed, we call flush_log here.
   logger->flush_log();
 
   // Get a timestamp synchronized with the backend's clock
