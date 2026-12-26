@@ -115,9 +115,9 @@ logger for the message, and `abort()` flushes and ends as without Quill, not wit
 sink with rotation configured throws `QuillError` when its file name is a symbolic link; with
 `add_metadata_to_multi_line_logs`, the default, a multi-line message with named arguments gets the
 metadata on every line, unless the pattern has `%(named_args)`; the JSON `message` is the formatted
-message, not the format string, when the arguments have no names; the logfmt sinks write the thread's
-MDC fields as keys after the named arguments; a `StreamSink` given a `FILE*` keeps
-its first argument as a label, even `"stdout"`; UTF-8 in string arguments is written as it is, not
+message, not the format string, when the arguments have no names; the JSON sinks write the thread's
+MDC fields as the object `mdc` and the logfmt sinks as keys after the named arguments; a `StreamSink`
+given a `FILE*` keeps its first argument as a label, even `"stdout"`; UTF-8 in string arguments is written as it is, not
 as `\xNN`. The full list is the v15.0.0 section of
 [CHANGELOG.md](https://github.com/odygrd/quill/blob/master/CHANGELOG.md).
 

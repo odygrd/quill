@@ -46,8 +46,9 @@ QUILL_BEGIN_EXPORT
  * The layout of the records of JsonFileSink, JsonConsoleSink and RotatingJsonFileSink: the key of
  * each field, the names of the log levels and how the timestamp is written. The default layout is
  * `{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036",
- * "logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST",
- * "status":"200"}`, with the named arguments of the log statement after the message.
+ * "logger":"app","log_level":"INFO","message":"{method} returned {status}","mdc":{"user":"alice"},
+ * "method":"POST","status":"200"}`, with the fields of Logger::set_mdc(), if there are any, and the
+ * named arguments of the log statement after the message.
  *
  * The message is the format string when the arguments have names, and otherwise the formatted
  * message, e.g. "POST returned 200" for "{} returned {}", as no other field has the values.
@@ -126,7 +127,10 @@ public:
     _formatted_message_key = std::move(key);
   }
 
-  /** Sets the key for a nested object of MDC fields. Empty by default. */
+  /**
+   * Sets the key of the nested object with the thread's MDC fields, "mdc" by default, or empty to
+   * leave them out. A record without MDC fields has no such object.
+   */
   QUILL_ATTRIBUTE_COLD void set_mdc_key(std::string key) { _mdc_key = std::move(key); }
 
   /**
@@ -189,7 +193,7 @@ private:
   std::string _log_level_key{"log_level"};
   std::string _message_key{"message"};
   std::string _formatted_message_key;
-  std::string _mdc_key;
+  std::string _mdc_key{"mdc"};
   std::array<std::string, LogLevelCount> _log_level_descriptions;
   TimestampFormat _timestamp_format{TimestampFormat::EpochNanoseconds};
   bool _typed_values{false};
@@ -280,6 +284,11 @@ public:
     _append_message(_json_message, record, _message_format_view(*log_metadata, message_format));
     append_to_buffer(_json_message, std::string_view{"\""});
 
+    if (record.mdc_fields && !record.mdc_fields->empty())
+    {
+      _append_json_mdc(_json_message, std::string_view{",\"mdc\":"}, *record.mdc_fields);
+    }
+
     // Add args as key-values
     if (named_args)
     {
@@ -366,8 +375,8 @@ protected:
 
   QUILL_NODISCARD static bool _is_reserved_json_key(std::string_view key) noexcept
   {
-    return (key == "timestamp") || (key == "file_name") || (key == "line") ||
-      (key == "thread_id") || (key == "logger") || (key == "log_level") || (key == "message");
+    return (key == "timestamp") || (key == "file_name") || (key == "line") || (key == "thread_id") ||
+      (key == "logger") || (key == "log_level") || (key == "message") || (key == "mdc");
   }
 
   /**
@@ -449,6 +458,17 @@ protected:
       _append_json_named_arg_value(out, value, (unquoted & 1) != 0);
       unquoted >>= 1;
     }
+  }
+
+  /** Appends `prefix`, which ends with the key, and the MDC fields as a nested object */
+  static void _append_json_mdc(fmtquill::memory_buffer& out, std::string_view prefix,
+                               std::vector<std::pair<std::string, std::string>> const& mdc_fields)
+  {
+    append_to_buffer(out, prefix);
+    size_t const first = out.size();
+    _append_json_named_args(out, mdc_fields, [](std::string_view) { return false; });
+    out[first] = '{'; // Replace the first field's leading comma.
+    out.push_back('}');
   }
 
   template <typename TIsTaken>
@@ -914,12 +934,7 @@ private:
 
       if (!_mdc_prefix.empty() && record.mdc_fields && !record.mdc_fields->empty())
       {
-        append_to_buffer(json_message, _mdc_prefix);
-        size_t const first = json_message.size();
-        _append_json_named_args(json_message, *record.mdc_fields,
-                                [](std::string_view) { return false; });
-        json_message[first] = '{'; // Replace the first field's leading comma.
-        json_message.push_back('}');
+        _append_json_mdc(json_message, _mdc_prefix, *record.mdc_fields);
       }
       else
       {
