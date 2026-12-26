@@ -41,7 +41,7 @@ suggest a larger grace period through :cpp:member:`BackendOptions::error_notifie
 
 The suggested period adds the observed difference in whole microseconds to the current period, rounded up
 to one significant digit. The worker reports only increases over its last suggestion. More time helps a
-delayed producer, but cannot repair a clock running backward.
+delayed producer, but cannot repair a clock that was set back, so differences of a second or more are not reported.
 
 Zero grace or enabled monotonic correction disables the notification. The comparison excludes custom
 ``EpochNanoseconds`` timelines. Monotonic correction orders those records among themselves, separately
