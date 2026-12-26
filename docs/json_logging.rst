@@ -15,7 +15,8 @@ Name fields with ``{name}`` in ``LOG_*``, or let ``LOGJ_*`` name up to 26 variab
 matching and the difference from ``fmt::arg()``.
 
 When the arguments have names, ``message`` is the format string, the same for each record of a log statement, and
-their values are in fields of their own. Otherwise, e.g. with ``{}`` or ``LOGV_*``, it is the formatted message.
+their values are in fields of their own. Otherwise, e.g. with ``{}`` or ``LOGV_*``, it is the formatted message. For
+:ref:`an invalid format <faq:what happens if my format string is invalid?>` it is the error.
 
 The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``line``, ``thread_id``, ``logger``,
 ``log_level``, ``message``, ``mdc`` and ``tags``, are reserved. A colliding argument name gets the first of ``_1``,
