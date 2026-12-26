@@ -2128,6 +2128,51 @@ TEST_CASE("record_larger_than_the_write_buffer_is_written_in_order")
 }
 
 /***/
+TEST_CASE("two_sinks_append_whole_lines_to_the_same_file")
+{
+  fs::path const filename = "two_sinks_append_whole_lines_to_the_same_file.log";
+  testing::remove_file(filename);
+
+  constexpr int lines_per_sink{1000};
+
+  {
+    // Each sink opens the file itself, like the sinks of two processes
+    FileSinkConfig fsc;
+    fsc.set_write_buffer_size(4096);
+    FileSink sink_a{filename, fsc};
+    FileSink sink_b{filename, fsc};
+
+    // A buffer holds many lines, so the sinks take turns in appending blocks of them
+    for (int i = 0; i < lines_per_sink; ++i)
+    {
+      write_log_statement(sink_a, "a " + std::to_string(i) + "\n");
+      write_log_statement(sink_b, "longer b " + std::to_string(i) + "\n");
+    }
+  }
+
+  // No line is cut or lost, and those of each sink are in order
+  int next_a{0};
+  int next_b{0};
+  for (std::string const& line : testing::file_contents(filename))
+  {
+    if (line == "a " + std::to_string(next_a))
+    {
+      ++next_a;
+    }
+    else
+    {
+      REQUIRE_EQ(line, "longer b " + std::to_string(next_b));
+      ++next_b;
+    }
+  }
+
+  REQUIRE_EQ(next_a, lines_per_sink);
+  REQUIRE_EQ(next_b, lines_per_sink);
+
+  testing::remove_file(filename);
+}
+
+/***/
 TEST_CASE("write_buffer_disabled_writes_records_through_the_file_handle")
 {
   fs::path const filename = "write_buffer_disabled_writes_records_through_the_file_handle.bin";

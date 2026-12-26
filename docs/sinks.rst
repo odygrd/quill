@@ -1,13 +1,14 @@
 .. title:: Sinks
 
 .. meta::
-   :description: Quill sinks send C++ logs and metrics to files, the console and other destinations: configure and share sinks, route records to several, or write your own.
+   :description: Quill sinks send C++ logs and metrics to files, the console and other destinations: configure and share sinks, route records to several, change the output at run time, or write your own.
 
 Sinks
 =====
 
 A :cpp:class:`Sink` sends logs, metrics or both to one destination, such as a file, console, database or
-metrics service. Attach one or more sinks when creating a :doc:`logger <loggers>`; sinks cannot be added to it later. The central ``SinkManager``
+metrics service. Attach one or more sinks when creating a :doc:`logger <loggers>`; sinks cannot be added to it later,
+but :ref:`a sink can change where it writes <sinks:changing the output at run time>`. The central ``SinkManager``
 registers sinks so loggers can share them.
 
 - :cpp:func:`FrontendImpl::create_sink` creates a sink and throws ``QuillError`` on a duplicate name.
@@ -108,3 +109,20 @@ These ``FileSink`` examples also work with custom sinks and filters.
 .. literalinclude:: snippets/quill_docs_example_multiple_sinks_tags.cpp
    :language: cpp
    :linenos:
+
+Changing the Output at Run Time
+-------------------------------
+
+A sink can pass its records on to another sink and switch to a different one later, for example to write each session
+to its own file. All loggers that share it switch together.
+
+.. literalinclude:: snippets/quill_docs_switchable_sink.cpp
+   :language: cpp
+   :linenos:
+
+- To add an output later, start with a ``quill::NullSink``.
+- Set the filters, the level filter and the flush level on the ``SwitchableSink``. Those of the sink behind it are not
+  used, and neither is its override pattern.
+
+When all outputs are known at the start, attach each of them and turn off the messages of one with
+``sink->set_log_level_filter(quill::LogLevel::None)``.

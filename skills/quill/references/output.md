@@ -1,8 +1,9 @@
 # Sinks, filters and patterns
 
 A sink is one destination. A logger gets its sinks when it is created and keeps them; loggers can
-share a sink. The backend thread writes and flushes; a file sink opens its file on the thread that
-creates it.
+share a sink. To change the output at run time, write a
+[sink that passes its records on](https://quillcpp.readthedocs.io/en/latest/sinks.html#changing-the-output-at-run-time).
+The backend thread writes and flushes; a file sink opens its file on the thread that creates it.
 
 ## Sinks
 
@@ -68,6 +69,9 @@ quill::Logger* create_app_logger()
   `FILE_SHARE_DELETE`; the file then grows past its limit, without an error, until a rename succeeds.
   Compile UTF-8 sources with MSVC `/utf-8` for narrow literals. A console shows UTF-8 after
   `SetConsoleOutputCP(CP_UTF8)`. A GUI program or a service may have no console.
+- Several processes can append to the same `FileSink` file on a local disk without mixing lines, unless a
+  full disk cuts a write short. Give each process its own file on a network drive, with open mode `'w'`, or
+  with a rotating sink, which loses lines.
 - In append mode keep the same filename spelling across runs, even on a case-insensitive volume.
   Rotation only recovers backups whose names match exactly.
 - A rotating sink (`RotatingFileSink`, `RotatingJsonFileSink`, `RotatingSink<LogfmtFileSink>`) with
