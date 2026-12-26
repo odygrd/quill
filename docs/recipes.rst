@@ -722,7 +722,8 @@ Sharing Formatting With External fmt
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Quill bundles {fmt} in ``fmtquill``. Put a free ``format_as(T)`` in the same namespace as ``T`` so both
-``fmtquill`` and standalone ``fmt`` find it by argument-dependent lookup (ADL).
+``fmtquill`` and standalone ``fmt`` find it by argument-dependent lookup (ADL). When Quill uses
+:ref:`your own fmt library <installing:using your own fmt library>`, keep your ``fmt::formatter<T>`` and add only the codec.
 
 Preferred: Use ``format_as``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -757,7 +758,7 @@ Preferred: Use ``format_as``
 If you need a real formatter specialization
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-If customization requires a formatter, provide separate ``fmtquill::formatter<T>`` and ``fmt::formatter<T>``
+With the bundled {fmt}, provide separate ``fmtquill::formatter<T>`` and ``fmt::formatter<T>``
 specializations with one shared body. Cross-library formatter inheritance can couple incompatible types.
 
 .. code:: cpp

@@ -3,9 +3,28 @@ import os
 import re
 
 
+def add_external_fmt(content, header, macro_replace):
+    """Make the header include the {fmt} of the application instead of its own content with QUILL_FMT_EXTERNAL."""
+    if 'QUILL_FMT_EXTERNAL' in content or not header.endswith('.h'):
+        return content
+
+    guard = f"{macro_replace}_{header.upper().replace('.', '_').replace('-', '_')}_"
+    match = re.fullmatch(rf'(.*?#define {guard}\n)(.*)(#endif\s*// {guard}\s*)', content, re.DOTALL)
+    if match is None:
+        sys.exit(f"{header}: the include guard {guard} is needed to add the QUILL_FMT_EXTERNAL switch")
+
+    return f'''{match[1]}
+#ifdef QUILL_FMT_EXTERNAL
+#  include "quill/bundled/ExternalFmt.h"  // IWYU pragma: export
+#  include <fmt/{header}>  // IWYU pragma: export
+#else
+{match[2]}#endif  // QUILL_FMT_EXTERNAL
+{match[3]}'''
+
+
 def rename(file_path, macro_replace, namespace_replace):
     # Read the source file
-    with open(file_path, 'r') as file:
+    with open(file_path, 'r', encoding='utf-8') as file:
         content = file.read()
 
     # Use regular expressions to find and replace macros and namespace
@@ -20,8 +39,10 @@ def rename(file_path, macro_replace, namespace_replace):
     updated_content = re.sub(fmt_namespace_detail_pattern, f'namespace {namespace_replace}_detail', updated_content)
     updated_content = re.sub(fmt_detail_pattern, f'{namespace_replace}_detail::', updated_content)
 
+    updated_content = add_external_fmt(updated_content, os.path.basename(file_path), macro_replace)
+
     # Write the updated content back to the source file
-    with open(file_path, 'w') as file:
+    with open(file_path, 'w', encoding='utf-8', newline='\n') as file:
         file.write(updated_content)
 
 

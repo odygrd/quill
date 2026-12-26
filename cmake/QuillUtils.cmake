@@ -97,6 +97,11 @@ function(set_common_compile_options target_name)
     # also on Windows. clang-cl ignores -fno-exceptions and -fno-rtti, and clang++ reads /W4 as a file
     if (MSVC)
         target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} /bigobj /WX /W4)
+
+        # Unreachable code in the headers of an external {fmt}, which /external:W0 does not silence
+        if (QUILL_FMT_EXTERNAL OR QUILL_FMT_EXTERNAL_HO)
+            target_compile_options(${target_name} ${COMPILE_OPTIONS_VISIBILITY} /wd4702)
+        endif ()
     endif ()
 
     if (QUILL_NO_EXCEPTIONS)

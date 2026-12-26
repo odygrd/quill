@@ -135,7 +135,80 @@ definitions or link dependencies.
       Add ``@quill//:fmtquill`` to the target's ``deps``.
 
 Include ``quill/bundled/fmt/format.h`` for ``fmtquill::format`` and ``fmtquill::formatter`` specializations.
-This header-only target uses Quill's patched {fmt} in namespace ``fmtquill``. Its version follows the Quill release.
+By default this target is header-only and uses Quill's patched {fmt} in namespace ``fmtquill``, whose version follows
+the Quill release.
+
+Using Your Own fmt Library
+--------------------------
+
+Quill can use your {fmt} instead of the bundled one, for example to log your types with the ``fmt::formatter`` that
+they already have. **We recommend the bundled {fmt} for everything else.** Every release is tested with it on all
+supported compilers, and it has Quill's own changes: no compiler warnings, shorter compile times than the header-only
+{fmt} and slightly faster formatting. Its namespace is ``fmtquill``, so your application can use any version of {fmt}
+next to it.
+
+Each Quill release supports one major version of your {fmt}. This release needs {fmt} 12, and any other version stops
+the build with an error. Use the bundled {fmt} in that case.
+
+Define the macro ``QUILL_FMT_EXTERNAL`` for the whole program, including every library that uses Quill. Your {fmt} can
+be a static or shared library, or header-only when you define ``FMT_HEADER_ONLY`` too.
+
+.. md-tab-set::
+   :class: quill-tabs
+
+   .. md-tab-item:: CMake
+
+      .. code:: cmake
+
+         find_package(fmt 12 CONFIG REQUIRED) # or add_subdirectory(fmt)
+         set(QUILL_FMT_EXTERNAL ON CACHE BOOL "") # or QUILL_FMT_EXTERNAL_HO for the header-only {fmt}
+         add_subdirectory(quill)
+
+         add_executable(my_project main.cpp)
+         target_link_libraries(my_project PRIVATE quill::quill)
+
+      Both options are off by default. They define the macros, and link ``fmt::fmt`` or ``fmt::fmt-header-only``.
+
+      For ``find_package(quill)``, configure Quill with ``-DQUILL_FMT_EXTERNAL=ON`` before you install it. If your Quill
+      comes from a package manager, define ``QUILL_FMT_EXTERNAL`` and link ``fmt::fmt`` in your project instead. A
+      project that adds both libraries with ``add_subdirectory()`` and installs Quill also sets ``FMT_INSTALL=ON``.
+
+   .. md-tab-item:: Meson
+
+      .. code:: meson
+
+         add_project_arguments('-DQUILL_FMT_EXTERNAL', language : 'cpp')
+         executable('my_project', 'main.cpp', dependencies : [dependency('quill'), dependency('fmt')])
+
+      For the header-only {fmt}, also add ``-DFMT_HEADER_ONLY``.
+
+   .. md-tab-item:: Bazel
+
+      Add {fmt} to your ``MODULE.bazel`` and name its target in ``.bazelrc``:
+
+      .. code:: text
+
+         build --@quill//:fmt_external=@fmt
+
+      For a header-only {fmt}, name a ``cc_library`` that defines ``FMT_HEADER_ONLY``.
+
+   .. md-tab-item:: Other
+
+      .. code:: bash
+
+         g++ -std=c++17 -DQUILL_FMT_EXTERNAL main.cpp -lfmt -pthread              # compiled
+         g++ -std=c++17 -DQUILL_FMT_EXTERNAL -DFMT_HEADER_ONLY main.cpp -pthread  # header-only
+
+Your includes and log statements stay the same: the headers in ``quill/bundled/fmt`` include yours, and ``fmtquill``
+is another name for ``fmt``. A type with an ``fmt::formatter`` needs only a ``quill::Codec``:
+
+.. literalinclude:: snippets/quill_docs_external_fmt.cpp
+   :language: cpp
+   :linenos:
+
+Define each formatter only once, for ``fmt`` or for ``fmtquill``. Text can differ in details: {fmt} writes ``5µs`` where
+the bundled copy writes ``5us``. MSVC can report unreachable code in the {fmt} headers at ``/W4``: with ``/WX``, add
+``/wd4702``.
 
 Using the C++20 Module
 ----------------------
@@ -187,6 +260,8 @@ CMake and Bazel module targets define ``QUILL_USE_MODULE`` for consumers. Module
 To use logging macros, include ``quill/LogMacros.h`` after the import. The guard below also handles custom builds.
 With MSVC, a source file that creates a rotating sink, e.g. ``RotatingFileSink``, also includes ``<filesystem>``
 before the import.
+With ``QUILL_FMT_EXTERNAL``, include the {fmt} headers that you use before the import, and ``<fmt/format.h>`` for a
+formatter of your own. The module does not support the header-only {fmt} or ``import fmt;``.
 
 .. literalinclude:: snippets/quill_docs_module.cpp
    :language: cpp

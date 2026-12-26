@@ -8,6 +8,11 @@
 #ifndef FMTQUILL_PRINTF_H_
 #define FMTQUILL_PRINTF_H_
 
+#ifdef QUILL_FMT_EXTERNAL
+#  include "quill/bundled/ExternalFmt.h"  // IWYU pragma: export
+#  include <fmt/printf.h>  // IWYU pragma: export
+#else
+
 #ifndef FMTQUILL_MODULE
 #  include <algorithm>  // std::find
 #  include <limits>     // std::numeric_limits
@@ -650,4 +655,5 @@ inline auto printf(string_view fmt, const T&... args) -> int {
 FMTQUILL_END_EXPORT
 FMTQUILL_END_NAMESPACE
 
+#endif  // QUILL_FMT_EXTERNAL
 #endif  // FMTQUILL_PRINTF_H_

@@ -143,9 +143,9 @@ as two separate jobs: first identify the upstream delta, then port the Quill-spe
   - In `format.h`, the `FMTQUILL_USE_NONTYPE_TEMPLATE_ARGS` detection sets 0 for nvcc before CUDA 12.2
     (`__CUDACC_VER_MAJOR__`, `__CUDACC_VER_MINOR__`), which rejects the `operator""_a` template in C++20. Keep it
     while the CUDA workflow tests CUDA 12.0 or 12.1 in C++20, unless upstream has an equivalent case.
-  - In `ranges.h` and `std.h`, keep `#pragma push_macro("check")` and `#undef check` after the includes at the
-    top and `#pragma pop_macro("check")` just before the include guard's `#endif`. Unreal Engine and Apple's
-    `<AssertMacros.h>` define a function-like `check` macro, which breaks fmt's `check()` members. Drop it once
+  - In `ranges.h` and `std.h`, keep `#pragma push_macro("check")` and `#undef check` before the
+    `#ifdef QUILL_FMT_EXTERNAL` at the top and `#pragma pop_macro("check")` after its `#endif`. Unreal Engine and
+    Apple's `<AssertMacros.h>` define a function-like `check` macro, which breaks fmt's `check()` members. Drop it once
     upstream renames them.
   - In `base.h`, keep the suppression of MSVC warning 4459, which Visual Studio 2019 gives in C++20 for the local
     `formattable` of `invoke_parse`.
@@ -163,6 +163,10 @@ as two separate jobs: first identify the upstream delta, then port the Quill-spe
     (fmtlib/fmt#5071) because there `base.h` is a complete, cheaper provider. Find them with `grep -n IWYU`.
   - Keep `is_fast_float<T>::value` in places where supported compilers require the type-trait form; if upstream changes
     this code, confirm with a targeted compile instead of applying a blind search-and-replace.
+  - `scripts/rename_libfmt.py` adds the `#ifdef QUILL_FMT_EXTERNAL` switch to every header, which includes the {fmt} of
+    the application through `include/quill/bundled/ExternalFmt.h`. It supports the major version of the bundled copy:
+    when that changes, update it in that header, `CMakeLists.txt`, `cmake/quill-config.cmake.in`, `MODULE.bazel`,
+    `.github/scripts/install_fmt.sh`, the docs and the agent skill.
   - Search the previous local diff for any other Quill-specific compiler workarounds, diagnostics, ABI/header-only
     changes, namespace changes, or performance fixes and port the ones that remain applicable.
 - After porting, inspect the diff to confirm it contains only the upstream fmt update plus intentional Quill-local

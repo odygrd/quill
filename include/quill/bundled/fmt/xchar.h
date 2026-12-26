@@ -8,6 +8,11 @@
 #ifndef FMTQUILL_XCHAR_H_
 #define FMTQUILL_XCHAR_H_
 
+#ifdef QUILL_FMT_EXTERNAL
+#  include "quill/bundled/ExternalFmt.h"  // IWYU pragma: export
+#  include <fmt/xchar.h>  // IWYU pragma: export
+#else
+
 #include "color.h"  // IWYU pragma: export
 #include "format.h"  // IWYU pragma: export
 #include "ostream.h"  // IWYU pragma: export
@@ -374,4 +379,5 @@ template <typename T> inline auto to_wstring(const T& value) -> std::wstring {
 FMTQUILL_END_EXPORT
 FMTQUILL_END_NAMESPACE
 
+#endif  // QUILL_FMT_EXTERNAL
 #endif  // FMTQUILL_XCHAR_H_

@@ -52,6 +52,10 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     list(APPEND EXAMPLE_TARGETS quill_docs_systemd_sink)
 endif ()
 
+if (QUILL_FMT_EXTERNAL OR QUILL_FMT_EXTERNAL_HO)
+    list(APPEND EXAMPLE_TARGETS quill_docs_external_fmt)
+endif ()
+
 # std::format needs C++20 and a standard library that has it
 include(CheckCXXSourceCompiles)
 check_cxx_source_compiles("#include <format>

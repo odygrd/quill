@@ -137,9 +137,9 @@ private:
   bool _debug{false};
 
 public:
-  FMTQUILL_CONSTEXPR void set_debug_format(bool set = true) { _debug = set; }
+  constexpr void set_debug_format(bool set = true) { _debug = set; }
 
-  FMTQUILL_CONSTEXPR auto parse(fmtquill::parse_context<>& ctx) -> char const*
+  constexpr auto parse(fmtquill::parse_context<>& ctx) -> char const*
   {
     auto it = ctx.begin();
     auto const end = ctx.end();
@@ -176,7 +176,7 @@ public:
   }
 
   template <typename FormatContext>
-  FMTQUILL_CONSTEXPR20 auto format(quill::detail::DecodedErrorCode const& error_code, FormatContext& ctx) const
+  auto format(quill::detail::DecodedErrorCode const& error_code, FormatContext& ctx) const
     -> decltype(ctx.out())
   {
     auto specs = _specs;

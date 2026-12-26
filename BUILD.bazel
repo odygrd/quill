@@ -6,6 +6,11 @@ package(default_visibility = ["//visibility:public"])
 
 licenses(["notice"])  # MIT
 
+exports_files(
+    ["docs/snippets/quill_docs_external_fmt.cpp"],
+    visibility = ["//test/bazel:__pkg__"],
+)
+
 # ==============================================================================
 # Configuration Flags
 # ==============================================================================
@@ -18,6 +23,17 @@ label_flag(
 config_setting(
     name = "config_std_module_empty",
     flag_values = {":std_module": ":empty_std_module"},
+)
+
+# The {fmt} 12 library to use instead of the bundled {fmt}, e.g. --@quill//:fmt_external=@fmt
+label_flag(
+    name = "fmt_external",
+    build_setting_default = ":fmt_bundled",
+)
+
+config_setting(
+    name = "config_fmt_bundled",
+    flag_values = {":fmt_external": ":fmt_bundled"},
 )
 
 bool_flag(
@@ -198,12 +214,22 @@ cc_library(
         ":config_link_libatomic": ["-latomic"],
         "//conditions:default": [],
     }),
+    deps = [":fmtquill"],
 )
 
 cc_library(
     name = "fmtquill",
-    hdrs = glob(["include/quill/bundled/fmt/*.h"]),
+    hdrs = glob(["include/quill/bundled/**/*.h"]),
+    defines = select({
+        ":config_fmt_bundled": [],
+        "//conditions:default": ["QUILL_FMT_EXTERNAL"],
+    }),
     includes = ["include"],
+    deps = [":fmt_external"],
+)
+
+cc_library(
+    name = "fmt_bundled",
 )
 
 cc_library(

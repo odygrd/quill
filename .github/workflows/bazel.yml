@@ -53,6 +53,10 @@ jobs:
         run: >-
           bazel test //test/bazel:header_logging_test //test/bazel:fmtquill_test
           --cxxopt=-std=c++17 --lockfile_mode=off --test_output=errors
+      - name: Test the C++17 header targets with an external fmt
+        run: >-
+          bazel test //test/bazel:header_logging_test //test/bazel:fmtquill_test //test/bazel:external_fmt_test
+          --//:fmt_external=@fmt --cxxopt=-std=c++17 --lockfile_mode=off --test_output=errors
       - name: Check that modules require an explicit opt-in
         run: |
           if bazel build //:quill_module --lockfile_mode=off > module-disabled.log 2>&1; then

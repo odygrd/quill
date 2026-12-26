@@ -233,7 +233,8 @@ void log_peer(quill::Logger* logger, Endpoint const& peer) { LOG_INFO(logger, "p
 | spdlog | Quill |
 |---|---|
 | `find_package(spdlog REQUIRED)`, `spdlog::spdlog`, `spdlog::spdlog_header_only` | `find_package(quill 15 REQUIRED)`, `quill::quill` |
-| `SPDLOG_COMPILED_LIB`, `SPDLOG_HEADER_ONLY`, `SPDLOG_FMT_EXTERNAL`, `SPDLOG_USE_STD_FORMAT` | none: header-only, {fmt} bundled as `fmtquill` |
+| `SPDLOG_COMPILED_LIB`, `SPDLOG_HEADER_ONLY`, `SPDLOG_USE_STD_FORMAT` | none: header-only, {fmt} bundled as `fmtquill` |
+| `SPDLOG_FMT_EXTERNAL`, `SPDLOG_FMT_EXTERNAL_HO` | none, or `QUILL_FMT_EXTERNAL`, `QUILL_FMT_EXTERNAL_HO` with {fmt} 12: [setup.md](setup.md#compile-definitions) |
 | `SPDLOG_NO_EXCEPTIONS`, `SPDLOG_ACTIVE_LEVEL` | `QUILL_NO_EXCEPTIONS`, `QUILL_COMPILE_ACTIVE_LOG_LEVEL` |
 | `SPDLOG_WCHAR_TO_UTF8_SUPPORT`, `SPDLOG_WCHAR_FILENAMES` | `quill/std/WideString.h` ([types.md](types.md)); a `std::filesystem::path` file name ([output.md](output.md)) |
 | `#include <spdlog/spdlog.h>` | the project's logging header ([SKILL.md](../SKILL.md#setup)) |

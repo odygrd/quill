@@ -48,7 +48,7 @@ that those headers have it. `LOG_BINARY`, `BinaryWriter`, `PcapWriter`, `Memberw
 | `QUILL_ROOT_LOGGER_ONLY`, `LOG_INFO("text")` without a logger | wrap `QUILL_LOG_INFO` in a macro of your own: [setup.md](setup.md) |
 | `QUILL_ACTIVE_LOG_LEVEL QUILL_LOG_LEVEL_INFO` | `QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_INFO` |
 | `QUILL_USE_BOUNDED_QUEUE` | `FrontendOptions::queue_type` |
-| `QUILL_FMT_EXTERNAL`, `fmt::formatter<T>` | {fmt} is always bundled: `fmtquill::formatter<T>` |
+| `fmt::formatter<T>` | `fmtquill::formatter<T>`. v15 has `QUILL_FMT_EXTERNAL` again, for [{fmt} 12](types.md#a-type-that-already-has-a-formatter) |
 | `QUILL_COPY_LOGGABLE`, `quill::copy_loggable<T>`, any type with `operator<<` | a formatter and a `quill::Codec<T>`: [types.md](types.md) |
 
 ## v4 to v14: same shape, changed details
