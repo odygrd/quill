@@ -90,6 +90,17 @@ jobs:
             with_tests: ON
             cmake_options: -DQUILL_NO_EXCEPTIONS=ON
 
+            # Builds and tests with the {fmt} library of the application, the oldest supported version
+          - cxx: g++-14
+            build_type: Release
+            std: 20
+            os: ubuntu-26.04
+            with_tests: ON
+            cmake_options: -DQUILL_FMT_EXTERNAL=ON -DCMAKE_PREFIX_PATH=$HOME/fmt
+            install: |
+              sudo apt -o Acquire::Retries=5 install g++-14
+              CXX=g++-14 bash .github/scripts/install_fmt.sh $HOME/fmt
+
             # Build and test with valgrind
           - cxx: g++-10
             build_type: Release

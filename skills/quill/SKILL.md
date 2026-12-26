@@ -222,7 +222,7 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
 | a `quill::ClockSourceType` or `&clock` argument | `quill::ClockSource::system()`, `quill::ClockSource::custom(clock)` |
 | `write_log(MacroMetadata const*, uint64_t, ...)` in a sink | `write_log(quill::LogRecord const& record)` |
 | `LOG_WARN`, `LOG_TRACE`, `LOG_FATAL`, `LOG_INFO_WITH_TAGS`, `LOG_INFO_CFORMAT` | `LOG_WARNING`, `LOG_TRACE_L1`, `LOG_CRITICAL`, `LOG_INFO_TAGS`, `LOG_INFO` with `{}` |
-| `fmt::formatter<T>` or `std::formatter<T>` for a logged type | `fmtquill::formatter<T>` |
+| `fmt::formatter<T>` or `std::formatter<T>` for a logged type | `fmtquill::formatter<T>`, see [types.md](references/types.md#a-type-that-already-has-a-formatter) |
 | `quill::loglevel_from_string` | `quill::log_level_from_string` |
 
 ## References

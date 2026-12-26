@@ -15,6 +15,15 @@ cc_test(
 )
 
 cc_test(
+    name = "external_fmt_test",
+    size = "small",
+    srcs = ["//:docs/snippets/quill_docs_external_fmt.cpp"],
+    # Builds only with --//:fmt_external=@fmt
+    tags = ["manual"],
+    deps = ["//:quill"],
+)
+
+cc_test(
     name = "module_logging_test",
     size = "small",
     srcs = [

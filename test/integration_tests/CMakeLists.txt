@@ -342,6 +342,10 @@ if (CMAKE_CXX_STANDARD GREATER_EQUAL 23)
     cmake_pop_check_state()
 endif ()
 
+if (QUILL_FMT_EXTERNAL OR QUILL_FMT_EXTERNAL_HO)
+    quill_add_test(TEST_ExternalFmtLogging ExternalFmtLoggingTest.cpp)
+endif ()
+
 if (QUILL_TESTS_REPLACE_OPERATOR_NEW)
     quill_add_test(TEST_BackendContextAllocationFailure BackendContextAllocationFailureTest.cpp)
     quill_add_test(TEST_BackendDecodeAllocationFailure BackendDecodeAllocationFailureTest.cpp TIMEOUT 60)

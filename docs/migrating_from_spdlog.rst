@@ -325,6 +325,7 @@ A type you log needs a formatter and a ``quill::Codec``, which tells Quill how t
   ``QUILL_LOGGABLE_DIRECT_FORMAT(Type)`` from ``quill/HelperMacros.h``.
 - A type with an ``fmt::formatter`` or a ``std::formatter``: share its body with a ``fmtquill::formatter`` and add a
   codec, as :ref:`recipes:sharing formatting with external fmt` and :ref:`recipes:types with a std::formatter` show.
+  With :ref:`your own fmt library <installing:using your own fmt library>` an ``fmt::formatter`` needs only the codec.
 - Standard library types, which spdlog logs through ``spdlog/fmt/ranges.h`` and ``fmt/std.h``: include
   ``quill/std/Vector.h``, ``quill/std/Map.h`` and the other headers, one per type.
 
@@ -343,8 +344,10 @@ Build
      - Quill
    * - ``find_package(spdlog REQUIRED)``, ``spdlog::spdlog``
      - ``find_package(quill REQUIRED)``, ``quill::quill``
-   * - ``SPDLOG_HEADER_ONLY``, ``SPDLOG_COMPILED_LIB``, ``SPDLOG_FMT_EXTERNAL``
+   * - ``SPDLOG_HEADER_ONLY``, ``SPDLOG_COMPILED_LIB``
      - nothing: Quill is header-only, with {fmt} bundled as ``fmtquill``
+   * - ``SPDLOG_FMT_EXTERNAL``, ``SPDLOG_FMT_EXTERNAL_HO``
+     - ``QUILL_FMT_EXTERNAL``, ``QUILL_FMT_EXTERNAL_HO``, for :ref:`your own fmt 12 <installing:using your own fmt library>`
    * - ``SPDLOG_NO_EXCEPTIONS``
      - ``QUILL_NO_EXCEPTIONS``
 

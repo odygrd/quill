@@ -154,7 +154,10 @@ int main()
 
 ## A type that already has a formatter
 
-Quill never uses `fmt::formatter<T>` or `std::formatter<T>`: it formats with its own `fmtquill`.
+Quill formats with its bundled {fmt}, `fmtquill`, so it does not see an `fmt::formatter<T>` or a
+`std::formatter<T>`. Only when the user wants one {fmt} in the program, set `QUILL_FMT_EXTERNAL`
+([setup.md](setup.md#compile-definitions)): `fmtquill` is then another name for `fmt`, and a type with an
+`fmt::formatter<T>` needs only the codec.
 
 | The type has | Do |
 |---|---|

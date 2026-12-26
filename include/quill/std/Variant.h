@@ -315,7 +315,7 @@ private:
   fmtquill::formatter<std::variant<Types...>, Char> _underlying;
 
 public:
-  FMTQUILL_CONSTEXPR auto parse(fmtquill::parse_context<Char>& ctx) -> Char const*
+  constexpr auto parse(fmtquill::parse_context<Char>& ctx) -> Char const*
   {
     return _underlying.parse(ctx);
   }

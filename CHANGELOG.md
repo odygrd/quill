@@ -209,6 +209,8 @@ Changes what still compiles but works differently.
 - `Frontend::set_log_level()` sets the log level of every logger, and of the loggers created later. `QUILL_LOG_LEVEL`
   can also set the level of single loggers, e.g. `QUILL_LOG_LEVEL=info,net=debug` for the logger named `net`, and
   accepts spdlog's `trace`, for `TraceL3`, and `off`, as does `log_level_from_string()`.
+- `QUILL_FMT_EXTERNAL` makes Quill use your application's {fmt} 12 with any build system, so a type that already has an
+  `fmt::formatter` needs only a `quill::Codec`. The bundled {fmt} stays the default and the recommended one.
 - `ConsoleSinkConfig::set_colour_log_level_only(true)` colours only the log level on the console, not the whole line.
 - Call `Backend::flush_from_signal_handler()` in your own signal handler, or on Windows `flush_from_exception_filter()`
   or `flush_from_console_handler()` in your own exception filter or console handler, to wait until the backend has

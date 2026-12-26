@@ -105,9 +105,12 @@ See :ref:`recipes:logging nested stl library types`.
 Can I use my own libfmt version with Quill?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Quill's bundled {fmt} uses ``fmtquill`` so standalone ``fmt`` can coexist. Share ``format_as(T)`` through
+Yes. Any version can coexist with Quill's bundled {fmt}, which uses ``fmtquill``. Share ``format_as(T)`` through
 argument-dependent lookup (ADL), or share a helper between separate formatter specializations. See
 :ref:`recipes:sharing formatting with external fmt` and ``examples/user_defined_types_logging_deferred_format_as.cpp``.
+
+Quill can also use your {fmt} 12 instead of the bundled one, which we recommend to keep. See
+:ref:`installing:using your own fmt library`.
 
 Performance & Optimization
 ---------------------------

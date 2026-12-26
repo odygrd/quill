@@ -33,6 +33,11 @@
 #ifndef FMTQUILL_FORMAT_H_
 #define FMTQUILL_FORMAT_H_
 
+#ifdef QUILL_FMT_EXTERNAL
+#  include "quill/bundled/ExternalFmt.h"  // IWYU pragma: export
+#  include <fmt/format.h>  // IWYU pragma: export
+#else
+
 #ifndef _LIBCPP_REMOVE_TRANSITIVE_INCLUDES
 #  define _LIBCPP_REMOVE_TRANSITIVE_INCLUDES
 #  define FMTQUILL_REMOVE_TRANSITIVE_INCLUDES
@@ -4454,4 +4459,5 @@ FMTQUILL_END_NAMESPACE
 
 FMTQUILL_MSC_WARNING(pop)
 
+#endif  // QUILL_FMT_EXTERNAL
 #endif  // FMTQUILL_FORMAT_H_

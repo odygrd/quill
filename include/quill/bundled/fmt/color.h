@@ -8,6 +8,11 @@
 #ifndef FMTQUILL_COLOR_H_
 #define FMTQUILL_COLOR_H_
 
+#ifdef QUILL_FMT_EXTERNAL
+#  include "quill/bundled/ExternalFmt.h"  // IWYU pragma: export
+#  include <fmt/color.h>  // IWYU pragma: export
+#else
+
 #include "format.h"  // IWYU pragma: export
 
 FMTQUILL_BEGIN_NAMESPACE
@@ -670,4 +675,5 @@ FMTQUILL_CONSTEXPR auto styled(const T& value, text_style ts)
 FMTQUILL_END_EXPORT
 FMTQUILL_END_NAMESPACE
 
+#endif  // QUILL_FMT_EXTERNAL
 #endif  // FMTQUILL_COLOR_H_
