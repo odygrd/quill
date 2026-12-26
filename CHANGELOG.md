@@ -167,7 +167,7 @@ Changes what still compiles but behaves differently.
   `__binary__`. To set the levels, call the new `Frontend::set_log_level()` instead.
 - `JsonFileSink`, `JsonConsoleSink` and `RotatingJsonFileSink` now write the formatted message as `message` when the
   arguments have no names, e.g. with `LOG_INFO(logger, "Request {} done", id)` or `LOGV_INFO`. Before, it was the format
-  string and no field had the values.
+  string and no field had the values. A log statement that cannot be formatted has the error as its `message`.
 - In a log statement with both `{}` and `{name}`, the value of a `{}` now has its position as the key, `"_0":"42"`, in
   the JSON and logfmt sinks and in `%(named_args)`. Before, its JSON key was empty, which some log systems reject.
 - The JSON and logfmt sinks now write the fields set with `Logger::set_mdc()`, JSON as a nested object,

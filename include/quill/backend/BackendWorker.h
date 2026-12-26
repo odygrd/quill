@@ -4856,7 +4856,7 @@ private:
     QUILL_TRY
     {
       std::string const error =
-        fmtquill::format(R"([Could not format log statement. message: "{}", location: "{}", error: "{}"])",
+        fmtquill::format(R"({} message: "{}", location: "{}", error: "{}"])", format_error_prefix,
                          transit_event->macro_metadata->message_format(),
                          transit_event->macro_metadata->short_source_location(), error_description);
 

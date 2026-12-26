@@ -297,7 +297,10 @@ public:
       _append_json_mdc(_json_message, std::string_view{",\"mdc\":"}, *record.mdc_fields);
     }
 
-    _append_json_tags(_json_message, std::string_view{",\"tags\":["}, *log_metadata);
+    if (log_metadata->tags())
+    {
+      _append_json_tags(_json_message, std::string_view{",\"tags\":["}, log_metadata->tags());
+    }
 
     // Add args as key-values
     if (named_args)
@@ -482,11 +485,14 @@ protected:
     out.push_back('}');
   }
 
-  /** Appends `prefix`, which ends with the key and `[`, and the tags, if the log statement has any */
-  static void _append_json_tags(fmtquill::memory_buffer& out, std::string_view prefix, MacroMetadata const& log_metadata)
+  /**
+   * Appends `prefix`, which ends with the key and `[`, and the tags of the log statement, unless
+   * `tags` is empty. Kept out of line, as most log statements have none
+   */
+  QUILL_NOINLINE static void _append_json_tags(fmtquill::memory_buffer& out,
+                                               std::string_view prefix, std::string_view tags)
   {
-    std::string_view tags{log_metadata.tags() ? log_metadata.tags() : ""};
-    if (QUILL_LIKELY(tags.empty()))
+    if (tags.empty())
     {
       return;
     }
@@ -978,9 +984,9 @@ private:
         json_message.push_back('"');
       }
 
-      if (!_tags_prefix.empty())
+      if (log_metadata->tags() && !_tags_prefix.empty())
       {
-        _append_json_tags(json_message, _tags_prefix, *log_metadata);
+        _append_json_tags(json_message, _tags_prefix, log_metadata->tags());
       }
 
       if (record.named_args)
@@ -1050,11 +1056,12 @@ private:
 
   /**
    * Appends the format string when the arguments have names, as their values have fields of their
-   * own, or else the formatted message, as no other field has the values
+   * own, or else the formatted message, as no other field has the values. The message of a log
+   * statement that could not be formatted is the error.
    */
   static void _append_message(fmtquill::memory_buffer& out, LogRecord const& record, std::string_view format)
   {
-    if (record.named_args)
+    if (record.named_args && !_is_format_error(record.log_message))
     {
       _append_json_message_format(out, *record.log_metadata, format);
     }
@@ -1062,6 +1069,14 @@ private:
     {
       append_json_escaped(out, record.log_message);
     }
+  }
+
+  /** @return true for the message of a log statement that could not be formatted */
+  QUILL_NODISCARD static bool _is_format_error(std::string_view message) noexcept
+  {
+    // The first byte is compared before the prefix, which is a call of memcmp()
+    return !message.empty() && (message.front() == format_error_prefix.front()) &&
+      (message.substr(0, format_error_prefix.size()) == format_error_prefix);
   }
 
   /** Appends the fields of the record, in the layout of the JsonSinkConfig of the sink if it has one */
