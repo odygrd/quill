@@ -166,6 +166,20 @@ TEST_CASE("reconfigure_is_safe_with_concurrent_readers")
   REQUIRE_EQ(zero_timestamps.load(std::memory_order_relaxed), 0u);
 }
 
+TEST_CASE("system_time_at_subtracts_the_age_of_the_value")
+{
+  uint64_t const time_before = quill::detail::get_system_time_ns();
+  uint64_t const rdtsc_value = quill::detail::rdtsc();
+  uint64_t const time_after = quill::detail::get_system_time_ns();
+
+  std::this_thread::sleep_for(std::chrono::milliseconds{100});
+
+  constexpr uint64_t tolerance_ns{20'000'000};
+  uint64_t const time = quill::detail::RdtscClock::system_time_at(rdtsc_value);
+  REQUIRE_GE(time, time_before - tolerance_ns);
+  REQUIRE_LE(time, time_after + tolerance_ns);
+}
+
 TEST_CASE("resync_refines_tick_rate_from_previous_base")
 {
   RdtscClockMock tsc_clock{std::chrono::milliseconds{500}};

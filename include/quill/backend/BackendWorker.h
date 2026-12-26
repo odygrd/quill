@@ -448,7 +448,13 @@ public:
     }
 
     RdtscClock const* rdtsc_clock = _rdtsc_clock.load(std::memory_order_acquire);
-    return rdtsc_clock ? rdtsc_clock->time_since_epoch_safe(rdtsc_value) : 0;
+
+    if (rdtsc_clock)
+    {
+      return rdtsc_clock->time_since_epoch_safe(rdtsc_value);
+    }
+
+    return synchronous_backend().load() ? RdtscClock::system_time_at(rdtsc_value) : 0;
   }
 
   /**
@@ -1346,7 +1352,6 @@ private:
           _finished_write.store(write_number);
 
           _check_failure_counter(nullptr, true);
-          _resync_rdtsc_clock();
           _try_shrink_empty_transit_event_buffers();
 
           _cleanup_invalidated_loggers();
@@ -2340,6 +2345,16 @@ private:
   }
 
   /**
+   * Converts the timestamp of the first record that uses the rdtsc clock, or of any record with
+   * BackendOptions::synchronous, which reads the system clock instead
+   */
+  QUILL_ATTRIBUTE_COLD QUILL_NOINLINE uint64_t _time_since_epoch_without_clock(uint64_t rdtsc_value)
+  {
+    return _options.synchronous ? RdtscClock::system_time_at(rdtsc_value)
+                                : _init_rdtsc_clock()->time_since_epoch(rdtsc_value);
+  }
+
+  /**
    * Decodes the name and labels of a dynamic metric record. Not inlined into the decode loop, which
    * runs for every record: there it made the other records execute more instructions
    * @return false if the record is dropped because a label could not be copied
@@ -2509,13 +2524,10 @@ private:
       // nanoseconds since epoch, allowing compatibility with Logger objects using different clocks.
       RdtscClock const* rdtsc_clock = _rdtsc_clock.load(std::memory_order_relaxed);
 
-      if (QUILL_UNLIKELY(!rdtsc_clock))
-      {
-        rdtsc_clock = _init_rdtsc_clock();
-      }
-
       // Convert the rdtsc value to nanoseconds since epoch.
-      transit_event->timestamp = rdtsc_clock->time_since_epoch(transit_event->timestamp);
+      transit_event->timestamp = QUILL_LIKELY(rdtsc_clock != nullptr)
+        ? rdtsc_clock->time_since_epoch(transit_event->timestamp)
+        : _time_since_epoch_without_clock(transit_event->timestamp);
     }
 
     // The event of the record as the frontend wrote it. Decoding a dynamic metric and applying

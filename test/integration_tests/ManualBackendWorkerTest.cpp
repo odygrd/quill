@@ -2,6 +2,7 @@
 
 #include "misc/TestUtilities.h"
 #include "quill/Backend.h"
+#include "quill/BackendTscClock.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/backend/BackendUtilities.h"
@@ -32,6 +33,7 @@ TEST_CASE("manual_backend_worker")
       ManualBackendWorker* manual_backend_worker = Backend::acquire_manual_backend_worker();
 
       BackendOptions backend_options;
+      backend_options.synchronous = true; // Ignored
       manual_backend_worker->init(backend_options);
       backend_ready.store(true, std::memory_order_release);
 
@@ -73,6 +75,9 @@ TEST_CASE("manual_backend_worker")
   {
     LOG_INFO(logger, "manual backend message {}", i);
   }
+
+  logger->flush_log();
+  CHECK_GT(BackendTscClock::to_time_point(BackendTscClock::rdtsc()).time_since_epoch().count(), 0);
 
   stop_backend.store(true, std::memory_order_release);
   backend_thread.join();

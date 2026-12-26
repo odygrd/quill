@@ -76,17 +76,18 @@ the code stays the same:
    :linenos:
 
 - A log call takes microseconds instead of nanoseconds, more in a program with many threads, and threads that log at
-  the same time wait for each other. The first one calibrates the TSC, which takes about 10 ms on x86.
-  ``ClockSource::system()`` avoids that, see :doc:`timestamp_types`.
+  the same time wait for each other.
+- Loggers with the default clock get the time of the system clock, so the first log call does not wait 10 ms for the
+  :ref:`TSC calibration <timestamp_types:timestamp methods>`.
 - Sinks, filters, formatters and ``error_notifier`` run on the threads that log, flush or remove a logger, one at a
   time and not always on the thread that logged the record. They can log with the
   :doc:`FrontendOptions <frontend_options>` of these threads, but must not lock a mutex that the program holds while
   it logs or forks, nor wait for another thread that logs. ``Backend::stop()`` does nothing there.
-- Nothing runs between these calls: the periodic tasks of a sink, an ``fsync`` that ``minimum_fsync_interval`` delays
-  and the synchronization of ``BackendTscClock`` wait for the next one.
+- Nothing runs between these calls: the periodic tasks of a sink and an ``fsync`` that ``minimum_fsync_interval``
+  delays wait for the next one.
 - Records that threads log at the same moment can be written slightly out of timestamp order.
-- The options of the backend thread and of its idle waits, the poll hooks, ``sink_min_flush_interval`` and
-  ``Logger::set_immediate_flush()`` have no effect.
+- The options of the backend thread and of its idle waits, the poll hooks, ``rdtsc_resync_interval``,
+  ``sink_min_flush_interval`` and ``Logger::set_immediate_flush()`` have no effect.
 - ``FrontendOptions`` with ``enable_immediate_flush = false`` remove this mode: their loggers write their records only
   when another call needs the backend, such as ``flush_log()``.
 

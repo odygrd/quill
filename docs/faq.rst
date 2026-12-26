@@ -180,9 +180,10 @@ I am using Quill in tests and each test starts and stops the backend making it v
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 If a test needs no output, skip ``Backend::start()`` and ``Backend::stop()``. Records can still queue, subject
-to the :doc:`queue's capacity and policy <frontend_options>`. If a test needs output, choose the system clock
-for all its loggers to avoid the backend's lazy first-use :ref:`TSC calibration <timestamp_types:timestamp methods>`,
-which takes a few milliseconds. To check what the code logs, see :ref:`recipes:checking logs in unit tests`.
+to the :doc:`queue's capacity and policy <frontend_options>`. If a test needs output, use
+:ref:`synchronous logging <backend_options:synchronous logging>`, or choose the system clock for all its loggers: both
+avoid the :ref:`TSC calibration <timestamp_types:timestamp methods>`, which takes about 10 ms once in each process.
+To check what the code logs, see :ref:`recipes:checking logs in unit tests`.
 
 The backend thread consumes too much CPU
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

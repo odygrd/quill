@@ -191,7 +191,7 @@ The clock is the fourth argument of `create_or_get_logger(name, sinks, pattern_o
 | Clock | Argument | Use it when |
 |---|---|---|
 | TSC (default) | `quill::ClockSource::tsc()` | the cheapest read; the backend converts ticks to wall time |
-| system | `quill::ClockSource::system()` | timestamps must equal `system_clock`, or in tests and short tools: no 10 ms TSC calibration at the first log |
+| system | `quill::ClockSource::system()` | timestamps must equal `system_clock`, or in short programs: no 10 ms TSC calibration at the first log, as with `BackendOptions::synchronous` |
 | yours | `quill::ClockSource::custom(clock)` | simulated or replayed time, a PTP or NIC clock |
 
 ```cpp

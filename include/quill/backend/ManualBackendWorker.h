@@ -87,6 +87,7 @@ public:
     options.sleep_duration = std::chrono::nanoseconds{0};
     options.enable_yield_when_idle = false;
     options.spin_wait_duration = std::chrono::nanoseconds{0};
+    options.synchronous = false;
     detail::BackendWorker::validate_options(options);
     _backend_worker->_init(options, allow_thread_migration);
     _allow_thread_migration = allow_thread_migration;

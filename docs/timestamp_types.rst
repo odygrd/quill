@@ -58,7 +58,8 @@ simulation time at runtime.
   then converts ticks to wall time with a lock-free algorithm. It resynchronizes every 500 ms by default.
   Use an invariant TSC synchronized across cores. Drift is usually small, but captures from different cores
   can use different calibration points across a resync. Timestamps may then appear a few microseconds out
-  of order.
+  of order. With :ref:`synchronous logging <backend_options:synchronous logging>` the backend reads the system
+  clock instead, without the calibration.
 - **System** (``ClockSource::system()``). ``std::chrono::system_clock::now()`` costs more on the caller but
   gives wall time immediately, without TSC calibration or resync drift. Use it when wall-time accuracy or strict
   chronological order matters.

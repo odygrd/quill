@@ -531,10 +531,11 @@ struct BackendOptions
    * while no thread logs, e.g. Sink::run_periodic_tasks().
    *
    * It applies to every logger, except those whose FrontendOptions set enable_immediate_flush to
-   * false. The options that configure the thread and its idle waits, the poll hooks,
-   * log_timestamp_ordering_grace_period and sink_min_flush_interval have no effect. Backend::stop()
-   * and another Backend::start() change the mode while the program runs. ManualBackendWorker
-   * ignores it.
+   * false. ClockSource::tsc() then has the time of the system clock, without the 10 ms calibration
+   * of the TSC. The options that configure the thread and its idle waits, the poll hooks,
+   * log_timestamp_ordering_grace_period, rdtsc_resync_interval and sink_min_flush_interval have no
+   * effect. Backend::stop() and another Backend::start() change the mode while the program runs.
+   * ManualBackendWorker ignores it.
    */
   bool synchronous = false;
 };
