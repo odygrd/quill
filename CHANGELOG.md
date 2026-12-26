@@ -173,6 +173,9 @@ Changes what still compiles but behaves differently.
 - The JSON and logfmt sinks now write the fields set with `Logger::set_mdc()`, JSON as a nested object,
   `"mdc":{"request_id":"42"}`, and logfmt after the named arguments, `msg="Request done" status=200 request_id=42`.
   `JsonSinkConfig::set_mdc_key()` renames the JSON object, or leaves it out when the key is empty.
+- The JSON and logfmt sinks now write the tags of a log statement, e.g. of `LOG_INFO_TAGS`, as `"tags":["net","tls"]`
+  and `tags=net,tls`, and a named argument called `tags` as `tags_1`. `JsonSinkConfig::set_tags_key()` renames the JSON
+  array, or leaves it out when the key is empty.
 - With `SignalHandlerOptions`, the backend now writes the queued records and then the signal message, also when the
   receiving thread never logged. The message has the backend's timestamp.
   ([#1042](https://github.com/odygrd/quill/issues/1042))

@@ -197,6 +197,11 @@ private:
     append_to_buffer(_logfmt_line, std::string_view{" msg="});
     append_logfmt_value(_logfmt_line, record.log_message);
 
+    if (char const* const tags = record.log_metadata->tags())
+    {
+      _append_tags(tags);
+    }
+
     if (record.named_args)
     {
       _append_fields(record, *record.named_args);
@@ -208,6 +213,25 @@ private:
     }
 
     _logfmt_line.push_back('\n');
+  }
+
+  /** Appends the tags of a log statement, if it has any, e.g. ` tags=net,tls` */
+  void _append_tags(std::string_view tags)
+  {
+    if (tags.empty())
+    {
+      return;
+    }
+
+    std::string value{take_tag(tags)};
+    while (!tags.empty())
+    {
+      value += ',';
+      value += take_tag(tags);
+    }
+
+    append_to_buffer(_logfmt_line, std::string_view{" tags="});
+    append_logfmt_value(_logfmt_line, value);
   }
 
   /** Appends each of `fields`, the named arguments or the MDC fields of `record`, as ` key=value` */
@@ -270,14 +294,14 @@ private:
                   [name](auto const& field) { return field.first == name; });
   }
 
-  /** @return true for a name that can be a key and is not the key of a field of every line */
+  /** @return true for a name that can be a key and is not the key of a field of the line */
   QUILL_NODISCARD static bool _is_written_as_is(std::string_view name) noexcept
   {
     return !name.empty() && (find_logfmt_quoted_byte(name.data(), 0, name.size()) == name.size()) &&
       !_is_reserved_key(name);
   }
 
-  /** @return true for the keys of the fields that every line has */
+  /** @return true for the keys of the fields that every line has, and of the tags */
   QUILL_NODISCARD static bool _is_reserved_key(std::string_view key) noexcept
   {
     // memcmp() of a known size is compared inline, where string_view's operator== can be a call
@@ -288,7 +312,7 @@ private:
     };
 
     return equals("time") || equals("level") || equals("logger") || equals("caller") ||
-      equals("thread") || equals("msg");
+      equals("thread") || equals("msg") || equals("tags");
   }
 
   /** RFC 3339 in UTC with nanoseconds, e.g. 2026-12-02T09:30:15.123456789, without the Z of UTC */
@@ -305,8 +329,9 @@ QUILL_BEGIN_EXPORT
 
 /**
  * Writes each record to a file as one logfmt line of space-separated key=value pairs: `time`,
- * `level`, `logger`, `caller`, `thread` and `msg`, the formatted message, then each named argument
- * and each MDC field of the thread as its own key. The pattern formatter does not apply.
+ * `level`, `logger`, `caller`, `thread` and `msg`, the formatted message, then `tags`, if the log
+ * statement has any, and each named argument and each MDC field of the thread as its own key. The
+ * pattern formatter does not apply.
  * `quill::RotatingSink<quill::LogfmtFileSink>` of quill/sinks/RotatingSink.h rotates the file.
  */
 class LogfmtFileSink : public detail::LogfmtSink<FileSink>

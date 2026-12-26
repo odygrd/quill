@@ -131,7 +131,7 @@ target_link_libraries(app PRIVATE app_log) # every target that logs
 | `LOG_WARNING_LIMIT(std::chrono::seconds{1}, logger, "slow {}", ms);` | at most once per steady-clock interval, per call site and thread |
 | `LOG_INFO_LIMIT_AT(1000, replay_ms, logger, "tick {}", n);` | at most once per 1000 milliseconds of replay time |
 | `LOG_DEBUG_LIMIT_EVERY_N(100, logger, "tick {}", n);` | every 100th call; with `0` only the first one, per call site and thread |
-| `LOG_INFO_TAGS(logger, TAGS("net"), "connected");` | tags, printed by `%(tags)` |
+| `LOG_INFO_TAGS(logger, TAGS("net"), "connected");` | tags, printed by `%(tags)`, and in JSON as `"tags":["net"]` |
 | `LOG_DYNAMIC(logger, level, "text {}", x);` | level is a run-time `quill::LogLevel` |
 | `quill::info(logger, "text {}", x);` | no macro (`quill/LogFunctions.h`); arguments are evaluated even when the level is off |
 

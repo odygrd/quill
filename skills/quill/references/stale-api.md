@@ -117,7 +117,8 @@ sink with rotation configured throws `QuillError` when its file name is a symbol
 `add_metadata_to_multi_line_logs`, the default, a multi-line message with named arguments gets the
 metadata on every line, unless the pattern has `%(named_args)`; the JSON `message` is the formatted
 message, not the format string, when the arguments have no names; the JSON sinks write the thread's
-MDC fields as the object `mdc` and the logfmt sinks as keys after the named arguments; the default
+MDC fields as the object `mdc` and the logfmt sinks as keys after the named arguments; JSON and logfmt
+records have the tags of a statement as `tags`, and an argument of that name as `tags_1`; the default
 timestamp starts with the date; a `StreamSink` given a `FILE*` keeps its first argument as a label, even `"stdout"`; UTF-8 in string arguments is written as it is, not
 as `\xNN`. The full list is the v15.0.0 section of
 [CHANGELOG.md](https://github.com/odygrd/quill/blob/master/CHANGELOG.md).

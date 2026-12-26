@@ -47,8 +47,8 @@ QUILL_BEGIN_EXPORT
  * each field, the names of the log levels and how the timestamp is written. The default layout is
  * `{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036",
  * "logger":"app","log_level":"INFO","message":"{method} returned {status}","mdc":{"user":"alice"},
- * "method":"POST","status":"200"}`, with the fields of Logger::set_mdc(), if there are any, and the
- * named arguments of the log statement after the message.
+ * "tags":["net"],"method":"POST","status":"200"}`, with the fields of Logger::set_mdc() and the
+ * tags of the log statement, if there are any, and its named arguments after the message.
  *
  * The message is the format string when the arguments have names, and otherwise the formatted
  * message, e.g. "POST returned 200" for "{} returned {}", as no other field has the values.
@@ -134,6 +134,12 @@ public:
   QUILL_ATTRIBUTE_COLD void set_mdc_key(std::string key) { _mdc_key = std::move(key); }
 
   /**
+   * Sets the key of the array with the tags of the log statement, "tags" by default, or empty to
+   * leave them out. A record without tags has no such array.
+   */
+  QUILL_ATTRIBUTE_COLD void set_tags_key(std::string key) { _tags_key = std::move(key); }
+
+  /**
    * @brief Sets the name of a log level in the records of the sink, e.g. "WARN" for
    * LogLevel::Warning. A level without one has the name that the backend gives it, see
    * BackendOptions::log_level_descriptions.
@@ -177,6 +183,7 @@ public:
     return _formatted_message_key;
   }
   QUILL_NODISCARD std::string const& mdc_key() const noexcept { return _mdc_key; }
+  QUILL_NODISCARD std::string const& tags_key() const noexcept { return _tags_key; }
   QUILL_NODISCARD std::string const& log_level_description(LogLevel log_level) const noexcept
   {
     return _log_level_descriptions[static_cast<size_t>(log_level)];
@@ -194,6 +201,7 @@ private:
   std::string _message_key{"message"};
   std::string _formatted_message_key;
   std::string _mdc_key{"mdc"};
+  std::string _tags_key{"tags"};
   std::array<std::string, LogLevelCount> _log_level_descriptions;
   TimestampFormat _timestamp_format{TimestampFormat::EpochNanoseconds};
   bool _typed_values{false};
@@ -289,6 +297,8 @@ public:
       _append_json_mdc(_json_message, std::string_view{",\"mdc\":"}, *record.mdc_fields);
     }
 
+    _append_json_tags(_json_message, std::string_view{",\"tags\":["}, *log_metadata);
+
     // Add args as key-values
     if (named_args)
     {
@@ -375,8 +385,9 @@ protected:
 
   QUILL_NODISCARD static bool _is_reserved_json_key(std::string_view key) noexcept
   {
-    return (key == "timestamp") || (key == "file_name") || (key == "line") || (key == "thread_id") ||
-      (key == "logger") || (key == "log_level") || (key == "message") || (key == "mdc");
+    return (key == "timestamp") || (key == "file_name") || (key == "line") ||
+      (key == "thread_id") || (key == "logger") || (key == "log_level") || (key == "message") ||
+      (key == "mdc") || (key == "tags");
   }
 
   /**
@@ -469,6 +480,25 @@ protected:
     _append_json_named_args(out, mdc_fields, [](std::string_view) { return false; });
     out[first] = '{'; // Replace the first field's leading comma.
     out.push_back('}');
+  }
+
+  /** Appends `prefix`, which ends with the key and `[`, and the tags, if the log statement has any */
+  static void _append_json_tags(fmtquill::memory_buffer& out, std::string_view prefix, MacroMetadata const& log_metadata)
+  {
+    std::string_view tags{log_metadata.tags() ? log_metadata.tags() : ""};
+    if (QUILL_LIKELY(tags.empty()))
+    {
+      return;
+    }
+
+    append_to_buffer(out, prefix);
+    while (!tags.empty())
+    {
+      out.push_back('"');
+      append_json_escaped(out, take_tag(tags));
+      append_to_buffer(out, std::string_view{"\","});
+    }
+    out[out.size() - 1] = ']'; // Replace the last tag's trailing comma.
   }
 
   template <typename TIsTaken>
@@ -879,6 +909,13 @@ private:
         _mdc_prefix.pop_back(); // The value is an object, so it has no opening quote.
       }
 
+      _tags_prefix = make_prefix(config.tags_key());
+      if (!_tags_prefix.empty())
+      {
+        _tags_prefix.erase(0, 1);  // The field before it already has its closing quote.
+        _tags_prefix.back() = '['; // The value is an array.
+      }
+
       for (size_t i = 0; i < _log_level_descriptions.size(); ++i)
       {
         fmtquill::memory_buffer description;
@@ -941,6 +978,11 @@ private:
         json_message.push_back('"');
       }
 
+      if (!_tags_prefix.empty())
+      {
+        _append_json_tags(json_message, _tags_prefix, *log_metadata);
+      }
+
       if (record.named_args)
       {
         _append_json_named_args(
@@ -992,6 +1034,7 @@ private:
     std::string _message_prefix;
     std::string _formatted_message_prefix;
     std::string _mdc_prefix;
+    std::string _tags_prefix;
 
     /** Escaped, or empty for the description of the backend */
     std::array<std::string, LogLevelCount> _log_level_descriptions;

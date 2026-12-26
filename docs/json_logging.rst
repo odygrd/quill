@@ -18,8 +18,8 @@ When the arguments have names, ``message`` is the format string, the same for ea
 their values are in fields of their own. Otherwise, e.g. with ``{}`` or ``LOGV_*``, it is the formatted message.
 
 The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``line``, ``thread_id``, ``logger``,
-``log_level``, ``message`` and ``mdc``, are reserved. A colliding argument name gets the first of ``_1``, ``_2`` and so
-on that no other key of the record has.
+``log_level``, ``message``, ``mdc`` and ``tags``, are reserved. A colliding argument name gets the first of ``_1``,
+``_2`` and so on that no other key of the record has.
 
 Keys and values are written as JSON strings, numbers too unless you call ``JsonSinkConfig::set_typed_values()``, see
 below. Quotes, backslashes, control characters, U+2028 and U+2029 are escaped, and valid UTF-8 is written as it is.
@@ -57,6 +57,8 @@ level names and timestamp that your log pipeline expects:
 - ``set_mdc_key("context")`` renames the nested object of the thread's :doc:`MDC fields <mdc>`, by default
   ``"mdc":{"request_id":"42","user":"alice"}``. Its values are strings. An empty key leaves the object out, as does a
   record without MDC fields.
+- ``set_tags_key("labels")`` renames the array of the :doc:`tags <log_tagging>` of a log statement, by default
+  ``"tags":["net","tls"]``. An empty key leaves the array out, as does a statement without tags.
 - ``set_typed_values(true)`` writes named arguments that are numbers or bools without quotes, e.g.
   ``"status":200,"cached":true`` rather than ``"status":"200","cached":"true"``. Only a precision and the types ``d``,
   ``e``, ``f`` and ``g`` keep a value a number, e.g. ``{ratio:.2f}``. With any other format, e.g. ``{status:x}`` or
