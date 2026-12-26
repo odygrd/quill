@@ -7,14 +7,16 @@ Log Tagging
 ===========
 
 Tag messages to categorize, filter or monitor them. Choose compile-time tags for fixed categories or
-dynamic tags for values selected at runtime.
+dynamic tags for values selected at runtime. A tag must not contain a space followed by ``#``, which separates the
+tags of a record.
 
 Compile-Time Tags
 -----------------
 
 ``LOG_<LEVEL>_TAGS`` keeps known tags in static call-site metadata, avoiding per-record string copies.
 Runtime ``std::string`` and ``std::string_view`` values cannot go in that metadata. Add ``%(tags)`` to
-:cpp:class:`PatternFormatterOptions` to display them.
+:cpp:class:`PatternFormatterOptions` to display them in text. :doc:`JSON logs <json_logging>` have them as an array,
+``"tags":["foo","bar"]``, and :ref:`logfmt lines <sink_types:logfmtfilesink/logfmtconsolesink>` as ``tags=foo,bar``.
 
 .. literalinclude:: ../examples/tags_logging.cpp
    :language: cpp

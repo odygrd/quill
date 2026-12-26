@@ -45,7 +45,8 @@ LOG_ERROR_TAGS(logger, TAGS("net", "tls"), "handshake failed");                 
   `(1x)` when no calls were suppressed. `_LIMIT` uses the steady clock and needs `<chrono>`.
 - `_LIMIT_AT` takes the interval and clock reading as non-negative integer counts in the same units.
   Each call site should use one timeline per thread.
-- `TAGS(...)` takes up to 6 string literals, shown by `%(tags)` in the pattern. Tags chosen at run
+- `TAGS(...)` takes up to 6 string literals, shown by `%(tags)` in a text pattern and as `tags` in
+  JSON and logfmt records (v15). A tag must not contain a space followed by `#`. Tags chosen at run
   time: `quill::Tags` of the function API, or their text (`"#net "`) as the `tags` argument of
   `QUILL_LOG_RUNTIME_METADATA_DEEP` or `_HYBRID`.
 - `LOG_DYNAMIC(logger, level, fmt, ...)` keeps the format string by pointer: pass a literal.
