@@ -134,8 +134,8 @@ For embedded Linux and other size-constrained deployments, apply any of these in
   Numeric ``{:L}`` then ignores the application's locale. With static libstdc++, this can save hundreds of KB
   if nothing else uses ``std::locale`` or iostreams, including chrono or ``operator<<`` formatting.
 - Compile with ``-fno-exceptions`` (MSVC ``/EHs-c- /D_HAS_EXCEPTIONS=0`` with ``QUILL_NO_EXCEPTIONS`` defined). An
-  error that would throw ``QuillError`` then prints a message and aborts. I/O failures of the file, stream and
-  systemd sinks are still reported to ``BackendOptions::error_notifier`` (see :doc:`sinks`).
+  error that would throw ``QuillError`` then prints a message and aborts. I/O failures of the file, stream,
+  systemd and Event Log sinks are still reported to ``BackendOptions::error_notifier`` (see :doc:`sinks`).
 - Let ELF linkers discard unused code with ``-ffunction-sections -fdata-sections`` and ``-Wl,--gc-sections``.
   On Apple platforms use ``-Wl,-dead_strip``.
 - For MSVC, compile setup with ``/O1`` and use ``/GL`` with ``/LTCG``. With ``/DEBUG`` (e.g. ``RelWithDebInfo``),

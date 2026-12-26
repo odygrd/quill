@@ -310,6 +310,8 @@ set(HEADER_FILES
         include/quill/sinks/StreamSink.h
         include/quill/sinks/SyslogSink.h
         include/quill/sinks/SystemdSink.h
+        include/quill/sinks/WindowsDebuggerSink.h
+        include/quill/sinks/WindowsEventLogSink.h
 
         include/quill/std/Array.h
         include/quill/std/Atomic.h

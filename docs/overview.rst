@@ -17,8 +17,8 @@ latency-sensitive code such as real-time engines, game servers and network stack
   log line never blocks a hot thread on string conversion or disk writes.
 - **Ordering:** the worker merges the events of all queues by timestamp, with a configurable grace period
   instead of per-call locking.
-- **Sinks** handle logs, metrics or both. Files, consoles, rotation, JSON, syslog, systemd, Android, Qt and
-  Prometheus are built in, and custom sinks implement a narrow virtual interface.
+- **Sinks** handle logs, metrics or both. Files, consoles, rotation, JSON, syslog, systemd, Android, Qt, the Windows
+  debugger and Event Log, and Prometheus are built in, and custom sinks implement a narrow virtual interface.
 
 The diagram shows how a record travels from an application thread to its output.
 

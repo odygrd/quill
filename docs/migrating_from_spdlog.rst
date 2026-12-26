@@ -16,8 +16,8 @@ thread formats the messages and writes them, so your threads do not:
 
 With spdlog the calling thread formats each message, even with an asynchronous logger.
 
-Quill v15 adds four features that spdlog already had: synchronous logging without a second thread, Qt sinks, flushing
-by severity, and levels per logger from an environment variable.
+Quill v15 adds features that spdlog already had: synchronous logging without a second thread, sinks for Qt, the Windows
+debugger and the Windows Event Log, flushing by severity, and levels per logger from an environment variable.
 
 **Choose Quill** for a new application, above all if
 
@@ -59,10 +59,10 @@ This table compares Quill v15 with spdlog v1.17, in December 2026:
    * - Your own types
      - One line for a type with an ``operator<<``, or a formatter and a ``Codec``
      - An {fmt} formatter
-   * - Console, files, rotation, syslog, systemd, Android, Qt
+   * - Console, files, rotation, syslog, systemd, Android, Qt, the Windows debugger and Event Log
      - Yes
      - Yes
-   * - TCP, UDP, the Windows debugger and Event Log
+   * - TCP and UDP
      - A sink of your own
      - Yes
    * - Metrics, CSV files, raw binary files, packet captures
@@ -223,6 +223,10 @@ Sinks
      - ``quill::NullSink``, ``SyslogSink``, ``SystemdSink``, ``AndroidSink``
    * - ``qt_color_sink_mt(text_edit, max_lines)``
      - ``quill::QtSink`` with the widget, and ``setMaximumBlockCount(max_lines)`` on its ``document()``
+   * - ``msvc_sink_mt``, ``windebug_sink_mt``
+     - ``quill::WindowsDebuggerSink``
+   * - ``win_eventlog_sink_mt(source)``
+     - ``quill::WindowsEventLogSink`` with the source, and ``set_format_message(true)`` to write more than the message
    * - ``dist_sink_mt``
      - a logger with several sinks
    * - ``callback_sink_mt``, ``ostream_sink_mt``, ``tcp_sink`` and other sinks

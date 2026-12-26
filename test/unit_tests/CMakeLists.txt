@@ -100,6 +100,8 @@ quill_add_test(TEST_TimestampFormatter TimestampFormatterTest.cpp)
 quill_add_test(TEST_TransitEventBuffer TransitEventBufferTest.cpp)
 quill_add_test(TEST_UnboundedQueue UnboundedQueueTest.cpp)
 quill_add_test(TEST_Utility UtilityTest.cpp)
+quill_add_test(TEST_WindowsDebuggerSink WindowsDebuggerSinkTest.cpp)
+quill_add_test(TEST_WindowsEventLogSink WindowsEventLogSinkTest.cpp)
 
 if (QUILL_ENABLE_EXTENSIVE_TESTS)
     quill_add_test(TEST_SignalHandlerAlarm SignalHandlerAlarmTest.cpp)

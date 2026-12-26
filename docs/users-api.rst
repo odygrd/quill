@@ -323,6 +323,30 @@ QtLogLine Struct
 .. doxygenstruct:: QtLogLine
    :members:
 
+WindowsDebuggerSink Class
+-------------------------
+
+.. doxygenclass:: WindowsDebuggerSink
+   :members:
+
+WindowsDebuggerSinkConfig Class
+-------------------------------
+
+.. doxygenclass:: WindowsDebuggerSinkConfig
+   :members:
+
+WindowsEventLogSink Class
+-------------------------
+
+.. doxygenclass:: WindowsEventLogSink
+   :members:
+
+WindowsEventLogSinkConfig Class
+-------------------------------
+
+.. doxygenclass:: WindowsEventLogSinkConfig
+   :members:
+
 PrometheusSink Class
 --------------------
 

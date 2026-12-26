@@ -85,8 +85,9 @@ which it keeps; or accept that those statements can now be enabled at run time.
 | `qt_sink_mt(object, "method")`, `qt_color_sink_mt(text_edit, max_lines)` | `quill::QtSink` with the widget, which shows each level in its colour, and `text_edit->document()->setMaximumBlockCount(max_lines)`; another object: `QtSink(object, function)` |
 | `dist_sink_mt` | a logger with several sinks |
 | `dup_filter_sink_mt` | a `quill::Filter` that drops a record whose `log_message` repeats the previous one within the interval, without spdlog's `Skipped N duplicate messages..` line |
-| `msvc_sink_mt`, `windebug_sink_mt` | a `quill::Sink` whose `write_log` copies `record.log_statement` into a `std::string` member and passes its `c_str()` to `OutputDebugStringA`: the view is not NUL-terminated |
-| `ostream_sink_mt`, `callback_sink_mt`, `ringbuffer_sink_mt`, `win_eventlog_sink_mt`, `tcp_sink`, `udp_sink` and other sinks | a class derived from `quill::Sink` |
+| `msvc_sink_mt(check_debugger_present)`, `windebug_sink_mt` | `quill::WindowsDebuggerSink`; `WindowsDebuggerSinkConfig::set_check_debugger_present(false)` for `false` |
+| `win_eventlog_sink_mt(source, event_id)` | `quill::WindowsEventLogSink` with `source`; `WindowsEventLogSinkConfig::set_event_id(event_id)` unless 1000, and `set_format_message(true)`, as spdlog writes the whole line and Quill only the message |
+| `ostream_sink_mt`, `callback_sink_mt`, `ringbuffer_sink_mt`, `tcp_sink`, `udp_sink` and other sinks | a class derived from `quill::Sink` |
 | `sink->set_pattern(pattern)` | `set_override_pattern_formatter_options(options)` on the sink's config |
 | `async_logger`, `spdlog::thread_pool`, `spdlog::async_factory` | delete: every logger is asynchronous, unless `BackendOptions::synchronous` is set |
 

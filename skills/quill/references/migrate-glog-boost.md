@@ -97,7 +97,7 @@ a level, a logger name, MDC or a `quill::Filter`.
 | `core::get()->set_filter(trivial::severity >= trivial::info)` | `quill::Frontend::set_log_level(quill::LogLevel::Info)` |
 | `sink->set_filter(...)` | attach the sink only to the loggers it serves, `sink->set_log_level_filter(...)`, or a `quill::Filter` |
 | `sinks::asynchronous_sink<...>`, `sinks::synchronous_sink<...>` | nothing: every sink runs on the backend thread, unless `BackendOptions::synchronous` is set |
-| `sinks::text_ostream_backend`, `sinks::debug_output_backend`, `sinks::event_log_backend`, `sinks::syslog_backend` | a class derived from `quill::Sink`, `quill::SyslogSink` |
+| `sinks::debug_output_backend`, `sinks::simple_event_log_backend`, `sinks::syslog_backend`, `sinks::text_ostream_backend` | `quill::WindowsDebuggerSink`, `quill::WindowsEventLogSink`, `quill::SyslogSink`, a class derived from `quill::Sink` |
 | `core::get()->flush();` | `logger->flush_log();` on each thread that logged, as it writes the calling thread's records, or `Backend::stop()` once they have stopped |
 | `core::get()->set_logging_enabled(false)` | `quill::Frontend::set_log_level(quill::LogLevel::None)`, which replaces the level of each logger: set the levels again to log again |
 

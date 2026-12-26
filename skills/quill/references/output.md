@@ -27,6 +27,8 @@ creates it.
 | `SyslogSink`, `SystemdSink` | `SyslogSink.h`, `SystemdSink.h` | their config (optional); not on Windows, and `SystemdSink` on Linux only, without libsystemd. `<syslog.h>`, which both include, defines `LOG_INFO` and others as numbers: include these headers only in a setup `.cpp` that defines `QUILL_DISABLE_NON_PREFIXED_MACROS` before any include and logs with `QUILL_LOG_*` |
 | `AndroidSink`, `NullSink` | `AndroidSink.h`, `NullSink.h` | config (optional; link the NDK `log` library), none |
 | `QtSink` | `QtSink.h` | a `QPlainTextEdit*` or `QTextEdit*`, or a `QObject*` and a `std::function<void(std::vector<quill::QtLogLine> const&)>` called on the thread that the object has when the sink is created; then `QtSinkConfig` (optional). Qt 5.10 or later, link Qt Widgets. The event loop shows the lines, so `flush_log()` does not wait for them. Limit the lines with `setMaximumBlockCount()` on the `document()` of the widget |
+| `WindowsDebuggerSink` | `WindowsDebuggerSink.h` | `WindowsDebuggerSinkConfig` (optional). Windows only (v15): the Output window of Visual Studio. Writes only while a debugger is attached, unless `set_check_debugger_present(false)` |
+| `WindowsEventLogSink` | `WindowsEventLogSink.h` | the event source, usually the program name, then `WindowsEventLogSinkConfig` (optional). Windows only (v15). Call `set_log_level_filter(quill::LogLevel::Warning)` on it, and have the installer register the source: `New-EventLog -LogName Application -Source <name>` |
 | `StreamSink` | `StreamSink.h` | `"stdout"`, `"stderr"`, or a label and a `FILE*` that you own; the label is only a name |
 
 ```cpp

@@ -228,6 +228,8 @@ Changes what still compiles but behaves differently.
 - `ConsoleSinkConfig::set_colour_log_level_only(true)` colours only the log level on the console, not the whole line.
 - `QtSink` shows the log in a `QPlainTextEdit` or a `QTextEdit` of a Qt application, each log level in its colour, or
   hands the lines to a function of your own on the thread of another object.
+- On Windows, `WindowsDebuggerSink` writes to the Output window of Visual Studio or to another debugger, and
+  `WindowsEventLogSink` writes to the Event Log.
 - `Sink::set_flush_level(LogLevel::Error)` flushes a sink as soon as the backend has written an error, so that it is in
   the log file if the program is killed later. The thread that logs does not wait.
 - A process that is forked while the backend runs, e.g. by a pre-forking server, `daemon()` or a GoogleTest death test,

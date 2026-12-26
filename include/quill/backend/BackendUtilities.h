@@ -34,7 +34,7 @@
 
   #include <windows.h>
 
-  #include "quill/backend/ThreadUtilities.h"
+  #include "quill/backend/Utf8Conv.h"
 #elif defined(__APPLE__)
   #include <mach/mach_error.h>
   #include <mach/thread_act.h>
@@ -281,7 +281,7 @@ QUILL_ATTRIBUTE_COLD inline void set_thread_name(char const* name)
   SetThreadDescriptionSignature callable;
   std::memcpy(&callable, &proc_address, sizeof(proc_address));
 
-  std::wstring const name_ws = s2ws(name);
+  std::wstring const name_ws = utf8_decode(name);
   HRESULT const hr = callable(GetCurrentThread(), name_ws.data());
 
   if (FAILED(hr))
