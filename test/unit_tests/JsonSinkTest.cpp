@@ -638,6 +638,7 @@ TEST_CASE("json_sinks_construct_as_before_json_sink_config")
 
   // The default keys for a sink derived from a JSON sink
   REQUIRE(JsonSinkHelpers::is_reserved("message"));
+  REQUIRE(JsonSinkHelpers::is_reserved("mdc"));
   REQUIRE_FALSE(JsonSinkHelpers::is_reserved("request_id"));
 
   quill::testing::remove_file("json_sinks_construct_as_before_json_sink_config.log");

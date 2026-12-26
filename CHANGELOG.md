@@ -167,9 +167,9 @@ Changes what still compiles but behaves differently.
   string and no field had the values.
 - In a log statement with both `{}` and `{name}`, the value of a `{}` now has its position as the key, `"_0":"42"`, in
   the JSON and logfmt sinks and in `%(named_args)`. Before, its JSON key was empty, which some log systems reject.
-- `LogfmtFileSink` and `LogfmtConsoleSink` now write the thread's MDC fields after the named arguments, e.g.
-  `msg="Request done" status=200 request_id=42`. Before, a logfmt line had none of the fields set with
-  `Logger::set_mdc()`.
+- The JSON and logfmt sinks now write the fields set with `Logger::set_mdc()`, JSON as a nested object,
+  `"mdc":{"request_id":"42"}`, and logfmt after the named arguments, `msg="Request done" status=200 request_id=42`.
+  `JsonSinkConfig::set_mdc_key()` renames the JSON object, or leaves it out when the key is empty.
 - With `SignalHandlerOptions`, the backend now writes the queued records and then the signal message, also when the
   receiving thread never logged. The message has the backend's timestamp.
   ([#1042](https://github.com/odygrd/quill/issues/1042))
@@ -201,8 +201,7 @@ Changes what still compiles but behaves differently.
 - Include `quill/std/Stacktrace.h` to log a C++23 `std::stacktrace`, which the calling thread captures and formats.
 - `Logger::scoped_mdc()` sets request fields for a scope and restores the thread's previous context on exit,
   including after an early return or exception.
-- `JsonSinkConfig::set_mdc_key("context")` writes the thread's MDC fields as a nested JSON object. Custom sinks
-  can read the fields from `LogRecord::mdc_fields`.
+- Custom sinks can read the fields set with `Logger::set_mdc()` from `LogRecord::mdc_fields`.
 - `JsonSinkConfig::set_formatted_message_key("body")` adds the formatted message to each JSON record, and `message` is
   then always the format string.
 - `JsonSinkConfig::set_typed_values(true)` writes named arguments that are numbers or bools without quotes, e.g.

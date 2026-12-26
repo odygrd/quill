@@ -18,9 +18,10 @@ end with ``%(message)%(mdc)``. With fields set, ``%(mdc)`` supplies its own lead
 for example ``" [request_id: 42, user: alice]"``. With no fields it expands to an empty string.
 Omit extra brackets around it in custom patterns.
 
-For :doc:`JSON logs <json_logging>`, use ``JsonSinkConfig::set_mdc_key("context")`` to include the
-fields as a nested object. The :ref:`logfmt sinks <sink_types:logfmtfilesink/logfmtconsolesink>` always write each
-field as a key of its own, after the named arguments. Custom sinks can read ``record.mdc_fields`` during the callback.
+:doc:`JSON logs <json_logging>` have the fields as a nested object, ``"mdc":{"request_id":"42","user":"alice"}``, whose
+key ``JsonSinkConfig::set_mdc_key()`` renames. The :ref:`logfmt sinks <sink_types:logfmtfilesink/logfmtconsolesink>`
+write each field as a key of its own, after the named arguments. Custom sinks can read ``record.mdc_fields`` during the
+callback.
 
 Basic Example
 -------------

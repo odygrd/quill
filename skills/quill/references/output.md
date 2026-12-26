@@ -164,7 +164,7 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
   field, a string by default. With `{}` or `LOGV_*` it is the formatted message (before v15 the
   format string, and no field had the values). Statements and argument names:
   [features.md](features.md).
-- JSON sinks ignore the pattern and omit MDC fields and tags by default. Give a logger that has only
+- JSON sinks ignore the pattern and write no tags. Give a logger that has only
   JSON sinks `quill::PatternFormatterOptions{""}`, so that no unused text line is formatted.
 - For other field names pass a `quill::JsonSinkConfig`, after the `FileSinkConfig` of
   `JsonFileSink` or the `RotatingFileSinkConfig` of `RotatingJsonFileSink`, or alone to
@@ -175,8 +175,9 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
     key, or two equal keys that are written, make the sink constructor throw `QuillError`.
   - `set_formatted_message_key("body")` adds the formatted message, and `message` is then always the
     format string. `formatted_message_key()` defaults to empty.
-  - `set_mdc_key("context")` adds a nested object of string values when the thread has MDC fields.
-    `mdc_key()` defaults to empty.
+  - `set_mdc_key("context")` renames the nested object of the thread's MDC fields, whose values are
+    strings. `mdc_key()` defaults to `mdc` (v15; before, JSON had no MDC fields). An empty key leaves
+    it out.
   - `set_typed_values(true)` (v15) writes named arguments that are numbers or bools without quotes,
     `"status":200`. Only a precision and `d`, `e`, `f` or `g` keep a value a number, `{ratio:.2f}`;
     with any other format, `{status:x}`, it stays a string, as do `nan` and `inf`. `1.0` is written

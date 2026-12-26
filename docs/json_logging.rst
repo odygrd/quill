@@ -18,8 +18,8 @@ When the arguments have names, ``message`` is the format string, the same for ea
 their values are in fields of their own. Otherwise, e.g. with ``{}`` or ``LOGV_*``, it is the formatted message.
 
 The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``line``, ``thread_id``, ``logger``,
-``log_level`` and ``message``, are reserved. A colliding argument name gets the first of ``_1``, ``_2`` and so on that
-no other key of the record has.
+``log_level``, ``message`` and ``mdc``, are reserved. A colliding argument name gets the first of ``_1``, ``_2`` and so
+on that no other key of the record has.
 
 Keys and values are written as JSON strings, numbers too unless you call ``JsonSinkConfig::set_typed_values()``, see
 below. Quotes, backslashes, control characters, U+2028 and U+2029 are escaped, and valid UTF-8 is written as it is.
@@ -54,10 +54,9 @@ level names and timestamp that your log pipeline expects:
 - ``set_formatted_message_key("body")`` adds the formatted message, and ``message`` is then always the format string.
   For example, ``LOG_INFO(logger, "Request {} rejected", 42)`` writes ``"message":"Request {} rejected"`` and
   ``"body":"Request 42 rejected"``. An empty key (the default) omits this field.
-- ``set_mdc_key("context")`` adds a nested object such as ``"context":{"request_id":"42","user":"alice"}``
-  for records with :doc:`MDC fields <mdc>`. Values are strings, independent of the text layout.
-  The key defaults to empty, which omits the object. A configured key stays reserved even on records
-  without MDC.
+- ``set_mdc_key("context")`` renames the nested object of the thread's :doc:`MDC fields <mdc>`, by default
+  ``"mdc":{"request_id":"42","user":"alice"}``. Its values are strings. An empty key leaves the object out, as does a
+  record without MDC fields.
 - ``set_typed_values(true)`` writes named arguments that are numbers or bools without quotes, e.g.
   ``"status":200,"cached":true`` rather than ``"status":"200","cached":"true"``. Only a precision and the types ``d``,
   ``e``, ``f`` and ``g`` keep a value a number, e.g. ``{ratio:.2f}``. With any other format, e.g. ``{status:x}`` or
