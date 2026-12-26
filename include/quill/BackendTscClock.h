@@ -32,6 +32,9 @@ QUILL_BEGIN_EXPORT
  * now() falls back to the system clock until the backend TSC clock is initialized by a log
  * using ClockSource::tsc() or a user clock that returns TimestampType::TscTicks.
  *
+ * With BackendOptions::synchronous the time comes from the system clock, and to_time_point() works
+ * from Backend::start() on.
+ *
  * @note For more accurate timestamps, consider reducing `rdtsc_resync_interval` in `BackendOptions`.
  * @note All methods of the class are thread-safe.
  */

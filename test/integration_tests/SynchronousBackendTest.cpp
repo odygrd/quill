@@ -26,6 +26,7 @@ public:
   void write_log(quill::LogRecord const& record) override
   {
     _write(std::string{record.log_message});
+    log_timestamp = std::chrono::nanoseconds{record.log_timestamp};
 
     if (record.log_message == "before start")
     {
@@ -77,6 +78,7 @@ public:
   }
 
   quill::Logger* nested_logger{nullptr};
+  std::chrono::nanoseconds log_timestamp{0};
   bool nested_message_was_queued{false};
   bool periodic_tasks_log{false};
   bool flush_logs{false};
@@ -112,8 +114,16 @@ TEST_CASE("synchronous_backend")
   Logger* logger = Frontend::create_or_get_logger(logger_name, sink);
   test_sink->nested_logger = logger;
 
+  auto const system_time = []() { return std::chrono::system_clock::now().time_since_epoch(); };
+  std::chrono::milliseconds constexpr tolerance{20};
+
+  auto const time_before_log = system_time();
   LOG_INFO(logger, "before start");
+  auto const time_after_log = system_time();
   CHECK_EQ(test_sink->take_flushed(), "");
+
+  // The record keeps the time when it was logged, not the one when it is written
+  std::this_thread::sleep_for(std::chrono::milliseconds{100});
 
   BackendOptions backend_options;
   backend_options.synchronous = true;
@@ -129,7 +139,17 @@ TEST_CASE("synchronous_backend")
   REQUIRE(Backend::is_running());
   CHECK_EQ(Backend::get_thread_id(), 0u);
   CHECK_EQ(test_sink->take_flushed(), "before start;");
-  CHECK_GT(BackendTscClock::now().time_since_epoch().count(), 0);
+  CHECK_GE(test_sink->log_timestamp, time_before_log - tolerance);
+  CHECK_LE(test_sink->log_timestamp, time_after_log + tolerance);
+
+  auto const time_before_tsc = system_time();
+  auto const tsc_time = BackendTscClock::to_time_point(BackendTscClock::rdtsc()).time_since_epoch();
+  auto const tsc_time_now = BackendTscClock::now().time_since_epoch();
+  auto const time_after_tsc = system_time();
+  CHECK_GE(tsc_time, time_before_tsc - tolerance);
+  CHECK_LE(tsc_time, time_after_tsc + tolerance);
+  CHECK_GE(tsc_time_now, time_before_tsc - tolerance);
+  CHECK_LE(tsc_time_now, time_after_tsc + tolerance);
 
   // Starting it again does nothing, not even a flush
   test_sink->flush_logs = true;
