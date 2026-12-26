@@ -631,7 +631,7 @@ public:
 
   /**
    * @brief Sets the log level of every logger, and of the loggers created later in place of the
-   * default or of the level of QUILL_LOG_LEVEL. Logger::set_log_level() still changes one logger.
+   * default or of the levels of QUILL_LOG_LEVEL. Logger::set_log_level() still changes one logger.
    * @note It applies to the loggers of every FrontendOptions, except those that CsvWriter,
    * BinaryWriter and PcapWriter create for their records.
    * @param log_level The new log level.

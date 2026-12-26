@@ -44,8 +44,8 @@ logger existed and the Quill pointer is still null.
 | `logger->set_level(level)`, `logger->level()` | `logger->set_log_level(level)`, `logger->get_log_level()` |
 | `spdlog::set_level(level)` | `quill::Frontend::set_log_level(level)`, also for the loggers created later |
 | `sink->set_level(level)` | `sink->set_log_level_filter(level)` |
-| `spdlog::level::from_str(text)` | `quill::log_level_from_string(text)`: accepts `warn` and `err`; map `trace` to `tracel1` and `off` to `none` first, it throws otherwise |
-| `spdlog::cfg::load_env_levels()` with `SPDLOG_LEVEL=debug` | built in: `QUILL_LOG_LEVEL=debug`, one level for all loggers |
+| `spdlog::level::from_str(text)` | `quill::log_level_from_string(text)`: accepts spdlog's names, `trace` as `TraceL3`; throws for unknown text, where spdlog returns `off` |
+| `spdlog::cfg::load_env_levels()` with `SPDLOG_LEVEL=debug` | built in: `QUILL_LOG_LEVEL=debug`, also with levels of single loggers as in `info,net=debug` |
 | `#define SPDLOG_ACTIVE_LEVEL SPDLOG_LEVEL_DEBUG` | `QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_DEBUG` |
 
 spdlog compiles `SPDLOG_TRACE` and `SPDLOG_DEBUG` out unless `SPDLOG_ACTIVE_LEVEL` is lowered, but

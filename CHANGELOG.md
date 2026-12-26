@@ -211,6 +211,8 @@ Changes what still compiles but behaves differently.
   log call writes its record and flushes the sinks before it returns, unless `FrontendOptions::enable_immediate_flush`
   is `false`. Custom sinks get these flushes with the new `SinkFlushReason::AfterRecord`.
 - `Frontend::set_log_level()` sets the log level of every logger, and of the loggers created later.
+- `QUILL_LOG_LEVEL` can also set the level of single loggers, e.g. `QUILL_LOG_LEVEL=info,net=debug` for the logger
+  named `net`. It and `log_level_from_string()` accept spdlog's `trace`, for `TraceL3`, and `off`.
 - `ConsoleSinkConfig::set_colour_log_level_only(true)` colours only the log level on the console, not the whole line.
 - `QtSink` shows the log in a `QPlainTextEdit` or a `QTextEdit` of a Qt application, each log level in its colour, or
   hands the lines to a function of your own on the thread of another object.

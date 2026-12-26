@@ -107,7 +107,7 @@ Levels
    * - ``sink->set_level(level)``
      - ``sink->set_log_level_filter(level)``
    * - ``SPDLOG_LEVEL=debug`` with ``spdlog::cfg::load_env_levels()``
-     - ``QUILL_LOG_LEVEL=debug``, built in
+     - ``QUILL_LOG_LEVEL=debug``, built in, also with levels of single loggers as in ``info,net=debug``
    * - ``#define SPDLOG_ACTIVE_LEVEL SPDLOG_LEVEL_DEBUG``
      - ``QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_DEBUG``
 

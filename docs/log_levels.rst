@@ -36,13 +36,17 @@ Setting the Log Level from the Environment
 ``QUILL_LOG_LEVEL`` overrides the default at logger creation, until ``Frontend::set_log_level()`` is called.
 Existing loggers keep their levels. You can still change them with ``set_log_level()``.
 
-The accepted, case-insensitive values are ``tracel3``/``trace_l3``, ``tracel2``/``trace_l2``, ``tracel1``/``trace_l1``, ``debug``,
-``info``, ``notice``, ``warning``/``warn``, ``error``/``err``, ``critical`` and ``none``. The internal ``backtrace`` level
-is rejected.
-
 .. code-block:: shell
 
+   # Every logger
    QUILL_LOG_LEVEL=debug ./my_application
+
+   # The logger named "net" at debug, the others at warning
+   QUILL_LOG_LEVEL=warning,net=debug ./my_application
+
+The accepted, case-insensitive values are ``tracel3``/``trace_l3``/``trace``, ``tracel2``/``trace_l2``,
+``tracel1``/``trace_l1``, ``debug``, ``info``, ``notice``, ``warning``/``warn``, ``error``/``err``, ``critical`` and
+``none``/``off``. The internal ``backtrace`` level is rejected. Logger names must match exactly.
 
 An invalid value throws ``QuillError`` naming the variable when a logger is created. Creation registers
 nothing and can be retried after correcting the environment. ``QUILL_NO_EXCEPTIONS`` builds take the fatal
