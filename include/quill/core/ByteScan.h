@@ -193,8 +193,8 @@ QUILL_NODISCARD inline size_t find_json_escape_candidate(char const* data, size_
 template <unsigned char Last, unsigned char A, unsigned char B, unsigned char C>
 QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline size_t find_logfmt_byte(char const* data, size_t pos, size_t size) noexcept
 {
-  auto const matches = [](unsigned char byte)
-  { return (byte <= Last) || (byte == A) || (byte == B) || (byte == C); };
+  auto const matches = [](unsigned char c)
+  { return (c <= Last) || (c == A) || (c == B) || (c == C); };
 #if !defined(_M_ARM64EC) && (defined(__SSE2__) || defined(_M_X64))
   auto const mask = [](__m128i bytes)
   {
@@ -307,6 +307,20 @@ struct PrintableChars
   /** printable[0xC2] is then false, and the byte after a 0xC2 decides, see escape_size() */
   bool escapes_c1_controls{false};
 };
+
+/**
+ * Takes the first tag off `tags`, the text of the tags of a log statement, e.g. "#net #tls " for
+ * TAGS("net", "tls")
+ * @return the name of the tag, e.g. "net"
+ */
+QUILL_NODISCARD inline std::string_view take_tag(std::string_view& tags) noexcept
+{
+  std::string_view tag = tags.substr(0, tags.find(" #"));
+  tags.remove_prefix((std::min)(tag.size() + 1, tags.size()));
+
+  tag.remove_prefix((tag.substr(0, 1) == "#") ? 1 : 0);
+  return tag.substr(0, tag.find_last_not_of(' ') + 1);
+}
 
 /** @return true if every byte is in [0x00, 0x7f] */
 QUILL_NODISCARD inline bool is_ascii(std::string_view text) noexcept

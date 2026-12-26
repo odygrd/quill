@@ -18,9 +18,10 @@ end with ``%(message)%(mdc)``. With fields set, ``%(mdc)`` supplies its own lead
 for example ``" [request_id: 42, user: alice]"``. With no fields it expands to an empty string.
 Omit extra brackets around it in custom patterns.
 
-For :doc:`JSON logs <json_logging>`, use ``JsonSinkConfig::set_mdc_key("context")`` to include the
-fields as a nested object. The :ref:`logfmt sinks <sink_types:logfmtfilesink/logfmtconsolesink>` always write each
-field as a key of its own, after the named arguments. Custom sinks can read ``record.mdc_fields`` during the callback.
+:doc:`JSON logs <json_logging>` have the fields as a nested object, ``"mdc":{"request_id":"42","user":"alice"}``, whose
+key ``JsonSinkConfig::set_mdc_key()`` renames. The :ref:`logfmt sinks <sink_types:logfmtfilesink/logfmtconsolesink>`
+write each field as a key of its own, after the named arguments. Custom sinks can read ``record.mdc_fields`` during the
+callback.
 
 Basic Example
 -------------
@@ -34,10 +35,10 @@ custom pattern and several loggers sharing context. The basic example produces o
 
 .. code-block:: shell
 
-   12:34:56.123456789 app request started [request_id: 42, user: alice]
-   12:34:56.123456790 db querying database [request_id: 42, user: alice]
-   12:34:56.123456791 app user removed from context [request_id: 42]
-   12:34:56.123456792 db request finished
+   2027-01-12 12:34:56.123456789 app request started [request_id: 42, user: alice]
+   2027-01-12 12:34:56.123456790 db querying database [request_id: 42, user: alice]
+   2027-01-12 12:34:56.123456791 app user removed from context [request_id: 42]
+   2027-01-12 12:34:56.123456792 db request finished
 
 Updating the Context
 --------------------
@@ -91,6 +92,18 @@ MDC Is Per Thread
 
 All loggers on a thread see its MDC. Other threads start with empty context and retain their own fields
 when one thread clears its map.
+
+A task that a thread pool runs therefore logs without the fields of the thread that created it. Pass it the values
+and set them in the task:
+
+.. code-block:: cpp
+
+   thread_pool.submit(
+     [logger, request_id]
+     {
+       auto request = logger->scoped_mdc("request_id", request_id);
+       LOG_INFO(logger, "Resizing the image");
+     });
 
 When the backend fails to apply a ``set_mdc()`` or ``erase_mdc()`` call, for example because a value's
 formatter throws or memory runs out, it reports the error through ``BackendOptions::error_notifier`` and does

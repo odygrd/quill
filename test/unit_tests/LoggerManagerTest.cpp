@@ -419,6 +419,44 @@ TEST_CASE("parse_log_level_from_env")
 }
 
 /***/
+TEST_CASE("parse_log_levels_of_single_loggers_from_env")
+{
+  LoggerManager& lm = LoggerManager::instance();
+
+  auto const log_level_of_new_logger = [&lm](std::string const& logger_name)
+  {
+    return lm
+      .create_or_get_logger<Logger>(logger_name, std::vector<std::shared_ptr<Sink>>{},
+                                    PatternFormatterOptions{}, ClockSourceType::Tsc, nullptr)
+      ->get_log_level();
+  };
+
+  // The level of the other loggers can come at any place
+  set_env("QUILL_LOG_LEVEL", "env_net=debug,warning, env_db=trace");
+  lm.parse_log_level_from_env();
+  REQUIRE_EQ(log_level_of_new_logger("env_net"), quill::LogLevel::Debug);
+  REQUIRE_EQ(log_level_of_new_logger("env_db"), quill::LogLevel::TraceL3);
+  REQUIRE_EQ(log_level_of_new_logger("env_net_http"), quill::LogLevel::Warning);
+
+  // Without one they keep the default
+  set_env("QUILL_LOG_LEVEL", "env_cache=off");
+  lm.parse_log_level_from_env();
+  REQUIRE_EQ(log_level_of_new_logger("env_cache"), quill::LogLevel::None);
+  REQUIRE_EQ(log_level_of_new_logger("env_other"), quill::LogLevel::Info);
+
+#if !defined(QUILL_NO_EXCEPTIONS)
+  set_env("QUILL_LOG_LEVEL", "info,env_net=loud");
+  REQUIRE_THROWS_AS(lm.parse_log_level_from_env(), quill::QuillError);
+
+  set_env("QUILL_LOG_LEVEL", "info,env_net=backtrace");
+  REQUIRE_THROWS_AS(lm.parse_log_level_from_env(), quill::QuillError);
+#endif
+
+  set_env("QUILL_LOG_LEVEL", "info");
+  lm.parse_log_level_from_env();
+}
+
+/***/
 TEST_CASE("recreating_pending_removal_logger_throws")
 {
   std::shared_ptr<ConsoleSink> sink = std::make_unique<ConsoleSink>();

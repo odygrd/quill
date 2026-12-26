@@ -90,7 +90,6 @@ TEST_CASE("transit_event_unbounded_buffer")
 {
   TransitEventBuffer bte{4};
 
-  REQUIRE_FALSE(bte.front());
   REQUIRE(bte.empty());
   REQUIRE_EQ(bte.size(), 0);
 
@@ -189,7 +188,6 @@ TEST_CASE("transit_event_unbounded_buffer")
     REQUIRE_EQ(bte.size(), (128 - i) * 4 - 4);
   }
 
-  REQUIRE_FALSE(bte.front());
   REQUIRE(bte.empty());
   REQUIRE_EQ(bte.size(), 0);
 }

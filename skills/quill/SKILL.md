@@ -120,7 +120,8 @@ target_link_libraries(app PRIVATE app_log) # every target that logs
 
 `<LEVEL>` is `TRACE_L3` (most verbose), `TRACE_L2`, `TRACE_L1`, `DEBUG`, `INFO`, `NOTICE`,
 `WARNING`, `ERROR` or `CRITICAL`. A logger starts at `Info`:
-`logger->set_log_level(quill::LogLevel::Debug)`.
+`logger->set_log_level(quill::LogLevel::Debug)`, or for every logger, also those created later,
+`quill::Frontend::set_log_level(quill::LogLevel::Debug)` (v15).
 
 | Statement | Result |
 |---|---|
@@ -129,8 +130,8 @@ target_link_libraries(app PRIVATE app_log) # every target that logs
 | `LOGJ_INFO(logger, "fill", id, px);` | fields `id` and `px` in JSON sinks, `fill 7, 1.5` as text |
 | `LOG_WARNING_LIMIT(std::chrono::seconds{1}, logger, "slow {}", ms);` | at most once per steady-clock interval, per call site and thread |
 | `LOG_INFO_LIMIT_AT(1000, replay_ms, logger, "tick {}", n);` | at most once per 1000 milliseconds of replay time |
-| `LOG_DEBUG_LIMIT_EVERY_N(100, logger, "tick {}", n);` | every 100th call |
-| `LOG_INFO_TAGS(logger, TAGS("net"), "connected");` | tags, printed by `%(tags)` |
+| `LOG_DEBUG_LIMIT_EVERY_N(100, logger, "tick {}", n);` | every 100th call; with `0` only the first one, per call site and thread |
+| `LOG_INFO_TAGS(logger, TAGS("net"), "connected");` | tags, printed by `%(tags)`, and in JSON as `"tags":["net"]` |
 | `LOG_DYNAMIC(logger, level, "text {}", x);` | level is a run-time `quill::LogLevel` |
 | `quill::info(logger, "text {}", x);` | no macro (`quill/LogFunctions.h`); arguments are evaluated even when the level is off |
 
@@ -144,7 +145,7 @@ target_link_libraries(app PRIVATE app_log) # every target that logs
 | Your type that owns its data | `fmtquill::formatter<T>` or `format_as(T)`, plus `template <> struct quill::Codec<T> : quill::DeferredFormatCodec<T> {};` (`quill/DeferredFormatCodec.h`) |
 | Your type with pointer, reference or `std::string_view` members | the same with `quill::DirectFormatCodec<T>` (`quill/DirectFormatCodec.h`), which formats on the calling thread. A `DeferredFormatCodec` copies the object and the backend formats the copy later, when such members dangle |
 | Your type with only `operator<<` | `QUILL_LOGGABLE_DEFERRED_FORMAT(T)` or `QUILL_LOGGABLE_DIRECT_FORMAT(T)` (`quill/HelperMacros.h`) |
-| `T*`, smart pointers, `std::thread::id`, exceptions | not loggable: pass `static_cast<void const*>(p)`, `*p`, `e.what()` |
+| `T*`, smart pointers, exceptions | not loggable: pass `static_cast<void const*>(p)`, `*p`, `e.what()` |
 
 ## Decisions
 
@@ -174,7 +175,7 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
 5. Format strings are literals with `{}`. `%d` is printed as it is. They are checked on the backend,
    not by the compiler: a mismatch prints `[Could not format log statement ...]` at run time.
 6. `Missing Codec for Type` means the argument needs a row of the Arguments table;
-   `type_is_unformattable_for` means its formatter or `format_as` is missing.
+   `Missing Formatter for Type` means its formatter or `format_as` is missing.
 7. Never log inside a formatter, a codec, a copy constructor used by a codec, or a user clock. A
    `static` with a destructor that a sink or formatter uses must exist before `Backend::start()`:
    the drain at exit runs after the destructors of statics constructed later, and on Windows one
@@ -221,7 +222,7 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
 | a `quill::ClockSourceType` or `&clock` argument | `quill::ClockSource::system()`, `quill::ClockSource::custom(clock)` |
 | `write_log(MacroMetadata const*, uint64_t, ...)` in a sink | `write_log(quill::LogRecord const& record)` |
 | `LOG_WARN`, `LOG_TRACE`, `LOG_FATAL`, `LOG_INFO_WITH_TAGS`, `LOG_INFO_CFORMAT` | `LOG_WARNING`, `LOG_TRACE_L1`, `LOG_CRITICAL`, `LOG_INFO_TAGS`, `LOG_INFO` with `{}` |
-| `fmt::formatter<T>` or `std::formatter<T>` for a logged type | `fmtquill::formatter<T>` |
+| `fmt::formatter<T>` or `std::formatter<T>` for a logged type | `fmtquill::formatter<T>`, see [types.md](references/types.md#a-type-that-already-has-a-formatter) |
 | `quill::loglevel_from_string` | `quill::log_level_from_string` |
 
 ## References

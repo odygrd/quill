@@ -24,6 +24,8 @@ Filtering Logs with the Built-In Filter
 Creating a Custom Log Filter
 ----------------------------
 
+This filter drops a message with the same text and level as the one before it.
+
 .. literalinclude:: ../examples/user_defined_filter.cpp
    :language: cpp
    :linenos:

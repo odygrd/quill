@@ -9,7 +9,7 @@
     Quill
   </h1>
 
-  <p><b>Easy-to-Use, Ultra-Low-Latency Asynchronous C++17 Logging and Metrics Library</b></p>
+  <p><b>Easy-to-Use C++17 Logging and Metrics for Any Application, with Ultra-Low Latency</b></p>
 
   <p>
     <a href="https://quillcpp.readthedocs.io" title="Explore the full documentation"><b>Documentation</b></a>
@@ -50,6 +50,9 @@
     </a>
     <a href="https://github.com/odygrd/quill/actions/workflows/windows.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/windows.yml?branch=master&label=Windows&logoColor=blue&style=flat-square&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iODgiIHdpZHRoPSI4OCIgeG1sbnM6dj0iaHR0cHM6Ly92ZWN0YS5pby9uYW5vIj48cGF0aCBkPSJNMCAxMi40MDJsMzUuNjg3LTQuODYuMDE2IDM0LjQyMy0zNS42Ny4yMDN6bTM1LjY3IDMzLjUyOWwuMDI4IDM0LjQ1M0wuMDI4IDc1LjQ4LjAyNiA0NS43em00LjMyNi0zOS4wMjVMODcuMzE0IDB2NDEuNTI3bC00Ny4zMTguMzc2em00Ny4zMjkgMzkuMzQ5bC0uMDExIDQxLjM0LTQ3LjMxOC02LjY3OC0uMDY2LTM0LjczOXoiIGZpbGw9IiMwMGFkZWYiLz48L3N2Zz4=" alt="windows-ci" />
+    </a>
+    <a href="https://github.com/odygrd/quill/actions/workflows/wine.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/wine.yml?branch=master&label=Wine&style=flat-square&logo=wine" alt="wine-ci" />
     </a>
     <a href="https://github.com/odygrd/quill/actions/workflows/intelllvm.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/odygrd/quill/intelllvm.yml?branch=master&label=Intel%20LLVM&style=flat-square&logo=intel" alt="intel-llvm-ci" />
@@ -141,11 +144,11 @@ int main()
 **Console output:**
 
 ```
-20:07:18.423476231 [48917] main.cpp:8                   LOG_INFO      Hello from Quill!
+2027-01-12 20:07:18.423476231 [48917] main.cpp:8                   LOG_INFO      Hello from Quill!
 ```
 
-Logging is asynchronous: a backend thread formats the messages and writes them, so a log call costs the calling thread
-a few nanoseconds and detailed logging can stay in your fastest code paths.
+Logging is asynchronous by default: a backend thread formats the messages and writes them, so a simple log call can
+take the calling thread only a few nanoseconds and detailed logging can stay in your fastest code paths.
 
 <table>
 <tr>
@@ -160,10 +163,9 @@ has an `operator<<` by adding one line, `QUILL_LOGGABLE_DIRECT_FORMAT(Type)`.
 <td width="50%" valign="top">
 
 **Easy to Adopt**<br>
-Format strings written for spdlog carry over, and
-[Migrating from spdlog](https://quillcpp.readthedocs.io/en/latest/migrating_from_spdlog.html) maps the rest of its API
-to Quill's. For debugging, `set_immediate_flush()` simulates synchronous logging: each call waits until its
-message is written.
+Most format strings written for spdlog carry over.
+[Quill vs spdlog](https://quillcpp.readthedocs.io/en/latest/migrating_from_spdlog.html) shows which library fits which
+application and maps spdlog's API to Quill's.
 
 </td>
 </tr>
@@ -197,7 +199,23 @@ in the files that log. See the
 <td width="50%" valign="top">
 
 **Production-Focused Testing**<br>
-Continuously tested across Linux, macOS, Windows, and BSD, with sanitizers and fuzzing.
+Continuously tested across Linux, macOS, Windows, Wine, and BSD, with sanitizers and fuzzing.
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+**Asynchronous, and Synchronous When You Need It**<br>
+Quill is made for asynchronous logging, the default and the recommended mode. The same log statements can also write
+their message before they return:
+
+- To debug, `logger->set_immediate_flush()` simulates synchronous logging: the calls of a logger wait until the
+  backend thread has written their message.
+- In small tools, in tests, or where a second thread is not wanted, `BackendOptions::synchronous` logs without a
+  backend thread: the threads that log also format and write.
+
+See [Logging Modes](https://quillcpp.readthedocs.io/en/latest/overview.html#logging-modes) to choose one.
 
 </td>
 </tr>
@@ -244,17 +262,17 @@ which for most types is a plain copy. The backend thread formats, merges everyth
 threads and does the I/O, so where a record goes, to a file, a terminal or a metrics collector, does not change what
 it costs your thread.
 
-| Use Quill to                                                                                                                                                                 | Your thread calls                                               | The backend thread writes                                                                       |
-|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------|:------------------------------------------------------------------------------------------------|
-| Log [text](https://quillcpp.readthedocs.io/en/latest/sink_types.html) to the console, to files rotated by size or time, or to syslog, the systemd journal and Android logcat | `LOG_INFO(logger, "User {} logged in from {}", user, address);` | `User alice logged in from 10.0.0.5`, with the time, thread and source location of your pattern |
-| Write structured [JSON](https://quillcpp.readthedocs.io/en/latest/json_logging.html) logs, for a log pipeline to search                                                      | `LOGJ_INFO(logger, "User logged in", user, address);`           | `{…,"user":"alice","address":"10.0.0.5"}`                                                       |
-| Log [your own types](https://quillcpp.readthedocs.io/en/latest/recipes.html#logging-user-defined-types) with the formatter they already have                                 | `LOG_INFO(logger, "Connected to {}", endpoint);`                | `Connected to example.org:443`                                                                  |
-| Publish [metrics](https://quillcpp.readthedocs.io/en/latest/metrics.html) to any metrics system, with a built-in sink for Prometheus                                         | `METRIC(metrics_logger, requests_total, 1.0);`                  | Each sample to your metrics sink, e.g. `requests_total 1024` for Prometheus                     |
-| Write [CSV files](https://quillcpp.readthedocs.io/en/latest/csv_writing.html)                                                                                                | `weather_csv.append_row("Athens", 21.4, 40);`                   | `Athens,21.4,40`, below the header `city,temperature,humidity` of every file                    |
-| Record [binary data](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#raw-binary-file-writing) as it arrives, such as a sensor stream or a market data feed   | `LOG_BINARY(logger, &reading, sizeof(reading));`                | The bytes as they are, or after their size and timestamp                                        |
-| Capture [network traffic](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#writing-pcap-files)                                                                | `pcap_writer.write_packet(frame, frame_size, timestamp_ns);`    | A capture that Wireshark and tcpdump open, in a new file every hour if you like                 |
-| Decode [binary protocols](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html) such as SBE into readable text                                                    | `LOG_INFO(logger, "[IN] {}", SbeMessage{buffer, size});`        | The fields of each message, decoded on the backend thread                                       |
-| Send records [anywhere](https://quillcpp.readthedocs.io/en/latest/sinks.html): a database, a socket, a message bus                                                           | A sink of your own, with `write_log(LogRecord const&)`          | Whatever your sink does with each record                                                        |
+| Use Quill to                                                                                                                                                                                                                                     | Your thread calls                                               | The backend thread writes                                                                       |
+|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------|:------------------------------------------------------------------------------------------------|
+| Log [text](https://quillcpp.readthedocs.io/en/latest/sink_types.html) to the console, to files rotated by size or time, or to syslog, the systemd journal, the Windows Event Log, the Visual Studio Output window, Android logcat and Qt windows | `LOG_INFO(logger, "User {} logged in from {}", user, address);` | `User alice logged in from 10.0.0.5`, with the time, thread and source location of your pattern |
+| Write structured [JSON](https://quillcpp.readthedocs.io/en/latest/json_logging.html) logs, for a log pipeline to search                                                                                                                          | `LOGJ_INFO(logger, "User logged in", user, address);`           | `{…,"user":"alice","address":"10.0.0.5"}`                                                       |
+| Log [your own types](https://quillcpp.readthedocs.io/en/latest/recipes.html#logging-user-defined-types) with the formatter they already have                                                                                                     | `LOG_INFO(logger, "Connected to {}", endpoint);`                | `Connected to example.org:443`                                                                  |
+| Publish [metrics](https://quillcpp.readthedocs.io/en/latest/metrics.html) to any metrics system, with a built-in sink for Prometheus                                                                                                             | `METRIC(metrics_logger, requests_total, 1.0);`                  | Each sample to your metrics sink, e.g. `requests_total 1024` for Prometheus                     |
+| Write [CSV files](https://quillcpp.readthedocs.io/en/latest/csv_writing.html)                                                                                                                                                                    | `weather_csv.append_row("Athens", 21.4, 40);`                   | `Athens,21.4,40`, below the header `city,temperature,humidity` of every file                    |
+| Record [binary data](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#raw-binary-file-writing) as it arrives, such as a sensor stream or a market data feed                                                                       | `LOG_BINARY(logger, &reading, sizeof(reading));`                | The bytes as they are, or after their size and timestamp                                        |
+| Capture [network traffic](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#writing-pcap-files)                                                                                                                                    | `pcap_writer.write_packet(frame, frame_size, timestamp_ns);`    | A capture that Wireshark and tcpdump open, in a new file every hour if you like                 |
+| Decode [binary protocols](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html) such as SBE into readable text                                                                                                                        | `LOG_INFO(logger, "[IN] {}", SbeMessage{buffer, size});`        | The fields of each message, decoded on the backend thread                                       |
+| Send records [anywhere](https://quillcpp.readthedocs.io/en/latest/sinks.html): a database, a socket, a message bus                                                                                                                               | A sink of your own, with `write_log(LogRecord const&)`          | Whatever your sink does with each record                                                        |
 
 ---
 
@@ -310,7 +328,7 @@ int main()
 **Output:**
 
 ```
-20:07:18.423476231 [48917] main.cpp:15                  LOG_INFO      root         Hello from Quill!
+2027-01-12 20:07:18.423476231 [48917] main.cpp:15                  LOG_INFO      root         Hello from Quill!
 ```
 
 <details>
@@ -497,7 +515,7 @@ cd quill
 mkdir cmake_build
 cd cmake_build
 cmake ..
-make install
+cmake --build . --target install
 ```
 
 - **Custom Installation**: Specify a custom directory with `-DCMAKE_INSTALL_PREFIX=/path/to/install/dir`.

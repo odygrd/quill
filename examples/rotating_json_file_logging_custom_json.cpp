@@ -44,7 +44,8 @@ public:
                                           record.log_metadata->line(), record.thread_id));
     append_json_escaped(_json_message, record.logger_name);
     _json_message.append(fmtquill::format(R"(","log_level":"{}","message":")", record.log_level_description));
-    append_json_escaped(_json_message, message_format);
+    // the values of named arguments are added below, the values of {} arguments are only in the formatted message
+    append_json_escaped(_json_message, record.named_args ? std::string_view{message_format} : record.log_message);
     _json_message.append(std::string_view{"\""});
 
     // add log statement arguments as key-values to the json

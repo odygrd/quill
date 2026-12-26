@@ -89,7 +89,7 @@ TEST_CASE("backend_fork_other_thread")
     std::this_thread::yield();
   }
 
-  int const start_status = run_in_child(
+  int start_status = run_in_child(
     [logger]()
     {
       Backend::start();
@@ -106,7 +106,7 @@ TEST_CASE("backend_fork_other_thread")
   Backend::start(BackendOptions{}, SignalHandlerOptions{});
   detail::SignalHandlerContext::instance().lock.store(1);
 
-  int const signal_status = run_in_child([]() { std::raise(SIGTERM); });
+  int signal_status = run_in_child([]() { std::raise(SIGTERM); });
   CHECK(WIFSIGNALED(signal_status));
   CHECK_EQ(WTERMSIG(signal_status), SIGTERM);
 

@@ -34,19 +34,35 @@ set(EXAMPLE_TARGETS
         quill_docs_small_footprint
         quill_docs_spdlog_migration
         quill_docs_static_objects
+        quill_docs_switchable_sink
+        quill_docs_synchronous_logging
         quill_docs_timestamp_types
         quill_docs_trivially_copyable_codec
+        quill_docs_unit_test_logs
 )
 
 # Snippets that need a platform API
 if (WIN32)
-    list(APPEND EXAMPLE_TARGETS quill_docs_custom_signal_handler_windows quill_docs_wide_strings)
+    list(APPEND EXAMPLE_TARGETS quill_docs_custom_signal_handler_windows quill_docs_wide_strings
+            quill_docs_windows_sinks)
 else ()
     list(APPEND EXAMPLE_TARGETS quill_docs_custom_signal_handler_linux quill_docs_fork quill_docs_syslog_sink)
 endif ()
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     list(APPEND EXAMPLE_TARGETS quill_docs_systemd_sink)
+endif ()
+
+if (QUILL_FMT_EXTERNAL OR QUILL_FMT_EXTERNAL_HO)
+    list(APPEND EXAMPLE_TARGETS quill_docs_external_fmt)
+endif ()
+
+# std::format needs C++20 and a standard library that has it
+include(CheckCXXSourceCompiles)
+check_cxx_source_compiles("#include <format>
+int main() { return std::format(\"{}\", 1).empty(); }" QUILL_HAS_STD_FORMAT)
+if (QUILL_HAS_STD_FORMAT)
+    list(APPEND EXAMPLE_TARGETS quill_docs_std_formatter)
 endif ()
 
 # Add example executables

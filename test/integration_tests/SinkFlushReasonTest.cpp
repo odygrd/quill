@@ -38,12 +38,16 @@ public:
     case SinkFlushReason::Final:
       ++final_flushes;
       break;
+    case SinkFlushReason::AfterRecord:
+      ++after_record_flushes;
+      break;
     }
   }
 
   std::atomic<uint32_t> periodic_flushes{0};
   std::atomic<uint32_t> explicit_flushes{0};
   std::atomic<uint32_t> final_flushes{0};
+  std::atomic<uint32_t> after_record_flushes{0};
 };
 
 class FinalFlushErrorSink final : public Sink
@@ -112,6 +116,24 @@ TEST_CASE("sink_flush_reason_is_passed_to_custom_sinks")
   REQUIRE_GT(flush_reason_sink->periodic_flushes.load(), 0);
   REQUIRE_GT(flush_reason_sink->explicit_flushes.load(), 0);
   REQUIRE_EQ(flush_reason_sink->final_flushes.load(), 1);
+  REQUIRE_EQ(flush_reason_sink->after_record_flushes.load(), 0);
+
+  // Without a backend thread each log call flushes the sinks
+  backend_options.synchronous = true;
+  Backend::start(backend_options);
+
+  uint32_t const after_record_flushes = flush_reason_sink->after_record_flushes.load();
+  uint32_t const explicit_flushes = flush_reason_sink->explicit_flushes.load();
+  LOG_INFO(logger, "flush reason test");
+  REQUIRE_EQ(flush_reason_sink->after_record_flushes.load(), after_record_flushes + 1);
+  REQUIRE_EQ(flush_reason_sink->explicit_flushes.load(), explicit_flushes);
+
+  logger->flush_log();
+  REQUIRE_EQ(flush_reason_sink->explicit_flushes.load(), explicit_flushes + 1);
+
+  Backend::stop();
+  REQUIRE_EQ(flush_reason_sink->final_flushes.load(), 2);
+  backend_options.synchronous = false;
 
 #if !defined(QUILL_NO_EXCEPTIONS)
   char const* diagnostic_filename = "sink_flush_reason_diagnostics.log";

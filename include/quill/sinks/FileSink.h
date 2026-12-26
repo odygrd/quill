@@ -149,7 +149,8 @@ public:
    *
    * @param value The append type to set. Valid options are None, StartDate, StartDateTime, and StartCustomTimestampFormat.
    * @param append_filename_format_pattern Specifies a custom `strftime` format pattern to use for the filename. This parameter is
-   *                                       only applicable when `FilenameAppendOption::StartCustomTimestampFormat` is selected
+   *                                       only applicable when `FilenameAppendOption::StartCustomTimestampFormat` is selected.
+   *                                       On Windows, a pattern that gives a ':', e.g. `_%H:%M`, throws when the sink is created
    */
   QUILL_ATTRIBUTE_COLD void set_filename_append_option(
     FilenameAppendOption value, std::string_view append_filename_format_pattern = std::string_view{})
@@ -438,9 +439,21 @@ QUILL_NODISCARD inline fs::path append_datetime_to_filename(fs::path const& file
   uint64_t const timestamp_ns = static_cast<uint64_t>(
     std::chrono::duration_cast<std::chrono::nanoseconds>(timestamp.time_since_epoch()).count());
 
+  std::string const datetime = format_datetime_string(timestamp_ns, time_zone, append_filename_format_pattern);
+
+#if defined(_WIN32)
+  if (datetime.find(':') != std::string::npos)
+  {
+    // Windows would write the records to a hidden stream of a file that looks empty
+    QUILL_THROW(
+      QuillError{"A Windows file name cannot contain ':', change the format pattern that gives \"" +
+                 datetime + "\""});
+  }
+#endif
+
   // Compose as paths rather than strings so non-ASCII names round-trip on every platform
   fs::path result = filename.parent_path() / filename.stem();
-  result += format_datetime_string(timestamp_ns, time_zone, append_filename_format_pattern);
+  result += datetime;
   result += filename.extension();
   return result;
 }
@@ -625,7 +638,8 @@ struct DiscardedErrorsScope
  * On a flush following a write, the sink checks that its file is still at its path. When the file
  * was removed, or renamed and another regular file was created at its path, e.g. by logrotate
  * without copytruncate, the sink closes it and reopens the path with the configured open mode and
- * callbacks. Retargeting a symbolic link keeps the sink attached to its original file.
+ * callbacks. Retargeting a symbolic link keeps the sink attached to its original file. When it is
+ * flushed after each record, see SinkFlushReason::AfterRecord, it checks this every 10 ms at most.
  *
  * The two platforms differ in the functions of the last section of the class only. They share
  * this class and not a base class: a previous attempt to share a base class across all platforms
@@ -736,7 +750,7 @@ public:
       return;
     }
 
-    bool const reopen_file = _is_file_removed();
+    bool const reopen_file = _is_file_removed_at_flush(flush_reason);
     if (_config.fsync_enabled())
     {
       // A renamed file can only be synced until its handle is closed. A failed sync leaves the
@@ -1174,6 +1188,26 @@ protected:
        _config.minimum_fsync_interval());
   }
 
+  /**
+   * @return true if the file is no longer at its path. This check takes longer than writing a
+   * record, so with a flush after each record it is only made once in a while
+   */
+  QUILL_NODISCARD bool _is_file_removed_at_flush(SinkFlushReason flush_reason)
+  {
+    if (flush_reason == SinkFlushReason::AfterRecord)
+    {
+      auto const now = std::chrono::steady_clock::now();
+      if ((now - _last_removal_check) < removal_check_interval)
+      {
+        return false;
+      }
+
+      _last_removal_check = now;
+    }
+
+    return _is_file_removed();
+  }
+
   /** @return the number of bytes that write_binary() writes for the record, with its frame */
   QUILL_NODISCARD size_t binary_write_size(BinaryRecord const& record) const noexcept
   {
@@ -1354,17 +1388,12 @@ private:
       }
 
       // FileCaseSensitiveInfo (23) has a single ULONG flag; older SDKs omit the declarations.
+      // Where the query fails, e.g. on some file systems and under Wine, names ignore the case.
       DWORD flags{0};
       bool const queried =
         ::GetFileInformationByHandleEx(directory.handle, static_cast<FILE_INFO_BY_HANDLE_CLASS>(23),
                                        &flags, sizeof(flags)) != 0;
-      DWORD const query_error = queried ? ERROR_SUCCESS : ::GetLastError();
-      if (!queried && query_error != ERROR_INVALID_PARAMETER &&
-          query_error != ERROR_NOT_SUPPORTED && query_error != ERROR_INVALID_FUNCTION)
-      {
-        return _file_sink_id_error(
-          "Cannot query file sink directory case sensitivity. GetLastError: " + std::to_string(query_error), error);
-      }
+      bool const is_case_sensitive = queried && ((flags & 1u) != 0);
 
       // Spell the directory as the filesystem stores it, so that its case aliases share the key:
       // MinGW's fs::canonical() keeps the requested case in the normalized path. A filesystem
@@ -1375,7 +1404,7 @@ private:
         path = stored_directory / path.filename();
       }
 
-      if ((flags & 1u) == 0)
+      if (!is_case_sensitive)
       {
         std::wstring const name = path.filename().native();
         // An empty filename is rejected here on a case-insensitive path, before the file is opened.
@@ -2152,9 +2181,11 @@ protected:
 
 private:
   static constexpr std::chrono::seconds replacement_retry_interval{1};
+  static constexpr std::chrono::milliseconds removal_check_interval{10};
 
   fs::path _opened_target;
   std::chrono::steady_clock::time_point _next_replacement_attempt{};
+  std::chrono::steady_clock::time_point _last_removal_check{};
   bool _recovering_replacement{false};
 
 protected:

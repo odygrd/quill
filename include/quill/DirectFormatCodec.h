@@ -112,7 +112,7 @@ struct DirectFormatCodec
       // DirectFormatCodec usable for cheap fmt views such as fmtquill::join_view.
       fmtquill::format_to(fmtquill::appender{formatted}, "{}", T{arg});
     }
-    else
+    else if constexpr (detail::assert_formattable<T const>())
     {
       fmtquill::format_to(fmtquill::appender{formatted}, "{}", arg);
     }

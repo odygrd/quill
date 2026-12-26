@@ -41,7 +41,7 @@ suggest a larger grace period through :cpp:member:`BackendOptions::error_notifie
 
 The suggested period adds the observed difference in whole microseconds to the current period, rounded up
 to one significant digit. The worker reports only increases over its last suggestion. More time helps a
-delayed producer, but cannot repair a clock running backward.
+delayed producer, but cannot repair a clock that was set back, so differences of a second or more are not reported.
 
 Zero grace or enabled monotonic correction disables the notification. The comparison excludes custom
 ``EpochNanoseconds`` timelines. Monotonic correction orders those records among themselves, separately
@@ -58,7 +58,8 @@ simulation time at runtime.
   then converts ticks to wall time with a lock-free algorithm. It resynchronizes every 500 ms by default.
   Use an invariant TSC synchronized across cores. Drift is usually small, but captures from different cores
   can use different calibration points across a resync. Timestamps may then appear a few microseconds out
-  of order.
+  of order. With :ref:`synchronous logging <backend_options:synchronous logging>` the backend reads the system
+  clock instead, without the calibration.
 - **System** (``ClockSource::system()``). ``std::chrono::system_clock::now()`` costs more on the caller but
   gives wall time immediately, without TSC calibration or resync drift. Use it when wall-time accuracy or strict
   chronological order matters.
@@ -89,8 +90,8 @@ The option selects dispatch, and the argument supplies the instance and state.
 
 **Custom timestamp representations**
 
-- ``TimestampType::TscTicks`` returns raw counter ticks. The backend converts them to epoch nanoseconds and
-  applies the grace period as for the built-in TSC.
+- ``TimestampType::TscTicks`` returns the raw counter ticks of ``quill::rdtsc()``, from ``quill/core/Rdtsc.h``. The
+  backend converts them to epoch nanoseconds and applies the grace period as for the built-in TSC.
 - ``TimestampType::WallClockNanoseconds`` returns real Unix-epoch nanoseconds, for example from PTP, a NIC,
   ``CLOCK_REALTIME`` or a custom TSC conversion. Ordering and grace match the system clock.
   Keep the clock aligned with system time. With a nonzero grace period, a clock that runs ahead can
@@ -135,8 +136,8 @@ message, use these three frontend options together.
 - Set ``clock_type`` to the concrete ``TscClock`` below to remove the runtime clock-selection branch.
   Its ``now()`` reads the same counter as ``ClockSource::tsc()``. Returning ``TimestampType::TscTicks``
   preserves the default backend conversion and timestamp ordering.
-- Set ``enable_immediate_flush`` to ``false`` to compile out the per-log-call flush threshold check.
-  Explicit ``flush_log()`` calls still work.
+- Set ``enable_immediate_flush`` to ``false`` to compile out ``set_immediate_flush()`` and synchronous
+  logging, with their check in each log call. Explicit ``flush_log()`` calls still work.
 - Set ``queue_type`` to ``QueueType::BoundedDropping``. Each producer thread uses a fixed-capacity
   queue. If a log record cannot fit, the caller drops it immediately without waiting for the backend
   or growing the queue.

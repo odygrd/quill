@@ -8,6 +8,11 @@
 #ifndef FMTQUILL_BASE_H_
 #define FMTQUILL_BASE_H_
 
+#ifdef QUILL_FMT_EXTERNAL
+#  include "quill/bundled/ExternalFmt.h"  // IWYU pragma: export
+#  include <fmt/base.h>  // IWYU pragma: export
+#else
+
 #if !defined(FMTQUILL_HEADER_ONLY)
  #define FMTQUILL_HEADER_ONLY
 #endif
@@ -2972,4 +2977,5 @@ FMTQUILL_MSC_WARNING(pop)
 FMTQUILL_END_EXPORT
 FMTQUILL_END_NAMESPACE
 
+#endif  // QUILL_FMT_EXTERNAL
 #endif // FMTQUILL_BASE_H_

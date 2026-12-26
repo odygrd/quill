@@ -1,13 +1,14 @@
 .. title:: Sinks
 
 .. meta::
-   :description: Quill sinks send C++ logs and metrics to files, the console and other destinations: configure and share sinks, route records to several, or write your own.
+   :description: Quill sinks send C++ logs and metrics to files, the console and other destinations: configure and share sinks, route records to several, change the output at run time, or write your own.
 
 Sinks
 =====
 
 A :cpp:class:`Sink` sends logs, metrics or both to one destination, such as a file, console, database or
-metrics service. Attach one or more sinks when creating a :doc:`logger <loggers>`; sinks cannot be added to it later. The central ``SinkManager``
+metrics service. Attach one or more sinks when creating a :doc:`logger <loggers>`; sinks cannot be added to it later,
+but :ref:`a sink can change where it writes <sinks:changing the output at run time>`. The central ``SinkManager``
 registers sinks so loggers can share them.
 
 - :cpp:func:`FrontendImpl::create_sink` creates a sink and throws ``QuillError`` on a duplicate name.
@@ -32,7 +33,7 @@ rotation configured cannot be created through a link to its file, see
    It may create a sink for a different file.
 
 In ``QUILL_NO_EXCEPTIONS`` builds, conditions that throw ``QuillError`` usually invoke Quill's fatal error path.
-Backend file, stream or systemd sink I/O failures (such as a full disk or a failed reopen) still go to
+I/O failures of a file, stream, systemd or Event Log sink (such as a full disk or a failed reopen) still go to
 ``BackendOptions::error_notifier``, and the worker continues. A file sink destroyed on another thread, including
 at process exit, gives up records it cannot write.
 
@@ -79,7 +80,8 @@ database, Parquet file or another target. The worker calls these methods. ``LogR
 message and statement, metadata, thread, logger, level, named arguments and MDC. Its views expire on return.
 Copy fields the sink will retain.
 
-The flush reason distinguishes idle flushes, explicit ``logger->flush_log()`` and backend shutdown.
+The flush reason distinguishes idle flushes, explicit flushes (``logger->flush_log()``), backend shutdown and flushes
+after a record, with ``Sink::set_flush_level()`` or :ref:`synchronous logging <backend_options:synchronous logging>`.
 Two optional callbacks let the sink handle other record types. Both default to doing nothing.
 
 - ``write_metric(MetricRecord const&)`` receives samples when a logger uses the sink. See :doc:`metrics`
@@ -107,3 +109,20 @@ These ``FileSink`` examples also work with custom sinks and filters.
 .. literalinclude:: snippets/quill_docs_example_multiple_sinks_tags.cpp
    :language: cpp
    :linenos:
+
+Changing the Output at Run Time
+-------------------------------
+
+A sink can pass its records on to another sink and switch to a different one later, for example to write each session
+to its own file. All loggers that share it switch together.
+
+.. literalinclude:: snippets/quill_docs_switchable_sink.cpp
+   :language: cpp
+   :linenos:
+
+- To add an output later, start with a ``quill::NullSink``.
+- Set the filters, the level filter and the flush level on the ``SwitchableSink``. Those of the sink behind it are not
+  used, and neither is its override pattern.
+
+When all outputs are known at the start, attach each of them and turn off the messages of one with
+``sink->set_log_level_filter(quill::LogLevel::None)``.

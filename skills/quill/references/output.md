@@ -1,8 +1,9 @@
 # Sinks, filters and patterns
 
 A sink is one destination. A logger gets its sinks when it is created and keeps them; loggers can
-share a sink. The backend thread writes and flushes; a file sink opens its file on the thread that
-creates it.
+share a sink. To change the output at run time, write a
+[sink that passes its records on](https://quillcpp.readthedocs.io/en/latest/sinks.html#changing-the-output-at-run-time).
+The backend thread writes and flushes; a file sink opens its file on the thread that creates it.
 
 ## Sinks
 
@@ -18,7 +19,7 @@ creates it.
 
 | Sink | Header under `quill/sinks/` | Arguments after the name |
 |---|---|---|
-| `ConsoleSink` | `ConsoleSink.h` | `ConsoleSinkConfig` (optional) |
+| `ConsoleSink` | `ConsoleSink.h` | `ConsoleSinkConfig` (optional); `set_colour_log_level_only(true)` colours only the level, not the whole line |
 | `FileSink` | `FileSink.h` | `FileSinkConfig` (optional) |
 | `RotatingFileSink` | `RotatingFileSink.h` | `RotatingFileSinkConfig` |
 | `JsonConsoleSink`, `JsonFileSink` | `JsonSink.h` | `JsonSinkConfig` (optional); `FileSinkConfig`, then `JsonSinkConfig` (optional) |
@@ -26,6 +27,9 @@ creates it.
 | `LogfmtConsoleSink`, `LogfmtFileSink` | `LogfmtSink.h` | none, `FileSinkConfig` (optional) |
 | `SyslogSink`, `SystemdSink` | `SyslogSink.h`, `SystemdSink.h` | their config (optional); not on Windows, and `SystemdSink` on Linux only, without libsystemd. `<syslog.h>`, which both include, defines `LOG_INFO` and others as numbers: include these headers only in a setup `.cpp` that defines `QUILL_DISABLE_NON_PREFIXED_MACROS` before any include and logs with `QUILL_LOG_*` |
 | `AndroidSink`, `NullSink` | `AndroidSink.h`, `NullSink.h` | config (optional; link the NDK `log` library), none |
+| `QtSink` | `QtSink.h` | a `QPlainTextEdit*` or `QTextEdit*`, or a `QObject*` and a `std::function<void(std::vector<quill::QtLogLine> const&)>` called on the thread that the object has when the sink is created; then `QtSinkConfig` (optional). Qt 5.10 or later, link Qt Widgets. The event loop shows the lines, so `flush_log()` does not wait for them. Limit the lines with `setMaximumBlockCount()` on the `document()` of the widget |
+| `WindowsDebuggerSink` | `WindowsDebuggerSink.h` | `WindowsDebuggerSinkConfig` (optional). Windows only (v15): the Output window of Visual Studio. Writes only while a debugger is attached, unless `set_check_debugger_present(false)` |
+| `WindowsEventLogSink` | `WindowsEventLogSink.h` | the event source, usually the program name, then `WindowsEventLogSinkConfig` (optional). Windows only (v15). Call `set_log_level_filter(quill::LogLevel::Warning)` on it, and have the installer register the source: `New-EventLog -LogName Application -Source <name>` |
 | `StreamSink` | `StreamSink.h` | `"stdout"`, `"stderr"`, or a label and a `FILE*` that you own; the label is only a name |
 
 ```cpp
@@ -65,6 +69,9 @@ quill::Logger* create_app_logger()
   `FILE_SHARE_DELETE`; the file then grows past its limit, without an error, until a rename succeeds.
   Compile UTF-8 sources with MSVC `/utf-8` for narrow literals. A console shows UTF-8 after
   `SetConsoleOutputCP(CP_UTF8)`. A GUI program or a service may have no console.
+- Several processes can append to the same `FileSink` file on a local disk without mixing lines, unless a
+  full disk cuts a write short. Give each process its own file on a network drive, with open mode `'w'`, or
+  with a rotating sink, which loses lines.
 - In append mode keep the same filename spelling across runs, even on a case-insensitive volume.
   Rotation only recovers backups whose names match exactly.
 - A rotating sink (`RotatingFileSink`, `RotatingJsonFileSink`, `RotatingSink<LogfmtFileSink>`) with
@@ -118,11 +125,14 @@ quill::Logger* create_memory_logger()
   `log_timestamp`, `named_args`, `mdc`, `mdc_fields`, `log_metadata->tags()`, ...) are in `quill/sinks/LogRecord.h`.
 - `record.log_metadata->has_no_braces()` reports a format known to contain no braces. Use
   `record.log_message` for the rendered text, which can also include a rate-limit count.
+- `flush_sink` gets the reason: `Periodic` from an idle backend, `Explicit` for `flush_log()`,
+  `Final` for `Backend::stop()`, `AfterRecord` (v15) after a record, with
+  `Sink::set_flush_level()` or `BackendOptions::synchronous`.
 - Optional overrides: `write_metric(quill::MetricRecord const&)`,
   `write_binary(quill::BinaryRecord const&)`, `run_periodic_tasks()`.
-- Only the backend thread calls a sink or filter: no mutex is needed for these functions. If a
-  filter throws, the backend reports it through `BackendOptions::error_notifier` and skips the
-  record for that sink.
+- One thread at a time calls a sink or filter: no mutex is needed for these functions. If a filter
+  throws, the backend reports it through `BackendOptions::error_notifier` and skips the record for
+  that sink.
 
 ## Patterns
 
@@ -130,7 +140,7 @@ quill::Logger* create_memory_logger()
 argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any member,
 `{.format_pattern = "%(message)", .source_location_path_strip_prefix = "src/"}`. The defaults are
 `"%(time) [%(thread_id)] %(short_source_location:<28) LOG_%(log_level:<9) %(logger:<12) %(message)%(mdc)"`,
-`"%H:%M:%S.%Qns"` (no date) and `quill::Timezone::LocalTime`.
+`"%Y-%m-%d %H:%M:%S.%Qns"` (before v15 without the date) and `quill::Timezone::LocalTime`.
 
 - Attributes: `%(time)`, `%(message)`, `%(log_level)`, `%(log_level_short_code)`, `%(logger)`,
   `%(thread_id)`, `%(thread_name)`, `%(process_id)`, `%(file_name)`, `%(line_number)`,
@@ -156,13 +166,12 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 `JsonFileSink` and `JsonConsoleSink` write one object per line:
 `{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036","logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST","status":"200"}`.
 
-- `message` is the format string. Each named argument becomes a field with a string value. With
-  only `{}` placeholders no value is written by default. Statements and argument
-  names: [features.md](features.md).
-- The built-in JSON layouts write Quill's handler messages in full. In a custom JSON layout, use
-  `record.log_message` when `record.log_metadata->is_rendered_diagnostic()` is true.
-- JSON sinks ignore the pattern and omit MDC fields and tags by default. Give a logger that has only
-  JSON sinks `quill::PatternFormatterOptions{""}`, so that no unused text line is formatted.
+- `message` is the format string when the arguments have names, and each named argument becomes a
+  field, a string by default. With `{}` or `LOGV_*` it is the formatted message (before v15 the
+  format string, and no field had the values). Statements and argument names:
+  [features.md](features.md).
+- JSON sinks ignore the pattern. Give a logger that has only JSON sinks
+  `quill::PatternFormatterOptions{""}`, so that no unused text line is formatted.
 - For other field names pass a `quill::JsonSinkConfig`, after the `FileSinkConfig` of
   `JsonFileSink` or the `RotatingFileSinkConfig` of `RotatingJsonFileSink`, or alone to
   `JsonConsoleSink`:
@@ -170,10 +179,18 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
     `set_logger_key`, `set_log_level_key`, `set_message_key` rename a field, read back by
     `timestamp_key()` to `message_key()`. An empty key leaves the field out. An empty message
     key, or two equal keys that are written, make the sink constructor throw `QuillError`.
-  - `set_formatted_message_key("body")` adds the rendered text, including positional arguments.
-    `formatted_message_key()` defaults to empty.
-  - `set_mdc_key("context")` adds a nested object of string values when the thread has MDC fields.
-    `mdc_key()` defaults to empty.
+  - `set_formatted_message_key("body")` adds the formatted message, and `message` is then always the
+    format string. `formatted_message_key()` defaults to empty.
+  - `set_mdc_key("context")` renames the nested object of the thread's MDC fields, whose values are
+    strings. `mdc_key()` defaults to `mdc` (v15; before, JSON had no MDC fields). An empty key leaves
+    it out.
+  - `set_tags_key("labels")` (v15) renames the array of the statement's tags, `"tags":["net","tls"]`.
+    `tags_key()` defaults to `tags`. An empty key leaves it out.
+  - `set_typed_values(true)` (v15) writes named arguments that are numbers or bools without quotes,
+    `"status":200`. Only a precision and `d`, `e`, `f` or `g` keep a value a number, `{ratio:.2f}`;
+    with any other format, `{status:x}`, it stays a string, as do `nan` and `inf`. `1.0` is written
+    as `1`: use `{ratio:.2f}` where the log store takes a field's type from its first value.
+    `{id:<}` keeps a 64-bit id a string. `typed_values()` defaults to `false`.
   - `set_log_level_description(quill::LogLevel::Warning, "WARN")` and
     `log_level_description(level)`: the name of a level in this sink; an empty one keeps the
     backend's name.
@@ -183,12 +200,14 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 - An argument named like a key of the record gets the first free suffix of `_1`, `_2`, ...
 - For another layout derive from the sink and override
   `generate_json_message(quill::LogRecord const& record, char const* message_format)`:
-  [JSON Logging](https://quillcpp.readthedocs.io/en/latest/json_logging.html).
+  [JSON Logging](https://quillcpp.readthedocs.io/en/latest/json_logging.html). `message_format` is
+  the format string: write `record.log_message` instead when `record.named_args` is null.
 - In such an override, write `record.log_metadata->message_format()` unescaped only when
   `record.log_metadata->has_json_safe_format()` is true; escape any other string, including a
   `message_format` argument that is not that pointer, with `append_json_escaped`.
 - `LogfmtFileSink` and `LogfmtConsoleSink` write the same records as logfmt lines, with the
-  formatted message in `msg` and then the named arguments and the thread's MDC fields as keys:
+  formatted message in `msg` and then the tags, `tags=net,tls`, and the named arguments and the
+  thread's MDC fields as keys:
   `time=2026-12-02T09:30:15.123456789Z level=INFO logger=app caller=main.cpp:25 thread=546036 msg="POST returned 200" method=POST status=200`.
   They ignore the pattern too. `quill::RotatingSink<quill::LogfmtFileSink>`, from
   `quill/sinks/RotatingSink.h`, takes a `RotatingFileSinkConfig` and rotates the file.

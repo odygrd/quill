@@ -23,6 +23,12 @@ Where to look next
 
 See :ref:`recipes` for examples organized by task.
 
+Should I use Quill or spdlog?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Quill suits most applications written in C++17 or later. :doc:`migrating_from_spdlog` lists when to choose spdlog
+instead.
+
 What is the best way to setup Quill?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -45,11 +51,9 @@ Core Concepts & Behavior
 Does Quill offer synchronous/sync mode?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Not natively: the backend thread does all I/O, and all formatting except for types with a
-:ref:`DirectFormatCodec <recipes:directformatcodec>`. For debugging,
-``logger->set_immediate_flush(1)`` makes the caller wait for each backend write.
-``set_immediate_flush(N)`` waits every N messages, preserving some batching. See
-:ref:`overview:synchronized logs for debugging` for the cost and compile-time switch.
+Yes. Quill is made for asynchronous logging, the recommended mode, but with :cpp:member:`BackendOptions::synchronous`
+there is no backend thread, and each log call writes its message before it returns. To debug one logger,
+``logger->set_immediate_flush()`` makes its calls wait for the backend thread. See :ref:`overview:logging modes`.
 
 Does Quill drop log messages?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -79,8 +83,8 @@ In an exception-enabled build, a bad format produces a ``[Could not format log s
 and notifies :cpp:member:`BackendOptions::error_notifier`. The application and backend continue. An empty
 notifier (``{}``) suppresses the callback only.
 
-With ``-fno-exceptions`` and ``QUILL_NO_EXCEPTIONS``, a malformed format or argument mismatch calls ``abort()``,
-even for string literals. Validate formats before deploying these builds and avoid runtime-supplied formats.
+In a ``QUILL_NO_EXCEPTIONS`` build, a malformed format or argument mismatch calls ``abort()``, even for string
+literals. Validate formats before deploying these builds and avoid runtime-supplied formats.
 
 Logging Different Types
 ------------------------
@@ -101,9 +105,12 @@ See :ref:`recipes:logging nested stl library types`.
 Can I use my own libfmt version with Quill?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Quill's bundled {fmt} uses ``fmtquill`` so standalone ``fmt`` can coexist. Share ``format_as(T)`` through
+Yes. Any version can coexist with Quill's bundled {fmt}, which uses ``fmtquill``. Share ``format_as(T)`` through
 argument-dependent lookup (ADL), or share a helper between separate formatter specializations. See
 :ref:`recipes:sharing formatting with external fmt` and ``examples/user_defined_types_logging_deferred_format_as.cpp``.
+
+Quill can also use your {fmt} 12 instead of the bundled one, which we recommend to keep. See
+:ref:`installing:using your own fmt library`.
 
 Performance & Optimization
 ---------------------------
@@ -129,9 +136,9 @@ For embedded Linux and other size-constrained deployments, apply any of these in
 - Define ``FMTQUILL_USE_LOCALE=0`` for every Quill translation unit, e.g. with ``target_compile_definitions``.
   Numeric ``{:L}`` then ignores the application's locale. With static libstdc++, this can save hundreds of KB
   if nothing else uses ``std::locale`` or iostreams, including chrono or ``operator<<`` formatting.
-- Define ``QUILL_NO_EXCEPTIONS`` with ``-fno-exceptions`` (MSVC ``/EHs-c- /D_HAS_EXCEPTIONS=0``). An error that
-  would throw ``QuillError`` then prints a message and aborts. I/O failures of the file, stream and systemd sinks
-  are still reported to ``BackendOptions::error_notifier`` (see :doc:`sinks`).
+- Compile with ``-fno-exceptions`` (MSVC ``/EHs-c- /D_HAS_EXCEPTIONS=0`` with ``QUILL_NO_EXCEPTIONS`` defined). An
+  error that would throw ``QuillError`` then prints a message and aborts. I/O failures of the file, stream,
+  systemd and Event Log sinks are still reported to ``BackendOptions::error_notifier`` (see :doc:`sinks`).
 - Let ELF linkers discard unused code with ``-ffunction-sections -fdata-sections`` and ``-Wl,--gc-sections``.
   On Apple platforms use ``-Wl,-dead_strip``.
 - For MSVC, compile setup with ``/O1`` and use ``/GL`` with ``/LTCG``. With ``/DEBUG`` (e.g. ``RelWithDebInfo``),
@@ -176,9 +183,10 @@ I am using Quill in tests and each test starts and stops the backend making it v
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 If a test needs no output, skip ``Backend::start()`` and ``Backend::stop()``. Records can still queue, subject
-to the :doc:`queue's capacity and policy <frontend_options>`. If a test needs output, choose the system clock
-for all its loggers to avoid the backend's lazy first-use :ref:`TSC calibration <timestamp_types:timestamp methods>`,
-which takes a few milliseconds.
+to the :doc:`queue's capacity and policy <frontend_options>`. If a test needs output, use
+:ref:`synchronous logging <backend_options:synchronous logging>`, or choose the system clock for all its loggers: both
+avoid the :ref:`TSC calibration <timestamp_types:timestamp methods>`, which takes about 10 ms once in each process.
+To check what the code logs, see :ref:`recipes:checking logs in unit tests`.
 
 The backend thread consumes too much CPU
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -277,10 +285,26 @@ cleanup **before** ``dlclose()`` or ``FreeLibrary()``, outside ``DllMain`` and o
 3. If the library started the backend, call ``Backend::stop()``. Stopping alone preserves logger and sink
    registrations for restart. See ``examples/shared_library``.
 
+Do not unload a library that creates a ``QtSink``: Qt can still have lines of it to show. Create the sink in the
+application instead.
+
 **Application-owned logger.** Keep the logger registered. On each library thread, call ``flush_log()`` after
 its final library statement. Another thread's flush can miss a record with an equal timestamp. After those
 calls return, the unloading thread calls ``flush_backtrace()`` if the logger stores a backtrace, then
 ``flush_log()``. Unload only after this final flush returns.
+
+**Several plugins that each contain Quill, on Linux.** The dynamic loader merges their copies of Quill when GCC
+compiles them, also with ``RTLD_LOCAL`` and ``-fvisibility=hidden``: ``Backend::stop()`` in one plugin stops the logging
+of the others, and unloading one without the cleanup above crashes the program. To give each plugin its own Quill, link
+it with a version script, ``-Wl,--version-script=plugin.map``, that exports only its entry points, here the functions
+named ``plugin_*``:
+
+.. code-block:: text
+
+   { global: plugin_*; local: *; };
+
+Also set ``BackendOptions::check_backend_singleton_instance = false``, as a second backend in the process is an error
+otherwise. ``dlclose()`` unloads such a plugin only after the threads that logged in it have ended.
 
 **Backend in a Windows DLL.** When the backend runs in a DLL, stop it explicitly before the process exits
 and before ``FreeLibrary()``, e.g. with a function that the DLL exports and that the executable registers
@@ -301,6 +325,16 @@ again in a child that logs.
 .. literalinclude:: snippets/quill_docs_fork.cpp
    :language: cpp
    :linenos:
+
+Can several processes write to the same log file?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Yes, on a local disk, with a ``FileSink`` that keeps its default open mode and write buffer. Each process appends blocks
+of whole lines, so lines do not mix, except when a full disk cuts a write short. The lines of one process stay in order,
+but the file is not sorted by time.
+
+Give each process its own file on a network drive, with open mode ``'w'``, or with a rotating sink: processes that
+rotate the same file lose lines without an error.
 
 Can I use Quill in CUDA code compiled with nvcc?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -347,12 +381,12 @@ I see ``LOG_INFO`` macro conflicts with syslog.h, SyslogSink or SystemdSink
 ``<syslog.h>``, which ``SyslogSink.h`` and ``SystemdSink.h`` include, defines names such as ``LOG_INFO`` and
 ``LOG_WARNING``. See :ref:`sink_types:syslogsink` for header isolation and prefixed macros.
 
-GCC warns about log statements without arguments in strict C++17 mode
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+I get compile errors with X11 headers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-With ``-std=c++17 -pedantic``, GCC reports ``ISO C++11 requires at least one argument for the "..." in a
-variadic macro`` for a statement such as ``LOG_INFO(logger, "text")``. Build with GNU extensions
-(``-std=gnu++17``, CMake's default), with C++20, or with the Quill headers as system headers (``-isystem``).
+X11, which the native headers of SDL, GLFW and FLTK include, defines macros named ``None`` and ``Always``. Include
+Quill before these headers, or ``#undef`` both names first. Code after them that uses such a name, e.g.
+``quill::LogLevel::None``, needs the ``#undef`` as well.
 
 Compile error when logging an STL container
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

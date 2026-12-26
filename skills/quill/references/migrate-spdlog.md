@@ -42,10 +42,10 @@ logger existed and the Quill pointer is still null.
 |---|---|
 | `trace`, `debug`, `info`, `warn`, `err`, `critical`, `off` | `LogLevel::TraceL1`, `Debug`, `Info`, `Warning`, `Error`, `Critical`, `None` (Quill adds `TraceL2`, `TraceL3`, `Notice`) |
 | `logger->set_level(level)`, `logger->level()` | `logger->set_log_level(level)`, `logger->get_log_level()` |
-| `spdlog::set_level(level)` | `for (quill::Logger* l : quill::Frontend::get_all_loggers()) { l->set_log_level(level); }`, skipping the writers' loggers (names starting with `__csv__` or `__binary__`), and that level on each logger created later; with several `FrontendOptions` types, repeat it with the `FrontendImpl` of each |
+| `spdlog::set_level(level)` | `quill::Frontend::set_log_level(level)`, also for the loggers created later |
 | `sink->set_level(level)` | `sink->set_log_level_filter(level)` |
-| `spdlog::level::from_str(text)` | `quill::log_level_from_string(text)`: accepts `warn` and `err`; map `trace` to `tracel1` and `off` to `none` first, it throws otherwise |
-| `spdlog::cfg::load_env_levels()` with `SPDLOG_LEVEL=debug` | built in: `QUILL_LOG_LEVEL=debug`, one level for all loggers |
+| `spdlog::level::from_str(text)` | `quill::log_level_from_string(text)`: accepts spdlog's names, `trace` as `TraceL3`; throws for unknown text, where spdlog returns `off` |
+| `spdlog::cfg::load_env_levels()` with `SPDLOG_LEVEL=debug` | built in: `QUILL_LOG_LEVEL=debug`, also with levels of single loggers as in `info,net=debug` |
 | `#define SPDLOG_ACTIVE_LEVEL SPDLOG_LEVEL_DEBUG` | `QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_DEBUG` |
 
 spdlog compiles `SPDLOG_TRACE` and `SPDLOG_DEBUG` out unless `SPDLOG_ACTIVE_LEVEL` is lowered, but
@@ -66,15 +66,15 @@ which it keeps; or accept that those statements can now be enabled at run time.
 | `spdlog::default_logger()`, `spdlog::set_default_logger(l)` | the project's own pointer |
 | `logger->clone("other")` | `Frontend::create_or_get_logger("other", logger)`: same sinks, pattern and clock; copy the level with `set_log_level(logger->get_log_level())` |
 | `logger->name()` | `logger->get_logger_name()` |
-| `spdlog::apply_all(fn)` | the loop of `spdlog::set_level` above, calling `fn` |
+| `spdlog::apply_all(fn)` | `for (quill::Logger* l : quill::Frontend::get_all_loggers()) { fn(l); }`, skipping the writers' loggers (names starting with `__csv__` or `__binary__`); with several `FrontendOptions` types, repeat it with the `FrontendImpl` of each |
 | `spdlog::drop("name")`, `spdlog::drop_all()` | `quill::Frontend::remove_logger(logger)`; no thread may use the pointer afterwards |
-| `logger->sinks().push_back(sink)` | not possible: create the logger with all its sinks, or remove and recreate it |
+| `logger->sinks().push_back(sink)` | create the logger with all its sinks; to change the output at run time, a [sink that passes its records on](https://quillcpp.readthedocs.io/en/latest/sinks.html#changing-the-output-at-run-time) |
 
 ## Sinks
 
 | spdlog | Quill |
 |---|---|
-| `stdout_color_sink_mt`, `stdout_color_mt`, `wincolor_stdout_sink_mt` | `quill::ConsoleSink`; it colours the whole line, not a `%^...%$` range |
+| `stdout_color_sink_mt`, `stdout_color_mt`, `wincolor_stdout_sink_mt` | `quill::ConsoleSink`; it colours the whole line, or only the level (spdlog's default) with `ConsoleSinkConfig::set_colour_log_level_only(true)`, not a `%^...%$` range |
 | `stderr_color_sink_mt`, `wincolor_stderr_sink_mt` | `ConsoleSink` with `ConsoleSinkConfig::set_stream("stderr")` |
 | `stdout_sink_mt` | `ConsoleSink` with `set_colour_mode(quill::ConsoleSinkConfig::ColourMode::Never)` |
 | `basic_file_sink_mt(path, truncate)` | `quill::FileSink`; `FileSinkConfig::set_open_mode('w')` when `truncate`. Both append by default |
@@ -82,12 +82,14 @@ which it keeps; or accept that those statements can now be enabled at run time.
 | `daily_file_sink_mt(path, hour, minute)` | `RotatingFileSink` with `set_rotation_time_daily("HH:MM")`. Names differ: spdlog writes `app_2025-01-31.log`; Quill writes `app.log` and renames it at rotation (`RotationNamingScheme::Date`: `app.20250131.log`). Adjust log shippers |
 | `hourly_file_sink_mt` | `set_rotation_frequency_and_interval('H', 1)`. spdlog writes `app_2025-01-31_13.log`; Quill writes `app.log` and renames it at rotation, with `RotationNamingScheme::DateAndTime` after the time it was opened (`app.20250131_130002.log`) |
 | `null_sink_mt`, `syslog_sink_mt`, `systemd_sink_mt`, `android_sink_mt` | `quill::NullSink`, `SyslogSink`, `SystemdSink`, `AndroidSink` |
-| `dist_sink_mt` | a logger with several sinks |
+| `qt_sink_mt(object, "method")`, `qt_color_sink_mt(text_edit, max_lines)` | `quill::QtSink` with the widget, which shows each level in its colour, and `text_edit->document()->setMaximumBlockCount(max_lines)`; another object: `QtSink(object, function)` |
+| `dist_sink_mt` | a logger with several sinks; for `add_sink()` and `set_sinks()` at run time, a [sink that passes its records on](https://quillcpp.readthedocs.io/en/latest/sinks.html#changing-the-output-at-run-time) |
 | `dup_filter_sink_mt` | a `quill::Filter` that drops a record whose `log_message` repeats the previous one within the interval, without spdlog's `Skipped N duplicate messages..` line |
-| `msvc_sink_mt`, `windebug_sink_mt` | a `quill::Sink` whose `write_log` copies `record.log_statement` into a `std::string` member and passes its `c_str()` to `OutputDebugStringA`: the view is not NUL-terminated |
-| `ostream_sink_mt`, `callback_sink_mt`, `ringbuffer_sink_mt`, `win_eventlog_sink_mt`, `tcp_sink`, `udp_sink` and other sinks | a class derived from `quill::Sink` |
+| `msvc_sink_mt(check_debugger_present)`, `windebug_sink_mt` | `quill::WindowsDebuggerSink`; `WindowsDebuggerSinkConfig::set_check_debugger_present(false)` for `false` |
+| `win_eventlog_sink_mt(source, event_id)` | `quill::WindowsEventLogSink` with `source`; `WindowsEventLogSinkConfig::set_event_id(event_id)` unless 1000, and `set_format_message(true)`, as spdlog writes the whole line and Quill only the message |
+| `ostream_sink_mt`, `callback_sink_mt`, `ringbuffer_sink_mt`, `tcp_sink`, `udp_sink` and other sinks | a class derived from `quill::Sink` |
 | `sink->set_pattern(pattern)` | `set_override_pattern_formatter_options(options)` on the sink's config |
-| `async_logger`, `spdlog::thread_pool`, `spdlog::async_factory` | delete: every logger is asynchronous |
+| `async_logger`, `spdlog::thread_pool`, `spdlog::async_factory` | delete: every logger is asynchronous, unless `BackendOptions::synchronous` is set |
 
 In a custom sink `sink_it_(msg)` becomes `write_log(quill::LogRecord const& record)` and `flush_()`
 becomes `flush_sink(quill::SinkFlushReason)`, without a mutex. `msg.payload` is
@@ -154,7 +156,7 @@ spdlog's unnamed default logger prints no `[name]`: drop `[%(logger)]` for it.
 |---|---|
 | `logger->flush()` | `logger->flush_log()`, which covers the calling thread's records: for other threads', each calls it after its last record, or join them and `Backend::stop()` ([runtime.md](runtime.md#flushing-shutdown-crashes)) |
 | `spdlog::flush_every(interval)` | `BackendOptions::sink_min_flush_interval`, which applies while the backend is idle; under constant load, a timer of yours that calls `logger->flush_log()` |
-| `logger->flush_on(spdlog::level::err)` | no flush by level: call `logger->flush_log()` after the statements that must reach the file at once, or derive from the sink and flush in `write_log` for those levels. Installing Quill's signal handler is a separate decision |
+| `logger->flush_on(spdlog::level::err)` | `sink->set_flush_level(quill::LogLevel::Error)` on each of its sinks: the backend flushes the sink right after such a record |
 | `spdlog::shutdown()` | delete: the backend stops at exit (in a DLL: [setup.md](setup.md#shared-libraries-and-dlls)). `quill::Backend::stop()` stops it earlier |
 | `spdlog::set_error_handler(fn)` | `backend_options.error_notifier = [](std::string const& message) { ... };` |
 | `spdlog::enable_backtrace(32)`, `spdlog::dump_backtrace()` | `logger->init_backtrace(32)`, `logger->flush_backtrace()`. spdlog stores every message, Quill only `LOG_BACKTRACE(...)` statements: convert the statements that belong in the ring |
@@ -187,8 +189,8 @@ or `std::string_view` members was safe there: give it a `DirectFormatCodec`.
 | `fmt::ptr(p)` | `static_cast<void const*>(p)` |
 | `fmt::join(range, ", ")` | log the container with its `quill/std/` header, or `fmtquill::join(range, ", ")` with `quill/DirectFormatCodec.h` and `quill/bundled/fmt/ranges.h` |
 | `fmt::format(...)` to build an argument | pass the pieces as arguments |
-| `spdlog/fmt/ranges.h`, `chrono.h`, `std.h` | `quill/std/Vector.h`, `Map.h`, ..., `Chrono.h`, `Optional.h`, `Variant.h`, `FilesystemPath.h`, `SystemError.h`: one per type |
-| `std::thread::id`, `std::exception` through `fmt/std.h` | not loggable ([types.md](types.md#arguments-that-are-not-loggable)), `e.what()` |
+| `spdlog/fmt/ranges.h`, `chrono.h`, `std.h` | `quill/std/Vector.h`, `Map.h`, ..., `Chrono.h`, `Optional.h`, `Variant.h`, `FilesystemPath.h`, `SystemError.h`, `ThreadId.h`: one per type |
+| `std::exception` through `fmt/std.h` | not loggable, `e.what()` |
 
 ```cpp
 #include "quill/DeferredFormatCodec.h"
@@ -231,7 +233,8 @@ void log_peer(quill::Logger* logger, Endpoint const& peer) { LOG_INFO(logger, "p
 | spdlog | Quill |
 |---|---|
 | `find_package(spdlog REQUIRED)`, `spdlog::spdlog`, `spdlog::spdlog_header_only` | `find_package(quill 15 REQUIRED)`, `quill::quill` |
-| `SPDLOG_COMPILED_LIB`, `SPDLOG_HEADER_ONLY`, `SPDLOG_FMT_EXTERNAL`, `SPDLOG_USE_STD_FORMAT` | none: header-only, {fmt} bundled as `fmtquill` |
+| `SPDLOG_COMPILED_LIB`, `SPDLOG_HEADER_ONLY`, `SPDLOG_USE_STD_FORMAT` | none: header-only, {fmt} bundled as `fmtquill` |
+| `SPDLOG_FMT_EXTERNAL`, `SPDLOG_FMT_EXTERNAL_HO` | none, or `QUILL_FMT_EXTERNAL`, `QUILL_FMT_EXTERNAL_HO` with {fmt} 12: [setup.md](setup.md#compile-definitions) |
 | `SPDLOG_NO_EXCEPTIONS`, `SPDLOG_ACTIVE_LEVEL` | `QUILL_NO_EXCEPTIONS`, `QUILL_COMPILE_ACTIVE_LOG_LEVEL` |
 | `SPDLOG_WCHAR_TO_UTF8_SUPPORT`, `SPDLOG_WCHAR_FILENAMES` | `quill/std/WideString.h` ([types.md](types.md)); a `std::filesystem::path` file name ([output.md](output.md)) |
 | `#include <spdlog/spdlog.h>` | the project's logging header ([SKILL.md](../SKILL.md#setup)) |

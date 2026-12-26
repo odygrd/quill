@@ -9,6 +9,11 @@
 #ifndef FMTQUILL_CHRONO_H_
 #define FMTQUILL_CHRONO_H_
 
+#ifdef QUILL_FMT_EXTERNAL
+#  include "quill/bundled/ExternalFmt.h"  // IWYU pragma: export
+#  include <fmt/chrono.h>  // IWYU pragma: export
+#else
+
 #ifndef FMTQUILL_MODULE
 #  include <algorithm>
 #  include <chrono>
@@ -2242,4 +2247,5 @@ struct formatter<local_time<Duration>, Char>
 FMTQUILL_END_EXPORT
 FMTQUILL_END_NAMESPACE
 
+#endif  // QUILL_FMT_EXTERNAL
 #endif  // FMTQUILL_CHRONO_H_

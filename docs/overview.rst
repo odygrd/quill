@@ -1,7 +1,7 @@
-.. title:: Overview of Quill's Asynchronous Logging
+.. title:: Overview of Quill: Design and Logging Modes
 
 .. meta::
-   :description: How Quill logs asynchronously: the calling thread copies the arguments into a lock-free queue, and one C++ backend thread formats, orders and writes them.
+   :description: How Quill logs: the calling thread copies the arguments into a lock-free queue, and one C++ backend thread formats, orders and writes them. Synchronous modes exist for debugging and small tools.
 
 .. _overview:
 
@@ -17,14 +17,48 @@ latency-sensitive code such as real-time engines, game servers and network stack
   log line never blocks a hot thread on string conversion or disk writes.
 - **Ordering:** the worker merges the events of all queues by timestamp, with a configurable grace period
   instead of per-call locking.
-- **Sinks** handle logs, metrics or both. Files, consoles, rotation, JSON, syslog, systemd, Android and
-  Prometheus are built in, and custom sinks implement a narrow virtual interface.
+- **Sinks** handle logs, metrics or both. Files, consoles, rotation, JSON, syslog, systemd, Android, Qt, the Windows
+  debugger and Event Log, and Prometheus are built in, and custom sinks implement a narrow virtual interface.
 
 The diagram shows how a record travels from an application thread to its output.
 
 .. image:: design.drawio.svg
    :alt: Quill design overview
    :width: 95%
+
+Logging Modes
+-------------
+
+Quill is made for asynchronous logging, the default and the recommended mode. To debug a program, or in a small tool,
+the same log statements can also write their message before they return:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 28 48
+
+   * - Mode
+     - Turn it on with
+     - Use it
+   * - **Asynchronous**
+     - nothing, it is the default
+     - In applications. A log call only queues its arguments, in nanoseconds, and the backend thread formats and
+       writes them.
+   * - **Asynchronous with immediate flush**
+     - ``logger->set_immediate_flush()``
+     - To debug. It simulates synchronous logging: the calls of this logger wait until the backend thread has written
+       their message.
+   * - **Synchronous**
+     - :cpp:member:`BackendOptions::synchronous`
+     - In small tools, in tests, or where a second thread is not wanted. There is no backend thread: each call of
+       every logger writes its message before it returns, in microseconds.
+
+``set_immediate_flush()`` works at any time while the program runs. ``set_immediate_flush(N)`` waits only after every N
+messages, and ``set_immediate_flush(0)`` turns it off again. Each wait can last until an idle backend wakes up, after
+``BackendOptions::sleep_duration``. In synchronous mode, described in :ref:`backend_options:synchronous logging`, N has
+no effect: every message is written at once.
+
+A program that needs neither can set ``FrontendOptions::enable_immediate_flush`` to ``false``, which removes both with
+their check in each log call. ``flush_log()`` still works. See :doc:`recipes` for an example.
 
 Thread Safety
 -------------
@@ -60,14 +94,14 @@ Manual Log Flushing
 that the calling thread logged before it. Without a running backend it returns at once, and the records
 stay queued until a backend runs.
 
-Synchronized Logs for Debugging
--------------------------------
+The backend also flushes the sinks itself when it is idle, at most every ``BackendOptions::sink_min_flush_interval``,
+200 ms by default. With a flush level, it also flushes a sink right after each record at or above that level. The log
+call does not wait for it, and an idle backend :ref:`wakes up <backend_options:idle waits>` first, on Windows after up
+to 16 ms:
 
-For debugging, ``Logger::set_immediate_flush()`` makes the caller wait for the backend to write
-after every message or every N messages. Frequent waits reduce throughput.
+.. code-block:: cpp
 
-``FrontendOptions::enable_immediate_flush`` defaults to ``true`` for macros and functions. Set it to ``false``
-to compile out the hot-path check. Explicit ``flush_log()`` still works. See :doc:`recipes` for an example.
+   file_sink->set_flush_level(quill::LogLevel::Error);
 
 Handling Application Crashes
 ----------------------------
@@ -80,8 +114,8 @@ For best-effort crash reporting, pass :cpp:struct:`SignalHandlerOptions` to :cpp
    quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
 
 The built-in handler waits for the backend thread to write the queued records, then the crash message,
-and flush the sinks. The receiving thread needs no preparation. The message carries its thread name and MDC
-fields only if it still has a live logging context.
+and flush the sinks. In synchronous mode it does this itself. The receiving thread needs no preparation. The
+message carries its thread name and MDC fields only if it still has a live logging context.
 
 The backend timestamps the message when it sees the request, using system time even for a logger with a
 custom clock. If the latest tracked wall-clock timestamp is later, the backend uses that timestamp.
@@ -93,10 +127,11 @@ with or without ``SignalHandlerOptions``. Pass it the signal number to also writ
 built-in handler. On Windows, your own unhandled exception filter can call
 ``Backend::flush_from_exception_filter()`` with the exception code, and your own console control handler
 ``Backend::flush_from_console_handler()``, for the messages of Quill's handlers. They return ``false`` without a
-running backend, on the backend thread, or if the backend stops before it serves the call. A manual worker must
-poll on another thread with migration disabled. A sleeping backend serves the call when its ``sleep_duration``
-ends. The call has **no timeout**. It can wait indefinitely if the interrupted thread holds a lock the backend
-needs, such as the lock of ``stdout``. Avoid general logging and ``flush_log()`` in signal handlers.
+running backend, on the backend thread, in synchronous mode on a thread that was writing a record, or if the backend
+stops before it serves the call. A manual worker must poll on another thread with migration disabled. A sleeping
+backend serves the call when its ``sleep_duration`` ends. The call has **no timeout**. It can wait indefinitely if
+the interrupted thread holds a lock the backend needs, such as the lock of ``stdout``. Avoid general logging and
+``flush_log()`` in signal handlers.
 
 .. md-tab-set::
    :class: quill-tabs

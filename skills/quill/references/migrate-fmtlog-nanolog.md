@@ -29,7 +29,7 @@ differ.
 | `fmtlog::closeLogFile();` | release the application's pointers to the sink, then `quill::Frontend::remove_logger_blocking(ROOT)` while the backend runs and after the last use of `ROOT`; on the manual worker's polling thread, `quill::Frontend::remove_logger(ROOT)` then `poll()`. The file closes once no other logger holds the sink |
 | `fmtlog::preallocate();` | `quill::Frontend::preallocate();` |
 | `fmtlog::setThreadName("worker");` | name the OS thread before Quill creates its queue, including before `preallocate()`, for `%(thread_name)` |
-| `fmtlog::setFlushDelay(ns)`, `setFlushBufSize(bytes)`, `flushOn(level)` | `BackendOptions::sink_min_flush_interval`, which applies while the backend is idle (under constant load, a timer of yours that calls `flush_log()`), `FileSinkConfig::set_write_buffer_size`; no flush by level |
+| `fmtlog::setFlushDelay(ns)`, `setFlushBufSize(bytes)`, `flushOn(level)` | `BackendOptions::sink_min_flush_interval`, which applies while the backend is idle (under constant load, a timer of yours that calls `flush_log()`), `FileSinkConfig::set_write_buffer_size`, `sink->set_flush_level(level)` |
 | `fmtlog::setLogCB(callback, min_level)` | a class derived from `quill::Sink`, with `sink->set_log_level_filter(min_level)` |
 | `fmtlog::setLogQFullCB(callback, data)` | `BackendOptions::error_notifier` reports drops and blocking |
 | `FMTLOG_QUEUE_SIZE` (1 MiB per thread), full queue drops | `FrontendOptions::initial_queue_capacity` with `QueueType::BoundedDropping`; Quill's default grows, then blocks |

@@ -22,7 +22,6 @@
 #include "quill/core/QuillError.h"              // IWYU pragma: export
 #include "quill/core/SinkManager.h"
 #include "quill/core/ThreadContextManager.h"
-#include "quill/core/ThreadPrimitives.h"
 #include "quill/sinks/Sink.h" // IWYU pragma: export
 
 #ifndef QUILL_MODULE
@@ -477,6 +476,7 @@ public:
     }
 
     detail::LoggerManager::instance().remove_logger(logger_arg);
+    detail::LoggerBase::run_synchronous_backend();
   }
 
   /**
@@ -551,7 +551,7 @@ public:
         return;
       }
 
-      detail::backoff_wait(attempt, sleep_duration_ns);
+      detail::LoggerBase::wait_for_backend(attempt, sleep_duration_ns);
     }
 
     detail::LoggerManager::instance().remove_logger(logger_arg);
@@ -562,7 +562,7 @@ public:
     attempt = 0;
     while (!logger_removal_complete.load())
     {
-      detail::backoff_wait(attempt, sleep_duration_ns);
+      detail::LoggerBase::wait_for_backend(attempt, sleep_duration_ns);
     }
   }
 
@@ -590,8 +590,8 @@ public:
    * @note If `remove_logger()` is called from this or another thread, the return value
    *       of this function will become invalid.
    * @note The loggers that CsvWriter, BinaryWriter and PcapWriter create for their records are
-   *       included. Their names start with `__csv__` or `__binary__`: do not log text to them, and
-   *       skip them when setting the level of every logger.
+   *       included. Their names start with `__csv__` or `__binary__`: do not log text to them.
+   *       set_log_level() skips them.
    * @note Only the loggers of TFrontendOptions are returned. Without RTTI their type cannot be
    *       checked: the loggers of other FrontendOptions are returned too, cast to the wrong type,
    *       so an application built without RTTI that uses several FrontendOptions must not call it.
@@ -627,6 +627,18 @@ public:
   QUILL_NODISCARD static logger_t* get_valid_logger()
   {
     return static_cast<logger_t*>(detail::LoggerManager::instance().get_valid_logger_if(&_has_frontend_options));
+  }
+
+  /**
+   * @brief Sets the log level of every logger, and of the loggers created later in place of the
+   * default or of the levels of QUILL_LOG_LEVEL. Logger::set_log_level() still changes one logger.
+   * @note It applies to the loggers of every FrontendOptions, except those that CsvWriter,
+   * BinaryWriter and PcapWriter create for their records.
+   * @param log_level The new log level.
+   */
+  QUILL_ATTRIBUTE_COLD static void set_log_level(LogLevel log_level)
+  {
+    detail::LoggerManager::instance().set_log_level(log_level);
   }
 
   /**

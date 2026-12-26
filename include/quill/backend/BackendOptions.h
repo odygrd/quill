@@ -58,26 +58,26 @@ inline std::vector<int> backend_options_default_blocked_signals()
   std::vector<int> blocked_signals;
 
 #if !defined(_WIN32)
-  sigset_t signals;
-  sigfillset(&signals);
-  sigdelset(&signals, SIGSEGV);
-  sigdelset(&signals, SIGFPE);
-  sigdelset(&signals, SIGILL);
+  sigset_t signal_set;
+  sigfillset(&signal_set);
+  sigdelset(&signal_set, SIGSEGV);
+  sigdelset(&signal_set, SIGFPE);
+  sigdelset(&signal_set, SIGILL);
   #if defined(SIGBUS)
-  sigdelset(&signals, SIGBUS);
+  sigdelset(&signal_set, SIGBUS);
   #endif
   #if defined(SIGTRAP)
-  sigdelset(&signals, SIGTRAP);
+  sigdelset(&signal_set, SIGTRAP);
   #endif
   #if defined(SIGSYS)
-  sigdelset(&signals, SIGSYS);
+  sigdelset(&signal_set, SIGSYS);
   #endif
-  sigdelset(&signals, SIGPIPE);
+  sigdelset(&signal_set, SIGPIPE);
   #if defined(SIGXFSZ)
-  sigdelset(&signals, SIGXFSZ);
+  sigdelset(&signal_set, SIGXFSZ);
   #endif
   #if defined(SIGPROF)
-  sigdelset(&signals, SIGPROF);
+  sigdelset(&signal_set, SIGPROF);
   #endif
 
   int max_signal{NSIG - 1};
@@ -91,7 +91,7 @@ inline std::vector<int> backend_options_default_blocked_signals()
 
   for (int signal_number = 1; signal_number <= max_signal; ++signal_number)
   {
-    if (sigismember(&signals, signal_number) == 1)
+    if (sigismember(&signal_set, signal_number) == 1)
     {
       blocked_signals.push_back(signal_number);
     }
@@ -239,7 +239,7 @@ struct BackendOptions
    * If regular output records arrive out of timestamp order, `error_notifier` suggests a larger
    * grace period based on the observed difference. Another message is emitted only when the
    * suggestion increases. User clocks that return `TimestampType::EpochNanoseconds` are excluded
-   * from the comparison.
+   * from the comparison, and a difference of a second or more is taken for a clock that was set back.
    *
    * A grace period of zero disables both the delay and the notification. The notification is
    * also suppressed when `ensure_monotonic_output_timestamps` corrects the output.
@@ -385,7 +385,8 @@ struct BackendOptions
    * flushes the output buffers (flush_sink()) for all sinks in the application.
    *
    * The backend thread will ensure that no sink is flushed more frequently than this interval.
-   * Explicit calls to `logger->flush_log()` override this interval and trigger an immediate flush.
+   * `logger->flush_log()` and `Sink::set_flush_level()` override this interval and trigger an
+   * immediate flush.
    *
    * However, if the backend thread is actively processing messages, flushing may occur less
    * frequently than the specified interval.
@@ -517,6 +518,26 @@ struct BackendOptions
    * This option is effective only when sleep_duration is 0 and enable_yield_when_idle is false.
    */
   std::chrono::nanoseconds spin_wait_duration = std::chrono::microseconds{10};
+
+  /**
+   * Runs the backend without a thread: each log call formats its record, writes it to the sinks
+   * and flushes them before it returns, on the calling thread. For small tools, tests and
+   * debugging: a log call then takes microseconds instead of nanoseconds, and threads that log at
+   * the same time wait for each other.
+   *
+   * Sinks, filters, formatters and error_notifier run on the threads that log, one at a time and
+   * not always on the one that logged the record. They can log, but must not lock a mutex that the
+   * program holds while it logs or forks, nor wait for another thread that logs. Nothing runs
+   * while no thread logs, e.g. Sink::run_periodic_tasks().
+   *
+   * It applies to every logger, except those whose FrontendOptions set enable_immediate_flush to
+   * false. ClockSource::tsc() then has the time of the system clock, without the 10 ms calibration
+   * of the TSC. The options that configure the thread and its idle waits, the poll hooks,
+   * log_timestamp_ordering_grace_period, rdtsc_resync_interval and sink_min_flush_interval have no
+   * effect. Backend::stop() and another Backend::start() change the mode while the program runs.
+   * ManualBackendWorker ignores it.
+   */
+  bool synchronous = false;
 };
 
 QUILL_END_EXPORT

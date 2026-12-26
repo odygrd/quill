@@ -24,7 +24,8 @@ Arguments are always matched to placeholders **by position**, not by name lookup
 each ``{...}`` placeholder is used only as a label — it does not influence which argument fills it —
 so arguments must be passed in the same order as their placeholders appear in the format string.
 If the same label appears more than once, later occurrences are suffixed (for example, ``id_1``)
-in the structured ``named_args`` output so JSON fields remain distinct.
+in the structured ``named_args`` output so JSON fields remain distinct. A ``{}`` next to named placeholders
+gets its position as the label: ``_0`` for the first argument.
 
 .. code-block:: cpp
 
@@ -82,7 +83,7 @@ The fixed severity levels support these forms:
 - ``LOG_<LEVEL>_LIMIT_AT(min_interval, now, logger, fmt, ...)`` applies the same limit using the
   caller's clock reading.
 - ``LOG_<LEVEL>_LIMIT_EVERY_N(n_occurrences, logger, fmt, ...)`` logs once every ``n_occurrences`` calls
-  of its call site on each thread.
+  of its call site on each thread, and with ``0`` only the first call.
 - ``LOG_<LEVEL>_TAGS(logger, tags, fmt, ...)``
 
 Include ``<chrono>`` for the duration passed to ``_LIMIT``. For ``_LIMIT_AT``, pass non-negative integer

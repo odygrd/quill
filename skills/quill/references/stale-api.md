@@ -48,7 +48,7 @@ that those headers have it. `LOG_BINARY`, `BinaryWriter`, `PcapWriter`, `Memberw
 | `QUILL_ROOT_LOGGER_ONLY`, `LOG_INFO("text")` without a logger | wrap `QUILL_LOG_INFO` in a macro of your own: [setup.md](setup.md) |
 | `QUILL_ACTIVE_LOG_LEVEL QUILL_LOG_LEVEL_INFO` | `QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_INFO` |
 | `QUILL_USE_BOUNDED_QUEUE` | `FrontendOptions::queue_type` |
-| `QUILL_FMT_EXTERNAL`, `fmt::formatter<T>` | {fmt} is always bundled: `fmtquill::formatter<T>` |
+| `fmt::formatter<T>` | `fmtquill::formatter<T>`. v15 has `QUILL_FMT_EXTERNAL` again, for [{fmt} 12](types.md#a-type-that-already-has-a-formatter) |
 | `QUILL_COPY_LOGGABLE`, `quill::copy_loggable<T>`, any type with `operator<<` | a formatter and a `quill::Codec<T>`: [types.md](types.md) |
 
 ## v4 to v14: same shape, changed details
@@ -69,6 +69,7 @@ that introduced the right-hand form.
 | `quill::SignalHandlerOptions::logger_name`, `excluded_logger_substrings` | v15 | `quill::BackendOptions::signal_handler_logger_name`, `signal_handler_excluded_logger_substrings` |
 | `quill::PatternFormatterOptions("%(message)", ...)` with parentheses in C++17 | v15 | `quill::PatternFormatterOptions{"%(message)", ...}`: an aggregate without a constructor |
 | `backend_options.mdc_format_pattern = " [{}={}, ]"` | v15 | `backend_options.mdc_format = {" [", "=", ", ", "]"}`: prefix, key/value separator, field separator, suffix |
+| `quill::detail::rdtsc()` | v15 | `quill::rdtsc()` from `quill/core/Rdtsc.h` |
 | `std::static_pointer_cast<quill::FileSink>(Frontend::create_or_get_sink<quill::FileSink>(...))` | v14 | no cast: `create_or_get_sink<T>` returns `std::shared_ptr<T>` |
 | `void write_log(MacroMetadata const*, uint64_t, std::string_view, ...)` or `write_log_message(...)` in a sink | v14 | `void write_log(quill::LogRecord const& record) override` |
 | `void flush_sink() override` | v14 | `void flush_sink(quill::SinkFlushReason) override` |
@@ -105,18 +106,20 @@ Apply the rows marked v15, then re-check behaviour that changed without a compil
 set to `LogLevel::None` also stops its `LOG_BINARY` records and CSV rows, unless
 `FrontendOptions::check_runtime_log_level` is `false`; the loggers of `CsvWriter`, `BinaryWriter`
 and `PcapWriter` start at `LogLevel::Info`, `get_valid_logger()` no longer returns them, and code
-that logs to or sets the level of every logger of `get_all_loggers()` must skip their `__csv__` and
-`__binary__` names; every `Backend::start()` on POSIX blocks `BackendOptions::blocked_signals` on
-the backend thread; with `SignalHandlerOptions` the backend writes the signal message after the
-queued records, with its own timestamp, a sink writing to a closed pipe or past the file
-size limit ends the program by `SIGPIPE` or `SIGXFSZ` unless the application ignores them, and on
-Windows Ctrl+C exits with status 0 only when the backend has a logger for the message, and `abort()`
-flushes and ends as without Quill, not with exit code 3 as after `init_signal_handler()`; a rotating
+that logs to every logger of `get_all_loggers()` must skip their `__csv__` and `__binary__` names
+(`Frontend::set_log_level()` sets the level of the others); every `Backend::start()` on POSIX blocks
+`BackendOptions::blocked_signals` on the backend thread; with `SignalHandlerOptions` the backend
+writes the signal message after the queued records, with its own timestamp, a sink writing to a
+closed pipe or past the file size limit ends the program by `SIGPIPE` or `SIGXFSZ` unless the
+application ignores them, and on Windows Ctrl+C exits with status 0 only when the backend has a
+logger for the message, and `abort()` flushes and ends as without Quill, not with exit code 3 as after `init_signal_handler()`; a rotating
 sink with rotation configured throws `QuillError` when its file name is a symbolic link; with
 `add_metadata_to_multi_line_logs`, the default, a multi-line message with named arguments gets the
-metadata on every line, unless the pattern has `%(named_args)`; the logfmt sinks write the thread's
-MDC fields as keys after the named arguments; a `StreamSink` given a `FILE*` keeps
-its first argument as a label, even `"stdout"`; UTF-8 in string arguments is written as it is, not
+metadata on every line, unless the pattern has `%(named_args)`; the JSON `message` is the formatted
+message, not the format string, when the arguments have no names; the JSON sinks write the thread's
+MDC fields as the object `mdc` and the logfmt sinks as keys after the named arguments; JSON and logfmt
+records have the tags of a statement as `tags`, and an argument of that name as `tags_1`; the default
+timestamp starts with the date; a `StreamSink` given a `FILE*` keeps its first argument as a label, even `"stdout"`; UTF-8 in string arguments is written as it is, not
 as `\xNN`. The full list is the v15.0.0 section of
 [CHANGELOG.md](https://github.com/odygrd/quill/blob/master/CHANGELOG.md).
 

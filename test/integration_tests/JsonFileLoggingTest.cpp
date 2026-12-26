@@ -136,6 +136,7 @@ TEST_CASE("json_file_logging")
 #if !defined(QUILL_NO_EXCEPTIONS)
           // log an invalid format for testing, only from the first thread
           LOG_INFO(logger, "invalid format [{%f}]", 321.1);
+          LOG_INFO(logger, "invalid format of {id} [{size:d}]", 42, "medium");
 #endif
 
           // No ASCII label to trigger named argument parsing.
@@ -172,10 +173,10 @@ TEST_CASE("json_file_logging")
   std::vector<std::string> const file_contents_s = quill::testing::file_contents(filename);
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 10);
+  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 11);
   // The plain text sink receives the actual newline and carriage-return characters in the
   // escaped_chars payload, so this file no longer has a stable one-record-per-line count.
-  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 10));
+  REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 11));
 #else
   REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 9);
   REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 9));
@@ -234,10 +235,17 @@ TEST_CASE("json_file_logging")
       quill::testing::file_contains(file_contents_s, "format with \"quotes\" and a \\ backslash 7"));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-    std::string expected_invalid_fmt_json = R"("log_level":"INFO","message":"invalid format [{%f}]")";
+    std::string expected_invalid_fmt_json =
+      R"("message":"[Could not format log statement. message: \"invalid format [{%f}]\", location: \")";
     std::string expected_invalid_fmt = "invalid format [{%f}]\", location: \"";
     REQUIRE(quill::testing::file_contains(file_contents, expected_invalid_fmt_json));
     REQUIRE(quill::testing::file_contains(file_contents_s, expected_invalid_fmt));
+
+    // With names too the message is the error, and the value that could be formatted is kept
+    std::string expected_invalid_named_fmt_json =
+      R"("message":"[Could not format log statement. message: \"invalid format of {id} [{size:d}]\", location: \")";
+    REQUIRE(quill::testing::file_contains(file_contents, expected_invalid_named_fmt_json));
+    REQUIRE(quill::testing::file_contains(file_contents, "\"]\",\"id\":\"42\",\"size\":\"\"}"));
 #endif
 
     std::string expected_extras_json =

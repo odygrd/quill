@@ -15,6 +15,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
+#include <thread>
 
 #if !defined(_WIN32)
   #include <fcntl.h>
@@ -277,6 +278,24 @@ TEST_CASE("append_custom_timestamp_to_file")
   }
 
   testing::remove_file(expected_filename);
+}
+
+/***/
+TEST_CASE("append_custom_timestamp_with_a_colon_to_file")
+{
+  // Windows would write the records to a hidden stream of the file
+  fs::path const filename = "append_custom_timestamp_with_a_colon_to_file.log";
+
+  FileSinkConfig fsc;
+  fsc.set_filename_append_option(FilenameAppendOption::StartCustomTimestampFormat, "_%H:%M");
+
+#if !defined(_WIN32)
+  FileSink file_sink{filename, fsc};
+  REQUIRE(fs::exists(file_sink.get_filename()));
+  testing::remove_file(file_sink.get_filename());
+#elif !defined(QUILL_NO_EXCEPTIONS)
+  REQUIRE_THROWS_AS((FileSink{filename, fsc}), QuillError);
+#endif
 }
 
 /***/
@@ -821,6 +840,37 @@ TEST_CASE("renamed_file_replaced_at_its_path_is_reopened")
   std::vector<std::string> const file_contents = quill::testing::file_contents(filename);
   REQUIRE_EQ(file_contents.size(), 1);
   REQUIRE_EQ(file_contents[0], "third");
+
+  testing::remove_file(filename);
+  testing::remove_file(renamed_filename);
+}
+
+/***/
+TEST_CASE("synchronous_flush_reopens_a_file_replaced_at_its_path")
+{
+  fs::path const filename = "synchronous_flush_reopens_a_file_replaced_at_its_path.log";
+  fs::path const renamed_filename = "synchronous_flush_reopens_a_file_replaced_at_its_path.log.1";
+
+  {
+    FileSinkTestHarness file_sink{filename};
+
+    write_log_statement(file_sink, "first\n");
+    file_sink.flush_sink(SinkFlushReason::AfterRecord);
+
+    fs::rename(filename, renamed_filename);
+    testing::create_file(filename);
+
+    // The flushes after each record look for the file every 10 ms at most
+    std::this_thread::sleep_for(std::chrono::milliseconds{20});
+    write_log_statement(file_sink, "second\n");
+    file_sink.flush_sink(SinkFlushReason::AfterRecord);
+
+    write_log_statement(file_sink, "third\n");
+    file_sink.flush_sink(SinkFlushReason::AfterRecord);
+  }
+
+  CHECK_EQ(testing::file_contents(renamed_filename), (std::vector<std::string>{"first", "second"}));
+  CHECK_EQ(testing::file_contents(filename), (std::vector<std::string>{"third"}));
 
   testing::remove_file(filename);
   testing::remove_file(renamed_filename);
@@ -2073,6 +2123,51 @@ TEST_CASE("record_larger_than_the_write_buffer_is_written_in_order")
   }
 
   REQUIRE(read_file_bytes(filename) == first_record + large_record + last_record);
+
+  testing::remove_file(filename);
+}
+
+/***/
+TEST_CASE("two_sinks_append_whole_lines_to_the_same_file")
+{
+  fs::path const filename = "two_sinks_append_whole_lines_to_the_same_file.log";
+  testing::remove_file(filename);
+
+  constexpr int lines_per_sink{1000};
+
+  {
+    // Each sink opens the file itself, like the sinks of two processes
+    FileSinkConfig fsc;
+    fsc.set_write_buffer_size(4096);
+    FileSink sink_a{filename, fsc};
+    FileSink sink_b{filename, fsc};
+
+    // A buffer holds many lines, so the sinks take turns in appending blocks of them
+    for (int i = 0; i < lines_per_sink; ++i)
+    {
+      write_log_statement(sink_a, "a " + std::to_string(i) + "\n");
+      write_log_statement(sink_b, "longer b " + std::to_string(i) + "\n");
+    }
+  }
+
+  // No line is cut or lost, and those of each sink are in order
+  int next_a{0};
+  int next_b{0};
+  for (std::string const& line : testing::file_contents(filename))
+  {
+    if (line == "a " + std::to_string(next_a))
+    {
+      ++next_a;
+    }
+    else
+    {
+      REQUIRE_EQ(line, "longer b " + std::to_string(next_b));
+      ++next_b;
+    }
+  }
+
+  REQUIRE_EQ(next_a, lines_per_sink);
+  REQUIRE_EQ(next_b, lines_per_sink);
 
   testing::remove_file(filename);
 }

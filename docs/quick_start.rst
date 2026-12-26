@@ -1,7 +1,7 @@
 .. title:: Quick Start
 
 .. meta::
-   :description: Get started with Quill, an ultra-low-latency asynchronous C++ logging library, using a minimal C++ example with macros or function calls.
+   :description: Get started with Quill, a C++17 logging library for any application, using a minimal C++ example with macros or function calls.
 
 Quick Start
 ===========
@@ -38,7 +38,8 @@ Architecture Overview
 ---------------------
 
 Quill is header-only. Application threads enqueue records and one worker writes them to sinks.
-The :doc:`overview` shows the queue and record layout.
+The :doc:`overview` shows the queue and record layout. A small tool or a test can also log without the worker, see
+:ref:`overview:logging modes`.
 
 Detailed Setup
 --------------
@@ -58,11 +59,11 @@ Logging to Console
 
 .. code-block:: text
 
-   20:07:26.653631750 [28794] example_console.cpp:26   LOG_INFO      root         A log message with number 123
-   20:07:26.653631950 [28794] example_console.cpp:30   LOG_INFO      root         libfmt formatting language is supported 3.14e+00
-   20:07:26.653632050 [28794] example_console.cpp:34   LOG_INFO      root         Logging STD types is supported [1, 2, 3]
-   20:07:26.653632150 [28794] example_console.cpp:37   LOG_INFO      root         Logging STD types is supported [arr: [1, 2, 3]]
-   20:07:26.653632250 [28794] example_console.cpp:41   LOG_INFO      root         A message with two variables [a: 123, b: 3.17]
+   2027-01-12 20:07:26.653631750 [28794] example_console.cpp:26   LOG_INFO      root         A log message with number 123
+   2027-01-12 20:07:26.653631950 [28794] example_console.cpp:30   LOG_INFO      root         libfmt formatting language is supported 3.14e+00
+   2027-01-12 20:07:26.653632050 [28794] example_console.cpp:34   LOG_INFO      root         Logging STD types is supported [1, 2, 3]
+   2027-01-12 20:07:26.653632150 [28794] example_console.cpp:37   LOG_INFO      root         Logging STD types is supported [arr: [1, 2, 3]]
+   2027-01-12 20:07:26.653632250 [28794] example_console.cpp:41   LOG_INFO      root         A message with two variables [a: 123, b: 3.17]
 
 Logging to File
 ~~~~~~~~~~~~~~~
@@ -88,6 +89,6 @@ Next Steps
    installing
    basic_example
    overview
-   Migrating from spdlog <migrating_from_spdlog>
+   Quill vs spdlog <migrating_from_spdlog>
    FAQ <faq>
    AI Agents <ai_agents>

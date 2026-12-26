@@ -76,6 +76,15 @@ Asynchronous logging features
    levels. Use ``quill::info()`` for plain function-call syntax.
 
 .. container:: quill-card
+   :name: synchronous-when-you-need-it
+
+   .. rubric:: :si-icon:`octicons/arrow-switch-16` :ref:`Synchronous when you need it <overview:Logging Modes>`
+      :heading-level: 3
+
+   Asynchronous logging is the recommended mode. To debug, or in a small tool, the same
+   log statements can also write their message before they return.
+
+.. container:: quill-card
    :name: fast-to-compile
 
    .. rubric:: :si-icon:`octicons/file-code-16` :doc:`Fast compilation <benchmarks_compile_time>`
@@ -118,7 +127,7 @@ Asynchronous logging features
    .. rubric:: :si-icon:`octicons/shield-check-16` :doc:`Cross-platform builds <installing>`
       :heading-level: 3
 
-   Quill runs CI on Linux, macOS, Windows and BSD, with sanitizers and fuzzing.
+   Quill runs CI on Linux, macOS, Windows, Wine and BSD, with sanitizers and fuzzing.
 
 .. _logs-metrics-and-data-through-one-backend:
 
@@ -168,7 +177,7 @@ Start Here
 
 - :doc:`Install Quill <installing>` with CMake or a package manager.
 - :doc:`Write your first logger <quick_start>` and log a message to the console or a file.
-- :doc:`Migrate from spdlog <migrating_from_spdlog>` with a mapping of its API to Quill's.
+- :doc:`Compare Quill with spdlog <migrating_from_spdlog>`: when to use which, and how to migrate.
 - `Upgrade from v14 <https://github.com/odygrd/quill/blob/master/CHANGELOG.md#v1500>`__ with the breaking changes of
   v15 and their replacements.
 - :doc:`Browse the guides <guides>` for sinks, formatting, filters and backend options.

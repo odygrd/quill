@@ -12,6 +12,7 @@
 #include "quill/core/PatternFormatterOptions.h"
 #include "quill/core/QuillError.h"
 #include "quill/core/ThreadContextManager.h"
+#include "quill/core/ThreadPrimitives.h"
 
 #ifndef QUILL_MODULE
   #include <atomic>
@@ -159,12 +160,19 @@ public:
    *
    * @warning Enabling immediate flush can significantly impact application performance
    * and should only be used during debugging. It is disabled by default.
+   * @note With BackendOptions::synchronous every message is flushed, whatever this interval is.
+   * @note This function and BackendOptions::synchronous have no effect on a logger whose
+   *       FrontendOptions set enable_immediate_flush to false.
    *
    * @param flush_every_n_messages number of messages before auto-flush (0 to disable)
    */
   void set_immediate_flush(uint32_t flush_every_n_messages = 1)
   {
-    _message_flush_threshold.store(flush_every_n_messages, std::memory_order_relaxed);
+    uint64_t policy = _flush_policy.load(std::memory_order_relaxed);
+    while (!_flush_policy.compare_exchange_weak(policy, (policy & synchronous_flush) | flush_every_n_messages,
+                                                std::memory_order_relaxed, std::memory_order_relaxed))
+    {
+    }
   }
 
   /**
@@ -211,9 +219,51 @@ public:
     return _backend_running_flag().load(std::memory_order_acquire);
   }
 
+  /**
+   * With BackendOptions::synchronous, writes the queued records of every thread and flushes the
+   * sinks on the calling thread. Does nothing in a sink or a formatter, which already run there.
+   * @return false when the backend has a thread, or does not run
+   */
+  static bool run_synchronous_backend()
+  {
+    auto* const run_backend = synchronous_backend().load(std::memory_order_acquire);
+
+    if (run_backend)
+    {
+      run_backend();
+    }
+
+    return run_backend != nullptr;
+  }
+
+  /** For a loop that waits for the backend: waits for its thread or does its work */
+  static void wait_for_backend(uint32_t& attempt, uint64_t sleep_duration_ns)
+  {
+    if (!run_synchronous_backend())
+    {
+      backoff_wait(attempt, sleep_duration_ns);
+    }
+  }
+
 protected:
   friend class BackendWorker;
   friend class LoggerManager;
+
+  /** The bit of _flush_policy that is set with BackendOptions::synchronous */
+  static constexpr uint64_t synchronous_flush{uint64_t{1} << 32u};
+
+  /** Called by LoggerManager when BackendOptions::synchronous starts or ends */
+  void set_synchronous(bool value) noexcept
+  {
+    if (value)
+    {
+      _flush_policy.fetch_or(synchronous_flush, std::memory_order_relaxed);
+    }
+    else
+    {
+      _flush_policy.fetch_and(~synchronous_flush, std::memory_order_relaxed);
+    }
+  }
 
   /** Marks the logger as removed. Called by LoggerManager when the logger is removed */
   void mark_invalid() noexcept { _valid.store(false, std::memory_order_release); }
@@ -239,7 +289,7 @@ protected:
   // -- frontend access BEGIN --
   std::string _logger_name; /* Set by the frontend once, accessed by the frontend AND backend */
   UserClockSource* _user_clock{nullptr}; /* Non-owned; read by both frontend and backend. */
-  std::atomic<uint32_t> _message_flush_threshold{0};   /* used by frontend only */
+  std::atomic<uint64_t> _flush_policy{0}; /* The messages of set_immediate_flush() and synchronous_flush */
   std::atomic<uint32_t> _messages_since_last_flush{0}; /* used by frontend only */
   ClockSourceType const _clock_source; /* Built-in clock selection or User for a supplied clock object. */
   std::atomic<LogLevel> _log_level{LogLevel::Info}; /* used by frontend only */

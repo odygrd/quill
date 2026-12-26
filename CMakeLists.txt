@@ -20,6 +20,10 @@ option(QUILL_DISABLE_FILE_INFO "Disable the use of __FILE__ and __LINE__ in `LOG
 
 option(QUILL_ENABLE_ASSERTIONS "Enable assertions in release builds. When disabled, assertions are only active in debug builds." OFF)
 
+option(QUILL_FMT_EXTERNAL "Enable this option to use your compiled {fmt} 12 library, fmt::fmt, instead of the bundled {fmt}." OFF)
+
+option(QUILL_FMT_EXTERNAL_HO "Enable this option to use your header-only {fmt} 12 library, fmt::fmt-header-only, instead of the bundled {fmt}." OFF)
+
 option(QUILL_BUILD_EXAMPLES "Enable this option to build and install the examples. Set this to ON to include example projects in the build process and have them installed after configuring with CMake." OFF)
 
 option(QUILL_BUILD_MODULE "Enable this option to build the experimental C++20 named module target." OFF)
@@ -149,6 +153,8 @@ message(STATUS "QUILL_DISABLE_FUNCTION_NAME: " ${QUILL_DISABLE_FUNCTION_NAME})
 message(STATUS "QUILL_DETAILED_FUNCTION_NAME: " ${QUILL_DETAILED_FUNCTION_NAME})
 message(STATUS "QUILL_DISABLE_FILE_INFO: " ${QUILL_DISABLE_FILE_INFO})
 message(STATUS "QUILL_ENABLE_ASSERTIONS: " ${QUILL_ENABLE_ASSERTIONS})
+message(STATUS "QUILL_FMT_EXTERNAL: " ${QUILL_FMT_EXTERNAL})
+message(STATUS "QUILL_FMT_EXTERNAL_HO: " ${QUILL_FMT_EXTERNAL_HO})
 message(STATUS "QUILL_ENABLE_INSTALL: " ${QUILL_ENABLE_INSTALL})
 message(STATUS "QUILL_BUILD_MODULE: " ${QUILL_BUILD_MODULE})
 message(STATUS "QUILL_IMPORT_STD: " ${QUILL_IMPORT_STD})
@@ -246,6 +252,7 @@ set(HEADER_FILES
         include/quill/backend/TransitEventBuffer.h
         include/quill/backend/Utf8Conv.h
 
+        include/quill/bundled/ExternalFmt.h
         include/quill/bundled/fmt/args.h
         include/quill/bundled/fmt/base.h
         include/quill/bundled/fmt/chrono.h
@@ -302,6 +309,7 @@ set(HEADER_FILES
         include/quill/sinks/MetricRecord.h
         include/quill/sinks/metrics/PrometheusSink.h
         include/quill/sinks/NullSink.h
+        include/quill/sinks/QtSink.h
         include/quill/sinks/RotatingFileSink.h
         include/quill/sinks/RotatingJsonFileSink.h
         include/quill/sinks/RotatingSink.h
@@ -309,6 +317,8 @@ set(HEADER_FILES
         include/quill/sinks/StreamSink.h
         include/quill/sinks/SyslogSink.h
         include/quill/sinks/SystemdSink.h
+        include/quill/sinks/WindowsDebuggerSink.h
+        include/quill/sinks/WindowsEventLogSink.h
 
         include/quill/std/Array.h
         include/quill/std/Atomic.h
@@ -317,6 +327,7 @@ set(HEADER_FILES
         include/quill/std/Complex.h
         include/quill/std/Deque.h
         include/quill/std/detail/SequenceCodec.h
+        include/quill/std/Expected.h
         include/quill/std/FilesystemPath.h
         include/quill/std/ForwardList.h
         include/quill/std/List.h
@@ -324,8 +335,10 @@ set(HEADER_FILES
         include/quill/std/Optional.h
         include/quill/std/Pair.h
         include/quill/std/Set.h
+        include/quill/std/Span.h
         include/quill/std/Stacktrace.h
         include/quill/std/SystemError.h
+        include/quill/std/ThreadId.h
         include/quill/std/Tuple.h
         include/quill/std/UnorderedMap.h
         include/quill/std/UnorderedSet.h
@@ -422,12 +435,37 @@ target_include_directories(${TARGET_NAME}
         INTERFACE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 
-# Expose the bundled formatter independently of Quill's logging dependencies and options.
+# Expose the formatter independently of Quill's logging dependencies and options.
 add_library(fmtquill INTERFACE)
 add_library(quill::fmtquill ALIAS fmtquill)
 target_compile_features(fmtquill INTERFACE cxx_std_17)
 target_include_directories(fmtquill INTERFACE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+
+if (QUILL_FMT_EXTERNAL AND QUILL_FMT_EXTERNAL_HO)
+    message(FATAL_ERROR "QUILL_FMT_EXTERNAL and QUILL_FMT_EXTERNAL_HO are mutually exclusive.")
+elseif (QUILL_FMT_EXTERNAL)
+    set(QUILL_FMT_TARGET fmt::fmt)
+    set(QUILL_PKGCONFIG_FMT_REQUIRES "Requires: fmt >= 12, fmt < 13")
+    set(QUILL_PKGCONFIG_FMT_CFLAGS "-DQUILL_FMT_EXTERNAL")
+elseif (QUILL_FMT_EXTERNAL_HO)
+    set(QUILL_FMT_TARGET fmt::fmt-header-only)
+    # pkg-config adds the include directory of a private requirement, but not its library
+    set(QUILL_PKGCONFIG_FMT_REQUIRES "Requires.private: fmt >= 12, fmt < 13")
+    set(QUILL_PKGCONFIG_FMT_CFLAGS "-DQUILL_FMT_EXTERNAL -DFMT_HEADER_ONLY")
+endif ()
+
+if (QUILL_FMT_TARGET)
+    if (NOT TARGET ${QUILL_FMT_TARGET})
+        find_package(fmt 12 CONFIG REQUIRED)
+    endif ()
+
+    # The headers in include/quill/bundled/fmt then include the {fmt} of this target
+    foreach (target ${TARGET_NAME} fmtquill)
+        target_compile_definitions(${target} INTERFACE -DQUILL_FMT_EXTERNAL)
+        target_link_libraries(${target} INTERFACE ${QUILL_FMT_TARGET})
+    endforeach ()
+endif ()
 
 # Compiler options
 target_compile_options(${TARGET_NAME} INTERFACE

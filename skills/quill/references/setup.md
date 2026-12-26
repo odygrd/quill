@@ -9,7 +9,7 @@ thread library, and compiles a target below C++17 as C++17; a later standard is 
 |---|---|
 | a directory in the project (copy, submodule) | `add_subdirectory(quill)` |
 | FetchContent | `include(FetchContent)`, `FetchContent_Declare(quill GIT_REPOSITORY https://github.com/odygrd/quill.git GIT_TAG v15.0.0)`, `FetchContent_MakeAvailable(quill)` |
-| an installed package: vcpkg, Conan, Homebrew, conda-forge, `make install` | `find_package(quill 15 REQUIRED)`; without the version an older package can be found |
+| an installed package: vcpkg, Conan, Homebrew, conda-forge, CMake's `install` target | `find_package(quill 15 REQUIRED)`; without the version an older package can be found |
 
 Then `target_link_libraries(app PRIVATE quill::quill)`. For Bazel targets that need `libatomic`,
 pass `--@quill//:link_libatomic`. CMake and Meson detect it automatically. [Installation guide](https://quillcpp.readthedocs.io/en/latest/installing.html).
@@ -62,11 +62,12 @@ void on_tick(int id) { APP_LOG_INFO("tick {}", id); }
 - `remove_logger(logger)` is asynchronous. `remove_logger_blocking(logger)` waits, with one calling
   thread per logger; without a running backend it only requests the removal. After either, no
   thread may use the pointer. A file closes when no logger and no `shared_ptr` holds its sink.
-- `QUILL_LOG_LEVEL=debug ./app` sets the initial level of application loggers created afterwards.
+- `QUILL_LOG_LEVEL=debug ./app` sets the initial level of application loggers created afterwards,
+  `QUILL_LOG_LEVEL=info,net=debug ./app` also that of the logger with the exact name `net`.
   `quill::log_level_from_string("warning")` converts a configuration value in any letter case
-  (`tracel3` or `trace_l3`, ..., `tracel1`, `debug`, `info`, `notice`, `warning` or `warn`, `error`
-  or `err`, `critical`, `backtrace`, `none`) and throws `QuillError` for anything else, `"trace"`
-  and `"off"` included. `set_log_level()` and `QUILL_LOG_LEVEL` reject `backtrace`.
+  (`tracel3`, `trace_l3` or `trace`, ..., `tracel1`, `debug`, `info`, `notice`, `warning` or `warn`,
+  `error` or `err`, `critical`, `backtrace`, `none` or `off`) and throws `QuillError` for anything
+  else. `set_log_level()` and `QUILL_LOG_LEVEL` reject `backtrace`.
 
 ## Compile definitions
 
@@ -80,10 +81,11 @@ options of the same name.
 | `QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_<LEVEL>` | removes the `LOG_<LEVEL>` macros below `<LEVEL>` and their arguments from the binary; `LOG_DYNAMIC` and `quill::info()` calls stay |
 | `QUILL_DISABLE_LOG_BINARY` | removes both binary logging macros and their arguments; explicit `BinaryWriter::write()` and `Logger::log_binary()` calls stay |
 | `QUILL_DISABLE_NON_PREFIXED_MACROS` | only `QUILL_LOG_*` names exist; needed next to `<syslog.h>` (included by `SyslogSink.h` and `SystemdSink.h`) or a library that defines `LOG_INFO` |
-| `QUILL_NO_EXCEPTIONS` | for `-fno-exceptions` (MSVC: `/EHs-c- /D_HAS_EXCEPTIONS=0` in place of `/EHsc`): what would throw `QuillError` prints and aborts, an invalid format string included; an I/O error of a sink on the backend thread goes to `error_notifier` and the backend continues |
+| `QUILL_NO_EXCEPTIONS` | defined by Quill with `-fno-exceptions`; with MSVC define it next to `/EHs-c- /D_HAS_EXCEPTIONS=0` in place of `/EHsc`: what would throw `QuillError` prints and aborts, an invalid format string included; an I/O error of a sink on the backend thread goes to `error_notifier` and the backend continues |
 | `QUILL_DISABLE_FUNCTION_NAME`, `QUILL_DISABLE_FILE_INFO` | no function names, no file names and line numbers in the binary |
 | `QUILL_DETAILED_FUNCTION_NAME` | `%(caller_function)` of the macros gets the full signature |
 | `QUILL_USE_SEQUENTIAL_THREAD_ID` | thread ids 1, 2, 3; one `.cpp` must contain `QUILL_DEFINE_SEQUENTIAL_THREAD_ID` from `quill/Utility.h` (the C++20 module has it) |
+| `QUILL_FMT_EXTERNAL` | Quill uses the {fmt} of the project instead of the bundled one. The bundled one is recommended. {fmt} 12 only, in every file of the program. CMake: `QUILL_FMT_EXTERNAL` for `fmt::fmt` or `QUILL_FMT_EXTERNAL_HO` for `fmt::fmt-header-only`, with an installed Quill define it and link `fmt::fmt`; Meson: define it and add `dependency('fmt')`; Bazel: `--@quill//:fmt_external=@fmt` |
 | `QUILL_NO_THREAD_NAME_SUPPORT` | `%(thread_name)` prints `ThreadNameDisabled`, as it always does on Android and on Windows before 10 1607 and Server 2016 |
 
 ## C++20 module
@@ -123,10 +125,16 @@ target_compile_definitions(app_log PRIVATE QUILL_DLL_EXPORT INTERFACE QUILL_DLL_
   `extern "C" void app_log_info(char const* text);`.
 - Linux: do not link with `-Bsymbolic` or `-Bsymbolic-functions`, which give a library its own copy
   of Quill's state.
+- Linux plugins that each contain Quill share its state when GCC builds them, also with `RTLD_LOCAL`
+  and `-fvisibility=hidden`: `Backend::stop()` in one stops the logging of the others. To give each
+  its own, link it with `-Wl,--version-script=plugin.map`, a file with
+  `{ global: plugin_*; local: *; };` that exports only its entry points, and set
+  `BackendOptions::check_backend_singleton_instance = false`.
 - Queued and backtrace records refer to metadata inside the library that logged them. Before a
   library is unloaded, from a function that it exports, not from `DllMain` or another unload
   callback: for the loggers it created, release its sink pointers,
   `Frontend::remove_logger_blocking()` each one and stop the backend if it started it (`FreeLibrary`
   does not unload a DLL whose backend runs; with MinGW it hangs); for a host logger, each thread of
   the library calls `flush_log()` after its last statement, then the unloading thread calls
-  `flush_backtrace()` (if a backtrace is stored) and `flush_log()`.
+  `flush_backtrace()` (if a backtrace is stored) and `flush_log()`. Never unload a library that
+  created a `QtSink`: Qt can still have lines of it to show.

@@ -4,9 +4,17 @@
 
 #include <cstdlib>
 
-// Unreal Engine and Apple's <AssertMacros.h> define a function-like macro named check, which can be
+// Unreal Engine and Apple's <AssertMacros.h> define a function-like macro named check, Qt defines
+// signals, slots and emit, cpprestsdk defines U and the C <complex.h> defines I, which can all be
 // defined before an application includes Quill
 #define check(expr) ((expr) ? static_cast<void>(0) : std::abort())
+#define signals public
+#define slots
+#define emit
+#define U(text) text
+#if !defined(_WIN32)
+  #define I (1.0f)
+#endif
 
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
@@ -16,6 +24,7 @@
 #include "quill/std/Bitset.h"
 #include "quill/std/Complex.h"
 #include "quill/std/Deque.h"
+#include "quill/std/Expected.h"
 #include "quill/std/FilesystemPath.h"
 #include "quill/std/ForwardList.h"
 #include "quill/std/List.h"
@@ -23,7 +32,9 @@
 #include "quill/std/Optional.h"
 #include "quill/std/Pair.h"
 #include "quill/std/Set.h"
+#include "quill/std/Span.h"
 #include "quill/std/SystemError.h"
+#include "quill/std/ThreadId.h"
 #include "quill/std/Tuple.h"
 #include "quill/std/UnorderedMap.h"
 #include "quill/std/UnorderedSet.h"
@@ -39,6 +50,13 @@
 #include <tuple>
 #include <variant>
 #include <vector>
+
+// X11 defines macros with common names, which an application can include after Quill
+#define None 0L
+#define Always 2
+#define Bool int
+#define Status int
+#define Success 0
 
 using namespace quill;
 
@@ -74,6 +92,8 @@ TEST_CASE("check_macro_before_std_headers")
   LOG_INFO(logger, "containers {} {} {}", numbers, counts, number_and_name);
   LOG_INFO(logger, "wrappers {} {}", maybe, either);
   LOG_INFO(logger, "joined {}", fmtquill::format("{}", fmtquill::join(numbers, "+")));
+  LOG_DYNAMIC(logger, LogLevel::Info, "dynamic {}", 1);
+  LOG_BINARY(logger, "binary\n", 7);
 
   logger->flush_log();
   Backend::stop();
@@ -89,6 +109,8 @@ TEST_CASE("check_macro_before_std_headers")
   REQUIRE(quill::testing::file_contains(file_contents, expected_containers));
   REQUIRE(quill::testing::file_contains(file_contents, expected_wrappers));
   REQUIRE(quill::testing::file_contains(file_contents, expected_joined));
+  REQUIRE(quill::testing::file_contains(file_contents, logger_name + " dynamic 1"));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"binary"}));
 
   testing::remove_file(filename);
 }

@@ -201,19 +201,8 @@ public:
 
   QUILL_NODISCARD bool is_rate_limited() const noexcept { return _is_rate_limited; }
 
-  /** Tells JSON sinks to write the formatted diagnostic with its argument values. */
-  constexpr void mark_rendered_diagnostic() noexcept { _format_flags |= _rendered_diagnostic_flag; }
-
-  QUILL_NODISCARD constexpr bool is_rendered_diagnostic() const noexcept
-  {
-    return (_format_flags & _rendered_diagnostic_flag) != 0;
-  }
-
   /** The flags of message_format(), for the constructor below */
-  QUILL_NODISCARD constexpr uint8_t format_flags() const noexcept
-  {
-    return static_cast<uint8_t>(_format_flags & ~_rendered_diagnostic_flag);
-  }
+  QUILL_NODISCARD constexpr uint8_t format_flags() const noexcept { return _format_flags; }
 
   /**
    * Constructs the metadata from the lengths, positions and format_flags() that were found at
@@ -269,10 +258,7 @@ private:
   static constexpr uint8_t _only_empty_fields_flag{2u};
   static constexpr uint8_t _printable_ascii_flag{4u};
   static constexpr uint8_t _json_safe_flag{8u};
-  static constexpr uint8_t _no_braces_flag{32u};
-
-  // Keep this record property out of format_flags(), which describes the format alone.
-  static constexpr uint8_t _rendered_diagnostic_flag{16u};
+  static constexpr uint8_t _no_braces_flag{16u};
 
   /**
    * Detect named arguments, formats with only "{}" fields and formats without braces in one

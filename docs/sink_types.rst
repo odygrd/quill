@@ -1,7 +1,7 @@
 .. title:: Sink Types
 
 .. meta::
-   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, logfmt, syslog, systemd, Android and null sinks, and their configuration options.
+   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, logfmt, syslog, systemd, Android, Qt, Windows debugger, Windows Event Log and null sinks, and their configuration options.
 
 Sink Types
 ==========
@@ -12,7 +12,8 @@ ConsoleSink
 ~~~~~~~~~~~
 
 ``ConsoleSink`` writes to ``stdout`` or ``stderr``. ``ConsoleSinkConfig::ColourMode::Automatic`` enables colour
-on supported terminals, including Windows consoles, unless ``NO_COLOR`` has a value.
+on supported terminals, including Windows consoles, unless ``NO_COLOR`` has a value. It colours the whole line, or
+only the log level with ``ConsoleSinkConfig::set_colour_log_level_only(true)``.
 
 For UTF-8 on a Windows console, call ``SetConsoleOutputCP(CP_UTF8)``. Redirection to a pipe or file
 writes the bytes without console code-page conversion.
@@ -28,10 +29,12 @@ sees the file before the header is written.
 
 If an external tool renames the file and creates a regular file at its path, a flush following a
 write detects the replacement. It writes buffered records to the renamed file, then reopens the
-configured path with the original open mode and callbacks. With ``fsync`` enabled, it syncs the
-renamed file before closing it even if the minimum interval has not elapsed. Retargeting a symbolic
-link leaves the original sink attached to the file it opened. If that file is then removed, the sink
-reports through ``BackendOptions::error_notifier`` that it cannot open it again. If reopening the original target
+configured path with the original open mode and callbacks. With
+:ref:`synchronous logging <backend_options:synchronous logging>` or a
+:ref:`flush level <overview:manual log flushing>` it looks for one every 10 ms at most.
+With ``fsync`` enabled, it syncs the renamed file before closing it even if the minimum interval has not elapsed.
+Retargeting a symbolic link leaves the original sink attached to the file it opened. If that file is then removed, the
+sink reports through ``BackendOptions::error_notifier`` that it cannot open it again. If reopening the original target
 fails, later writes retry it periodically without waiting for the backend to become idle.
 
 **Buffered writes.** The sink writes when its own buffer fills or the worker flushes it.
@@ -134,8 +137,9 @@ LogfmtFileSink/LogfmtConsoleSink
   ``BackendOptions::log_level_descriptions``, ``caller`` the file and line of the log statement and ``thread`` the
   id of the thread that logged it. ``time`` reads the timestamp as nanoseconds since the Unix epoch, so a
   :ref:`custom clock <timestamp_types:providing a custom timestamp>` with another epoch shows another date.
-- ``msg`` is the formatted message, for the people who read the line, where a JSON sink writes the format string.
-  Each :ref:`named argument <logging_macros:named placeholders>` follows as a key of its own, then each
+- ``msg`` is always the formatted message, for the people who read the line, also when the arguments have names.
+  ``tags=net,tls`` follows when the log statement has :doc:`tags <log_tagging>`. Each
+  :ref:`named argument <logging_macros:named placeholders>` follows as a key of its own, then each
   :doc:`MDC field <mdc>` of the thread. A name that is empty, is a key above or has a space, ``=``, ``"`` or control
   character is renamed, and so is an MDC field with the name of an argument: each such byte becomes ``_``, an empty
   name ``_``, and ``_1``, ``_2`` and so on are added until no other key of the line is the same. Other names stay as
@@ -226,5 +230,49 @@ journal's native protocol, as ``sd_journal_send()`` does, so it needs no ``libsy
 ``SystemdSink.h`` shares the :ref:`syslog macro names <sink_types:syslogsink>`. This example uses prefixed macros.
 
 .. literalinclude:: snippets/quill_docs_systemd_sink.cpp
+   :language: cpp
+   :linenos:
+
+QtSink
+~~~~~~
+
+:cpp:class:`QtSink` shows the log in a ``QPlainTextEdit`` or a ``QTextEdit`` of a Qt application, each log level in its
+colour. It can also hand the lines to a function of your own on the thread that a ``QObject`` has when the sink is
+created, e.g. to fill the model of a list view. The backend hands the lines over in batches, and the event loop of that
+thread shows them. The widget can be destroyed before the logger.
+
+``QtSink.h`` needs Qt 5.10 or later, and the application links Qt Widgets. Limit the number of lines with
+``QPlainTextEdit::setMaximumBlockCount()``, and call ``set_log_level_filter()`` on the sink if the application logs more
+than a window can show. Log a ``QString`` with ``qUtf8Printable(text)``. This example also sends the messages of Qt
+itself to the logger.
+
+.. literalinclude:: snippets/quill_docs_qt_sink.cpp
+   :language: cpp
+   :linenos:
+
+WindowsDebuggerSink
+~~~~~~~~~~~~~~~~~~~
+
+:cpp:class:`WindowsDebuggerSink` writes to the Output window of Visual Studio, or to another debugger, with
+``OutputDebugString()``. Without a debugger it writes nothing, unless
+``WindowsDebuggerSinkConfig::set_check_debugger_present(false)`` is called for a tool such as DebugView.
+
+WindowsEventLogSink
+~~~~~~~~~~~~~~~~~~~
+
+:cpp:class:`WindowsEventLogSink` writes events to the Windows Event Log: errors, warnings, and information for the
+levels below them. The Event Log is for the few messages that an administrator has to see, so set a log level filter.
+
+The name of the event source is typically that of the program. Register it once with administrator rights, e.g. in the
+installer. Without this the Event Viewer shows a note that the description of the event cannot be found, followed by the
+message, and ``Get-WinEvent`` shows an empty message. In Windows PowerShell:
+
+.. code-block:: powershell
+
+   New-EventLog -LogName Application -Source MyService
+
+This example uses both sinks.
+
+.. literalinclude:: snippets/quill_docs_windows_sinks.cpp
    :language: cpp
    :linenos:

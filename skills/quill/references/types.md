@@ -8,7 +8,7 @@ An argument needs a `quill::Codec<T>`, which copies it into the queue on the cal
 | Error | Cause | Fix |
 |---|---|---|
 | `static assertion failed` ... `Missing Codec for Type 'Arg'` | no codec: an STL type without its `quill/std/` header, a class without a codec, a `T*`, a smart pointer | include the header, add a codec, or convert the argument |
-| `type_is_unformattable_for<T, char>` has incomplete type | codec found, formatter missing: an enum without `format_as`, a class without `fmtquill::formatter<T>` | add one of the two |
+| `Missing Formatter for Type 'T'`; in a `fmtquill` call of your own, `type_is_unformattable_for<T, char>` | codec found, formatter missing: an enum without `format_as`, a class without `fmtquill::formatter<T>` | add one of the two |
 | in `quill::Codec<X> : quill::DeferredFormatCodec<X>`: `type/value mismatch at argument 1` (GCC), `must be a type` (Clang) or `is not a valid template type argument` (MSVC) for an `X` named `Version`; `cannot convert 'const X'` or `no viable conversion` for `Logger` or `Sink` | inside the specialisation `X` names a Quill entity | write `::X` or the qualified name |
 | `'msg' is not a constant expression` or `call to non-'constexpr' function` (GCC), `constexpr variable 'quill_macro_metadata_' must be initialized by a constant expression` (Clang), `C2131: expression did not evaluate to a constant` (MSVC) | the format is a variable, not a literal | `LOG_INFO(logger, "{}", msg)` |
 
@@ -21,7 +21,8 @@ Include one header per type that occurs in the argument, nested types included:
 `Array.h` (also `T[N]`), `Vector.h`, `Deque.h`, `List.h`, `ForwardList.h`, `Map.h`,
 `UnorderedMap.h`, `Set.h`, `UnorderedSet.h`, `Pair.h`, `Tuple.h`, `Optional.h`, `Variant.h`,
 `Chrono.h` (durations, `system_clock` time points, `std::tm`), `FilesystemPath.h`,
-`SystemError.h` (`std::error_code`), `Atomic.h`, `Bitset.h`, `Complex.h` and `WideString.h`
+`SystemError.h` (`std::error_code`), `Atomic.h`, `Bitset.h`, `Complex.h`, `Span.h` (C++20; copies the elements),
+`Expected.h` (C++23), `ThreadId.h` (`std::thread::id`; on Linux not the number of `%(thread_id)`) and `WideString.h`
 (Windows: `std::wstring`, `std::wstring_view`, `wchar_t const*`; a wide literal as `std::wstring_view{L"..."}`; a
 `wchar_t` is not loggable). Elements can be user types that have a codec.
 For C arrays and `std::array` of arithmetic atomics, include both `Array.h` and `Atomic.h`.
@@ -153,13 +154,16 @@ int main()
 
 ## A type that already has a formatter
 
-Quill never uses `fmt::formatter<T>` or `std::formatter<T>`: it formats with its own `fmtquill`.
+Quill formats with its bundled {fmt}, `fmtquill`, so it does not see an `fmt::formatter<T>` or a
+`std::formatter<T>`. Only when the user wants one {fmt} in the program, set `QUILL_FMT_EXTERNAL`
+([setup.md](setup.md#compile-definitions)): `fmtquill` is then another name for `fmt`, and a type with an
+`fmt::formatter<T>` needs only the codec.
 
 | The type has | Do |
 |---|---|
 | `format_as(T)` | nothing for formatting; add the codec |
-| `fmt::formatter<T>` | move the body to a struct with templated `parse` and `format`, derive `fmt::formatter<T>` and `fmtquill::formatter<T>` from it, add the codec |
-| `std::formatter<T>` | add a `fmtquill::formatter<T>`, which may call `std::format`, and the codec |
+| `fmt::formatter<T>` or `std::formatter<T>` | move the body to a struct with templated `parse` and `format`, derive the formatter and `fmtquill::formatter<T>` from it, add the codec |
+| one of them that you cannot change | add `inline std::string format_as(T const& value) { return std::format("{}", value); }`, with `fmt::format` for `fmt`, to the namespace of `T`; add the codec |
 | `operator<<` | `QUILL_LOGGABLE_*` above |
 
 ## Arguments that are not loggable
@@ -167,9 +171,8 @@ Quill never uses `fmt::formatter<T>` or `std::formatter<T>`: it formats with its
 | Argument | Write |
 |---|---|
 | `T*` other than `char*`, a smart pointer | `static_cast<void const*>(p)` for the address (`p.get()` for a smart pointer), `*p` for the value |
-| `std::thread::id` | `%(thread_id)` in the pattern for the thread that logs; for another thread an id that the application assigns |
-| `std::span`, another range, `fmt::join` | `fmtquill::join(range, ", ")` with `quill/DirectFormatCodec.h` and `quill/bundled/fmt/ranges.h`, or a `std::vector` |
-| `std::chrono::steady_clock::time_point` | a duration, such as `time_since_epoch()`; with `Chrono.h` the error is `type_is_unformattable_for` |
+| another range, `fmt::join` | `fmtquill::join(range, ", ")` with `quill/DirectFormatCodec.h` and `quill/bundled/fmt/ranges.h`, or a `std::vector` |
+| `std::chrono::steady_clock::time_point` | a duration, such as `time_since_epoch()`; with `Chrono.h` the error is `Missing Formatter for Type` |
 | `std::wstring` outside Windows | a UTF-8 `std::string` |
 
 `int8_t` and `uint8_t` print as numbers and `char` as a character; `{:d}` prints a `char` or a

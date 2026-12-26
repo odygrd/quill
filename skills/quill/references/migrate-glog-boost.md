@@ -31,6 +31,7 @@ glog also asserts (`CHECK`) and terminates (`FATAL`). Quill does neither.
 | `FLAGS_stderrthreshold = 2` | `console_sink->set_log_level_filter(quill::LogLevel::Error)` |
 | `FLAGS_log_dir`, `google::SetLogDestination(severity, prefix)` | the path of the `quill::FileSink`. glog writes a file per severity, and an error also to the files below it: use one file, or a sink per file with `set_log_level_filter` |
 | `FLAGS_max_log_size` (MB), `FLAGS_logbufsecs` | `RotatingFileSinkConfig::set_rotation_max_file_size(bytes)`, `BackendOptions::sink_min_flush_interval`, which applies while the backend is idle (under constant load, a timer of yours that calls `flush_log()`) |
+| `FLAGS_logbuflevel = 0`, the default: warnings and errors are flushed at once | `file_sink->set_flush_level(quill::LogLevel::Warning)` |
 | `FLAGS_colorlogtostderr`, `FLAGS_log_prefix = false` | `ConsoleSinkConfig::set_colour_mode`, the pattern `"%(message)"` |
 | `google::InitGoogleLogging(argv[0]);` | `quill::Backend::start();` and the loggers, in the setup |
 | `google::ShutdownGoogleLogging();`, `google::FlushLogFiles(google::INFO);` | nothing (before a library that logs is unloaded: [setup.md](setup.md#shared-libraries-and-dlls)); `logger->flush_log();` on each thread that logged, or `Backend::stop()` once they have stopped |
@@ -93,12 +94,12 @@ a level, a logger name, MDC or a `quill::Filter`.
 | `add_file_log(keywords::file_name = "app_%N.log", keywords::rotation_size = n, keywords::time_based_rotation = ..., keywords::max_files = m)` | a `quill::RotatingFileSink` for `"app.log"` with `set_rotation_max_file_size(n)`, `set_rotation_time_daily("00:00")`, `set_max_backup_files(m)` |
 | `keywords::open_mode = std::ios::app`, `keywords::auto_flush = true` | `set_open_mode('a')` (the default); nothing, or `logger->flush_log()` where the code depends on it |
 | `keywords::format = "[%TimeStamp%] [%Severity%] %Message%"` | `quill::PatternFormatterOptions{"[%(time)] [%(log_level)] %(message)", "%Y-%m-%d %H:%M:%S.%Qus"}` |
-| `core::get()->set_filter(trivial::severity >= trivial::info)` | `logger->set_log_level(quill::LogLevel::Info)` on each logger |
+| `core::get()->set_filter(trivial::severity >= trivial::info)` | `quill::Frontend::set_log_level(quill::LogLevel::Info)` |
 | `sink->set_filter(...)` | attach the sink only to the loggers it serves, `sink->set_log_level_filter(...)`, or a `quill::Filter` |
-| `sinks::asynchronous_sink<...>`, `sinks::synchronous_sink<...>` | nothing: every sink runs on the backend thread |
-| `sinks::text_ostream_backend`, `sinks::debug_output_backend`, `sinks::event_log_backend`, `sinks::syslog_backend` | a class derived from `quill::Sink`, `quill::SyslogSink` |
+| `sinks::asynchronous_sink<...>`, `sinks::synchronous_sink<...>` | nothing: every sink runs on the backend thread, unless `BackendOptions::synchronous` is set |
+| `sinks::debug_output_backend`, `sinks::simple_event_log_backend`, `sinks::syslog_backend`, `sinks::text_ostream_backend` | `quill::WindowsDebuggerSink`, `quill::WindowsEventLogSink`, `quill::SyslogSink`, a class derived from `quill::Sink` |
 | `core::get()->flush();` | `logger->flush_log();` on each thread that logged, as it writes the calling thread's records, or `Backend::stop()` once they have stopped |
-| `core::get()->set_logging_enabled(false)` | a `std::atomic<bool>` that the project's logging macros check first: `set_log_level(quill::LogLevel::None)` covers one logger and loses its level |
+| `core::get()->set_logging_enabled(false)` | `quill::Frontend::set_log_level(quill::LogLevel::None)`, which replaces the level of each logger: set the levels again to log again |
 
 - Without any setup Boost.Log prints every `BOOST_LOG_TRIVIAL` record, `trace` included, to the
   console. Quill needs its setup and starts at `Info`.

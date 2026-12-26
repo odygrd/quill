@@ -466,7 +466,7 @@ TEST_CASE("json_sink_config_renames_keys_and_levels")
   REQUIRE_EQ(json_line("json_sink_config_renames_keys_and_levels.log", json_config,
                        quill::LogLevel::Error, "ERROR", nullptr),
              R"({"ts":"2023-01-01T00:30:00.000000001Z","logger":"request handler","severity":"ERROR",)"
-             R"("message":"Request {id} done"})");
+             R"("message":"Request 7 done"})");
 }
 
 /***/
@@ -482,7 +482,7 @@ TEST_CASE("json_sink_config_leaves_out_the_first_field")
 
   std::string const expected =
     R"({"file_name":"request.cpp","line":"42","thread_id":"4127","source.logger":"request handler",)"
-    R"("source.level":"in\"fo","msg\ttext":"Request {id} done"})";
+    R"("source.level":"in\"fo","msg\ttext":"Request 7 done"})";
   REQUIRE_EQ(json_line("json_sink_config_leaves_out_the_first_field.log", json_config,
                        quill::LogLevel::Info, "INFO", nullptr),
              expected);
@@ -536,7 +536,7 @@ TEST_CASE("json_sink_config_rejects_two_fields_with_the_same_key")
 
   REQUIRE_EQ(json_line(filename, swapped_config, quill::LogLevel::Info, "INFO", nullptr),
              R"({"timestamp":"1672533000000000001","file_name":"request.cpp","line":"42","thread_id":"4127",)"
-             R"("message":"request handler","log_level":"INFO","logger":"Request {id} done"})");
+             R"("message":"request handler","log_level":"INFO","logger":"Request 7 done"})");
 }
 
 /***/
@@ -638,6 +638,8 @@ TEST_CASE("json_sinks_construct_as_before_json_sink_config")
 
   // The default keys for a sink derived from a JSON sink
   REQUIRE(JsonSinkHelpers::is_reserved("message"));
+  REQUIRE(JsonSinkHelpers::is_reserved("mdc"));
+  REQUIRE(JsonSinkHelpers::is_reserved("tags"));
   REQUIRE_FALSE(JsonSinkHelpers::is_reserved("request_id"));
 
   quill::testing::remove_file("json_sinks_construct_as_before_json_sink_config.log");
@@ -651,14 +653,15 @@ TEST_CASE("json_message_format_keeps_embedded_nul")
     "file.cpp:1", "function", "payload={}", nullptr, quill::LogLevel::Info, quill::MacroMetadata::Event::Log, true};
 
   // A format with a newline is rewritten on one line, and keeps what follows its NUL byte
-  std::string_view const multiline_format{"A\nB\0C", 5};
+  std::string_view const multiline_format{"A\nB\0{id}", 8};
+  std::vector<std::pair<std::string, std::string>> const named_args{{"id", "7"}};
   quill::MacroMetadata const multiline_metadata{
     "file.cpp:2",          "function",
     multiline_format,      nullptr,
     quill::LogLevel::Info, quill::MacroMetadata::Event::Log};
 
   std::string const rate_limited_message{R"json("message":"payload=A\u0000B (2x)")json"};
-  std::string const multiline_message{R"json("message":"A B\u0000C")json"};
+  std::string const multiline_message{R"json("message":"A B\u0000{id}","id":"7")json"};
 
   quill::FileSinkConfig config;
   config.set_open_mode('w');
@@ -673,6 +676,7 @@ TEST_CASE("json_message_format_keeps_embedded_nul")
 
     record.log_metadata = &multiline_metadata;
     record.log_message = multiline_format;
+    record.named_args = &named_args;
     sink.write_log(record);
 
     sink.flush_sink(quill::SinkFlushReason::Explicit);

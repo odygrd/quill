@@ -44,7 +44,7 @@ TEST_CASE("backtrace_flush_on_error")
   LOG_INFO(logger, "Before backtrace log");
   for (size_t i = 0; i < 12; ++i)
   {
-#if defined(__aarch64__) || ((__ARM_ARCH >= 6) || defined(_M_ARM64))
+#if defined(__ARM_ARCH) || defined(_M_ARM64)
     // On ARM we add a small delay because log messages can get the same timestamp from rdtsc
     // when in this loop and make the test unstable
     std::this_thread::sleep_for(std::chrono::microseconds{200});

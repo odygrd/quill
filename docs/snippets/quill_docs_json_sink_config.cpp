@@ -10,13 +10,14 @@ int main()
 {
   quill::Backend::start();
 
-  // The keys, the level names and the timestamp that a log pipeline expects
+  // The keys, the types, the level names and the timestamp that a log pipeline expects
   quill::JsonSinkConfig json_config;
   json_config.set_timestamp_key("ts");
   json_config.set_timestamp_format(quill::JsonSinkConfig::TimestampFormat::Rfc3339Utc);
   json_config.set_log_level_key("severity");
   json_config.set_log_level_description(quill::LogLevel::Warning, "WARN");
-  json_config.set_thread_id_key(""); // leaves the field out
+  json_config.set_thread_id_key("");  // leaves the field out
+  json_config.set_typed_values(true); // numbers and bools without quotes
 
   // A JsonFileSink takes it after its FileSinkConfig
   auto json_sink = quill::Frontend::create_or_get_sink<quill::JsonConsoleSink>("json", json_config);

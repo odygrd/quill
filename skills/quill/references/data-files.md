@@ -80,8 +80,8 @@ int main()
   `LOG_BINARY` skips its data and size expressions. `BinaryWriter`, `PcapWriter` and `CsvWriter` have
   `disable()` for this.
 - `Frontend::get_all_loggers()` also returns the loggers of the writers, named `__binary__...` and
-  `__csv__...`: skip them in a loop that logs text or sets levels. `Frontend::get_valid_logger()`
-  never returns them.
+  `__csv__...`: skip them in a loop that logs text or sets levels, as `Frontend::set_log_level()`
+  and `Frontend::get_valid_logger()` do.
 - `ConsoleSink` and the JSON sinks ignore binary records. A dropping queue loses them like log
   records.
 - The template argument of a writer, the second one of `CsvWriter`, is the `FrontendOptions` type of

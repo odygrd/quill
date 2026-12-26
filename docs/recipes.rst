@@ -31,7 +31,8 @@ Set the flags you need in the build system.
 
     add_compile_definitions(QUILL_NO_EXCEPTIONS)
 
-Build Quill without exception support.
+Build Quill without exception support. With GCC and Clang, ``-fno-exceptions`` is enough: Quill then defines it.
+Compile every file that includes Quill in the same way.
 
 .. code:: cmake
 
@@ -92,8 +93,8 @@ Use ``__PRETTY_FUNCTION__`` (GCC/Clang) or ``__FUNCSIG__`` (MSVC) for ``%(caller
 :ref:`formatters:advanced pattern formatter configuration` for ``PatternFormatterOptions::process_function_name``.
 
 **Immediate flush.** CSV rows follow their logger's flush policy. Internal control events never trigger it.
-The following example compiles out the check, making runtime ``set_immediate_flush()`` calls ineffective. See
-:ref:`overview:synchronized logs for debugging` for runtime and explicit flushing.
+The following example compiles out the check, making runtime ``set_immediate_flush()`` calls and
+``BackendOptions::synchronous`` ineffective. See :ref:`overview:logging modes` for both.
 
 .. literalinclude:: snippets/quill_docs_immediate_flush.cpp
    :language: cpp
@@ -321,6 +322,14 @@ Outputs:
     Two vectors ["One", "Two", "Three"] ["Four", "Five", "Six"] and a vector of vectors [["One", "Two", "Three"], ["Four", "Five", "Six"]]
     Two vectors and a vector of vectors [v1: ["One", "Two", "Three"], v2: ["Four", "Five", "Six"], vv: [["One", "Two", "Three"], ["Four", "Five", "Six"]]]
 
+With C++20, ``quill/std/Span.h`` copies the elements of a ``std::span``, e.g. the bytes of a buffer:
+
+.. code:: cpp
+
+    #include "quill/std/Span.h"
+
+    LOG_INFO(logger, "Received {::02x}", std::span<std::byte const>{buffer, size});
+
 Logging Atomic Values
 ---------------------
 Include ``quill/std/Atomic.h`` for ``std::atomic<T>`` with arithmetic ``T`` (bool, integer or floating point).
@@ -399,25 +408,50 @@ Outputs:
     string wide and vector ["wide", "string"]
     string and vector [w: wide, wv: ["wide", "string"]]
 
-Logging std::variant, std::bitset, std::complex, std::error_code
-----------------------------------------------------------------
-Include the matching ``quill/std/`` header for these non-container types.
+Logging Other Standard Library Types
+------------------------------------
+Include the matching ``quill/std/`` header for these non-container types. ``std::expected`` needs C++23.
 
 .. code:: cpp
 
     #include "quill/std/Variant.h"
     #include "quill/std/Bitset.h"
     #include "quill/std/Complex.h"
+    #include "quill/std/Expected.h"
     #include "quill/std/SystemError.h"
+    #include "quill/std/ThreadId.h"
 
     std::variant<int, std::string> v{"active"};
     std::bitset<8> flags{0b10110010};
     std::complex<double> z{1.5, -2.0};
     std::error_code ec = std::make_error_code(std::errc::timed_out);
+    std::expected<int, std::string> result = std::unexpected{"no connection"};
 
     LOG_INFO(logger, "variant {} bitset {} complex {} error {}", v, flags, z, ec);
+    LOG_INFO(logger, "result {} on thread {}", result, std::this_thread::get_id());
 
-Their codecs also work inside supported containers, e.g. ``std::vector<std::variant<...>>``.
+Their codecs also work inside supported containers, e.g. ``std::vector<std::variant<...>>``. A ``std::error_code``
+prints as ``generic:110``, or as its message with ``{:s}``, a ``std::expected`` as ``expected(5)`` or
+``unexpected("no connection")``, and a ``std::thread::id`` as with ``operator<<``, which on Linux is not the number of
+``%(thread_id)``.
+
+Logging errno
+-------------
+Log the message of an ``errno`` value with ``std::generic_category()`` from ``<system_error>``, and that of
+``::GetLastError()`` on Windows with ``std::system_category()``.
+
+.. code:: cpp
+
+    if (std::rename(old_name, new_name) != 0)
+    {
+      LOG_ERROR(logger, "Cannot rename {}: {}", old_name, std::generic_category().message(errno));
+    }
+
+Outputs:
+
+.. code-block:: text
+
+    Cannot rename report.tmp: No such file or directory
 
 Logging a C++23 Stacktrace
 --------------------------
@@ -688,7 +722,8 @@ Sharing Formatting With External fmt
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Quill bundles {fmt} in ``fmtquill``. Put a free ``format_as(T)`` in the same namespace as ``T`` so both
-``fmtquill`` and standalone ``fmt`` find it by argument-dependent lookup (ADL).
+``fmtquill`` and standalone ``fmt`` find it by argument-dependent lookup (ADL). When Quill uses
+:ref:`your own fmt library <installing:using your own fmt library>`, keep your ``fmt::formatter<T>`` and add only the codec.
 
 Preferred: Use ``format_as``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -723,7 +758,7 @@ Preferred: Use ``format_as``
 If you need a real formatter specialization
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-If customization requires a formatter, provide separate ``fmtquill::formatter<T>`` and ``fmt::formatter<T>``
+With the bundled {fmt}, provide separate ``fmtquill::formatter<T>`` and ``fmt::formatter<T>``
 specializations with one shared body. Cross-library formatter inheritance can couple incompatible types.
 
 .. code:: cpp
@@ -778,6 +813,24 @@ For ``ostream_formatter``, keep one specialization per namespace.
     struct quill::Codec<User> : quill::DeferredFormatCodec<User>
     {
     };
+
+Types With a std::formatter
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Quill does not use ``std::formatter``. A formatter of your own can share its body with a ``fmtquill::formatter``, as
+shown above for ``fmt``. For one that you cannot change, add a codec and a ``format_as`` that calls ``std::format``, or
+``fmt::format`` for an ``fmt::formatter``. A format spec in the log statement, such as ``{:>12}``, then applies to the
+text.
+
+.. literalinclude:: snippets/quill_docs_std_formatter.cpp
+   :language: cpp
+   :linenos:
+
+Outputs:
+
+.. code-block:: text
+
+    Moved to (3, 4)
 
 Helper Macros for Logging User Defined Types
 --------------------------------------------
@@ -834,3 +887,14 @@ Include ``quill/HelperMacros.h`` to generate a codec specialization for a stream
     QUILL_LOGGABLE_DEFERRED_FORMAT(Product)
 
 Both helpers require an ``operator<<`` for the type.
+
+Checking Logs in Unit Tests
+---------------------------
+Log to a sink that keeps the messages, and start the backend once for the test program with
+:ref:`synchronous logging <backend_options:synchronous logging>`. Each log call then writes its message before it
+returns. With a backend thread, call ``logger->flush_log()`` before reading the messages. Give the logger of each test
+its own name, as an existing name returns the existing logger with its sinks.
+
+.. literalinclude:: snippets/quill_docs_unit_test_logs.cpp
+   :language: cpp
+   :linenos:

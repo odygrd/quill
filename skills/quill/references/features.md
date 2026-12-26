@@ -16,7 +16,8 @@ LOGJ_INFO(logger, "request done", method, status); // the names are the argument
 - A placeholder name can be UTF-8. Arguments are still matched by position, one per
   placeholder: `"{x}:{x}"` takes two. Names become the keys of JSON sinks ([output.md](output.md))
   and the content of `%(named_args)`.
-- An argument beyond the placeholders gets its zero-based index as key: `_2` for a third argument.
+- An argument of a `{}` next to named placeholders, or beyond the placeholders, gets its zero-based
+  index as key: `_2` for a third argument.
 - `fmtquill::arg("name", value)` is not loggable.
 - `LOGV_` and `LOGJ_` take up to 26 arguments and name each after its source text, so pass plain
   variables. Both have `_LIMIT`, `_LIMIT_AT`, `_LIMIT_EVERY_N`, `_TAGS` and `_DYNAMIC` forms.
@@ -44,7 +45,8 @@ LOG_ERROR_TAGS(logger, TAGS("net", "tls"), "handshake failed");                 
   `(1x)` when no calls were suppressed. `_LIMIT` uses the steady clock and needs `<chrono>`.
 - `_LIMIT_AT` takes the interval and clock reading as non-negative integer counts in the same units.
   Each call site should use one timeline per thread.
-- `TAGS(...)` takes up to 6 string literals, shown by `%(tags)` in the pattern. Tags chosen at run
+- `TAGS(...)` takes up to 6 string literals, shown by `%(tags)` in a text pattern and as `tags` in
+  JSON and logfmt records (v15). A tag must not contain a space followed by `#`. Tags chosen at run
   time: `quill::Tags` of the function API, or their text (`"#net "`) as the `tags` argument of
   `QUILL_LOG_RUNTIME_METADATA_DEEP` or `_HYBRID`.
 - `LOG_DYNAMIC(logger, level, fmt, ...)` keeps the format string by pointer: pass a literal.
@@ -58,8 +60,8 @@ logger->erase_mdc("user");
 logger->clear_mdc();
 ```
 
-- The fields belong to the calling thread, whichever logger sets them, and are not inherited by
-  threads it starts. Clear them when a pooled thread finishes a request.
+- The fields belong to the calling thread, whichever logger sets them. A thread it starts and a task it
+  hands to a thread pool do not have them: pass the values and call `scoped_mdc()` there.
 - `auto request = logger->scoped_mdc("request_id", 42);` restores all previous fields on scope
   exit. Keep guards local, nested and on the same thread. End them before logger removal or backend stop.
 - The default pattern, `simple_logger()` and `simple_logger_with_signal_handler()` print the fields

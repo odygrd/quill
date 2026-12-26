@@ -1,9 +1,17 @@
 # Tests of the C++20 module. They import it, so they are added after the quill_module target
-add_executable(quill_module_flush_log_test FlushLogTest.cpp)
-set_common_compile_options(quill_module_flush_log_test)
-target_link_libraries(quill_module_flush_log_test PRIVATE quill::quill_module)
-set_target_properties(quill_module_flush_log_test PROPERTIES CXX_SCAN_FOR_MODULES ON)
+function(quill_add_module_test TEST_NAME SOURCE OUTPUT)
+    add_executable(${TEST_NAME} ${SOURCE})
+    set_common_compile_options(${TEST_NAME})
+    target_link_libraries(${TEST_NAME} PRIVATE quill::quill_module)
+    set_target_properties(${TEST_NAME} PROPERTIES CXX_SCAN_FOR_MODULES ON)
 
-add_test(NAME quill_module_flush_log_test COMMAND quill_module_flush_log_test)
-set_tests_properties(quill_module_flush_log_test PROPERTIES
-        PASS_REGULAR_EXPRESSION "Flushed through the Quill module: 42")
+    add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
+    set_tests_properties(${TEST_NAME} PROPERTIES PASS_REGULAR_EXPRESSION "${OUTPUT}")
+endfunction()
+
+quill_add_module_test(quill_module_flush_log_test FlushLogTest.cpp "Flushed through the Quill module: 42")
+
+if (QUILL_FMT_EXTERNAL)
+    quill_add_module_test(quill_module_external_fmt_test ExternalFmtTest.cpp
+            "Connected through the Quill module to   localhost:8080")
+endif ()

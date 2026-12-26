@@ -14,18 +14,18 @@ Name fields with ``{name}`` in ``LOG_*``, or let ``LOGJ_*`` name up to 26 variab
 :ref:`logging_macros:json logging macros (logj)`. See :ref:`logging_macros:named placeholders` for positional
 matching and the difference from ``fmt::arg()``.
 
-For ordinary log statements, ``message`` holds the format string. The built-in JSON layouts write Quill's
-own handler messages in full, including the signal name and number or the Windows exception code.
-An override of ``generate_json_message()`` still receives the original template. To include the same details,
-use ``record.log_message`` when ``record.log_metadata->is_rendered_diagnostic()`` is true.
+When the arguments have names, ``message`` is the format string, the same for each record of a log statement, and
+their values are in fields of their own. Otherwise, e.g. with ``{}`` or ``LOGV_*``, it is the formatted message. For
+:ref:`an invalid format <faq:what happens if my format string is invalid?>` it is the error.
 
 The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``line``, ``thread_id``, ``logger``,
-``log_level`` and ``message``, are reserved. A colliding argument name gets the first of ``_1``, ``_2`` and so on that
-no other key of the record has.
+``log_level``, ``message``, ``mdc`` and ``tags``, are reserved. A colliding argument name gets the first of ``_1``,
+``_2`` and so on that no other key of the record has.
 
-Keys and scalar values are written as JSON strings. Quotes, backslashes, control characters, U+2028 and U+2029 are escaped,
-and valid UTF-8 is written as it is. Each byte that is not part of valid UTF-8, e.g. of Latin-1 text, is replaced
-with U+FFFD so that each record stays valid JSON. Key collisions are resolved after this replacement.
+Keys and values are written as JSON strings, numbers too unless you call ``JsonSinkConfig::set_typed_values()``, see
+below. Quotes, backslashes, control characters, U+2028 and U+2029 are escaped, and valid UTF-8 is written as it is.
+Each byte that is not part of valid UTF-8, e.g. of Latin-1 text, is replaced with U+FFFD so that each record stays
+valid JSON. Key collisions are resolved after this replacement.
 
 Logging Json to Console
 -----------------------
@@ -45,20 +45,27 @@ Keys, Level Names and Timestamps
 --------------------------------
 
 Pass a :cpp:class:`JsonSinkConfig` after the file configuration of :cpp:class:`JsonFileSink` or
-:cpp:type:`RotatingJsonFileSink`, or alone to :cpp:class:`JsonConsoleSink`, to write the field names, level names
-and timestamp that your log pipeline expects:
+:cpp:type:`RotatingJsonFileSink`, or alone to :cpp:class:`JsonConsoleSink`, to write the field names, value types,
+level names and timestamp that your log pipeline expects:
 
 - ``set_timestamp_key()``, ``set_file_name_key()``, ``set_line_key()``, ``set_thread_id_key()``,
   ``set_logger_key()``, ``set_log_level_key()`` and ``set_message_key()`` rename a field. An empty key leaves the
   field out, except for the message. The message key cannot be empty and the keys that the sink writes must differ,
   or creating the sink throws ``QuillError``.
-- ``set_formatted_message_key("body")`` adds the formatted message alongside the template. For example,
-  ``LOG_INFO(logger, "Request {} rejected", 42)`` writes ``"message":"Request {} rejected"`` and
+- ``set_formatted_message_key("body")`` adds the formatted message, and ``message`` is then always the format string.
+  For example, ``LOG_INFO(logger, "Request {} rejected", 42)`` writes ``"message":"Request {} rejected"`` and
   ``"body":"Request 42 rejected"``. An empty key (the default) omits this field.
-- ``set_mdc_key("context")`` adds a nested object such as ``"context":{"request_id":"42","user":"alice"}``
-  for records with :doc:`MDC fields <mdc>`. Values are strings, independent of the text layout.
-  The key defaults to empty, which omits the object. A configured key stays reserved even on records
-  without MDC.
+- ``set_mdc_key("context")`` renames the nested object of the thread's :doc:`MDC fields <mdc>`, by default
+  ``"mdc":{"request_id":"42","user":"alice"}``. Its values are strings. An empty key leaves the object out, as does a
+  record without MDC fields.
+- ``set_tags_key("labels")`` renames the array of the :doc:`tags <log_tagging>` of a log statement, by default
+  ``"tags":["net","tls"]``. An empty key leaves the array out, as does a statement without tags.
+- ``set_typed_values(true)`` writes named arguments that are numbers or bools without quotes, e.g.
+  ``"status":200,"cached":true`` rather than ``"status":"200","cached":"true"``. Only a precision and the types ``d``,
+  ``e``, ``f`` and ``g`` keep a value a number, e.g. ``{ratio:.2f}``. With any other format, e.g. ``{status:x}`` or
+  ``{status:04}``, it stays a string, and so do ``nan`` and ``inf``. ``1.0`` is written as ``1``: use a format such as
+  ``{ratio:.2f}`` if your log store takes the type of a field from its first value. ``{id:<}`` keeps an integer a string,
+  for readers such as JavaScript that round integers above 2^53.
 - ``set_log_level_description()`` names a log level for the sink, e.g. ``WARN`` for ``LogLevel::Warning``. The other
   levels keep the names of the backend, ``BackendOptions::log_level_descriptions``.
 - ``set_timestamp_format(JsonSinkConfig::TimestampFormat::Rfc3339Utc)`` writes the time in RFC 3339 in UTC with
@@ -75,7 +82,7 @@ Output:
 
 .. code-block:: text
 
-   {"ts":"2026-12-02T09:30:15.123456789Z","file_name":"main.cpp","line":"27","logger":"app","severity":"WARN","message":"Request {request_id} took {duration_ms} ms","request_id":"7","duration_ms":"1250"}
+   {"ts":"2026-12-02T09:30:15.123456789Z","file_name":"main.cpp","line":"28","logger":"app","severity":"WARN","message":"Request {request_id} took {duration_ms} ms","request_id":7,"duration_ms":1250}
 
 Customising Json Format
 -----------------------

@@ -52,6 +52,7 @@ module;
   #include <ostream>
   #include <set>
   #include <source_location>
+  #include <span>
   #include <stdexcept>
   #include <string>
   #include <string_view>
@@ -168,6 +169,21 @@ module;
   #endif
   #include <windows.h>
 #endif
+#ifdef QUILL_FMT_EXTERNAL
+  #ifdef FMT_HEADER_ONLY
+    // GCC 16 would define the static members of {fmt} here and in the files that include {fmt}
+    #error "The Quill module needs the compiled {fmt}, without FMT_HEADER_ONLY"
+  #endif
+  // `import fmt;` cannot replace these headers: it exports only the public API of {fmt}, and Quill also
+  // uses its internals, e.g. fmt::detail::buffer and fmt::detail::write. They are included here, not
+  // attached to the module, so that it is the same {fmt} as in its library and in your own files
+  #include "quill/bundled/fmt/base.h"
+  #include "quill/bundled/fmt/chrono.h"
+  #include "quill/bundled/fmt/format.h"
+  #include "quill/bundled/fmt/ostream.h"
+  #include "quill/bundled/fmt/ranges.h"
+  #include "quill/bundled/fmt/std.h"
+#endif
 
 export module quill;
 
@@ -192,14 +208,25 @@ import std;
   #endif
 #endif
 
-#include "quill/bundled/fmt/ostream.h"
-#include "quill/bundled/fmt/ranges.h"
+#ifdef QUILL_FMT_EXTERNAL
+export namespace fmtquill = fmt;
+
+// The names that the macros of quill/HelperMacros.h use
+export namespace fmt
+{
+using fmt::formatter;
+using fmt::ostream_formatter;
+}
+#else
+  #include "quill/bundled/fmt/ostream.h"
+  #include "quill/bundled/fmt/ranges.h"
 
 // Bundled {fmt} does not export it, and the macros of quill/HelperMacros.h derive from it
 export namespace fmtquill
 {
 using ostream_formatter = basic_ostream_formatter<char>;
 }
+#endif
 
 #include "quill/Backend.h"
 #include "quill/BackendTscClock.h"
@@ -238,6 +265,7 @@ using ostream_formatter = basic_ostream_formatter<char>;
 #include "quill/std/Chrono.h"
 #include "quill/std/Complex.h"
 #include "quill/std/Deque.h"
+#include "quill/std/Expected.h"
 #include "quill/std/FilesystemPath.h"
 #include "quill/std/ForwardList.h"
 #include "quill/std/List.h"
@@ -245,8 +273,10 @@ using ostream_formatter = basic_ostream_formatter<char>;
 #include "quill/std/Optional.h"
 #include "quill/std/Pair.h"
 #include "quill/std/Set.h"
+#include "quill/std/Span.h"
 #include "quill/std/Stacktrace.h"
 #include "quill/std/SystemError.h"
+#include "quill/std/ThreadId.h"
 #include "quill/std/Tuple.h"
 #include "quill/std/UnorderedMap.h"
 #include "quill/std/UnorderedSet.h"
