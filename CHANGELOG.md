@@ -110,7 +110,7 @@
 
 Quill now fits more kinds of applications: it can log without a backend thread, in forked processes, to a Qt widget, to
 the Output window of Visual Studio and to the Windows Event Log. JSON and logfmt records now have every argument value,
-the MDC fields and the tags.
+the MDC fields and the tags, and logging tools read the JSON as it is.
 
 Most applications only need to be recompiled. Breaking Changes lists the code that must change, and API and Behaviour
 Changes what still compiles but works differently.
@@ -151,16 +151,24 @@ Changes what still compiles but works differently.
 - UTF-8 text in string arguments is now written as it is, not as `\xNN`: the default
   `BackendOptions::check_printable_char` only escapes control characters. To escape all UTF-8 text again, set it to
   `[](char c) { return (c >= ' ' && c <= '~') || (c == '\n') || (c == '\t') || (c == '\r'); }`.
-- The JSON sinks, such as `JsonFileSink`, now write the formatted message when the arguments have no names:
-  `LOG_INFO(logger, "Request {} done", 42)` gives `"message":"Request 42 done"`. Before, it gave
-  `"message":"Request {} done"` and the value was lost. With named arguments, `message` is still the format string.
+- The default layout of the JSON sinks, such as `JsonFileSink`, is now one that logging tools read as it is.
+  `LOG_INFO(logger, "Request {id} done", 42)` gives `"timestamp":"2027-01-12T20:07:18.423476231Z"`, `"level":"INFO"`,
+  `"message":"Request 42 done"` and `"id":42`. Before, the time was in nanoseconds since epoch, the level had the key
+  `log_level`, numbers and bools had quotes, and `message` was the format string, so that the values of `{}` arguments
+  were lost. To keep the old level key, time and quotes, call `set_log_level_key("log_level")`,
+  `set_timestamp_format(JsonSinkConfig::TimestampFormat::EpochNanoseconds)` and `set_typed_values(false)` on a
+  `JsonSinkConfig`. To keep the format string in `message` when the arguments have names, e.g. to group records by it,
+  call `set_message_key("text")` and `set_template_key("message")`.
+- A class that overrides `generate_json_message()` to change named arguments, e.g. to mask a password, and then calls
+  the function of `JsonFileSink` must now also set `log_message = message_format` and `unquoted_named_args = 0` in its
+  copy of the `LogRecord`. Otherwise `message` still shows the original value, and a masked number is not valid JSON.
 - The JSON and logfmt sinks now also write the fields of `Logger::set_mdc()`, `"mdc":{"request_id":"42"}` or
   `request_id=42`, and the tags of a log statement, e.g. of `LOG_INFO_TAGS`, `"tags":["net","tls"]` or `tags=net,tls`.
   `JsonSinkConfig::set_mdc_key()` and `set_tags_key()` rename the JSON keys, or leave them out when the key is empty.
-- A named argument called `tags` or `mdc`, e.g. of `LOG_INFO(logger, "Saved {tags}", count)`, now has the key `tags_1`
-  or `mdc_1` in the JSON sinks, and `tags_1` in the logfmt sinks, because the sinks write these keys themselves. To keep
-  the old JSON key, give the sink's field another one, e.g. `JsonSinkConfig::set_tags_key("labels")`.
-- In a log statement with both `{}` and `{name}`, the value of a `{}` now has its position as the key, `"_0":"42"`, in
+- A named argument called `level`, `tags` or `mdc`, e.g. of `LOG_INFO(logger, "Saved {tags}", count)`, now has the key
+  `level_1`, `tags_1` or `mdc_1` in the JSON sinks, and `tags_1` in the logfmt sinks, because the sinks write these keys
+  themselves. To keep the old JSON key, give the sink's field another one, e.g. `JsonSinkConfig::set_tags_key("labels")`.
+- In a log statement with both `{}` and `{name}`, the value of a `{}` now has its position as the key, `"_0":42`, in
   the JSON and logfmt sinks and in `%(named_args)`. Before, its JSON key was empty, which some log systems reject.
 - A multi-line message with named arguments, e.g. `{text}` instead of `{}`, now also starts each line with the metadata,
   unless the pattern has `%(named_args)`. Set `PatternFormatterOptions::add_metadata_to_multi_line_logs` to `false` to
@@ -203,9 +211,6 @@ Changes what still compiles but works differently.
   counters, can be logged with `quill/std/Array.h` and `quill/std/Atomic.h`.
 - `Logger::scoped_mdc()` sets MDC fields, e.g. a request id, until the end of a scope, also after an early return or an
   exception. Custom sinks can read the MDC fields of a record from `LogRecord::mdc_fields`.
-- `JsonSinkConfig::set_typed_values(true)` writes named arguments that are numbers or bools without quotes, e.g.
-  `"status":200` instead of `"status":"200"`. `JsonSinkConfig::set_formatted_message_key("body")` adds the formatted
-  message to each JSON record, and `message` is then always the format string.
 - `QtSink` shows the log in a `QPlainTextEdit` or a `QTextEdit` of a Qt application, each log level in its colour, or
   hands the lines to a function of your own on the thread of another object.
 - On Windows, `WindowsDebuggerSink` writes to the Output window of Visual Studio or to another debugger, and

@@ -12,6 +12,7 @@
 #include <chrono>
 #include <csignal>
 #include <string>
+#include <utility>
 #include <vector>
 
 class RecordingJsonFileSink final : public quill::JsonFileSink
@@ -22,17 +23,44 @@ public:
   void generate_json_message(quill::LogRecord const& record, char const* message_format) override
   {
     formats.emplace_back(message_format);
-    JsonFileSink::generate_json_message(record, message_format);
+
+    if (!record.named_args)
+    {
+      JsonFileSink::generate_json_message(record, message_format);
+      return;
+    }
+
+    // Mask an argument as the documentation of the base class describes
+    std::vector<std::pair<std::string, std::string>> named_args = *record.named_args;
+    bool masked{false};
+    for (auto& [name, value] : named_args)
+    {
+      if (name == "pin")
+      {
+        value = "***";
+        masked = true;
+      }
+    }
+
+    quill::LogRecord copy = record;
+    if (masked)
+    {
+      copy.named_args = &named_args;
+      copy.log_message = message_format;
+      copy.unquoted_named_args = 0;
+    }
+
+    JsonFileSink::generate_json_message(copy, message_format);
   }
 
   std::vector<std::string> formats;
 };
 
 /**
- * Only the message has the values of arguments without names, so it is then the formatted message,
- * also for the messages that Quill writes for signals and exceptions
+ * The message is the formatted one, also for the messages that Quill writes for signals and
+ * exceptions. The format string of named arguments is in a field of its own when it has a key
  */
-TEST_CASE("json_message_has_the_values_of_arguments_without_names")
+TEST_CASE("json_message_is_the_formatted_message")
 {
   static constexpr char const* filename = "json_message.json";
   static constexpr char const* configured_filename = "json_message_configured.json";
@@ -43,10 +71,9 @@ TEST_CASE("json_message_has_the_values_of_arguments_without_names")
   config.set_open_mode('w');
   auto sink = quill::Frontend::create_or_get_sink<RecordingJsonFileSink>(filename, config);
 
-  // With a key for the formatted message, the message is always the format string
   quill::JsonSinkConfig layout;
-  layout.set_message_key("msg");
-  layout.set_formatted_message_key("body");
+  layout.set_message_key("body");
+  layout.set_template_key("format");
   auto configured =
     quill::Frontend::create_or_get_sink<quill::JsonFileSink>(configured_filename, config, layout);
 
@@ -60,6 +87,8 @@ TEST_CASE("json_message_has_the_values_of_arguments_without_names")
   LOG_INFO(logger, "Closed");
   LOG_INFO(logger, "Request {path} done", "/users");
   LOG_INFO_LIMIT(std::chrono::nanoseconds{0}, logger, "Retry {}", 3);
+  LOG_INFO_LIMIT(std::chrono::nanoseconds{0}, logger, "Attempt {count}", 4);
+  LOG_INFO(logger, "Login {user} {pin}", "ann", 1234);
 
   REQUIRE(quill::Backend::flush_from_signal_handler(SIGTERM));
 #if defined(_WIN32)
@@ -70,7 +99,7 @@ TEST_CASE("json_message_has_the_values_of_arguments_without_names")
   quill::Backend::stop();
 
   // A layout of the application still receives the format string
-  REQUIRE_GE(sink->formats.size(), 6u);
+  REQUIRE_GE(sink->formats.size(), 8u);
   CHECK_EQ(sink->formats[0], "Request {} took {:.2f} ms");
   CHECK_EQ(sink->formats[4], "Request {path} done");
   sink.reset();
@@ -96,16 +125,16 @@ TEST_CASE("json_message_has_the_values_of_arguments_without_names")
     CHECK(quill::testing::file_contains(configured_records, "\"body\":" + message));
   }
 
-  // The values of named arguments have fields of their own
-  std::string const named = R"("message":"Request {path} done","path":"/users"})";
+  std::string const named = R"("message":"Request /users done","path":"/users"})";
+  std::string const configured_named =
+    R"("body":"Request /users done","format":"Request {path} done","path":"/users"})";
+  // The format string has the characters that end a raw string without a delimiter
+  std::string const configured_rate_limited =
+    R"json("body":"Attempt 4 (1x)","format":"Attempt {count} ({occurred}x)","count":4,"occurred":1})json";
+  std::string const masked = R"("message":"Login {user} {pin}","user":"ann","pin":"***"})";
   CHECK(quill::testing::file_contains(records, named));
-
-  std::string const configured_named = R"("msg":"Request {path} done","body":"Request /users done","path":"/users"})";
-  std::string const configured_positional =
-    R"("msg":"Request {} took {:.2f} ms","body":"Request \"/users\" took 1.50 ms"})";
-  std::string const configured_rate_limited = "\"msg\":\"Retry {}\",\"body\":\"Retry 3 (1x)\"}";
+  CHECK(quill::testing::file_contains(records, masked));
   CHECK(quill::testing::file_contains(configured_records, configured_named));
-  CHECK(quill::testing::file_contains(configured_records, configured_positional));
   CHECK(quill::testing::file_contains(configured_records, configured_rate_limited));
 
   quill::testing::remove_file(filename);

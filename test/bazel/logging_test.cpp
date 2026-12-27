@@ -139,7 +139,7 @@ int main()
 
   std::ifstream json_file{json_filename};
   std::string const json{std::istreambuf_iterator<char>{json_file}, std::istreambuf_iterator<char>{}};
-  if (json.find("\"answer\":\"42\"") == std::string::npos)
+  if (json.find("\"answer\":42") == std::string::npos)
   {
     std::fprintf(stderr, "Missing structured JSON field: %s\n", json.c_str());
     passed = false;

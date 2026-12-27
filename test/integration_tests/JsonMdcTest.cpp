@@ -22,7 +22,7 @@ TEST_CASE("json_mdc_retains_the_fields_of_each_record")
   config.set_thread_id_key("");
   config.set_log_level_key("");
   config.set_logger_key("");
-  config.set_formatted_message_key("body");
+  config.set_template_key("format");
   config.set_mdc_key("context");
 
   quill::FileSinkConfig file;
@@ -70,18 +70,18 @@ TEST_CASE("json_mdc_retains_the_fields_of_each_record")
   quill::testing::remove_file(no_mdc_filename);
 
   REQUIRE_EQ(records.size(), 4u);
-  CHECK_EQ(records[0], R"({"message":"returned","body":"returned","context":{"user":"alice"}})");
+  CHECK_EQ(records[0], R"({"message":"returned","context":{"user":"alice"}})");
   std::string const stored =
-    R"({"message":"Order {context}","body":"Order 42","context":{"id":"7","user":"b\"ob"},"context_1":"42"})";
+    R"({"message":"Order 42","format":"Order {context}","context":{"id":"7","user":"b\"ob"},"context_1":42})";
   CHECK_EQ(records[1], stored);
-  CHECK_EQ(records[2], R"({"message":"done","body":"done"})");
+  CHECK_EQ(records[2], R"({"message":"done"})");
   CHECK_EQ(records[3],
-           "{\"message\":\"repaired\",\"body\":\"repaired\",\"context\":{"
+           "{\"message\":\"repaired\",\"context\":{"
            "\"\xEF\xBF\xBD\":\"1\",\"\xEF\xBF\xBD_1\":\"2\"}}");
 
-  std::string const default_stored = R"("message":"Order {context}","mdc":{"id":"7","user":"b\"ob"},"context":"42"})";
+  std::string const default_stored = R"("message":"Order 42","mdc":{"id":"7","user":"b\"ob"},"context":42})";
   CHECK(quill::testing::file_contains(default_records, default_stored));
   CHECK(quill::testing::file_contains(default_records, "\"message\":\"done\"}"));
-  std::string const no_mdc_stored = R"({"message":"Order {context}","body":"Order 42","context":"42"})";
+  std::string const no_mdc_stored = R"({"message":"Order 42","format":"Order {context}","context":42})";
   CHECK(quill::testing::file_contains(no_mdc_records, no_mdc_stored));
 }

@@ -156,13 +156,11 @@ TEST_CASE("macro_free_json_file_logging")
     {
       // check json log
       std::string expected_json_string = std::string{R"("logger":")"} + logger_name_prefix +
-        std::to_string(i) +
-        std::string{
-          "\",\"log_level\":\"INFO\",\"message\":\"Hello from thread {thread_index} this is "
-          "message {message_num} [{custom}, {double:.2f}]\","} +
-        std::string{R"("thread_index":")"} + std::to_string(i) +
-        std::string{R"(","message_num":")"} + std::to_string(j) + std::string{R"(","custom":"i: )"} +
-        std::to_string(j) + ", s: " + std::to_string(j) + std::string{R"(","double":"3.17")"};
+        std::to_string(i) + std::string{R"(","level":"INFO","message":"Hello from thread )"} +
+        std::to_string(i) + " this is message " + std::to_string(j) + " [i: " + std::to_string(j) +
+        ", s: " + std::to_string(j) + std::string{R"(, 3.17]","thread_index":)"} + std::to_string(i) +
+        std::string{R"(,"message_num":)"} + std::to_string(j) + std::string{R"(,"custom":"i: )"} +
+        std::to_string(j) + ", s: " + std::to_string(j) + std::string{R"(","double":3.17)"};
 
       REQUIRE(quill::testing::file_contains(file_contents, expected_json_string));
 
@@ -176,7 +174,7 @@ TEST_CASE("macro_free_json_file_logging")
       REQUIRE(quill::testing::file_contains(file_contents_s, expected_string));
     }
 
-    std::string expected_no_args_json = R"("log_level":"INFO","message":"Hello from thread")";
+    std::string expected_no_args_json = R"("level":"INFO","message":"Hello from thread"})";
     std::string expected_no_args_fmt = "Hello from thread";
     REQUIRE(quill::testing::file_contains(file_contents, expected_no_args_json));
     REQUIRE(quill::testing::file_contains(file_contents_s, expected_no_args_fmt));
@@ -195,7 +193,7 @@ TEST_CASE("macro_free_json_file_logging")
 #endif
 
     std::string expected_extras_json =
-      R"("message":"A {name} with {type} extras","name":"message","type":"json","_2":"1234","_3":"json_extra")";
+      R"("message":"A message with json extras","name":"message","type":"json","_2":1234,"_3":"json_extra")";
     std::string expected_extras_fmt =
       "A message with json extras [name: message, type: json, _2: 1234, _3: json_extra]";
     REQUIRE(quill::testing::file_contains(file_contents, expected_extras_json));

@@ -73,19 +73,18 @@ TEST_CASE("tags_json_logfmt_logging")
 
   std::vector<std::string> const expected_json{
     R"("message":"Connected to db1","tags":["net","tls \"1.3\""]})",
-    R"("message":"Tagged {tags}","tags":["net"],"tags_1":"a"})",
-    R"("message":"Untagged {tags}","tags_1":"b"})", R"("message":"Forwarded","tags":["free text"]})",
-    R"("message":"Done","mdc":{"tags":"c"},"tags":["net"]})"};
+    R"("message":"Tagged a","tags":["net"],"tags_1":"a"})", R"("message":"Untagged b","tags_1":"b"})",
+    R"("message":"Forwarded","tags":["free text"]})", R"("message":"Done","mdc":{"tags":"c"},"tags":["net"]})"};
 
   std::vector<std::string> const expected_renamed{
     R"({"message":"Connected to db1","labels":["net","tls \"1.3\""]})",
-    R"({"message":"Tagged {tags}","labels":["net"],"tags":"a"})",
-    R"({"message":"Untagged {tags}","tags":"b"})", R"({"message":"Forwarded","labels":["free text"]})",
+    R"({"message":"Tagged a","labels":["net"],"tags":"a"})",
+    R"({"message":"Untagged b","tags":"b"})", R"({"message":"Forwarded","labels":["free text"]})",
     R"({"message":"Done","mdc":{"tags":"c"},"labels":["net"]})"};
 
   std::vector<std::string> const expected_no_tags{
-    R"({"message":"Connected to db1"})", R"({"message":"Tagged {tags}","tags":"a"})",
-    R"({"message":"Untagged {tags}","tags":"b"})", R"({"message":"Forwarded"})",
+    R"({"message":"Connected to db1"})", R"({"message":"Tagged a","tags":"a"})",
+    R"({"message":"Untagged b","tags":"b"})", R"({"message":"Forwarded"})",
     R"({"message":"Done","mdc":{"tags":"c"}})"};
 
   std::vector<std::string> const expected_logfmt{

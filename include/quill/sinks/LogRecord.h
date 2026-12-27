@@ -70,10 +70,4 @@ struct LogRecord
 
 QUILL_END_EXPORT
 
-namespace detail
-{
-/** LogRecord::log_message starts with this when the log statement could not be formatted */
-inline constexpr std::string_view format_error_prefix{"[Could not format log statement."};
-} // namespace detail
-
 QUILL_END_NAMESPACE

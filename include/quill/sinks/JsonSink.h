@@ -45,13 +45,11 @@ QUILL_BEGIN_EXPORT
 /**
  * The layout of the records of JsonFileSink, JsonConsoleSink and RotatingJsonFileSink: the key of
  * each field, the names of the log levels and how the timestamp is written. The default layout is
- * `{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036",
- * "logger":"app","log_level":"INFO","message":"{method} returned {status}","mdc":{"user":"alice"},
- * "tags":["net"],"method":"POST","status":"200"}`, with the fields of Logger::set_mdc() and the
- * tags of the log statement, if there are any, and its named arguments after the message.
- *
- * The message is the format string when the arguments have names, and otherwise the formatted
- * message, e.g. "POST returned 200" for "{} returned {}", as no other field has the values.
+ * `{"timestamp":"2026-11-28T23:28:12.713818483Z","file_name":"main.cpp","line":"25",
+ * "thread_id":"546036","logger":"app","level":"INFO","message":"POST returned 200",
+ * "mdc":{"user":"alice"},"tags":["net"],"method":"POST","status":200}`, with the fields of
+ * Logger::set_mdc() and the tags of the log statement, if there are any, and its named arguments
+ * last. Log viewers and collectors read this layout as it is.
  *
  * A sink created with a JsonSinkConfig writes its layout in place of generate_json_message(). The
  * keys that it writes must differ and the message key cannot be empty, or creating the sink throws
@@ -69,7 +67,8 @@ public:
 
     /**
      * RFC 3339 in UTC with nanoseconds, e.g. "2026-11-28T23:28:12.713818483Z", of the timestamp
-     * as nanoseconds since the Unix epoch: a custom clock with another epoch shows another date
+     * as nanoseconds since the Unix epoch: a custom clock with another epoch shows another date.
+     * The default
      */
     Rfc3339Utc
   };
@@ -106,26 +105,24 @@ public:
   QUILL_ATTRIBUTE_COLD void set_logger_key(std::string key) { _logger_key = std::move(key); }
 
   /**
-   * @brief Sets the key of the log level, "log_level" by default.
+   * @brief Sets the key of the log level, "level" by default.
    * @param key The key, or empty to leave the field out.
    */
   QUILL_ATTRIBUTE_COLD void set_log_level_key(std::string key) { _log_level_key = std::move(key); }
 
   /**
-   * @brief Sets the key of the message, "message" by default. Every record has a message, so a
-   * sink with an empty key throws QuillError.
+   * @brief Sets the key of the formatted message, "message" by default. Every record has a message,
+   * so a sink with an empty key throws QuillError.
    * @param key The key.
    */
   QUILL_ATTRIBUTE_COLD void set_message_key(std::string key) { _message_key = std::move(key); }
 
   /**
-   * Sets an additional key for the formatted message, and the message is then the format string of
-   * every log statement. Empty by default.
+   * @brief Sets the key of an additional field with the format string of a log statement whose
+   * arguments have names, e.g. to group the records of one statement. Empty by default.
+   * @param key The key, or empty to leave the field out.
    */
-  QUILL_ATTRIBUTE_COLD void set_formatted_message_key(std::string key)
-  {
-    _formatted_message_key = std::move(key);
-  }
+  QUILL_ATTRIBUTE_COLD void set_template_key(std::string key) { _template_key = std::move(key); }
 
   /**
    * Sets the key of the nested object with the thread's MDC fields, "mdc" by default, or empty to
@@ -152,7 +149,7 @@ public:
   }
 
   /**
-   * @brief Sets how the timestamp is written, TimestampFormat::EpochNanoseconds by default.
+   * @brief Sets how the timestamp is written, TimestampFormat::Rfc3339Utc by default.
    * @param timestamp_format The format.
    */
   QUILL_ATTRIBUTE_COLD void set_timestamp_format(TimestampFormat timestamp_format)
@@ -161,12 +158,12 @@ public:
   }
 
   /**
-   * @brief Writes the named arguments that are numbers or bools without quotes, e.g. "status":200
-   * rather than "status":"200". False by default.
+   * @brief Sets whether the named arguments that are numbers or bools are written without quotes,
+   * e.g. "status":200 rather than "status":"200". True by default.
    * @note Only a precision and the types d, e, f and g keep a value a number, e.g. "{ratio:.2f}".
    * With any other format, e.g. "{status:x}" or "{status:04}", it stays a string, and so do "nan"
    * and "inf", and the named arguments after the first 64 of a statement.
-   * @param typed_values True to write them without quotes.
+   * @param typed_values False to write every value as a string.
    */
   QUILL_ATTRIBUTE_COLD void set_typed_values(bool typed_values) { _typed_values = typed_values; }
 
@@ -178,10 +175,7 @@ public:
   QUILL_NODISCARD std::string const& logger_key() const noexcept { return _logger_key; }
   QUILL_NODISCARD std::string const& log_level_key() const noexcept { return _log_level_key; }
   QUILL_NODISCARD std::string const& message_key() const noexcept { return _message_key; }
-  QUILL_NODISCARD std::string const& formatted_message_key() const noexcept
-  {
-    return _formatted_message_key;
-  }
+  QUILL_NODISCARD std::string const& template_key() const noexcept { return _template_key; }
   QUILL_NODISCARD std::string const& mdc_key() const noexcept { return _mdc_key; }
   QUILL_NODISCARD std::string const& tags_key() const noexcept { return _tags_key; }
   QUILL_NODISCARD std::string const& log_level_description(LogLevel log_level) const noexcept
@@ -197,14 +191,14 @@ private:
   std::string _line_key{"line"};
   std::string _thread_id_key{"thread_id"};
   std::string _logger_key{"logger"};
-  std::string _log_level_key{"log_level"};
+  std::string _log_level_key{"level"};
   std::string _message_key{"message"};
-  std::string _formatted_message_key;
+  std::string _template_key;
   std::string _mdc_key{"mdc"};
   std::string _tags_key{"tags"};
   std::array<std::string, LogLevelCount> _log_level_descriptions;
-  TimestampFormat _timestamp_format{TimestampFormat::EpochNanoseconds};
-  bool _typed_values{false};
+  TimestampFormat _timestamp_format{TimestampFormat::Rfc3339Utc};
+  bool _typed_values{true};
 };
 
 namespace detail
@@ -268,16 +262,20 @@ public:
    * It is designed to be customizable by overriding in derived classes. Users can provide their own
    * implementation to generate a log message in a custom format or to include additional fields.
    *
-   * `message_format` is the format string of the log statement. Write `record.log_message` instead
-   * when `record.named_args` is nullptr, as no other field has the values of the arguments then.
+   * `record.log_message` is the formatted message and `message_format` the format string of the log
+   * statement.
+   *
+   * To change named arguments, e.g. to mask one, pass a copy of the record with other `named_args`
+   * to this function. Set its `log_message`, which has the original values, e.g. to
+   * `message_format`, and `unquoted_named_args` to 0, as the new values may not be numbers.
    */
-  QUILL_ATTRIBUTE_HOT virtual void generate_json_message(LogRecord const& record, char const* message_format)
+  QUILL_ATTRIBUTE_HOT virtual void generate_json_message(LogRecord const& record, char const* /* message_format */)
   {
     MacroMetadata const* const log_metadata = record.log_metadata;
     std::vector<std::pair<std::string, std::string>> const* const named_args = record.named_args;
 
     append_to_buffer(_json_message, std::string_view{"{\"timestamp\":\""});
-    _append_decimal(_json_message, record.log_timestamp);
+    _append_rfc3339(_json_message, _timestamp_formatter, record.log_timestamp);
     append_to_buffer(_json_message, std::string_view{"\",\"file_name\":\""});
     append_json_escaped(_json_message, log_metadata->file_name());
     append_to_buffer(_json_message, std::string_view{"\",\"line\":\""});
@@ -286,10 +284,10 @@ public:
     append_json_escaped(_json_message, record.thread_id);
     append_to_buffer(_json_message, std::string_view{"\",\"logger\":\""});
     append_json_escaped(_json_message, record.logger_name);
-    append_to_buffer(_json_message, std::string_view{"\",\"log_level\":\""});
+    append_to_buffer(_json_message, std::string_view{"\",\"level\":\""});
     append_json_escaped(_json_message, record.log_level_description);
     append_to_buffer(_json_message, std::string_view{"\",\"message\":\""});
-    _append_message(_json_message, record, _message_format_view(*log_metadata, message_format));
+    append_json_escaped(_json_message, record.log_message);
     append_to_buffer(_json_message, std::string_view{"\""});
 
     if (record.mdc_fields && !record.mdc_fields->empty())
@@ -305,8 +303,9 @@ public:
     // Add args as key-values
     if (named_args)
     {
-      _append_json_named_args(_json_message, *named_args,
-                              [](std::string_view key) { return _is_reserved_json_key(key); });
+      _append_json_named_args(
+        _json_message, *named_args, [](std::string_view key) { return _is_reserved_json_key(key); },
+        record.unquoted_named_args);
     }
   }
 
@@ -371,12 +370,11 @@ protected:
         _format.append(occurrence_key.data(), occurrence_key.size());
         _format += "}x)";
       }
-      else if (!_json_layout)
+      else
       {
         // Positional events intentionally have no structured argument vector carrying the
         // occurrence count. Preserve the complete rendered message instead of producing a mixed
-        // manual/automatic indexing template such as "{1} {0} ({}x)". A configured layout writes
-        // the format only next to the rendered message, which has the count.
+        // manual/automatic indexing template such as "{1} {0} ({}x)".
         _format.assign(log_message.data(), log_message.size());
       }
     }
@@ -390,13 +388,13 @@ protected:
   QUILL_NODISCARD static bool _is_reserved_json_key(std::string_view key) noexcept
   {
     return (key == "timestamp") || (key == "file_name") || (key == "line") ||
-      (key == "thread_id") || (key == "logger") || (key == "log_level") || (key == "message") ||
+      (key == "thread_id") || (key == "logger") || (key == "level") || (key == "message") ||
       (key == "mdc") || (key == "tags");
   }
 
   /**
-   * Appends the format string of the message, escaped unless it was found to need no escape when
-   * the metadata was constructed, at compile time for the logging macros
+   * Appends the format string of a log statement, escaped unless it was found to need no escape
+   * when the metadata was constructed, at compile time for the logging macros
    */
   static void _append_json_message_format(fmtquill::memory_buffer& out, MacroMetadata const& log_metadata,
                                           std::string_view message_format)
@@ -845,6 +843,17 @@ protected:
     append_to_buffer(out, std::string_view{begin, static_cast<size_t>(end - begin)});
   }
 
+  /** Appends `timestamp` as JsonSinkConfig::TimestampFormat::Rfc3339Utc */
+  static void _append_rfc3339(fmtquill::memory_buffer& out, TimestampFormatter& formatter, uint64_t timestamp)
+  {
+    size_t const timestamp_size =
+      formatter.prepare_timestamp(std::chrono::nanoseconds{static_cast<int64_t>(timestamp)});
+    size_t const timestamp_offset = out.size();
+    out.try_resize(timestamp_offset + timestamp_size);
+    formatter.write_timestamp(out.data() + timestamp_offset);
+    out.push_back('Z');
+  }
+
   // Keep the protected scan helpers available to derived sinks.
   QUILL_NODISCARD static bool _has_json_escape_candidate(uint64_t word) noexcept
   {
@@ -861,6 +870,9 @@ protected:
   bool _json_message_ready{false};
 
 private:
+  /** RFC 3339 with nanoseconds, without the Z of UTC that follows it */
+  static constexpr char const* _rfc3339_pattern{"%Y-%m-%dT%H:%M:%S.%Qns"};
+
   /** The layout of a JsonSinkConfig, see JsonLayout */
   class ConfiguredJsonLayout final : public JsonLayout
   {
@@ -909,7 +921,7 @@ private:
       _logger_prefix = make_prefix(config.logger_key());
       _log_level_prefix = make_prefix(config.log_level_key());
       _message_prefix = make_prefix(config.message_key());
-      _formatted_message_prefix = make_prefix(config.formatted_message_key());
+      _template_prefix = make_prefix(config.template_key());
       _mdc_prefix = make_prefix(config.mdc_key());
       if (!_mdc_prefix.empty())
       {
@@ -964,16 +976,12 @@ private:
         }
       }
 
-      append_to_buffer(json_message, _message_prefix);
+      _append_field(json_message, _message_prefix, record.log_message);
 
-      if (_formatted_message_prefix.empty())
+      if (record.named_args && !_template_prefix.empty())
       {
-        _append_message(json_message, record, message_format);
-      }
-      else
-      {
+        append_to_buffer(json_message, _template_prefix);
         _append_json_message_format(json_message, *log_metadata, message_format);
-        _append_field(json_message, _formatted_message_prefix, record.log_message);
       }
 
       if (!_mdc_prefix.empty() && record.mdc_fields && !record.mdc_fields->empty())
@@ -1015,15 +1023,11 @@ private:
       if (_timestamp_format == JsonSinkConfig::TimestampFormat::EpochNanoseconds)
       {
         _append_decimal(json_message, timestamp);
-        return;
       }
-
-      size_t const timestamp_size =
-        _timestamp_formatter.prepare_timestamp(std::chrono::nanoseconds{static_cast<int64_t>(timestamp)});
-      size_t const timestamp_offset = json_message.size();
-      json_message.try_resize(timestamp_offset + timestamp_size);
-      _timestamp_formatter.write_timestamp(json_message.data() + timestamp_offset);
-      json_message.push_back('Z');
+      else
+      {
+        _append_rfc3339(json_message, _timestamp_formatter, timestamp);
+      }
     }
 
     /** @return true for the key of a field that the layout writes */
@@ -1039,7 +1043,7 @@ private:
     std::string _logger_prefix;
     std::string _log_level_prefix;
     std::string _message_prefix;
-    std::string _formatted_message_prefix;
+    std::string _template_prefix;
     std::string _mdc_prefix;
     std::string _tags_prefix;
 
@@ -1049,36 +1053,10 @@ private:
     /** The keys that the layout writes, as they are configured */
     std::vector<std::string> _field_keys;
 
-    /** RFC 3339 in UTC with nanoseconds, without the Z of UTC that follows it */
-    TimestampFormatter _timestamp_formatter{"%Y-%m-%dT%H:%M:%S.%Qns", Timezone::GmtTime};
+    TimestampFormatter _timestamp_formatter{_rfc3339_pattern, Timezone::GmtTime};
     JsonSinkConfig::TimestampFormat _timestamp_format;
     bool _typed_values;
   };
-
-  /**
-   * Appends the format string when the arguments have names, as their values have fields of their
-   * own, or else the formatted message, as no other field has the values. The message of a log
-   * statement that could not be formatted is the error.
-   */
-  static void _append_message(fmtquill::memory_buffer& out, LogRecord const& record, std::string_view format)
-  {
-    if (record.named_args && !_is_format_error(record.log_message))
-    {
-      _append_json_message_format(out, *record.log_metadata, format);
-    }
-    else
-    {
-      append_json_escaped(out, record.log_message);
-    }
-  }
-
-  /** @return true for the message of a log statement that could not be formatted */
-  QUILL_NODISCARD static bool _is_format_error(std::string_view message) noexcept
-  {
-    // The first byte is compared before the prefix, which is a call of memcmp()
-    return !message.empty() && (message.front() == format_error_prefix.front()) &&
-      (message.substr(0, format_error_prefix.size()) == format_error_prefix);
-  }
 
   /** Appends the fields of the record, in the layout of the JsonSinkConfig of the sink if it has one */
   QUILL_ATTRIBUTE_HOT void _append_json_fields(LogRecord const& record, char const* message_format)
@@ -1096,6 +1074,9 @@ private:
 
   /** Set by _set_json_sink_config() */
   std::unique_ptr<JsonLayout> _json_layout;
+
+  /** The timestamp of generate_json_message() */
+  TimestampFormatter _timestamp_formatter{_rfc3339_pattern, Timezone::GmtTime};
 };
 } // namespace detail
 

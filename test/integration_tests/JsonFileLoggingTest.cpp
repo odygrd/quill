@@ -182,7 +182,7 @@ TEST_CASE("json_file_logging")
   REQUIRE(file_contents_s.size() >= (number_of_messages * number_of_threads + 9));
 #endif
 
-  REQUIRE(quill::testing::file_contains(file_contents, "\"\xc3\xa9tage\":\"7\""));
+  REQUIRE(quill::testing::file_contains(file_contents, "\"\xc3\xa9tage\":7"));
   REQUIRE(quill::testing::file_contains(file_contents_s, "Floor 7"));
 
   for (size_t i = 0; i < number_of_threads; ++i)
@@ -192,13 +192,11 @@ TEST_CASE("json_file_logging")
     {
       // check json log
       std::string expected_json_string = std::string{R"("logger":")"} + logger_name_prefix +
-        std::to_string(i) +
-        std::string{
-          "\",\"log_level\":\"INFO\",\"message\":\"Hello from thread {thread_index} this is "
-          "message {message_num} [{custom}, {double:.2f}]\","} +
-        std::string{R"("thread_index":")"} + std::to_string(i) +
-        std::string{R"(","message_num":")"} + std::to_string(j) + std::string{R"(","custom":"i: )"} +
-        std::to_string(j) + ", s: " + std::to_string(j) + std::string{R"(","double":"3.17")"};
+        std::to_string(i) + std::string{R"(","level":"INFO","message":"Hello from thread )"} +
+        std::to_string(i) + " this is message " + std::to_string(j) + " [i: " + std::to_string(j) +
+        ", s: " + std::to_string(j) + std::string{R"(, 3.17]","thread_index":)"} + std::to_string(i) +
+        std::string{R"(,"message_num":)"} + std::to_string(j) + std::string{R"(,"custom":"i: )"} +
+        std::to_string(j) + ", s: " + std::to_string(j) + std::string{R"(","double":3.17)"};
 
       REQUIRE(quill::testing::file_contains(file_contents, expected_json_string));
 
@@ -212,7 +210,7 @@ TEST_CASE("json_file_logging")
       REQUIRE(quill::testing::file_contains(file_contents_s, expected_string));
     }
 
-    std::string expected_no_args_json = R"("log_level":"INFO","message":"Hello from thread")";
+    std::string expected_no_args_json = R"("level":"INFO","message":"Hello from thread"})";
     std::string expected_no_args_fmt = "Hello from thread";
     REQUIRE(quill::testing::file_contains(file_contents, expected_no_args_json));
     REQUIRE(quill::testing::file_contains(file_contents_s, expected_no_args_fmt));
@@ -223,13 +221,12 @@ TEST_CASE("json_file_logging")
     REQUIRE(quill::testing::file_contains(file_contents_s, expected_non_printable_fmt));
 
     std::string expected_escaped_json =
-      R"("message":"json escaping {quoted}","quoted":"quote:\" slash:\\ backspace:\\x08 formfeed:\\x0C newline:\n carriage:\r tab:\t control:\\x01")";
+      R"(control:\\x01","quoted":"quote:\" slash:\\ backspace:\\x08 formfeed:\\x0C newline:\n carriage:\r tab:\t control:\\x01")";
     std::string expected_escaped_fmt = "json escaping quote:\" slash:\\ backspace:";
     REQUIRE(quill::testing::file_contains(file_contents, expected_escaped_json));
     REQUIRE(quill::testing::file_contains(file_contents_s, expected_escaped_fmt));
 
-    std::string expected_escaped_format_json =
-      R"("message":"format with \"quotes\" and a \\ backslash {value}","value":"7")";
+    std::string expected_escaped_format_json = R"("message":"format with \"quotes\" and a \\ backslash 7","value":7)";
     REQUIRE(quill::testing::file_contains(file_contents, expected_escaped_format_json));
     REQUIRE(
       quill::testing::file_contains(file_contents_s, "format with \"quotes\" and a \\ backslash 7"));
@@ -249,7 +246,7 @@ TEST_CASE("json_file_logging")
 #endif
 
     std::string expected_extras_json =
-      R"("message":"A {name} with {type} extras","name":"message","type":"json","_2":"1234","_3":"json_extra")";
+      R"("message":"A message with json extras","name":"message","type":"json","_2":1234,"_3":"json_extra")";
     std::string expected_extras_fmt =
       "A message with json extras [name: message, type: json, _2: 1234, _3: json_extra]";
     REQUIRE(quill::testing::file_contains(file_contents, expected_extras_json));
@@ -259,15 +256,15 @@ TEST_CASE("json_file_logging")
                                           "\"message\":\"indexed rate one then zero (1x)\""));
     REQUIRE(quill::testing::file_contains(file_contents_s, "indexed rate one then zero (1x)"));
 
-    REQUIRE(quill::testing::file_contains(
-      file_contents,
-      "\"message\":\"named rate {value} ({occurred}x)\",\"value\":\"42\",\"occurred\":\"1\""));
+    REQUIRE(quill::testing::file_contains(file_contents,
+                                          "\"message\":\"named rate 42 (1x)\","
+                                          "\"value\":42,\"occurred\":1}"));
     REQUIRE(quill::testing::file_contains(file_contents_s, "named rate 42 (1x)"));
 
-    REQUIRE(quill::testing::file_contains(
-      file_contents,
-      "\"message\":\"named collision {occurred} ({occurred_1}x)\",\"occurred\":\"user\","
-      "\"occurred_1\":\"1\""));
+    REQUIRE(quill::testing::file_contains(file_contents,
+                                          "\"message\":\"named collision user (1x)\","
+                                          "\"occurred\":\"user\","
+                                          "\"occurred_1\":1}"));
     REQUIRE(quill::testing::file_contains(file_contents_s, "named collision user (1x)"));
   }
 

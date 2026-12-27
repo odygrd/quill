@@ -164,12 +164,15 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
 ## JSON
 
 `JsonFileSink` and `JsonConsoleSink` write one object per line:
-`{"timestamp":"1795908492713818483","file_name":"main.cpp","line":"25","thread_id":"546036","logger":"app","log_level":"INFO","message":"{method} returned {status}","method":"POST","status":"200"}`.
+`{"timestamp":"2026-12-02T09:30:15.123456789Z","file_name":"main.cpp","line":"25","thread_id":"546036","logger":"app","level":"INFO","message":"POST returned 200","method":"POST","status":200}`.
 
-- `message` is the format string when the arguments have names, and each named argument becomes a
-  field, a string by default. With `{}` or `LOGV_*` it is the formatted message (before v15 the
-  format string, and no field had the values). Statements and argument names:
-  [features.md](features.md).
+- `message` is the formatted message, and each named argument has a field. Before v15 `message` was
+  the format string, the level key was `log_level`, the time was in nanoseconds since epoch and
+  every value was a string.
+  Statements and argument names: [features.md](features.md).
+- Grafana Loki, Elasticsearch, Vector and other tools read this layout through their collector, with
+  the configurations of [Logging Tools](https://quillcpp.readthedocs.io/en/latest/logging_tools.html).
+  Do not write a network sink for them. A logger can have a text sink and a JSON sink.
 - JSON sinks ignore the pattern. Give a logger that has only JSON sinks
   `quill::PatternFormatterOptions{""}`, so that no unused text line is formatted.
 - For other field names pass a `quill::JsonSinkConfig`, after the `FileSinkConfig` of
@@ -179,29 +182,32 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
     `set_logger_key`, `set_log_level_key`, `set_message_key` rename a field, read back by
     `timestamp_key()` to `message_key()`. An empty key leaves the field out. An empty message
     key, or two equal keys that are written, make the sink constructor throw `QuillError`.
-  - `set_formatted_message_key("body")` adds the formatted message, and `message` is then always the
-    format string. `formatted_message_key()` defaults to empty.
+  - `set_template_key("template")` (v15) adds the format string of a statement with named
+    arguments, to group its records by. `template_key()` defaults to empty, which leaves it out.
   - `set_mdc_key("context")` renames the nested object of the thread's MDC fields, whose values are
     strings. `mdc_key()` defaults to `mdc` (v15; before, JSON had no MDC fields). An empty key leaves
     it out.
   - `set_tags_key("labels")` (v15) renames the array of the statement's tags, `"tags":["net","tls"]`.
     `tags_key()` defaults to `tags`. An empty key leaves it out.
-  - `set_typed_values(true)` (v15) writes named arguments that are numbers or bools without quotes,
-    `"status":200`. Only a precision and `d`, `e`, `f` or `g` keep a value a number, `{ratio:.2f}`;
-    with any other format, `{status:x}`, it stays a string, as do `nan` and `inf`. `1.0` is written
-    as `1`: use `{ratio:.2f}` where the log store takes a field's type from its first value.
-    `{id:<}` keeps a 64-bit id a string. `typed_values()` defaults to `false`.
+  - `set_typed_values(false)` (v15) writes every value as a string, `"status":"200"`. By default,
+    `typed_values()` is `true`, numbers and bools have no quotes: only a precision and `d`, `e`, `f`
+    or `g` keep a value a number, `{ratio:.2f}`; with any other format, `{status:x}`, it stays a
+    string, as do `nan` and `inf`. `1.0` is written as `1`: use `{ratio:.2f}` where the log store
+    takes a field's type from its first value. `{id:<}` keeps a 64-bit id a string.
   - `set_log_level_description(quill::LogLevel::Warning, "WARN")` and
     `log_level_description(level)`: the name of a level in this sink; an empty one keeps the
     backend's name.
-  - `set_timestamp_format()` and `timestamp_format()`: `JsonSinkConfig::TimestampFormat::EpochNanoseconds`
-    (default) or `Rfc3339Utc`, `2026-12-02T09:30:15.123456789Z`, which assumes Unix-epoch
-    timestamps.
+  - `set_timestamp_format()` and `timestamp_format()`: `JsonSinkConfig::TimestampFormat::Rfc3339Utc`
+    (default since v15), which assumes Unix-epoch timestamps, or `EpochNanoseconds`,
+    `1796203815123456789`.
 - An argument named like a key of the record gets the first free suffix of `_1`, `_2`, ...
 - For another layout derive from the sink and override
   `generate_json_message(quill::LogRecord const& record, char const* message_format)`:
   [JSON Logging](https://quillcpp.readthedocs.io/en/latest/json_logging.html). `message_format` is
-  the format string: write `record.log_message` instead when `record.named_args` is null.
+  the format string and `record.log_message` the formatted message.
+- To mask a named argument, call the base function with a copy of the record that has other
+  `named_args`, `log_message = message_format` and `unquoted_named_args = 0`. Without the last two,
+  `message` shows the original value and a masked number is not valid JSON (v15).
 - In such an override, write `record.log_metadata->message_format()` unescaped only when
   `record.log_metadata->has_json_safe_format()` is true; escape any other string, including a
   `message_format` argument that is not that pointer, with `append_json_escaped`.

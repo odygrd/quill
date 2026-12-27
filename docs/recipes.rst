@@ -917,7 +917,12 @@ Output:
    00:00:00.000001200 WARNING   fifo   Almost full, level=14
    00:00:00.000002000 INFO      fifo   Cycle 500 (250x)
 
-``LOG_INFO_LIMIT`` measures real time, so rate limits use ``LOG_INFO_LIMIT_AT`` with the simulation time.
+.. note::
+
+   ``LOG_INFO_LIMIT`` and the other ``LOG_<LEVEL>_LIMIT`` macros measure real time, also with a custom clock: with a
+   limit of one second, a simulated hour that takes one second to run logs only once or twice. Use the ``_LIMIT_AT``
+   macros with the simulation time and the interval in the same unit, see
+   :ref:`logging_macros:standard logging macros`.
 
 **SystemC and Verilator.** Both count the time in steps, which are 1 ps unless the model sets another resolution.
 

@@ -402,6 +402,8 @@ In addition to the highlights of the [Introduction](#-introduction):
   See [Backtrace Logging](https://quillcpp.readthedocs.io/en/latest/backtrace_logging.html)
 - **Multiple Output Sinks**: Console (with color), files (with rotation), structured
   [JSON](https://quillcpp.readthedocs.io/en/latest/json_logging.html), custom sinks and more.
+- **Logging Tools**: The JSON files work with Grafana Loki, Elasticsearch, Vector, OpenTelemetry and others.
+  See [Integrating with Logging Tools](https://quillcpp.readthedocs.io/en/latest/logging_tools.html).
 - **Log Filtering**: Process only relevant messages.
   See [Filters](https://quillcpp.readthedocs.io/en/latest/filters.html).
 - **Mapped Diagnostic Context (MDC)**: Thread-local key/value context attached automatically to subsequent log lines.
