@@ -75,6 +75,12 @@ the code stays the same:
    :language: cpp
    :linenos:
 
+A small tool can start the backend and create the logger in one call:
+
+.. literalinclude:: snippets/quill_docs_synchronous_simple_logger.cpp
+   :language: cpp
+   :linenos:
+
 - A log call takes microseconds instead of nanoseconds, more in a program with many threads, and threads that log at
   the same time wait for each other.
 - Loggers with the default clock get the time of the system clock, so the first log call does not wait 10 ms for the

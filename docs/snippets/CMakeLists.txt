@@ -38,6 +38,7 @@ set(EXAMPLE_TARGETS
         quill_docs_static_objects
         quill_docs_switchable_sink
         quill_docs_synchronous_logging
+        quill_docs_synchronous_simple_logger
         quill_docs_timestamp_types
         quill_docs_trivially_copyable_codec
         quill_docs_unit_test_logs

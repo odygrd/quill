@@ -112,7 +112,8 @@ target_link_libraries(app PRIVATE app_log) # every target that logs
 
 - A program of one `.cpp`: put the body of `init_logging()` at the top of `main()`.
 - Throwaway program: `quill/SimpleSetup.h` and `quill/LogMacros.h`, then `quill::simple_logger()`
-  (stdout), `simple_logger("stderr")` or `simple_logger("app.log")`, which starts the backend.
+  (stdout), `simple_logger("stderr")` or `simple_logger("app.log")`, which starts the backend. The
+  first call can take a `quill::BackendOptions`, `simple_logger("app.log", backend_options)` (v15).
 - Build: CMake target `quill::quill`, or `-std=c++17 -I<quill>/include -pthread`; MSVC
   `/std:c++17 /EHsc /I<quill>\include`.
 

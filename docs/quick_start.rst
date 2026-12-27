@@ -20,6 +20,8 @@ For one or two default loggers, call ``simple_logger()`` and use the recommended
    :language: cpp
    :linenos:
 
+The first call starts the backend. To configure it, pass :doc:`backend_options` as the second argument.
+
 **Windows.** With MSVC, compile UTF-8 source files with ``/utf-8`` to keep narrow string literals in UTF-8.
 For :ref:`console output <sink_types:consolesink>`, call ``SetConsoleOutputCP(CP_UTF8)``.
 ``simple_logger()`` takes a filename in the active code page. For other characters create a
