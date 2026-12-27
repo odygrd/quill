@@ -8,9 +8,9 @@
 
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
-#include "quill/Logger.h" // IWYU pragma: export
-#include "quill/backend/BackendOptions.h"
-#include "quill/backend/SignalHandler.h" // IWYU pragma: export
+#include "quill/Logger.h"                 // IWYU pragma: export
+#include "quill/backend/BackendOptions.h" // IWYU pragma: export
+#include "quill/backend/SignalHandler.h"  // IWYU pragma: export
 #include "quill/core/Attributes.h"
 #include "quill/core/FrontendOptions.h"
 #include "quill/core/LoggerBase.h"
@@ -88,18 +88,27 @@ QUILL_NODISCARD inline bool should_start_backend() noexcept
  * }
  * @endcode
  *
+ * To log without a backend thread, pass the options to the first call:
+ * @code
+ *   quill::BackendOptions backend_options;
+ *   backend_options.synchronous = true;
+ *   auto* logger = quill::simple_logger("stdout", backend_options);
+ * @endcode
+ *
  * @param output The output destination. Use "stdout" (default) or "stderr" for console output,
  *               or provide a filename for file output. The output name is also used as the logger name.
+ * @param backend_options Used when this call starts the backend, and ignored when it already runs.
  *
  * @return A pointer to the created or retrieved logger instance.
  */
-inline Logger* simple_logger(std::string const& output = "stdout")
+inline Logger* simple_logger(std::string const& output = "stdout",
+                             BackendOptions const& backend_options = BackendOptions{})
 {
   Logger* output_logger = detail::simple_logger_impl(output);
 
   if (detail::should_start_backend())
   {
-    Backend::start(BackendOptions{});
+    Backend::start(backend_options);
   }
 
   return output_logger;
@@ -115,17 +124,19 @@ inline Logger* simple_logger(std::string const& output = "stdout")
  * @param output The output destination. Use "stdout" (default) or "stderr" for console output,
  *               or provide a filename for file output. The output name is also used as the logger name.
  * @param signal_handler_options Signal handler configuration used when the backend is started.
+ * @param backend_options Used when this call starts the backend, and ignored when it already runs.
  *
  * @return A pointer to the created or retrieved logger instance.
  */
 inline Logger* simple_logger_with_signal_handler(std::string const& output = "stdout",
-                                                 SignalHandlerOptions const& signal_handler_options = SignalHandlerOptions{})
+                                                 SignalHandlerOptions const& signal_handler_options = SignalHandlerOptions{},
+                                                 BackendOptions const& backend_options = BackendOptions{})
 {
   Logger* output_logger = detail::simple_logger_impl(output);
 
   if (detail::should_start_backend())
   {
-    Backend::start(BackendOptions{}, signal_handler_options);
+    Backend::start(backend_options, signal_handler_options);
   }
 
   return output_logger;
