@@ -1,9 +1,4 @@
 <div align="center">
-  <!--
-  <meta name="description" content="C++ logging library for any application: one-line setup, {fmt} syntax, asynchronous with a few nanoseconds per log call.">
-  <meta name="keywords" content="C++, logging library, asynchronous logging, structured logging, JSON, spdlog alternative, high performance, low latency">
-  -->
-
   <h1>
     <img src="docs/quill_logo.png" alt="Quill C++ Logging Library" width="120" /><br>
     Quill
@@ -147,6 +142,9 @@ int main()
 2027-01-12 20:07:18.423476231 [48917] main.cpp:8                   LOG_INFO      Hello from Quill!
 ```
 
+[Build this example with CMake](https://quillcpp.readthedocs.io/en/latest/quick_start.html#build-with-cmake)
+or [install Quill with a package manager](#installation).
+
 Logging is asynchronous by default: a backend thread formats the messages and writes them, so a simple log call can
 take the calling thread only a few nanoseconds and detailed logging can stay in your fastest code paths.
 
@@ -248,6 +246,10 @@ per-sink filters. See
 </tr>
 </table>
 
+[eOn](https://github.com/TheochemUI/eOn/releases/tag/v2.12.0) switched its C++ simulation client from spdlog to Quill.
+[cactus-rt](https://github.com/cactusdynamics/cactus-rt#asynchronous-logging-integration-via-quill) uses Quill to log
+from real-time threads.
+
 > Using Quill? Click **Star** at the top of the [GitHub repository](https://github.com/odygrd/quill) to help other C++
 > developers discover it.
 
@@ -257,10 +259,10 @@ per-sink filters. See
 
 **One backend thread for your logs, metrics, data files and packet captures.**
 
-By default, every call below costs your thread one thing: encoding its arguments into a lock-free queue of its own,
-which for most types is a plain copy. The backend thread formats, merges everything in timestamp order across all
-threads and does the I/O, so where a record goes, to a file, a terminal or a metrics collector, does not change what
-it costs your thread.
+By default, each thread copies the arguments into its own lock-free queue. The backend merges records by timestamp,
+formats them and writes the output. If a slow destination fills a queue, the
+[queue policy](https://quillcpp.readthedocs.io/en/latest/frontend_options.html) determines whether it grows, the
+caller waits or the record is dropped.
 
 | Use Quill to                                                                                                                                                                                                                                     | Your thread calls                                               | The backend thread writes                                                                       |
 |:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------|:------------------------------------------------------------------------------------------------|
@@ -280,12 +282,12 @@ it costs your thread.
 
 ### Installation
 
-Install Quill with the package manager of your choice:
+Replace `x.y.z` with a Quill version available from your package manager.
 
 |      Package Manager      |              Installation Command              |
 |:-------------------------:|:----------------------------------------------:|
 |           vcpkg           |             `vcpkg install quill`              |
-|           Conan           |             `conan install quill`              |
+|          Conan 2          |     `conan install --requires=quill/x.y.z`     |
 |         Homebrew          |              `brew install quill`              |
 |       Meson WrapDB        |           `meson wrap install quill`           |
 |           Conda           |      `conda install -c conda-forge quill`      |
