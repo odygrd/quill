@@ -13,7 +13,9 @@
 #include "quill/sinks/LogRecord.h"
 #include "quill/sinks/Sink.h" // IWYU pragma: export
 
-#include <optional>
+#ifndef QUILL_MODULE
+  #include <optional>
+#endif
 
 #if !defined(WIN32_LEAN_AND_MEAN)
   #define WIN32_LEAN_AND_MEAN
