@@ -207,8 +207,8 @@ is another name for ``fmt``. A type with an ``fmt::formatter`` needs only a ``qu
    :linenos:
 
 Define each formatter only once, for ``fmt`` or for ``fmtquill``. Text can differ in details: {fmt} writes ``5µs`` where
-the bundled copy writes ``5us``. MSVC can report unreachable code in the {fmt} headers at ``/W4``: with ``/WX``, add
-``/wd4702``.
+the bundled copy writes ``5us``. MSVC can report unreachable code and constant conditions in the {fmt} headers at
+``/W4``: with ``/WX``, add ``/wd4702 /wd4127``.
 
 Using the C++20 Module
 ----------------------

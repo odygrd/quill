@@ -157,6 +157,9 @@ Changes what still compiles but works differently.
 - The JSON and logfmt sinks now also write the fields of `Logger::set_mdc()`, `"mdc":{"request_id":"42"}` or
   `request_id=42`, and the tags of a log statement, e.g. of `LOG_INFO_TAGS`, `"tags":["net","tls"]` or `tags=net,tls`.
   `JsonSinkConfig::set_mdc_key()` and `set_tags_key()` rename the JSON keys, or leave them out when the key is empty.
+- A named argument called `tags` or `mdc`, e.g. of `LOG_INFO(logger, "Saved {tags}", count)`, now has the key `tags_1`
+  or `mdc_1` in the JSON sinks, and `tags_1` in the logfmt sinks, because the sinks write these keys themselves. To keep
+  the old JSON key, give the sink's field another one, e.g. `JsonSinkConfig::set_tags_key("labels")`.
 - In a log statement with both `{}` and `{name}`, the value of a `{}` now has its position as the key, `"_0":"42"`, in
   the JSON and logfmt sinks and in `%(named_args)`. Before, its JSON key was empty, which some log systems reject.
 - A multi-line message with named arguments, e.g. `{text}` instead of `{}`, now also starts each line with the metadata,
@@ -165,6 +168,9 @@ Changes what still compiles but works differently.
 - Setting a logger to `LogLevel::None` now also stops its CSV rows and binary records. Code that sets the level of every
   logger of `Frontend::get_all_loggers()` can call the new `Frontend::set_log_level()` instead, which skips the loggers
   of `CsvWriter`, `BinaryWriter` and `PcapWriter`, as `Frontend::get_valid_logger()` now does.
+- The loggers of `BinaryWriter` and `PcapWriter` now start at `LogLevel::Info`, not `LogLevel::None`: code that logs
+  text to every logger of `Frontend::get_all_loggers()` now also writes it into their files. Skip the loggers whose
+  names start with `__binary__`, and those of `CsvWriter`, which start with `__csv__`.
 - With `SignalHandlerOptions`, the backend now writes the crash message itself, after the records logged before the
   crash. This also works when the crashing thread never logged or the program is already exiting.
   ([#1042](https://github.com/odygrd/quill/issues/1042))
