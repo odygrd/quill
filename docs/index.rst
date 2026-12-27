@@ -2,7 +2,7 @@
 
 .. meta::
    :google-site-verification: OdGHhtE4NLXZfqvQWdVxnV4z8MJeRUws09jAYCDjqhI
-   :description: Quill is an easy-to-use, ultra-low-latency asynchronous C++17 logging library for any application, with one-line setup, {fmt} syntax, JSON, metrics and extensible sinks.
+   :description: Quill is a header-only C++17 logging library with low-latency asynchronous logging, a synchronous mode, {fmt} syntax, structured JSON logs and metrics.
 
 .. _index:
 
@@ -11,7 +11,9 @@
 
 .. rst-class:: quill-home-intro
 
-A logging library for any application written in **C++17 or later**: one call sets up a logger, and the format strings use {fmt} syntax. Each thread only queues its log arguments, and one worker handles formatting and I/O.
+Quill is a logging library for **C++17 or later**. One call sets up a console or file logger. By default, a worker
+thread formats messages with {fmt} and writes them. :ref:`Build the example with CMake <quick_start:build with cmake>`
+or run it here.
 
 .. container:: quill-example
 

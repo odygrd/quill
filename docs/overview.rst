@@ -11,10 +11,9 @@ Overview
 Quill is a C++17 asynchronous logging and metrics library for any application. Its low call-site latency suits
 latency-sensitive code such as real-time engines, game servers and network stacks.
 
-- **Frontend:** the calling thread only captures metadata and a binary copy of the log arguments, or a compact
-  metric sample, into its own lock-free queue.
-- **Backend:** one worker thread formats logs, forwards metric samples and does all the I/O, so even the slowest
-  log line never blocks a hot thread on string conversion or disk writes.
+- **Frontend:** the calling thread writes log arguments and metadata or a compact metric sample to its own
+  lock-free queue.
+- **Backend:** one worker thread formats logs, forwards metric samples and does the I/O.
 - **Ordering:** the worker merges the events of all queues by timestamp, with a configurable grace period
   instead of per-call locking.
 - **Sinks** handle logs, metrics or both. Files, consoles, rotation, JSON, syslog, systemd, Android, Qt, the Windows

@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "Quill C++ Logging",
-  "description": "Asynchronous low-latency C++17 logging library. Logging threads write to per-thread lock-free queues and a backend thread formats messages with {fmt} syntax and writes them to console, file, rotating file and JSON sinks.",
+  "description": "Header-only C++17 logging and metrics library with one-call setup, {fmt} syntax, console and rotating file sinks, and structured JSON and logfmt output. Low-latency asynchronous logging is the default. Tools and tests can also log synchronously.",
   "folders": [
     "docs",
     "skills/quill"
@@ -28,11 +28,13 @@
     "users-api.rst"
   ],
   "rules": [
-    "Files that only log need just quill/Logger.h and quill/LogMacros.h",
-    "To log standard library types such as std::vector or std::map, include the matching header from quill/std/, for example quill/std/Vector.h",
+    "For a simple console or file example, include quill/SimpleSetup.h and quill/LogMacros.h. quill::simple_logger() and quill::simple_logger(\"app.log\") start the backend automatically.",
     "Use the v15 API: quill::Backend::start(), quill::Frontend::create_or_get_sink<T>(), and quill::Frontend::create_or_get_logger(). Do not use removed APIs such as quill::start(), quill::get_logger(), quill::Config, or handlers.",
-    "Call quill::Backend::start() once per process before logging; no records are written until the backend is running.",
-    "For user-defined types, specialize fmtquill::formatter<T> (not fmt::formatter or std::formatter) or define format_as(T), and specialize quill::Codec<T> with DeferredFormatCodec<T> (owning) or DirectFormatCodec<T> (non-owning).",
+    "For custom setup, call quill::Backend::start() once before logging. To run without a worker thread, set quill::BackendOptions::synchronous to true and pass the options to start().",
+    "Files that only log with macros need quill/Logger.h and quill/LogMacros.h.",
+    "To log standard library types such as std::vector or std::map, include the matching header from quill/std/, for example quill/std/Vector.h",
+    "For a custom class, define format_as(T) or specialize fmtquill::formatter<T>. With QUILL_FMT_EXTERNAL and {fmt} 12, you can reuse an existing fmt::formatter<T>.",
+    "A custom class also needs a quill::Codec<T> specialization. Use quill::DeferredFormatCodec<T> for owning types or quill::DirectFormatCodec<T> for non-owning types.",
     "Include quill/Backend.h, quill/Frontend.h, and quill/sinks/*.h only in a single setup translation unit or static library, never in headers included across the project.",
     "create_or_get_logger and create_or_get_sink return existing instances unchanged; call Frontend::remove_logger_blocking(logger) before recreating. Use LOG_WARNING, LOG_TRACE_L1, and LOG_CRITICAL (not LOG_WARN, LOG_TRACE, or LOG_FATAL)."
   ]

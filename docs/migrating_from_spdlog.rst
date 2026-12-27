@@ -14,7 +14,8 @@ thread formats the messages and writes them, so your threads do not:
    auto* logger = quill::simple_logger(); // or quill::simple_logger("app.log")
    LOG_INFO(logger, "Request {} done", 42);
 
-With spdlog the calling thread formats each message, even with an asynchronous logger.
+With spdlog the calling thread formats each message, even with an asynchronous logger. Compare
+:doc:`log call latency <benchmarks_latency>` and :doc:`file throughput <benchmarks_throughput>` on Linux and Windows.
 
 Quill v15 adds features that spdlog already had: synchronous logging without a second thread, sinks for Qt, the Windows
 debugger and the Windows Event Log, flushing by severity, and levels per logger from an environment variable.

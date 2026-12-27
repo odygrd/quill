@@ -1,4 +1,4 @@
-.. title:: Installing
+.. title:: Installing Quill with CMake or a Package Manager
 
 .. meta::
    :description: Install Quill for C++ with vcpkg, Conan, Homebrew, Conda, Meson, Bazel, CMake, a Linux distribution package, or directly from source.
@@ -6,8 +6,9 @@
 Installing
 ==========
 
-Install Quill with a package manager, build it from source for a newer branch or local patches, or vendor it
-inside your project. The optional C++20 module requires a source build.
+For a new CMake project, :ref:`fetch Quill at configure time <quick_start:build with cmake>` or install it with
+a package manager. You can also build from source or vendor Quill in your project. The optional C++20 module
+requires a source build.
 
 Package Managers
 ----------------
@@ -16,7 +17,7 @@ Package Managers
 Package Manager              Installation Command
 ===========================  ================================================
 vcpkg                        ``vcpkg install quill``
-Conan                        ``conan install quill``
+Conan 2                      ``conan install --requires=quill/x.y.z``
 Homebrew                     ``brew install quill``
 Meson WrapDB                 ``meson wrap install quill``
 Conda                        ``conda install -c conda-forge quill``
@@ -31,7 +32,8 @@ Alpine 3.25+                 ``apk add quill-dev``
 FreeBSD                      ``pkg install quill-logging-library``
 ===========================  ================================================
 
-The packages of Linux distributions and FreeBSD can be older than the latest release.
+Replace ``x.y.z`` with a version available from your package manager. The packages of Linux distributions and
+FreeBSD can be older than the latest release.
 
 Some targets need ``libatomic``. CMake and Meson link it when a test program needs it. Bazel cannot test the
 toolchain: build for such a target with ``--@quill//:link_libatomic``.

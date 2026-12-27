@@ -1,13 +1,13 @@
-.. title:: Quick Start
+.. title:: C++ Logging Quick Start with CMake
 
 .. meta::
-   :description: Get started with Quill, a C++17 logging library for any application, using a minimal C++ example with macros or function calls.
+   :description: Build a C++17 project with Quill and CMake. Log to the console and a file with simple_logger(), using macros or function calls.
 
 Quick Start
 ===========
 
-Start with a console or file logger. Use the full API when you need custom sinks, patterns, queues, multiple
-logger configurations or explicit control over startup and shutdown.
+Start with a console or file logger. You can :ref:`build the example with CMake <quick_start:build with cmake>`
+without installing Quill first.
 
 Coming from spdlog? :doc:`migrating_from_spdlog` maps its API to Quill's.
 
@@ -31,8 +31,38 @@ For function-call syntax, include ``quill/LogFunctions.h``.
    :language: cpp
    :linenos:
 
-See ``examples/simple_setup.cpp`` for a standalone example.
 See :doc:`macro_free_mode` for argument evaluation and performance differences.
+
+Build with CMake
+----------------
+
+Save the example as ``main.cpp`` and put this ``CMakeLists.txt`` beside it. CMake uses Git to fetch Quill.
+
+.. parsed-literal::
+
+   cmake_minimum_required(VERSION 3.14)
+   project(hello LANGUAGES CXX)
+
+   include(FetchContent)
+   FetchContent_Declare(quill
+     GIT_REPOSITORY https://github.com/odygrd/quill.git
+     GIT_TAG |release|
+     GIT_SHALLOW TRUE)
+   FetchContent_MakeAvailable(quill)
+
+   add_executable(hello main.cpp)
+   target_link_libraries(hello PRIVATE quill::quill)
+
+.. code-block:: bash
+
+   cmake -S . -B build
+   cmake --build build --config Release
+
+Run ``./build/hello`` or, with the Visual Studio generator, ``.\build\Release\hello.exe``.
+The console and file example prints ``Hello from Quill!`` and writes a warning to ``test.log``.
+
+If you already :doc:`installed Quill <installing>`, replace the block from ``include(FetchContent)`` through
+``FetchContent_MakeAvailable(quill)`` with ``find_package(quill REQUIRED)``.
 
 Architecture Overview
 ---------------------
@@ -44,6 +74,7 @@ The :doc:`overview` shows the queue and record layout. A small tool or a test ca
 Detailed Setup
 --------------
 
+Use the full API for custom sinks, patterns, queues, multiple logger configurations or explicit startup and shutdown.
 Start the backend, create one or more sinks, then create the logger. Translation units that log need only
 ``quill/LogMacros.h`` and ``quill/Logger.h``. For larger projects, compile initialization once in a small
 static library, as in the `recommended usage example <https://github.com/odygrd/quill/tree/master/examples/recommended_usage>`_.
