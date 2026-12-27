@@ -106,6 +106,45 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      62.4,
+      125.3,
+      175.8,
+      254.5,
+      473.6,
+      1699.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      100.4,
+      189.3,
+      225.2,
+      297.9,
+      546.3,
+      1455.6
+     ],
+     "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      187.7,
+      208.3,
+      235.5,
+      285.9,
+      491.0,
+      4757.5
+     ],
+     "runs": 3
+    },
+    {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
@@ -230,6 +269,19 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      63.5,
+      117.7,
+      165.5,
+      279.9,
+      423.7,
+      1837.0
+     ],
+     "runs": 3
+    },
+    {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
@@ -239,6 +291,32 @@
       195.3,
       389.5,
       1803.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      306.0,
+      387.4,
+      459.5,
+      505.6,
+      676.5,
+      11313.0
+     ],
+     "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      443.8,
+      538.7,
+      605.5,
+      652.1,
+      781.3,
+      8259.6
      ],
      "runs": 3
     },
@@ -380,6 +458,45 @@
      "runs": 3
     },
     {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      130.2,
+      150.8,
+      174.7,
+      210.5,
+      339.1,
+      4184.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      69.4,
+      149.2,
+      190.4,
+      253.9,
+      469.8,
+      1414.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      110.1,
+      212.1,
+      271.3,
+      364.6,
+      723.2,
+      2579.8
+     ],
+     "runs": 3
+    },
+    {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
@@ -504,6 +621,19 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      97.1,
+      140.5,
+      200.2,
+      349.9,
+      542.5,
+      1971.6
+     ],
+     "runs": 3
+    },
+    {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
@@ -513,6 +643,32 @@
       229.5,
       415.0,
       1311.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      326.1,
+      406.9,
+      493.7,
+      543.6,
+      692.3,
+      11802.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      422.1,
+      520.3,
+      578.3,
+      614.7,
+      718.9,
+      13165.2
      ],
      "runs": 3
     },
@@ -876,6 +1032,45 @@
      "runs": 6
     },
     {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      196.4,
+      218.6,
+      250.1,
+      285.9,
+      495.3,
+      4453.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      122.1,
+      213.8,
+      268.6,
+      343.4,
+      714.5,
+      3602.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      142.1,
+      232.2,
+      302.2,
+      391.2,
+      736.8,
+      2409.4
+     ],
+     "runs": 6
+    },
+    {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
@@ -1013,6 +1208,45 @@
      "runs": 6
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      121.0,
+      188.3,
+      272.4,
+      417.2,
+      599.5,
+      2130.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      346.7,
+      433.5,
+      538.2,
+      606.0,
+      888.1,
+      12380.2
+     ],
+     "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      454.6,
+      558.3,
+      631.0,
+      685.8,
+      864.3,
+      10240.9
+     ],
+     "runs": 3
+    },
+    {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
@@ -1135,6 +1369,45 @@
       4503.1
      ],
      "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      178.0,
+      219.2,
+      258.2,
+      296.8,
+      441.6,
+      5320.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      142.1,
+      201.3,
+      277.8,
+      357.0,
+      610.9,
+      4665.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      151.9,
+      214.8,
+      302.7,
+      407.4,
+      868.1,
+      2667.1
+     ],
+     "runs": 6
     },
     {
      "name": "MS BinLog",
@@ -1274,6 +1547,19 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      128.0,
+      174.2,
+      241.4,
+      326.6,
+      493.2,
+      1490.9
+     ],
+     "runs": 3
+    },
+    {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
@@ -1283,6 +1569,32 @@
       321.7,
       495.3,
       3592.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      309.8,
+      399.3,
+      493.7,
+      558.3,
+      827.9,
+      8826.0
+     ],
+     "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      420.5,
+      521.9,
+      593.5,
+      636.9,
+      741.6,
+      4407.6
      ],
      "runs": 3
     },
@@ -1411,6 +1723,19 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      49.0,
+      53.7,
+      63.9,
+      74.0,
+      97.4,
+      513.5
+     ],
+     "runs": 3
+    },
+    {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
@@ -1420,6 +1745,19 @@
       79.2,
       104.8,
       687.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      73.2,
+      80.8,
+      103.7,
+      126.8,
+      180.8,
+      807.2
      ],
      "runs": 3
     },
@@ -1459,6 +1797,19 @@
       2134.5,
       2802.0,
       5008.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      2405.3,
+      2476.7,
+      2714.0,
+      3299.9,
+      4717.3,
+      17897.8
      ],
      "runs": 3
     }
@@ -1548,6 +1899,19 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      52.1,
+      56.3,
+      66.9,
+      74.4,
+      100.6,
+      876.0
+     ],
+     "runs": 3
+    },
+    {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
@@ -1557,6 +1921,19 @@
       106.5,
       130.1,
       608.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      332.0,
+      352.2,
+      370.8,
+      385.4,
+      430.9,
+      1618.1
      ],
      "runs": 3
     },
@@ -1596,6 +1973,19 @@
       8272.8,
       8722.2,
       13287.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      14495.7,
+      15722.3,
+      16854.0,
+      17840.2,
+      19552.6,
+      28396.7
      ],
      "runs": 3
     }
@@ -1685,6 +2075,19 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      57.3,
+      63.4,
+      75.0,
+      87.1,
+      123.1,
+      1125.1
+     ],
+     "runs": 6
+    },
+    {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
@@ -1694,6 +2097,19 @@
       83.1,
       110.8,
       382.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      77.6,
+      85.9,
+      109.4,
+      132.4,
+      183.1,
+      1069.2
      ],
      "runs": 3
     },
@@ -1733,6 +2149,19 @@
       1759.1,
       2267.1,
       4666.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      2469.1,
+      2560.9,
+      2970.5,
+      3610.3,
+      5070.1,
+      9899.2
      ],
      "runs": 3
     }
@@ -1822,6 +2251,19 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      59.6,
+      66.1,
+      80.5,
+      92.3,
+      158.7,
+      1038.4
+     ],
+     "runs": 6
+    },
+    {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
@@ -1831,6 +2273,19 @@
       106.0,
       128.0,
       719.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      334.2,
+      357.3,
+      384.3,
+      404.7,
+      497.0,
+      1616.0
      ],
      "runs": 3
     },
@@ -1872,6 +2327,19 @@
       9350.2
      ],
      "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      13458.2,
+      15869.7,
+      16669.7,
+      17936.0,
+      19996.9,
+      23468.7
+     ],
+     "runs": 3
     }
    ]
   },
@@ -2194,6 +2662,32 @@
      "runs": 6
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      79.8,
+      87.6,
+      102.2,
+      117.0,
+      159.0,
+      1199.1
+     ],
+     "runs": 6
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      114.8,
+      124.4,
+      155.5,
+      178.6,
+      236.7,
+      896.8
+     ],
+     "runs": 3
+    },
+    {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
@@ -2231,6 +2725,19 @@
       5688.3
      ],
      "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      2523.2,
+      2647.5,
+      3260.4,
+      3806.0,
+      5244.0,
+      9699.4
+     ],
+     "runs": 3
     }
    ]
   },
@@ -2318,6 +2825,19 @@
      "runs": 6
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      83.6,
+      90.7,
+      105.0,
+      118.6,
+      159.0,
+      724.1
+     ],
+     "runs": 6
+    },
+    {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
@@ -2329,6 +2849,19 @@
       990.1
      ],
      "runs": 6
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      342.4,
+      362.3,
+      384.4,
+      405.5,
+      517.5,
+      1605.6
+     ],
+     "runs": 3
     },
     {
      "name": "spdlog",
@@ -2368,6 +2901,19 @@
       11979.4
      ],
      "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      15032.7,
+      16570.1,
+      18052.8,
+      19439.2,
+      21933.9,
+      217784.0
+     ],
+     "runs": 3
     }
    ]
   },
@@ -2468,6 +3014,32 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      91.9,
+      110.5,
+      132.8,
+      148.6,
+      191.0,
+      490.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      107.9,
+      130.1,
+      165.2,
+      209.1,
+      297.5,
+      633.2
+     ],
+     "runs": 3
+    },
+    {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
@@ -2503,6 +3075,19 @@
       2446.2,
       3380.4,
       6765.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      2393.3,
+      2476.4,
+      2704.6,
+      3189.5,
+      4764.4,
+      8570.3
      ],
      "runs": 3
     }
@@ -2605,6 +3190,32 @@
      "runs": 3
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      84.9,
+      95.4,
+      114.6,
+      133.6,
+      179.1,
+      559.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      320.1,
+      340.2,
+      363.4,
+      380.9,
+      424.4,
+      1598.5
+     ],
+     "runs": 3
+    },
+    {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
@@ -2640,6 +3251,19 @@
       6369.8,
       6867.8,
       8699.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      14181.1,
+      15928.8,
+      17015.1,
+      18167.0,
+      20336.4,
+      28250.3
      ],
      "runs": 3
     }
@@ -2738,6 +3362,45 @@
       373.3,
       579.4,
       3138.6
+     ],
+     "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      242.5,
+      271.3,
+      310.9,
+      376.5,
+      495.3,
+      821.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      157.3,
+      191.5,
+      367.8,
+      454.1,
+      714.5,
+      3514.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      241.4,
+      298.4,
+      450.8,
+      658.6,
+      986.3,
+      6717.2
      ],
      "runs": 6
     },
@@ -2875,6 +3538,45 @@
       445.4,
       593.0,
       3288.3
+     ],
+     "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      169.3,
+      194.2,
+      251.7,
+      298.4,
+      390.6,
+      701.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      208.9,
+      264.2,
+      435.1,
+      537.1,
+      882.2,
+      3365.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      237.1,
+      302.2,
+      453.6,
+      664.6,
+      970.1,
+      1773.6
      ],
      "runs": 6
     },
@@ -3127,6 +3829,45 @@
      "runs": 6
     },
     {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      238.7,
+      264.8,
+      314.1,
+      392.8,
+      578.9,
+      1040.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      228.4,
+      300.0,
+      535.5,
+      648.3,
+      1086.2,
+      4203.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      285.4,
+      368.9,
+      703.1,
+      826.8,
+      1375.3,
+      5529.5
+     ],
+     "runs": 3
+    },
+    {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
@@ -3225,6 +3966,19 @@
      "runs": 6
     },
     {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      0.9,
+      1.0,
+      1.0,
+      1.0,
+      1.1,
+      2.1
+     ],
+     "runs": 3
+    },
+    {
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
@@ -3264,6 +4018,19 @@
      "runs": 6
     },
     {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      23.6,
+      24.3,
+      24.7,
+      25.8,
+      35.7,
+      59.1
+     ],
+     "runs": 6
+    },
+    {
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
@@ -3275,6 +4042,19 @@
       184.0
      ],
      "runs": 6
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      169.3,
+      172.6,
+      177.9,
+      184.4,
+      223.8,
+      539.2
+     ],
+     "runs": 3
     }
    ]
   },
@@ -3308,6 +4088,19 @@
       42.9
      ],
      "runs": 6
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      39.1,
+      42.9,
+      53.2,
+      55.3,
+      71.1,
+      166.6
+     ],
+     "runs": 3
     },
     {
      "name": "spdlog",
@@ -3375,6 +4168,32 @@
      "runs": 6
     },
     {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      231.1,
+      258.2,
+      316.8,
+      391.7,
+      568.0,
+      1081.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      185.0,
+      215.4,
+      318.5,
+      484.5,
+      732.4,
+      1253.8
+     ],
+     "runs": 6
+    },
+    {
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
@@ -3418,6 +4237,20 @@
       0.2,
       0.3,
       0.4
+     ],
+     "runs": 3,
+     "argument_evaluated": false
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.3,
+      1.7
      ],
      "runs": 3,
      "argument_evaluated": false
@@ -3505,6 +4338,34 @@
      ],
      "runs": 3,
      "argument_evaluated": true
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      103.9,
+      107.6,
+      108.2,
+      110.3,
+      129.4,
+      222.7
+     ],
+     "runs": 3,
+     "argument_evaluated": true
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      173.7,
+      175.7,
+      179.9,
+      186.8,
+      222.0,
+      407.5
+     ],
+     "runs": 3,
+     "argument_evaluated": true
     }
    ]
   }
@@ -3542,6 +4403,16 @@
      "elapsed_ms": 603.0,
      "producers_ms": 603.0,
      "runs": 3
+    },
+    {
+     "name": "CppLogging (binary log)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "logger": "CppLogging (binary log)",
+     "threads": 1,
+     "throughput": 6.12,
+     "elapsed_ms": 653.0,
+     "producers_ms": 652.0,
+     "runs": 6
     },
     {
      "name": "Quill",
@@ -3584,6 +4455,16 @@
      "runs": 3
     },
     {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "logger": "CppLogging",
+     "threads": 1,
+     "throughput": 1.41,
+     "elapsed_ms": 2837.0,
+     "producers_ms": 2831.0,
+     "runs": 3
+    },
+    {
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "logger": "Boost.Log",
@@ -3591,6 +4472,26 @@
      "throughput": 0.51,
      "elapsed_ms": 7865.0,
      "producers_ms": 7865.0,
+     "runs": 3
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "logger": "haclog",
+     "threads": 1,
+     "throughput": 0.42,
+     "elapsed_ms": 9604.0,
+     "producers_ms": 9549.0,
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "logger": "lwlog",
+     "threads": 1,
+     "throughput": 0.23,
+     "elapsed_ms": 17637.0,
+     "producers_ms": 17637.0,
      "runs": 3
     }
    ]
@@ -3616,6 +4517,16 @@
      "throughput": 14.38,
      "elapsed_ms": 278.0,
      "producers_ms": 278.0,
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (binary log)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "logger": "CppLogging (binary log)",
+     "threads": 4,
+     "throughput": 6.1,
+     "elapsed_ms": 655.0,
+     "producers_ms": 654.0,
      "runs": 3
     },
     {
@@ -3659,6 +4570,16 @@
      "runs": 3
     },
     {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "logger": "CppLogging",
+     "threads": 4,
+     "throughput": 1.32,
+     "elapsed_ms": 3036.0,
+     "producers_ms": 3030.0,
+     "runs": 3
+    },
+    {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "logger": "spdlog",
@@ -3676,6 +4597,26 @@
      "throughput": 0.52,
      "elapsed_ms": 7718.0,
      "producers_ms": 4817.0,
+     "runs": 3
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "logger": "haclog",
+     "threads": 4,
+     "throughput": 0.4,
+     "elapsed_ms": 10125.0,
+     "producers_ms": 10051.0,
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "logger": "lwlog",
+     "threads": 4,
+     "throughput": 0.22,
+     "elapsed_ms": 18315.0,
+     "producers_ms": 18315.0,
      "runs": 3
     }
    ]

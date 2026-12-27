@@ -93,6 +93,13 @@
                  - 91
                  - 97
                  - 234
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 88
+                 - 92
+                 - 99
+                 - 102
+                 - 1536
+                 - 1867
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                  - 97
                  - 100
@@ -100,6 +107,13 @@
                  - 104
                  - 1531
                  - 2163
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 125
+                 - 131
+                 - 145
+                 - 177
+                 - 210
+                 - 412
                * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                  - 165
                  - 171
@@ -107,6 +121,13 @@
                  - 1633
                  - 1783
                  - 3025
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 176
+                 - 190
+                 - 206
+                 - 213
+                 - 227
+                 - 257
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 1100
                  - 1138
@@ -221,6 +242,27 @@
                  - 130
                  - 130
                  - 210
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 140
+                 - 150
+                 - 150
+                 - 170
+                 - 802
+                 - 1012
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 90
+                 - 90
+                 - 160
+                 - 170
+                 - 220
+                 - 481
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 160
+                 - 170
+                 - 180
+                 - 180
+                 - 200
+                 - 210
                * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                  - 240
                  - 250
@@ -317,6 +359,27 @@
                  - 373
                  - 579
                  - 3139
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 242
+                 - 271
+                 - 311
+                 - 376
+                 - 495
+                 - 821
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 157
+                 - 192
+                 - 368
+                 - 454
+                 - 714
+                 - 3514
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 241
+                 - 298
+                 - 451
+                 - 659
+                 - 986
+                 - 6717
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 2974
                  - 3119
@@ -424,6 +487,13 @@
                  - 84
                  - 100
                  - 122
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 94
+                 - 98
+                 - 105
+                 - 110
+                 - 1580
+                 - 1931
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                  - 100
                  - 103
@@ -431,6 +501,20 @@
                  - 116
                  - 1572
                  - 2108
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 133
+                 - 139
+                 - 156
+                 - 175
+                 - 203
+                 - 378
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 160
+                 - 175
+                 - 193
+                 - 197
+                 - 207
+                 - 225
                * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                  - 168
                  - 174
@@ -538,6 +622,13 @@
                  - 50
                  - 50
                  - 60
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 110
+                 - 110
+                 - 120
+                 - 120
+                 - 130
+                 - 160
                * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
                  - 50
                  - 120
@@ -552,6 +643,20 @@
                  - 150
                  - 892
                  - 1162
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 90
+                 - 150
+                 - 160
+                 - 170
+                 - 451
+                 - 551
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 150
+                 - 150
+                 - 160
+                 - 170
+                 - 862
+                 - 1282
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                  - 60
                  - 130
@@ -655,6 +760,27 @@
                  - 445
                  - 593
                  - 3288
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 169
+                 - 194
+                 - 252
+                 - 298
+                 - 391
+                 - 702
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 209
+                 - 264
+                 - 435
+                 - 537
+                 - 882
+                 - 3366
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 237
+                 - 302
+                 - 454
+                 - 665
+                 - 970
+                 - 1774
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 2826
                  - 2973
@@ -687,7 +813,7 @@
 
          LOG_INFO(logger, "Logging int: {}, int: {}, vector: {}", i, j, v);
 
-      PlatformLab NanoLog, Reckless, BqLog, g3log and Iyengar NanoLog cannot log a ``std::vector`` and are not shown. Boost.Log cannot either; its benchmark writes each element into the record on the calling thread.
+      PlatformLab NanoLog, Reckless, BqLog, g3log, CppLogging, haclog, lwlog and Iyengar NanoLog cannot log a ``std::vector`` and are not shown. Boost.Log cannot either; its benchmark writes each element into the record on the calling thread.
 
       .. md-tab-set::
 
@@ -943,7 +1069,7 @@
 
          LOG_INFO(logger, "req={} latency={:.3f}ms endpoint={} trace={} region={} status={}", id, ms, endpoint, trace, region, status);
 
-      PlatformLab NanoLog, Iyengar NanoLog and Reckless cannot log a ``std::string_view``; they log the string it views, PlatformLab NanoLog as a C string and the others as a ``std::string``.
+      PlatformLab NanoLog, haclog, Iyengar NanoLog and Reckless cannot log a ``std::string_view``; they log the string it views, PlatformLab NanoLog and haclog as a C string and the others as a ``std::string``.
 
       .. md-tab-set::
 
@@ -1027,6 +1153,20 @@
                  - 138
                  - 1635
                  - 2102
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 113
+                 - 119
+                 - 152
+                 - 168
+                 - 1609
+                 - 1962
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 151
+                 - 161
+                 - 197
+                 - 219
+                 - 262
+                 - 453
                * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                  - 189
                  - 197
@@ -1034,6 +1174,13 @@
                  - 1676
                  - 1837
                  - 2939
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 246
+                 - 264
+                 - 279
+                 - 296
+                 - 380
+                 - 619
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                  - 124
                  - 221
@@ -1148,6 +1295,27 @@
                  - 130
                  - 130
                  - 220
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 190
+                 - 200
+                 - 200
+                 - 270
+                 - 842
+                 - 1262
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 200
+                 - 200
+                 - 210
+                 - 210
+                 - 220
+                 - 230
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 150
+                 - 180
+                 - 240
+                 - 351
+                 - 531
+                 - 601
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                  - 140
                  - 170
@@ -1251,6 +1419,27 @@
                  - 501
                  - 706
                  - 3101
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 239
+                 - 265
+                 - 314
+                 - 393
+                 - 579
+                 - 1041
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 228
+                 - 300
+                 - 536
+                 - 648
+                 - 1086
+                 - 4203
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 285
+                 - 369
+                 - 703
+                 - 827
+                 - 1375
+                 - 5530
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 3299
                  - 3446

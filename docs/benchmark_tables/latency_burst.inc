@@ -90,6 +90,13 @@
                        - 10.1
                        - 11.1
                        - 13.2
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 28.2
+                       - 28.6
+                       - 29.3
+                       - 30.8
+                       - 79.6
+                       - 124.5
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                        - 42.5
                        - 47.0
@@ -97,6 +104,13 @@
                        - 48.6
                        - 50.1
                        - 67.4
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 42.5
+                       - 48.8
+                       - 57.7
+                       - 64.4
+                       - 84.7
+                       - 102.3
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 57.0
                        - 63.0
@@ -118,6 +132,13 @@
                        - 257.9
                        - 269.9
                        - 284.5
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 936.4
+                       - 969.3
+                       - 982.1
+                       - 1013.0
+                       - 1104.4
+                       - 1259.9
                      * - `g3log <https://github.com/KjellKod/g3log>`__
                        - 987.1
                        - 1008.4
@@ -207,6 +228,13 @@
                        - 11.5
                        - 12.8
                        - 19.4
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 39.8
+                       - 42.3
+                       - 45.2
+                       - 52.4
+                       - 87.5
+                       - 138.4
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 55.1
                        - 60.8
@@ -221,6 +249,13 @@
                        - 185.4
                        - 194.9
                        - 210.0
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 360.4
+                       - 377.5
+                       - 391.5
+                       - 399.9
+                       - 414.2
+                       - 433.2
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 208.2
                        - 311.4
@@ -249,6 +284,13 @@
                        - 2502.0
                        - 2784.5
                        - 3050.2
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 5190.4
+                       - 5705.8
+                       - 5782.5
+                       - 5817.5
+                       - 5969.7
+                       - 6205.5
 
 
 
@@ -336,6 +378,13 @@
                        - 17.0
                        - 18.0
                        - 21.0
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 29.1
+                       - 29.6
+                       - 29.6
+                       - 29.6
+                       - 52.1
+                       - 69.6
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 36.6
                        - 38.6
@@ -343,6 +392,13 @@
                        - 41.6
                        - 53.1
                        - 68.6
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 38.6
+                       - 41.1
+                       - 44.1
+                       - 45.6
+                       - 54.1
+                       - 60.1
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 76.1
                        - 84.7
@@ -357,6 +413,13 @@
                        - 245.0
                        - 273.5
                        - 326.1
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 463.9
+                       - 484.9
+                       - 494.4
+                       - 504.4
+                       - 548.0
+                       - 586.6
                      * - `g3log <https://github.com/KjellKod/g3log>`__
                        - 629.2
                        - 651.2
@@ -446,6 +509,13 @@
                        - 13.0
                        - 13.5
                        - 16.5
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 30.6
+                       - 31.6
+                       - 32.6
+                       - 33.6
+                       - 57.6
+                       - 75.1
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 40.1
                        - 43.6
@@ -467,6 +537,13 @@
                        - 252.0
                        - 300.1
                        - 663.2
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 218.9
+                       - 229.4
+                       - 237.9
+                       - 242.5
+                       - 250.0
+                       - 257.0
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 548.5
                        - 595.6
@@ -488,6 +565,13 @@
                        - 1051.5
                        - 1090.5
                        - 1136.1
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 2325.9
+                       - 2853.4
+                       - 2898.5
+                       - 2918.0
+                       - 2990.1
+                       - 3111.9
 
 
 
@@ -554,6 +638,13 @@
                        - 23.8
                        - 30.4
                        - 41.2
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 49.0
+                       - 53.7
+                       - 63.9
+                       - 74.0
+                       - 97.4
+                       - 513.5
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 59.5
                        - 64.8
@@ -561,6 +652,13 @@
                        - 79.2
                        - 104.8
                        - 687.5
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 73.2
+                       - 80.8
+                       - 103.7
+                       - 126.8
+                       - 180.8
+                       - 807.2
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 258.3
                        - 281.3
@@ -582,6 +680,13 @@
                        - 2134.5
                        - 2802.0
                        - 5008.9
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 2405.3
+                       - 2476.7
+                       - 2714.0
+                       - 3299.9
+                       - 4717.3
+                       - 17897.8
 
 
                .. md-tab-item:: 4 Threads
@@ -643,6 +748,13 @@
                        - 23.7
                        - 30.1
                        - 168.1
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 52.1
+                       - 56.3
+                       - 66.9
+                       - 74.4
+                       - 100.6
+                       - 876.0
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 79.1
                        - 86.7
@@ -650,6 +762,13 @@
                        - 106.5
                        - 130.1
                        - 608.2
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 332.0
+                       - 352.2
+                       - 370.8
+                       - 385.4
+                       - 430.9
+                       - 1618.1
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 1146.3
                        - 1326.2
@@ -671,6 +790,13 @@
                        - 8272.8
                        - 8722.2
                        - 13287.2
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 14495.7
+                       - 15722.3
+                       - 16854.0
+                       - 17840.2
+                       - 19552.6
+                       - 28396.7
 
 
 
@@ -762,6 +888,13 @@
                        - 14.7
                        - 17.0
                        - 19.4
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 31.1
+                       - 31.9
+                       - 32.8
+                       - 33.4
+                       - 80.5
+                       - 132.3
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 55.4
                        - 59.7
@@ -769,6 +902,13 @@
                        - 65.6
                        - 109.5
                        - 142.0
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 51.7
+                       - 59.0
+                       - 65.6
+                       - 71.1
+                       - 88.6
+                       - 104.1
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                        - 103.7
                        - 122.2
@@ -797,6 +937,13 @@
                        - 863.3
                        - 883.5
                        - 899.2
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 941.6
+                       - 966.9
+                       - 982.9
+                       - 1014.8
+                       - 1140.6
+                       - 1277.2
                      * - `Boost.Log <https://www.boost.org>`__
                        - 1473.4
                        - 1519.1
@@ -879,6 +1026,13 @@
                        - 19.2
                        - 20.3
                        - 21.9
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 47.9
+                       - 50.8
+                       - 54.5
+                       - 61.9
+                       - 92.8
+                       - 163.7
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 53.4
                        - 58.6
@@ -893,6 +1047,13 @@
                        - 287.6
                        - 302.9
                        - 321.7
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 366.5
+                       - 384.3
+                       - 398.8
+                       - 407.2
+                       - 422.6
+                       - 444.2
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 210.5
                        - 367.7
@@ -921,6 +1082,13 @@
                        - 2352.3
                        - 2624.5
                        - 2903.6
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 4971.2
+                       - 5652.7
+                       - 5730.0
+                       - 5765.7
+                       - 5946.2
+                       - 6109.0
 
 
 
@@ -1001,6 +1169,20 @@
                        - 13.5
                        - 14.0
                        - 17.5
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 35.1
+                       - 35.6
+                       - 36.1
+                       - 48.1
+                       - 71.1
+                       - 94.7
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 33.1
+                       - 36.1
+                       - 36.6
+                       - 37.6
+                       - 50.6
+                       - 85.7
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 35.6
                        - 37.6
@@ -1036,6 +1218,13 @@
                        - 486.4
                        - 525.0
                        - 600.6
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 473.4
+                       - 492.4
+                       - 502.4
+                       - 514.5
+                       - 566.1
+                       - 595.6
                      * - `Boost.Log <https://www.boost.org>`__
                        - 724.4
                        - 747.4
@@ -1118,6 +1307,13 @@
                        - 14.0
                        - 14.5
                        - 17.0
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 35.1
+                       - 37.6
+                       - 39.1
+                       - 40.1
+                       - 52.1
+                       - 93.2
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 39.1
                        - 42.1
@@ -1139,6 +1335,13 @@
                        - 248.0
                        - 292.0
                        - 549.0
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 212.9
+                       - 224.4
+                       - 233.4
+                       - 238.4
+                       - 247.0
+                       - 255.5
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 538.5
                        - 584.6
@@ -1160,6 +1363,13 @@
                        - 953.3
                        - 990.4
                        - 1038.0
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 2366.5
+                       - 2911.0
+                       - 2956.1
+                       - 2979.6
+                       - 3253.6
+                       - 3352.3
 
 
 
@@ -1226,6 +1436,13 @@
                        - 38.4
                        - 51.0
                        - 413.3
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 57.3
+                       - 63.4
+                       - 75.0
+                       - 87.1
+                       - 123.1
+                       - 1125.1
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 64.0
                        - 70.3
@@ -1233,6 +1450,13 @@
                        - 83.1
                        - 110.8
                        - 382.8
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 77.6
+                       - 85.9
+                       - 109.4
+                       - 132.4
+                       - 183.1
+                       - 1069.2
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 306.8
                        - 334.8
@@ -1254,6 +1478,13 @@
                        - 1759.1
                        - 2267.1
                        - 4666.4
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 2469.1
+                       - 2560.9
+                       - 2970.5
+                       - 3610.3
+                       - 5070.1
+                       - 9899.2
 
 
                .. md-tab-item:: 4 Threads
@@ -1315,6 +1546,13 @@
                        - 32.7
                        - 41.9
                        - 407.0
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 59.6
+                       - 66.1
+                       - 80.5
+                       - 92.3
+                       - 158.7
+                       - 1038.4
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 73.7
                        - 83.8
@@ -1322,6 +1560,13 @@
                        - 106.0
                        - 128.0
                        - 719.9
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 334.2
+                       - 357.3
+                       - 384.3
+                       - 404.7
+                       - 497.0
+                       - 1616.0
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 1139.0
                        - 1322.8
@@ -1343,6 +1588,13 @@
                        - 5591.9
                        - 6327.1
                        - 9350.2
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 13458.2
+                       - 15869.7
+                       - 16669.7
+                       - 17936.0
+                       - 19996.9
+                       - 23468.7
 
 
 
@@ -1355,7 +1607,7 @@
 
          LOG_INFO(logger, "Logging int: {}, int: {}, vector: {}", i, j, v);
 
-      PlatformLab NanoLog, Reckless, BqLog, g3log and Iyengar NanoLog cannot log a ``std::vector`` and are not shown. Boost.Log cannot either; its benchmark writes each element into the record on the calling thread.
+      PlatformLab NanoLog, Reckless, BqLog, g3log, CppLogging, haclog, lwlog and Iyengar NanoLog cannot log a ``std::vector`` and are not shown. Boost.Log cannot either; its benchmark writes each element into the record on the calling thread.
 
       .. md-tab-set::
 
@@ -1861,7 +2113,7 @@
 
          LOG_INFO(logger, "req={} latency={:.3f}ms endpoint={} trace={} region={} status={}", id, ms, endpoint, trace, region, status);
 
-      PlatformLab NanoLog, Iyengar NanoLog and Reckless cannot log a ``std::string_view``; they log the string it views, PlatformLab NanoLog as a C string and the others as a ``std::string``.
+      PlatformLab NanoLog, haclog, Iyengar NanoLog and Reckless cannot log a ``std::string_view``; they log the string it views, PlatformLab NanoLog and haclog as a C string and the others as a ``std::string``.
 
       .. md-tab-set::
 
@@ -1942,6 +2194,13 @@
                        - 28.3
                        - 30.7
                        - 34.1
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 48.7
+                       - 49.6
+                       - 50.7
+                       - 51.6
+                       - 63.2
+                       - 162.3
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 75.5
                        - 80.1
@@ -1949,6 +2208,13 @@
                        - 87.2
                        - 135.4
                        - 175.5
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 70.6
+                       - 78.2
+                       - 84.5
+                       - 90.1
+                       - 117.9
+                       - 134.5
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 120.3
                        - 129.6
@@ -1970,6 +2236,13 @@
                        - 374.9
                        - 557.0
                        - 595.8
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 1006.9
+                       - 1019.1
+                       - 1039.7
+                       - 1066.5
+                       - 1190.4
+                       - 1344.3
                      * - `g3log <https://github.com/KjellKod/g3log>`__
                        - 1021.9
                        - 1035.3
@@ -2059,6 +2332,13 @@
                        - 47.0
                        - 49.5
                        - 50.7
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 70.4
+                       - 75.7
+                       - 82.0
+                       - 93.5
+                       - 115.0
+                       - 191.4
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 73.3
                        - 80.9
@@ -2073,6 +2353,13 @@
                        - 346.5
                        - 359.8
                        - 376.0
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 327.3
+                       - 342.2
+                       - 354.8
+                       - 362.7
+                       - 379.8
+                       - 405.4
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 209.3
                        - 484.2
@@ -2101,6 +2388,13 @@
                        - 2644.3
                        - 2902.3
                        - 3248.8
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 5514.9
+                       - 5984.6
+                       - 6085.1
+                       - 6139.8
+                       - 6315.1
+                       - 6539.7
 
 
 
@@ -2181,6 +2475,20 @@
                        - 18.5
                        - 19.0
                        - 21.5
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 42.1
+                       - 43.6
+                       - 44.6
+                       - 46.1
+                       - 49.1
+                       - 93.2
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 42.1
+                       - 43.1
+                       - 45.1
+                       - 54.6
+                       - 107.7
+                       - 132.7
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 49.1
                        - 51.6
@@ -2209,6 +2517,13 @@
                        - 288.0
                        - 317.6
                        - 387.2
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 533.0
+                       - 544.0
+                       - 554.0
+                       - 567.1
+                       - 613.2
+                       - 646.7
                      * - `g3log <https://github.com/KjellKod/g3log>`__
                        - 665.3
                        - 691.8
@@ -2298,6 +2613,13 @@
                        - 20.0
                        - 20.5
                        - 25.0
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 45.6
+                       - 47.6
+                       - 49.6
+                       - 50.6
+                       - 52.1
+                       - 108.7
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 50.6
                        - 54.1
@@ -2312,6 +2634,13 @@
                        - 170.8
                        - 183.3
                        - 196.9
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 199.9
+                       - 211.4
+                       - 220.4
+                       - 224.9
+                       - 233.4
+                       - 241.5
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 157.8
                        - 222.4
@@ -2340,6 +2669,13 @@
                        - 1082.5
                        - 1121.1
                        - 1168.2
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 2582.4
+                       - 3167.5
+                       - 3214.0
+                       - 3238.1
+                       - 3517.1
+                       - 3613.3
 
 
 
@@ -2413,6 +2749,20 @@
                        - 112.1
                        - 151.7
                        - 758.1
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 79.8
+                       - 87.6
+                       - 102.2
+                       - 117.0
+                       - 159.0
+                       - 1199.1
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 114.8
+                       - 124.4
+                       - 155.5
+                       - 178.6
+                       - 236.7
+                       - 896.8
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 350.8
                        - 371.4
@@ -2434,6 +2784,13 @@
                        - 2453.7
                        - 3142.7
                        - 5688.3
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 2523.2
+                       - 2647.5
+                       - 3260.4
+                       - 3806.0
+                       - 5244.0
+                       - 9699.4
 
 
                .. md-tab-item:: 4 Threads
@@ -2495,6 +2852,13 @@
                        - 55.2
                        - 72.1
                        - 759.5
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 83.6
+                       - 90.7
+                       - 105.0
+                       - 118.6
+                       - 159.0
+                       - 724.1
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 88.1
                        - 98.4
@@ -2502,6 +2866,13 @@
                        - 121.0
                        - 151.1
                        - 990.1
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 342.4
+                       - 362.3
+                       - 384.4
+                       - 405.5
+                       - 517.5
+                       - 1605.6
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 1200.6
                        - 1404.9
@@ -2523,6 +2894,13 @@
                        - 5199.7
                        - 6027.3
                        - 11979.4
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 15032.7
+                       - 16570.1
+                       - 18052.8
+                       - 19439.2
+                       - 21933.9
+                       - 217784.0
 
 
 
@@ -2616,6 +2994,13 @@
                        - 18.6
                        - 19.9
                        - 23.9
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 36.5
+                       - 38.2
+                       - 40.8
+                       - 44.2
+                       - 90.1
+                       - 139.8
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 63.5
                        - 68.8
@@ -2623,6 +3008,13 @@
                        - 78.3
                        - 121.7
                        - 157.5
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 63.2
+                       - 73.2
+                       - 89.5
+                       - 98.7
+                       - 145.0
+                       - 295.6
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                        - 72.3
                        - 86.2
@@ -2651,6 +3043,13 @@
                        - 922.3
                        - 942.0
                        - 964.4
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 928.1
+                       - 959.8
+                       - 975.0
+                       - 1002.0
+                       - 1098.9
+                       - 1265.4
                      * - `Boost.Log <https://www.boost.org>`__
                        - 1636.0
                        - 1681.0
@@ -2733,6 +3132,13 @@
                        - 25.7
                        - 27.6
                        - 35.2
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 51.4
+                       - 55.6
+                       - 62.2
+                       - 70.6
+                       - 102.7
+                       - 160.8
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 66.1
                        - 72.4
@@ -2747,6 +3153,13 @@
                        - 253.5
                        - 267.6
                        - 282.3
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 343.7
+                       - 359.8
+                       - 372.7
+                       - 379.9
+                       - 394.6
+                       - 419.4
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 216.2
                        - 503.1
@@ -2775,6 +3188,13 @@
                        - 2394.6
                        - 2656.9
                        - 2933.6
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 4848.1
+                       - 5647.9
+                       - 5730.7
+                       - 5765.8
+                       - 5912.4
+                       - 6392.8
 
 
 
@@ -2855,6 +3275,13 @@
                        - 15.0
                        - 15.5
                        - 17.0
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 32.6
+                       - 33.6
+                       - 35.1
+                       - 37.1
+                       - 49.6
+                       - 67.1
                      * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                        - 30.6
                        - 34.6
@@ -2869,6 +3296,13 @@
                        - 47.6
                        - 70.6
                        - 86.2
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 47.6
+                       - 55.6
+                       - 62.6
+                       - 73.1
+                       - 116.2
+                       - 150.3
                      * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                        - 76.6
                        - 85.2
@@ -2883,6 +3317,13 @@
                        - 250.5
                        - 292.0
                        - 342.1
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 481.4
+                       - 499.4
+                       - 513.0
+                       - 524.0
+                       - 559.1
+                       - 592.6
                      * - `g3log <https://github.com/KjellKod/g3log>`__
                        - 493.9
                        - 514.5
@@ -2972,6 +3413,13 @@
                        - 15.5
                        - 16.5
                        - 19.5
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 34.1
+                       - 35.6
+                       - 36.6
+                       - 38.1
+                       - 56.6
+                       - 82.7
                      * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                        - 45.6
                        - 48.1
@@ -2993,6 +3441,13 @@
                        - 255.5
                        - 322.6
                        - 619.2
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 219.4
+                       - 229.4
+                       - 236.9
+                       - 241.5
+                       - 249.0
+                       - 258.5
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 569.6
                        - 618.7
@@ -3014,6 +3469,13 @@
                        - 1020.4
                        - 1060.0
                        - 1110.1
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 2377.0
+                       - 2916.5
+                       - 2962.6
+                       - 2981.6
+                       - 3034.2
+                       - 3331.3
 
 
 
@@ -3087,6 +3549,20 @@
                        - 140.8
                        - 177.3
                        - 360.4
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 91.9
+                       - 110.5
+                       - 132.8
+                       - 148.6
+                       - 191.0
+                       - 490.5
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 107.9
+                       - 130.1
+                       - 165.2
+                       - 209.1
+                       - 297.5
+                       - 633.2
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 284.5
                        - 340.4
@@ -3108,6 +3584,13 @@
                        - 2446.2
                        - 3380.4
                        - 6765.5
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 2393.3
+                       - 2476.4
+                       - 2704.6
+                       - 3189.5
+                       - 4764.4
+                       - 8570.3
 
 
                .. md-tab-item:: 4 Threads
@@ -3176,6 +3659,20 @@
                        - 115.8
                        - 155.2
                        - 571.8
+                     * - `haclog <https://github.com/MuggleWei/haclog>`__
+                       - 84.9
+                       - 95.4
+                       - 114.6
+                       - 133.6
+                       - 179.1
+                       - 559.4
+                     * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                       - 320.1
+                       - 340.2
+                       - 363.4
+                       - 380.9
+                       - 424.4
+                       - 1598.5
                      * - `spdlog <https://github.com/gabime/spdlog>`__
                        - 1120.2
                        - 1299.4
@@ -3197,3 +3694,10 @@
                        - 6369.8
                        - 6867.8
                        - 8699.3
+                     * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                       - 14181.1
+                       - 15928.8
+                       - 17015.1
+                       - 18167.0
+                       - 20336.4
+                       - 28250.3

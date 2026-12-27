@@ -66,6 +66,13 @@
                  - 0.4
                  - 0.4
                  - 0.4
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 0.7
+                 - 0.7
+                 - 0.7
+                 - 0.7
+                 - 0.7
+                 - 0.7
                * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                  - 1.3
                  - 1.4
@@ -94,6 +101,13 @@
                  - 6.2
                  - 6.2
                  - 6.2
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 17.7
+                 - 17.8
+                 - 17.8
+                 - 17.9
+                 - 17.9
+                 - 18.0
                * - `Boost.Log <https://www.boost.org>`__
                  - 50.3
                  - 50.4
@@ -101,6 +115,13 @@
                  - 50.4
                  - 50.5
                  - 50.7
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 152.6
+                 - 153.8
+                 - 155.7
+                 - 165.0
+                 - 169.2
+                 - 170.8
 
 
          .. md-tab-item:: Cold
@@ -140,6 +161,13 @@
                  - 25
                  - 25
                  - 25
+                 - 27
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 25
+                 - 25
+                 - 26
+                 - 26
+                 - 26
                  - 27
                * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                  - 25
@@ -190,6 +218,20 @@
                  - 59
                  - 59
                  - 64
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 134
+                 - 138
+                 - 140
+                 - 143
+                 - 150
+                 - 270
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 171
+                 - 186
+                 - 204
+                 - 211
+                 - 230
+                 - 251
                * - `Boost.Log <https://www.boost.org>`__
                  - 208
                  - 217
@@ -249,6 +291,14 @@
                  - 0.4
                  - 0.4
                  - skipped
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 0.7
+                 - 0.7
+                 - 0.7
+                 - 0.7
+                 - 0.7
+                 - 0.7
+                 - skipped
                * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
                  - 1.3
                  - 1.3
@@ -304,6 +354,22 @@
                  - 89.5
                  - 89.5
                  - 89.5
+                 - evaluated
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 103.3
+                 - 103.3
+                 - 103.3
+                 - 103.3
+                 - 103.5
+                 - 103.6
+                 - evaluated
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 163.9
+                 - 164.4
+                 - 164.9
+                 - 165.3
+                 - 184.1
+                 - 186.1
                  - evaluated
 
 
@@ -378,6 +444,13 @@
                  - 1.6
                  - 1.6
                  - 1.6
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 1.7
+                 - 1.7
+                 - 1.7
+                 - 1.7
+                 - 1.7
+                 - 1.8
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                  - 2.3
                  - 2.3
@@ -399,6 +472,13 @@
                  - 4.8
                  - 4.8
                  - 4.8
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 18.6
+                 - 18.6
+                 - 18.6
+                 - 18.7
+                 - 18.7
+                 - 18.8
                * - `Boost.Log <https://www.boost.org>`__
                  - 39.2
                  - 39.2
@@ -406,6 +486,13 @@
                  - 39.2
                  - 39.2
                  - 39.2
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 102.0
+                 - 102.5
+                 - 103.3
+                 - 104.8
+                 - 106.1
+                 - 106.8
 
 
          .. md-tab-item:: Cold
@@ -499,6 +586,20 @@
                  - 50
                  - 50
                  - 50
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 90
+                 - 100
+                 - 100
+                 - 100
+                 - 170
+                 - 230
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 120
+                 - 120
+                 - 130
+                 - 130
+                 - 130
+                 - 190
                * - `Boost.Log <https://www.boost.org>`__
                  - 120
                  - 130
@@ -506,6 +607,13 @@
                  - 140
                  - 150
                  - 160
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 160
+                 - 160
+                 - 170
+                 - 180
+                 - 190
+                 - 200
 
 
          .. md-tab-item:: Expensive Argument
@@ -566,6 +674,14 @@
                  - 1.6
                  - 1.6
                  - skipped
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 1.7
+                 - 1.7
+                 - 1.7
+                 - 1.7
+                 - 1.7
+                 - 1.8
+                 - skipped
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                  - 2.1
                  - 2.1
@@ -613,6 +729,22 @@
                  - 71.7
                  - 71.7
                  - 71.7
+                 - evaluated
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 84.4
+                 - 84.4
+                 - 84.4
+                 - 84.5
+                 - 84.5
+                 - 84.6
+                 - evaluated
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 158.1
+                 - 158.8
+                 - 159.7
+                 - 168.9
+                 - 169.9
+                 - 170.7
                  - evaluated
 
 
@@ -666,6 +798,13 @@
                  - 0.9
                  - 0.9
                  - 1.3
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 0.9
+                 - 1.0
+                 - 1.0
+                 - 1.0
+                 - 1.1
+                 - 2.1
                * - `BqLog <https://github.com/Tencent/BqLog>`__
                  - 2.2
                  - 2.2
@@ -687,6 +826,13 @@
                  - 6.4
                  - 7.7
                  - 9.0
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 23.6
+                 - 24.3
+                 - 24.7
+                 - 25.8
+                 - 35.7
+                 - 59.1
                * - `Boost.Log <https://www.boost.org>`__
                  - 80.1
                  - 80.7
@@ -694,6 +840,13 @@
                  - 84.1
                  - 110.5
                  - 184.0
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 169.3
+                 - 172.6
+                 - 177.9
+                 - 184.4
+                 - 223.8
+                 - 539.2
 
 
          .. md-tab-item:: Cold
@@ -727,6 +880,13 @@
                  - 33
                  - 34
                  - 43
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 39
+                 - 43
+                 - 53
+                 - 55
+                 - 71
+                 - 167
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 48
                  - 64
@@ -762,6 +922,20 @@
                  - 87
                  - 187
                  - 381
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 231
+                 - 258
+                 - 317
+                 - 392
+                 - 568
+                 - 1081
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 185
+                 - 215
+                 - 318
+                 - 484
+                 - 732
+                 - 1254
                * - `Boost.Log <https://www.boost.org>`__
                  - 431
                  - 464
@@ -804,6 +978,14 @@
                  - 0.2
                  - 0.3
                  - 0.4
+                 - skipped
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 1.0
+                 - 1.0
+                 - 1.0
+                 - 1.0
+                 - 1.3
+                 - 1.7
                  - skipped
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
                  - 3.5
@@ -852,4 +1034,20 @@
                  - 86.6
                  - 94.8
                  - 193.2
+                 - evaluated
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 103.9
+                 - 107.6
+                 - 108.2
+                 - 110.3
+                 - 129.4
+                 - 222.7
+                 - evaluated
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 173.7
+                 - 175.7
+                 - 179.9
+                 - 186.8
+                 - 222.0
+                 - 407.5
                  - evaluated

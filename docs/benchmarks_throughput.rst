@@ -1,7 +1,7 @@
 .. title:: C++ Logging Throughput Benchmarks
 
 .. meta::
-   :description: How many log messages per second C++ logging libraries write to a file: Quill, spdlog, fmtlog, BqLog, XTR, NanoLog, MS BinLog, Reckless and Boost.Log, with one and four producer threads.
+   :description: How many log messages per second C++ logging libraries write to a file: Quill, spdlog, fmtlog, BqLog, XTR, NanoLog, MS BinLog, Reckless, Boost.Log, CppLogging, haclog and lwlog, with one and four producer threads.
 
 .. _benchmarks_throughput:
 
@@ -25,13 +25,16 @@ one has been written to the file. The shared settings, log pattern and message c
   disk, but :ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>` opens its log for
   synchronous writes.
 - **Queues:** each library's default type and size, as in the latency benchmarks, so fixed-size queues differ:
-  spdlog has 8,192 messages shared by all threads, XTR 256 KiB and fmtlog 1 MiB per thread, BqLog and Reckless
-  their default buffers. Quill's queue per thread, and the queues of MS BinLog and Boost.Log, grow instead. The
-  :doc:`library notes <benchmarks_library_notes>` give each library's settings.
+  spdlog has 8,192 messages shared by all threads, CppLogging 8,192 and lwlog 1,024, XTR has 256 KiB and fmtlog
+  and haclog 1 MiB per thread, BqLog and Reckless their default buffers. Quill's queue per thread, and the queues
+  of MS BinLog and Boost.Log, grow instead. The :doc:`library notes <benchmarks_library_notes>` give each
+  library's settings.
 - **Libraries shown:** only those that can wait until every message is written, so the elapsed time covers all
   of them. g3log and Iyengar NanoLog have no such call.
 - **Binary logs** are listed for reference but are not directly comparable with text output, so the chart leaves
   them out unless you include them.
+- **lwlog** writes most messages with the arguments of other messages, see its
+  :ref:`notes <benchmarks_library_notes:lwlog>`.
 - **MS BinLog's** result with four producers varies widely between runs on Windows, from about 30 to 67 million
   messages per second, as its queues grow during the run; its decoded log holds every message.
 
