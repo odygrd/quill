@@ -20,7 +20,7 @@ using namespace quill;
 TEST_CASE("json_typed_values")
 {
   static constexpr char const* typed_filename = "json_typed_values.json";
-  static constexpr char const* default_filename = "json_typed_values_default.json";
+  static constexpr char const* untyped_filename = "json_typed_values_untyped.json";
 
   // A check that also rejects a character of numbers
   BackendOptions backend_options;
@@ -39,13 +39,13 @@ TEST_CASE("json_typed_values")
   json_config.set_thread_id_key("");
   json_config.set_logger_key("");
   json_config.set_log_level_key("");
-  auto default_sink = Frontend::create_or_get_sink<JsonFileSink>(default_filename, file_config, json_config);
-
-  json_config.set_typed_values(true);
   auto typed_sink = Frontend::create_or_get_sink<JsonFileSink>(typed_filename, file_config, json_config);
 
+  json_config.set_typed_values(false);
+  auto untyped_sink = Frontend::create_or_get_sink<JsonFileSink>(untyped_filename, file_config, json_config);
+
   Logger* logger = Frontend::create_or_get_logger("json_typed_values_logger",
-                                                  {std::move(typed_sink), std::move(default_sink)});
+                                                  {std::move(typed_sink), std::move(untyped_sink)});
 
   // Numbers and bools, also with a decimal format
   LOG_INFO(logger, "a {status} {ok} {ratio} {delta} {max}", 200, true, 0.25, -5,
@@ -77,17 +77,17 @@ TEST_CASE("json_typed_values")
   Backend::stop();
 
   std::vector<std::string> const expected{
-    R"({"message":"a {status} {ok} {ratio} {delta} {max}",)"
+    R"({"message":"a 200 true 0.25 -5 18446744073709551615",)"
     R"("status":200,"ok":true,"ratio":0.25,"delta":-5,"max":18446744073709551615})",
-    R"({"message":"b {ms:.2f} {count:d} {size:e} {byte}",)"
+    R"({"message":"b 12.50 3 1.500000e+03 7",)"
     R"("ms":12.50,"count":3,"size":1.500000e+03,"byte":7})",
-    R"({"message":"c {text} {letter} {hex:x} {wide:3} {zeros:04} {sign:+} {left:<}",)"
+    R"({"message":"c 200 7 10 200 0007 +5 18446744073709551615",)"
     R"("text":"200","letter":"7","hex":"10","wide":"200","zeros":"0007","sign":"+5","left":"18446744073709551615"})",
-    R"({"message":"d {nan} {inf} {negative:.1f}","nan":"nan","inf":"inf","negative":"-inf"})",
-    "{\"message\":\"e {status} ({occurred}x)\",\"status\":200,\"occurred\":1}",
-    R"({"message":"f {status}","status":404})",
-    "{\"message\":\"g {\\uFFFD} {text}\",\"\xEF\xBF\xBD\":1,\"text\":\"2\"}",
-    R"({"message":"h {text} {delta} {status}","text":"ok","delta":"\\x2D5","status":200})"};
+    R"({"message":"d nan inf -inf","nan":"nan","inf":"inf","negative":"-inf"})",
+    "{\"message\":\"e 200 (1x)\",\"status\":200,\"occurred\":1}",
+    R"({"message":"f 404","status":404})",
+    "{\"message\":\"g 1 2\",\"\xEF\xBF\xBD\":1,\"text\":\"2\"}",
+    R"({"message":"h ok \\x2D5 200","text":"ok","delta":"\\x2D5","status":200})"};
 
   std::vector<std::string> const typed = testing::file_contents(typed_filename);
   REQUIRE_EQ(typed.size(), expected.size());
@@ -96,15 +96,15 @@ TEST_CASE("json_typed_values")
     REQUIRE_EQ(typed[i], expected[i]);
   }
 
-  // Every value is a string by default
-  std::string const expected_default{
-    R"({"message":"a {status} {ok} {ratio} {delta} {max}",)"
+  // Every value as a string
+  std::string const expected_untyped{
+    R"({"message":"a 200 true 0.25 -5 18446744073709551615",)"
     R"("status":"200","ok":"true","ratio":"0.25","delta":"-5","max":"18446744073709551615"})"};
 
-  std::vector<std::string> const untyped = testing::file_contents(default_filename);
+  std::vector<std::string> const untyped = testing::file_contents(untyped_filename);
   REQUIRE_EQ(untyped.size(), expected.size());
-  REQUIRE_EQ(untyped[0], expected_default);
+  REQUIRE_EQ(untyped[0], expected_untyped);
 
   testing::remove_file(typed_filename);
-  testing::remove_file(default_filename);
+  testing::remove_file(untyped_filename);
 }

@@ -71,7 +71,7 @@ TEST_CASE("json_console_logging")
   for (size_t i = 0; i < number_of_messages; ++i)
   {
     std::string const expected_format =
-      R"("logger_a","log_level":"INFO","message":"Hello log num [{{num}}, {{multiply}}, {{add}}]","num":"{}","multiply":"{}","add":"{}")";
+      R"("logger_a","level":"INFO","message":"Hello log num [{0}, {1}, {2}]","num":{0},"multiply":{1},"add":{2})";
     std::string const expected_string =
       fmtquill::format(fmtquill::runtime(expected_format), i, i * i, i + i);
 
@@ -79,5 +79,5 @@ TEST_CASE("json_console_logging")
   }
 
   REQUIRE(testing::file_contains(
-    file_contents, R"("message":"Reserved {timestamp} {timestamp_1} {logger}","timestamp_2":"user timestamp","timestamp_1":"user timestamp 1","logger_1":"user logger")"));
+    file_contents, R"("message":"Reserved user timestamp user timestamp 1 user logger","timestamp_2":"user timestamp","timestamp_1":"user timestamp 1","logger_1":"user logger")"));
 }

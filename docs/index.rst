@@ -146,7 +146,8 @@ on one worker.
       :heading-level: 3
 
    Send the same event to a rotating text file and a :doc:`JSON sink <json_logging>`
-   with named fields. Add a :doc:`custom sink <sinks>` for another destination.
+   with named fields, which :doc:`logging tools <logging_tools>` such as Grafana Loki and
+   Elasticsearch read. Add a :doc:`custom sink <sinks>` for another destination.
 
 .. container:: quill-card
 

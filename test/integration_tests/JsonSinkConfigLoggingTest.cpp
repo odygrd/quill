@@ -82,10 +82,9 @@ TEST_CASE("json_sink_config_logging")
 
   testing::CaptureStdout();
 
-  // Short keys, the time in RFC 3339 and no thread id
+  // Short keys and no thread id
   JsonSinkConfig console_config;
   console_config.set_timestamp_key("ts");
-  console_config.set_timestamp_format(JsonSinkConfig::TimestampFormat::Rfc3339Utc);
   console_config.set_thread_id_key("");
   console_config.set_log_level_key("severity");
 
@@ -94,13 +93,13 @@ TEST_CASE("json_sink_config_logging")
   // Every key renamed, and lower case level names
   JsonSinkConfig file_config;
   file_config.set_timestamp_key("when");
-  file_config.set_timestamp_format(JsonSinkConfig::TimestampFormat::Rfc3339Utc);
   file_config.set_file_name_key("src.file");
   file_config.set_line_key("src.line");
   file_config.set_thread_id_key("tid");
   file_config.set_logger_key("component");
   file_config.set_log_level_key("lvl");
   file_config.set_message_key("text");
+  file_config.set_template_key("format");
   file_config.set_log_level_description(LogLevel::Info, "info");
   file_config.set_log_level_description(LogLevel::Warning, "warn");
 
@@ -110,6 +109,7 @@ TEST_CASE("json_sink_config_logging")
 
   // No source location or thread id, and the time in nanoseconds since epoch
   JsonSinkConfig rotating_config;
+  rotating_config.set_timestamp_format(JsonSinkConfig::TimestampFormat::EpochNanoseconds);
   rotating_config.set_file_name_key("");
   rotating_config.set_line_key("");
   rotating_config.set_thread_id_key("");
@@ -119,7 +119,7 @@ TEST_CASE("json_sink_config_logging")
   // the file on the size of its configured layout
   RotatingFileSinkConfig rotating_sink_config;
   rotating_sink_config.set_open_mode('w');
-  rotating_sink_config.set_rotation_max_file_size(512);
+  rotating_sink_config.set_rotation_max_file_size(1024);
   auto rotating_sink = Frontend::create_or_get_sink<RotatingJsonFileSink>(
     rotating_filename, rotating_sink_config, rotating_config);
 
@@ -166,7 +166,7 @@ TEST_CASE("json_sink_config_logging")
   auto const source_line = [](size_t line_number) { return std::to_string(line_number); };
 #endif
 
-  std::string const info_args = R"("request_id":"7","user":"alice"})";
+  std::string const info_args = R"("request_id":7,"user":"alice"})";
 
   REQUIRE_EQ(console_contents.size(), 2);
   for (std::string& line : console_contents)
@@ -177,11 +177,11 @@ TEST_CASE("json_sink_config_logging")
   REQUIRE_EQ(console_contents[0],
              R"({"ts":"T","file_name":")" + source_file + R"(","line":")" + source_line(info_line) +
                R"(","logger":"json_sink_config_logger","severity":"INFO",)" +
-               R"("message":"Request {request_id} from {user} done",)" + info_args);
+               R"("message":"Request 7 from alice done",)" + info_args);
   REQUIRE_EQ(console_contents[1],
              R"({"ts":"T","file_name":")" + source_file + R"(","line":")" + source_line(warning_line) +
                R"(","logger":"json_sink_config_logger","severity":"WARNING",)" +
-               R"("message":"Slow {severity} request","severity_1":"user value"})");
+               R"("message":"Slow user value request",)" + R"("severity_1":"user value"})");
 
   std::vector<std::string> file_contents = testing::file_contents(filename);
   REQUIRE_EQ(file_contents.size(), 2);
@@ -194,11 +194,13 @@ TEST_CASE("json_sink_config_logging")
   REQUIRE_EQ(file_contents[0],
              R"({"when":"T","src.file":")" + source_file + R"(","src.line":")" + source_line(info_line) +
                R"(","tid":"N","component":"json_sink_config_logger","lvl":"info",)" +
-               R"("text":"Request {request_id} from {user} done",)" + info_args);
+               R"("text":"Request 7 from alice done",)" +
+               R"("format":"Request {request_id} from {user} done",)" + info_args);
   REQUIRE_EQ(file_contents[1],
              R"({"when":"T","src.file":")" + source_file + R"(","src.line":")" + source_line(warning_line) +
                R"(","tid":"N","component":"json_sink_config_logger","lvl":"warn",)" +
-               R"("text":"Slow {severity} request","severity":"user value"})");
+               R"("text":"Slow user value request","format":"Slow {severity} request",)" +
+               R"("severity":"user value"})");
 
   // The first record is in the file that was rotated, the second in the new one
   std::vector<std::string> rotated_contents = testing::file_contents(rotated_filename);
@@ -210,12 +212,12 @@ TEST_CASE("json_sink_config_logging")
 
   REQUIRE_EQ(rotated_contents[0],
              R"({"timestamp":"T","logger":"json_sink_config_logger_rotating","severity":"INFO",)"
-             R"("message":"Payload {payload}","payload":")" +
-               first_payload + R"("})");
+             R"("message":"Payload )" +
+               first_payload + R"(","payload":")" + first_payload + R"("})");
   REQUIRE_EQ(rotating_contents[0],
              R"({"timestamp":"T","logger":"json_sink_config_logger_rotating","severity":"WARNING",)"
-             R"("message":"Payload {payload}","payload":")" +
-               second_payload + R"("})");
+             R"("message":"Payload )" +
+               second_payload + R"(","payload":")" + second_payload + R"("})");
 
   testing::remove_file(filename);
   testing::remove_file(rotating_filename);

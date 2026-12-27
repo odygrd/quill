@@ -165,10 +165,10 @@ TEST_CASE("json_multi_line_metadata")
   std::vector<std::string> const file_contents_json = quill::testing::file_contents(json_filename);
   REQUIRE_EQ(file_contents_json.size(), 6);
 
-  expected_string = R"("logger":"logger_a","log_level":"INFO","message":"This is a multiline info message. Line 2: {val_1}. Line 3: {val_2}.","val_1":"data1","val_2":"data2"})";
+  expected_string = R"("logger":"logger_a","level":"INFO","message":"This is a multiline info message.\nLine 2: data1.\nLine 3: data2.","val_1":"data1","val_2":"data2"})";
   REQUIRE(quill::testing::file_contains(file_contents_json, expected_string));
 
-  expected_string = R"("logger":"logger_b","log_level":"INFO","message":"Another multiline info message. Line 2: [{val_1}] ","val_1":"data1"})";
+  expected_string = R"("logger":"logger_b","level":"INFO","message":"Another multiline info message.\nLine 2: [data1]\n","val_1":"data1"})";
   REQUIRE(quill::testing::file_contains(file_contents_json, expected_string));
 
   testing::remove_file(filename);

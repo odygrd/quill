@@ -416,8 +416,9 @@ TEST_CASE("json_sink_config_default_layout")
     {"id", "7"}, {"message", "taken"}, {"message_1", "also taken"}};
 
   std::string const expected =
-    R"({"timestamp":"1672533000000000001","file_name":"request.cpp","line":"42","thread_id":"4127",)"
-    R"("logger":"request handler","log_level":"INFO","message":"Request {id} done","id":"7",)"
+    R"({"timestamp":"2023-01-01T00:30:00.000000001Z","file_name":"request.cpp","line":"42",)"
+    R"("thread_id":"4127","logger":"request handler","level":"INFO","message":"Request 7 done",)"
+    R"("id":"7",)"
     R"("message_2":"taken","message_1":"also taken"})";
 
   REQUIRE_EQ(json_line("json_sink_config_default_layout.log", nullptr, quill::LogLevel::Info, "INFO", &named_args),
@@ -439,10 +440,9 @@ TEST_CASE("json_sink_config_default_layout")
 /***/
 TEST_CASE("json_sink_config_renames_keys_and_levels")
 {
-  // Renamed keys, fields left out, a level named for the sink and the time in RFC 3339
+  // Renamed keys, fields left out and a level named for the sink
   quill::JsonSinkConfig json_config;
   json_config.set_timestamp_key("ts");
-  json_config.set_timestamp_format(quill::JsonSinkConfig::TimestampFormat::Rfc3339Utc);
   json_config.set_file_name_key("");
   json_config.set_line_key("");
   json_config.set_thread_id_key("");
@@ -457,7 +457,7 @@ TEST_CASE("json_sink_config_renames_keys_and_levels")
   // Raw strings with escaped quotes stay out of the assertion macros, which MSVC's preprocessor misreads
   std::string const expected_named =
     R"({"ts":"2023-01-01T00:30:00.000000001Z","logger":"request handler","severity":"WARN",)"
-    R"("message":"Request {id} done","severity_1":"high","timestamp":"t","say \"hi\"":"x"})";
+    R"("message":"Request 7 done","severity_1":"high","timestamp":"t","say \"hi\"":"x"})";
   REQUIRE_EQ(json_line("json_sink_config_renames_keys_and_levels.log", json_config,
                        quill::LogLevel::Warning, "WARNING", &named_args),
              expected_named);
@@ -519,7 +519,7 @@ TEST_CASE("json_sink_config_rejects_two_fields_with_the_same_key")
   REQUIRE_THROWS_AS(quill::JsonConsoleSink{json_config}, quill::QuillError);
 
   json_config.set_logger_key("logger");
-  json_config.set_formatted_message_key("context");
+  json_config.set_template_key("context");
   json_config.set_mdc_key("context");
   REQUIRE_THROWS_AS(quill::JsonConsoleSink{json_config}, quill::QuillError);
 
@@ -535,8 +535,8 @@ TEST_CASE("json_sink_config_rejects_two_fields_with_the_same_key")
   swapped_config.set_message_key("logger");
 
   REQUIRE_EQ(json_line(filename, swapped_config, quill::LogLevel::Info, "INFO", nullptr),
-             R"({"timestamp":"1672533000000000001","file_name":"request.cpp","line":"42","thread_id":"4127",)"
-             R"("message":"request handler","log_level":"INFO","logger":"Request 7 done"})");
+             R"({"timestamp":"2023-01-01T00:30:00.000000001Z","file_name":"request.cpp","line":"42",)"
+             R"("thread_id":"4127","message":"request handler","level":"INFO","logger":"Request 7 done"})");
 }
 
 /***/
@@ -599,22 +599,23 @@ TEST_CASE("json_file_sink_that_throws_leaves_stdout_and_stderr_open")
 /***/
 TEST_CASE("json_sink_config_gives_a_named_argument_a_key_of_its_own")
 {
-  // The suffix of `src` skips both message keys and the key of another argument
+  // The suffix of `src` skips the keys of the message, of its format string and of another argument
   quill::JsonSinkConfig json_config;
+  json_config.set_timestamp_format(quill::JsonSinkConfig::TimestampFormat::EpochNanoseconds);
   json_config.set_file_name_key("");
   json_config.set_line_key("");
   json_config.set_thread_id_key("");
   json_config.set_logger_key("src");
   json_config.set_message_key("src_1");
-  json_config.set_formatted_message_key("src_3");
+  json_config.set_template_key("src_3");
 
   std::vector<std::pair<std::string, std::string>> const named_args{
     {"src", "42"}, {"src_2", "taken"}, {"timestamp", "t"}};
 
   REQUIRE_EQ(json_line("json_sink_config_gives_a_named_argument_a_key_of_its_own.log", json_config,
                        quill::LogLevel::Info, "INFO", &named_args),
-             R"({"timestamp":"1672533000000000001","src":"request handler","log_level":"INFO",)"
-             R"("src_1":"Request {id} done","src_3":"Request 7 done","src_4":"42","src_2":"taken","timestamp_1":"t"})");
+             R"({"timestamp":"1672533000000000001","src":"request handler","level":"INFO",)"
+             R"("src_1":"Request 7 done","src_3":"Request {id} done","src_4":"42","src_2":"taken","timestamp_1":"t"})");
 }
 
 /***/
@@ -661,7 +662,7 @@ TEST_CASE("json_message_format_keeps_embedded_nul")
     quill::LogLevel::Info, quill::MacroMetadata::Event::Log};
 
   std::string const rate_limited_message{R"json("message":"payload=A\u0000B (2x)")json"};
-  std::string const multiline_message{R"json("message":"A B\u0000{id}","id":"7")json"};
+  std::string const multiline_message{R"json("message":"A\nB\u00007","id":"7")json"};
 
   quill::FileSinkConfig config;
   config.set_open_mode('w');
@@ -675,7 +676,10 @@ TEST_CASE("json_message_format_keeps_embedded_nul")
     sink.write_log(record);
 
     record.log_metadata = &multiline_metadata;
-    record.log_message = multiline_format;
+    record.log_message = std::string_view{
+      "A\nB\0"
+      "7",
+      5};
     record.named_args = &named_args;
     sink.write_log(record);
 
@@ -691,12 +695,15 @@ TEST_CASE("json_message_format_keeps_embedded_nul")
   CHECK(quill::testing::file_contains(lines, multiline_message));
 
   {
-    quill::JsonFileSink sink{filename, config, quill::JsonSinkConfig{}};
+    quill::JsonSinkConfig json_config;
+    json_config.set_template_key("template");
+    quill::JsonFileSink sink{filename, config, json_config};
     write_lines(sink);
   }
+  std::string const multiline_template{R"json("message":"A\nB\u00007","template":"A B\u0000{id}","id":"7")json"};
   lines = quill::testing::file_contents(filename);
   CHECK(quill::testing::file_contains(lines, rate_limited_message));
-  CHECK(quill::testing::file_contains(lines, multiline_message));
+  CHECK(quill::testing::file_contains(lines, multiline_template));
 
   quill::testing::remove_file(filename);
 }

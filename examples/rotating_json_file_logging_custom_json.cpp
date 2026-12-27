@@ -25,7 +25,7 @@ class CustomJsonSink : public quill::RotatingJsonFileSink
 public:
   using quill::RotatingJsonFileSink::RotatingJsonFileSink;
 
-  void generate_json_message(quill::LogRecord const& record, char const* message_format) override
+  void generate_json_message(quill::LogRecord const& record, char const* /* message_format */) override
   {
     // e.g. custom time formatting
     std::time_t log_timestamp_seconds = static_cast<std::time_t>(record.log_timestamp / 1'000'000'000);
@@ -43,9 +43,8 @@ public:
     _json_message.append(fmtquill::format(R"(","line":"{}","thread_id":"{}","logger":")",
                                           record.log_metadata->line(), record.thread_id));
     append_json_escaped(_json_message, record.logger_name);
-    _json_message.append(fmtquill::format(R"(","log_level":"{}","message":")", record.log_level_description));
-    // the values of named arguments are added below, the values of {} arguments are only in the formatted message
-    append_json_escaped(_json_message, record.named_args ? std::string_view{message_format} : record.log_message);
+    _json_message.append(fmtquill::format(R"(","level":"{}","message":")", record.log_level_description));
+    append_json_escaped(_json_message, record.log_message);
     _json_message.append(std::string_view{"\""});
 
     // add log statement arguments as key-values to the json
