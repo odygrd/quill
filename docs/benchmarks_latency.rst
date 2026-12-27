@@ -63,8 +63,8 @@ rarely.
   least 4 MiB: 5 MiB on Linux Intel (1.25 MiB of L2), 8 MiB on Windows (the i5-12600K's E-cores have 2 MiB of L2,
   although the benchmarks run on its P-cores) and 4 MiB on AMD (1 MiB of L2). The logger's data then comes from
   the L3 cache or memory. The harness checks this before each run: a line read before the sweep reloads in about
-  8 ns on Linux Intel, an L3 hit, but in about 2 ns on AMD, an L2 hit, so on AMD the sweep leaves more in L2 and
-  the calls start less cold. On Windows it reloads in 9 to 20 ns, varying between runs: some runs also lose the
+  7 ns on Linux Intel, an L3 hit, but in about 2 ns on AMD, an L2 hit, so on AMD the sweep leaves more in L2 and
+  the calls start less cold. On Windows it reloads in 8 to 20 ns, varying between runs: some runs also lose the
   line's address translation, so the cold tables there vary more between runs.
 - **Kept warm:** the top of the calling thread's stack and the call's arguments, which a running thread always
   has in its cache, are read back before the call is timed. Everything that belongs to the logger stays cold,
@@ -87,8 +87,9 @@ runtime level check.
   2,000 samples. The loop alone, the **Timer only** row, takes one or two CPU cycles per call. The libraries a few
   tenths of a nanosecond above it check the level inline, or through a call to a small function (both NanoLogs):
   they differ by a cycle or two, as much from how the compiler arranged the benchmark loop for each library as
-  from the library, so their order is not a ranking. Three libraries do more than an inline check:
+  from the library, so their order is not a ranking. Four libraries do more than an inline check:
 
+  - MS BinLog's macro first calls a function that finds the calling thread's writer.
   - BqLog's fast mode macros leave the inline path for two function calls.
   - spdlog's log call is a function: its arguments are passed and the function is called before the level is
     checked.

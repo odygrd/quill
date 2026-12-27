@@ -344,7 +344,7 @@ activity distorts latency and throughput results.
   cmake -S . -B cmake-build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_CXX_COMPILER=<GCC from docs/benchmarks.rst> "-DCMAKE_CXX_FLAGS=-m64 -march=x86-64-v3"
   cmake --build cmake-build-release                 # never while a benchmark runs
-  python3 tools/run_all.py --passes 3               # latency and throughput, about 3 hours on Linux
+  python3 tools/run_all.py --passes 3               # latency and throughput, about 5 hours on Linux
   grep -l FAIL bench_results_*.txt                  # must print nothing
   python3 tools/generate_tables.py --stat best --format json > linux.json
 

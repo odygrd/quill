@@ -22,49 +22,49 @@
                  - elapsed time
                  - producers done
                * - `PlatformLab NanoLog (binary log) <https://github.com/PlatformLab/NanoLog>`__
-                 - 29.13
-                 - 137 ms
-                 - 129 ms
+                 - 31.35
+                 - 127 ms
+                 - 118 ms
                * - `MS BinLog (binary log) <https://github.com/Morgan-Stanley/binlog>`__
-                 - 18.03
-                 - 221 ms
-                 - 221 ms
+                 - 17.92
+                 - 223 ms
+                 - 223 ms
                * - `BqLog (binary log) <https://github.com/Tencent/BqLog>`__
-                 - 16.83
-                 - 237 ms
-                 - 237 ms
+                 - 17.57
+                 - 227 ms
+                 - 227 ms
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 7.76
-                 - 515 ms
-                 - 151 ms
+                 - 7.89
+                 - 507 ms
+                 - 146 ms
                * - `XTR <https://github.com/choll/xtr>`__
-                 - 7.70
+                 - 7.69
                  - 519 ms
-                 - 518 ms
+                 - 519 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 7.35
-                 - 543 ms
-                 - 543 ms
+                 - 7.32
+                 - 546 ms
+                 - 546 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 7.12
-                 - 561 ms
-                 - 197 ms
+                 - 7.20
+                 - 555 ms
+                 - 193 ms
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-                 - 3.31
-                 - 1208 ms
-                 - 1207 ms
+                 - 3.24
+                 - 1232 ms
+                 - 1232 ms
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                 - 3.16
-                 - 1266 ms
-                 - 1258 ms
+                 - 3.13
+                 - 1278 ms
+                 - 1269 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 2.37
-                 - 1685 ms
-                 - 1685 ms
+                 - 2.38
+                 - 1683 ms
+                 - 1683 ms
                * - `Boost.Log <https://www.boost.org>`__
                  - 0.66
-                 - 6076 ms
-                 - 6076 ms
+                 - 6082 ms
+                 - 6082 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -82,49 +82,49 @@
                  - elapsed time
                  - producers done
                * - `MS BinLog (binary log) <https://github.com/Morgan-Stanley/binlog>`__
-                 - 102.34
+                 - 102.01
                  - 39 ms
                  - 39 ms
                * - `PlatformLab NanoLog (binary log) <https://github.com/PlatformLab/NanoLog>`__
-                 - 29.44
+                 - 29.46
                  - 135 ms
-                 - 123 ms
+                 - 124 ms
                * - `BqLog (binary log) <https://github.com/Tencent/BqLog>`__
-                 - 16.78
-                 - 238 ms
-                 - 238 ms
+                 - 17.18
+                 - 232 ms
+                 - 232 ms
                * - `XTR <https://github.com/choll/xtr>`__
-                 - 7.57
-                 - 528 ms
-                 - 527 ms
+                 - 7.61
+                 - 525 ms
+                 - 524 ms
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 7.44
-                 - 537 ms
-                 - 40 ms
+                 - 7.50
+                 - 532 ms
+                 - 39 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 6.98
-                 - 572 ms
-                 - 572 ms
+                 - 7.11
+                 - 562 ms
+                 - 562 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 6.71
-                 - 596 ms
+                 - 6.85
+                 - 584 ms
                  - 53 ms
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-                 - 3.32
-                 - 1204 ms
-                 - 1204 ms
+                 - 3.25
+                 - 1230 ms
+                 - 1230 ms
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                 - 3.00
-                 - 1331 ms
-                 - 1296 ms
+                 - 2.94
+                 - 1362 ms
+                 - 1326 ms
                * - `Boost.Log <https://www.boost.org>`__
                  - 1.21
-                 - 3303 ms
-                 - 2006 ms
+                 - 3319 ms
+                 - 2036 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 0.69
-                 - 5763 ms
-                 - 5762 ms
+                 - 0.70
+                 - 5731 ms
+                 - 5730 ms
 
 
 
@@ -146,50 +146,50 @@
                  - million msg/second
                  - elapsed time
                  - producers done
-               * - `PlatformLab NanoLog (binary log) <https://github.com/PlatformLab/NanoLog>`__
-                 - 26.73
-                 - 149 ms
-                 - 148 ms
                * - `MS BinLog (binary log) <https://github.com/Morgan-Stanley/binlog>`__
-                 - 26.68
-                 - 149 ms
-                 - 149 ms
+                 - 27.72
+                 - 144 ms
+                 - 144 ms
+               * - `PlatformLab NanoLog (binary log) <https://github.com/PlatformLab/NanoLog>`__
+                 - 27.44
+                 - 145 ms
+                 - 144 ms
                * - `BqLog (binary log) <https://github.com/Tencent/BqLog>`__
-                 - 19.05
-                 - 210 ms
-                 - 209 ms
+                 - 20.34
+                 - 196 ms
+                 - 196 ms
                * - `XTR <https://github.com/choll/xtr>`__
-                 - 10.42
-                 - 383 ms
-                 - 383 ms
+                 - 10.72
+                 - 373 ms
+                 - 372 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 9.41
-                 - 425 ms
-                 - 424 ms
+                 - 9.92
+                 - 403 ms
+                 - 403 ms
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 9.31
-                 - 429 ms
-                 - 100 ms
+                 - 9.66
+                 - 414 ms
+                 - 96 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 8.29
-                 - 482 ms
-                 - 120 ms
+                 - 9.13
+                 - 438 ms
+                 - 117 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 4.88
-                 - 818 ms
-                 - 818 ms
+                 - 4.94
+                 - 809 ms
+                 - 809 ms
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                 - 4.33
-                 - 922 ms
-                 - 917 ms
+                 - 4.54
+                 - 880 ms
+                 - 874 ms
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-                 - 3.66
-                 - 1093 ms
-                 - 1093 ms
+                 - 3.70
+                 - 1082 ms
+                 - 1082 ms
                * - `Boost.Log <https://www.boost.org>`__
-                 - 1.19
-                 - 3354 ms
-                 - 3354 ms
+                 - 1.23
+                 - 3260 ms
+                 - 3260 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -207,49 +207,49 @@
                  - elapsed time
                  - producers done
                * - `MS BinLog (binary log) <https://github.com/Morgan-Stanley/binlog>`__
-                 - 138.22
-                 - 28 ms
-                 - 28 ms
+                 - 146.55
+                 - 27 ms
+                 - 27 ms
                * - `PlatformLab NanoLog (binary log) <https://github.com/PlatformLab/NanoLog>`__
-                 - 26.29
-                 - 152 ms
-                 - 151 ms
+                 - 27.25
+                 - 146 ms
+                 - 145 ms
                * - `BqLog (binary log) <https://github.com/Tencent/BqLog>`__
-                 - 19.90
-                 - 200 ms
-                 - 200 ms
+                 - 20.96
+                 - 190 ms
+                 - 190 ms
                * - `XTR <https://github.com/choll/xtr>`__
-                 - 10.29
-                 - 388 ms
-                 - 388 ms
+                 - 10.61
+                 - 376 ms
+                 - 376 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 9.29
-                 - 430 ms
-                 - 430 ms
+                 - 9.56
+                 - 418 ms
+                 - 418 ms
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 8.99
-                 - 445 ms
-                 - 26 ms
+                 - 9.39
+                 - 425 ms
+                 - 25 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 8.45
-                 - 473 ms
+                 - 8.75
+                 - 457 ms
                  - 33 ms
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                 - 4.11
-                 - 973 ms
-                 - 948 ms
+                 - 4.26
+                 - 940 ms
+                 - 916 ms
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-                 - 3.58
-                 - 1116 ms
-                 - 1116 ms
+                 - 3.62
+                 - 1106 ms
+                 - 1106 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 1.96
-                 - 2040 ms
-                 - 2040 ms
+                 - 2.06
+                 - 1944 ms
+                 - 1943 ms
                * - `Boost.Log <https://www.boost.org>`__
-                 - 1.27
-                 - 3141 ms
-                 - 1146 ms
+                 - 1.36
+                 - 2946 ms
+                 - 1141 ms
 
 
 
@@ -271,38 +271,38 @@
                  - million msg/second
                  - elapsed time
                  - producers done
-               * - `MS BinLog (binary log) <https://github.com/Morgan-Stanley/binlog>`__
-                 - 15.55
-                 - 257 ms
-                 - 257 ms
                * - `BqLog (binary log) <https://github.com/Tencent/BqLog>`__
-                 - 14.81
-                 - 270 ms
-                 - 270 ms
+                 - 15.27
+                 - 261 ms
+                 - 261 ms
+               * - `MS BinLog (binary log) <https://github.com/Morgan-Stanley/binlog>`__
+                 - 15.25
+                 - 262 ms
+                 - 261 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 6.25
-                 - 640 ms
-                 - 638 ms
+                 - 6.63
+                 - 603 ms
+                 - 603 ms
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 5.06
-                 - 789 ms
-                 - 157 ms
+                 - 5.29
+                 - 756 ms
+                 - 155 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 4.65
-                 - 860 ms
-                 - 188 ms
+                 - 4.90
+                 - 816 ms
+                 - 182 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 1.78
-                 - 2247 ms
-                 - 2244 ms
+                 - 2.01
+                 - 1991 ms
+                 - 1988 ms
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                 - 1.39
-                 - 2886 ms
-                 - 2869 ms
+                 - 1.44
+                 - 2786 ms
+                 - 2768 ms
                * - `Boost.Log <https://www.boost.org>`__
-                 - 0.50
-                 - 7941 ms
-                 - 7941 ms
+                 - 0.51
+                 - 7865 ms
+                 - 7865 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -320,34 +320,34 @@
                  - elapsed time
                  - producers done
                * - `MS BinLog (binary log) <https://github.com/Morgan-Stanley/binlog>`__
-                 - 67.27
-                 - 59 ms
-                 - 59 ms
+                 - 66.29
+                 - 60 ms
+                 - 60 ms
                * - `BqLog (binary log) <https://github.com/Tencent/BqLog>`__
-                 - 14.02
-                 - 285 ms
-                 - 285 ms
+                 - 14.38
+                 - 278 ms
+                 - 278 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 5.94
-                 - 673 ms
-                 - 673 ms
+                 - 6.09
+                 - 656 ms
+                 - 656 ms
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 5.02
-                 - 797 ms
-                 - 42 ms
+                 - 5.20
+                 - 769 ms
+                 - 43 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 4.47
-                 - 895 ms
-                 - 51 ms
+                 - 4.51
+                 - 886 ms
+                 - 49 ms
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                 - 1.34
-                 - 2979 ms
-                 - 2905 ms
+                 - 1.36
+                 - 2951 ms
+                 - 2881 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 0.80
-                 - 4982 ms
-                 - 4980 ms
+                 - 0.79
+                 - 5059 ms
+                 - 5056 ms
                * - `Boost.Log <https://www.boost.org>`__
-                 - 0.51
-                 - 7907 ms
-                 - 5353 ms
+                 - 0.52
+                 - 7718 ms
+                 - 4817 ms

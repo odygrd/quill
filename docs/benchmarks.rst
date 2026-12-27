@@ -25,8 +25,8 @@ Open-source C++ logging libraries compared on Linux with Intel and AMD CPUs (GCC
 .. rst-class:: quill-doc-cards quill-doc-cards-wide
 
 - :si-icon:`octicons/zap-16` :doc:`Log Call Latency <benchmarks_latency>` *How long a log call takes on the calling
-  thread for numbers, large strings, STL containers and mixed arguments: one call at a time, in bursts, with a cold
-  cache and for disabled statements.*
+  thread for numbers, large strings, STL containers, mixed arguments and many call sites: one call at a time, in
+  bursts, with a cold cache and for disabled statements.*
 - :si-icon:`octicons/pulse-16` :doc:`Throughput <benchmarks_throughput>` *How many messages per second each library
   writes to a log file, with one and four producer threads.*
 - :si-icon:`octicons/stopwatch-16` :doc:`Compile Time <benchmarks_compile_time>` *How long code full of log statements
@@ -91,7 +91,7 @@ System Configuration
 
    .. md-tab-item:: Linux Intel (GCC)
 
-      - **Quill Version:** v14.1.0
+      - **Quill Version:** v15.0.0
       - **OS:** Linux RHEL 9.4
       - **CPU:** Intel Core i5-12600 (12th Gen) @ 4.8 GHz
       - **Compiler:** GCC 14.2
@@ -107,10 +107,10 @@ System Configuration
 
    .. md-tab-item:: Linux AMD (GCC)
 
-      - **Quill Version:** v14.1.0
+      - **Quill Version:** v15.0.0
       - **OS:** AlmaLinux 10.3, kernel 6.12
       - **CPU:** AMD Ryzen 9 9950X (Zen 5), 16 cores on two CCDs of 8, up to 5.7 GHz
-      - **Memory:** 192 GB DDR5 (4 x 48 GB at 3600 MT/s)
+      - **Memory:** 128 GB DDR5 (4 x 32 GB at 3600 MT/s)
       - **Compiler:** GCC 14.4
       - **Build:** C++20, Release with ``-m64 -march=x86-64-v3``
       - **Benchmark-Tuned System:** Tuned like the Intel system: SMT off, CPUs 1 to 7 of the first CCD isolated, the
@@ -127,11 +127,11 @@ System Configuration
         .. code-block:: shell
 
            $ cat /proc/cmdline
-           BOOT_IMAGE=(mduuid/c664a571c4e960011000bff54003edea)/boot/vmlinuz-6.12.0-264.16.1.el10_3.x86_64 root=UUID=c848c135-dcd8-455f-8f69-f0ff6140339e ro rd.md.uuid=c664a571:c4e96001:1000bff5:4003edea nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
+           BOOT_IMAGE=(md/0)/boot/vmlinuz-6.12.0-264.24.1.el10_3.x86_64 root=UUID=8affd3cb-4b40-45c6-902f-8b4b90d6c360 ro console=tty0 console=ttyS0,115200n8 no_timer_check biosdevname=0 net.ifnames=0 rd.auto=1 rd.md=1 nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
 
    .. md-tab-item:: Windows Intel (MSVC)
 
-      - **Quill Version:** v14.1.0
+      - **Quill Version:** v15.0.0
       - **OS:** Windows 11 Home 26H2 (build 26300)
       - **CPU:** Intel Core i5-12600K (12th Gen), 6 P-cores + 4 E-cores, up to 4.9 GHz
       - **Compiler:** MSVC 19.44 (Visual Studio 2022)
@@ -141,8 +141,8 @@ System Configuration
         Linux; they run at high priority, with every benchmark thread pinned to its own P-core (no SMT siblings, no
         E-cores).
       - **Extra Runs:** the results that varied most between the three runs ran three more times, and their tables
-        show the best of six: the throughput of MS BinLog, spdlog and fmtlog, MS BinLog's cold cache tables, a few
-        burst and single call tables of other libraries, and the disabled statement of every library, Quill
-        included. Some of them still vary between two levels, such as MS BinLog's throughput with four threads.
+        show the best of six: for every library, Quill included, the disabled statement, the mixed arguments and
+        the cold cache tables of numbers and large strings; and one table each of g3log and spdlog, and two each of
+        fmtlog and MS BinLog. MS BinLog's throughput with four threads still varies between two levels.
       - **Not Built on Windows:** XTR (Linux and FreeBSD only), PlatformLab NanoLog (Linux only), Iyengar NanoLog
         (does not compile with MSVC) and Reckless (conflicts with the current Windows SDK headers).
