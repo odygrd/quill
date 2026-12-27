@@ -37,6 +37,12 @@ int main()
   // Exercise the exported initializer in an optimized MSVC module importer.
   quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
   quill::init_signal_handler();
+
+  // The module also has the sinks that exist only on Windows
+  auto debugger_sink =
+    quill::Frontend::create_or_get_sink<quill::WindowsDebuggerSink>("module_debugger_sink");
+  auto event_log_sink = quill::Frontend::create_or_get_sink<quill::WindowsEventLogSink>(
+    "module_event_log_sink", "quill_module_test");
 #else
   quill::Backend::start();
 #endif

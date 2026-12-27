@@ -259,6 +259,10 @@ using ostream_formatter = basic_ostream_formatter<char>;
 #include "quill/sinks/RotatingSink.h"
 #include "quill/sinks/Sink.h"
 #include "quill/sinks/StreamSink.h"
+#if defined(_WIN32)
+  #include "quill/sinks/WindowsDebuggerSink.h"
+  #include "quill/sinks/WindowsEventLogSink.h"
+#endif
 #include "quill/std/Array.h"
 #include "quill/std/Atomic.h"
 #include "quill/std/Bitset.h"
