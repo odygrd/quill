@@ -141,8 +141,8 @@ System Configuration
         Linux; they run at high priority, with every benchmark thread pinned to its own P-core (no SMT siblings, no
         E-cores).
       - **Extra Runs:** the results that varied most between the three runs ran three more times, and their tables
-        show the best of six: for every library, Quill included, the disabled statement, the mixed arguments and
-        the cold cache tables of numbers and large strings; and one table each of g3log and spdlog, and two each of
-        fmtlog and MS BinLog. MS BinLog's throughput with four threads still varies between two levels.
+        show the best of six: for every library, Quill included, the hot and cold disabled statement, the mixed
+        arguments and the cold cache tables of numbers and large strings; and one table each of g3log and spdlog, and
+        two each of fmtlog and MS BinLog. MS BinLog's throughput with four threads still varies between two levels.
       - **Not Built on Windows:** XTR (Linux and FreeBSD only), PlatformLab NanoLog (Linux only), Iyengar NanoLog
         (does not compile with MSVC) and Reckless (conflicts with the current Windows SDK headers).
