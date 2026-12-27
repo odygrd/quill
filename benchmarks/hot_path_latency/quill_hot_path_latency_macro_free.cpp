@@ -95,4 +95,9 @@ void quill_benchmark(std::vector<int32_t> const& thread_count_array, size_t num_
 }
 
 /***/
-int main() { quill_benchmark(THREAD_LIST_COUNT, ITERATIONS); }
+int main()
+{
+  // The main thread shares the first caller's CPU, and creates the logger on it
+  set_thread_affinity(1);
+  quill_benchmark(THREAD_LIST_COUNT, ITERATIONS);
+}

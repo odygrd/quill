@@ -25,6 +25,7 @@
 #include <limits>
 #include <memory>
 #include <random>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -92,10 +93,13 @@ inline uint64_t serialized_bench_clock() noexcept
 }
 
 /**
- * Maps the CPU numbers used by the benchmarks (0 = main thread, 1-4 = caller threads,
- * 5 = backend thread) to an OS logical processor.
+ * Maps the CPU numbers used by the benchmarks (1-4 = caller threads, 5 = backend thread) to an OS
+ * logical processor. The main thread uses CPU 1.
  *
- * Outside Windows this is the identity mapping.
+ * The environment variable BENCH_CPUS replaces the mapping with five other CPUs in that order, such
+ * as 8,9,10,11,24 to put the backend on another NUMA node.
+ *
+ * Without it, this is the identity mapping outside Windows.
  *
  * On Windows each benchmark CPU maps to the first logical processor of a distinct physical core,
  * preferring the highest performance efficiency class (P-cores on hybrid CPUs), so the benchmark
@@ -103,6 +107,37 @@ inline uint64_t serialized_bench_clock() noexcept
  */
 inline size_t bench_cpu(size_t cpu)
 {
+  static std::vector<size_t> const chosen_cpus = []()
+  {
+    std::string value;
+#if defined(_MSC_VER)
+    // MSVC warns about std::getenv()
+    char buffer[256]{};
+    size_t size{0};
+    (void)::getenv_s(&size, buffer, sizeof(buffer), "BENCH_CPUS");
+    value = buffer;
+#else
+    char const* const variable = std::getenv("BENCH_CPUS");
+    if (variable)
+    {
+      value = variable;
+    }
+#endif
+
+    std::vector<size_t> result;
+    std::istringstream list{value};
+    for (std::string item; std::getline(list, item, ',');)
+    {
+      result.push_back(std::stoul(item));
+    }
+    return result;
+  }();
+
+  if (!chosen_cpus.empty())
+  {
+    return chosen_cpus.at(cpu - 1);
+  }
+
 #if defined(_WIN32)
   static std::vector<size_t> const cpu_map = []()
   {
@@ -940,8 +975,8 @@ inline void run_benchmark_mode(char const* benchmark_name, SampleMode mode, int3
 {
   size_t const thread_count_size = static_cast<size_t>(thread_count);
 
-  // main thread affinity
-  set_thread_affinity(0);
+  // The main thread shares the first caller's CPU, as it only waits while the callers run
+  set_thread_affinity(1);
 
   double const ns_per_tick = ns_per_bench_clock_tick();
   warn_if_coarse_bench_clock(ns_per_tick, CallsPerSample);
