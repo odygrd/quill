@@ -330,8 +330,8 @@ Can several processes write to the same log file?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Yes, on a local disk, with a ``FileSink`` that keeps its default open mode and write buffer. Each process appends blocks
-of whole lines, so lines do not mix, except when a full disk cuts a write short. The lines of one process stay in order,
-but the file is not sorted by time.
+of whole lines, so lines do not mix, except when the system cuts a write short, such as on a full disk. The lines of
+one process stay in order, but the file is not sorted by time.
 
 Give each process its own file on a network drive, with open mode ``'w'``, or with a rotating sink: processes that
 rotate the same file lose lines without an error.

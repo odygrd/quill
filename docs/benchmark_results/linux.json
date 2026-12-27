@@ -36,7 +36,7 @@
       17.6,
       17.6,
       18.2,
-      43.6
+      44.8
      ],
      "runs": 3
     },
@@ -49,7 +49,7 @@
       18.2,
       18.2,
       19.4,
-      28.5
+      27.9
      ],
      "runs": 3
     },
@@ -75,7 +75,20 @@
       18.8,
       18.8,
       18.8,
-      26.0
+      22.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      18.2,
+      18.2,
+      18.8,
+      18.8,
+      22.4,
+      47.2
      ],
      "runs": 3
     },
@@ -88,20 +101,7 @@
       18.8,
       19.4,
       20.6,
-      29.1
-     ],
-     "runs": 3
-    },
-    {
-     "name": "BqLog",
-     "url": "https://github.com/Tencent/BqLog",
-     "values": [
-      18.2,
-      18.8,
-      30.3,
-      30.9,
-      31.5,
-      56.9
+      28.5
      ],
      "runs": 3
     },
@@ -109,7 +109,7 @@
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
-      43.6,
+      44.2,
       44.2,
       44.8,
       44.8,
@@ -123,11 +123,11 @@
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
       24.2,
-      59.4,
-      80.6,
-      112.7,
-      135.1,
-      313.1
+      61.8,
+      81.2,
+      109.6,
+      134.5,
+      326.4
      ],
      "runs": 3
     },
@@ -137,10 +137,10 @@
      "values": [
       83.0,
       84.2,
-      85.4,
+      84.8,
       86.6,
-      122.9,
-      1197.4
+      123.6,
+      1159.8
      ],
      "runs": 3
     },
@@ -150,10 +150,10 @@
      "values": [
       138.7,
       165.3,
-      197.4,
-      1140.4,
-      1347.6,
-      2662.4
+      198.7,
+      1132.6,
+      1309.4,
+      2336.6
      ],
      "runs": 3
     },
@@ -161,12 +161,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      1511.7,
-      1562.6,
-      1663.7,
-      2763.0,
-      2927.1,
-      3076.7
+      1525.6,
+      1578.9,
+      1687.3,
+      2761.7,
+      2918.0,
+      3085.2
      ],
      "runs": 3
     },
@@ -174,12 +174,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      859.4,
-      1735.8,
-      1887.2,
-      1921.7,
-      1986.5,
-      2228.8
+      869.1,
+      1732.8,
+      1892.0,
+      1929.6,
+      1997.4,
+      2210.6
      ],
      "runs": 3
     },
@@ -187,12 +187,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1728.5,
-      1826.0,
-      2999.8,
-      3037.9,
-      3103.3,
-      3252.9
+      1707.9,
+      1806.6,
+      3024.0,
+      3059.7,
+      3119.1,
+      3196.0
      ],
      "runs": 3
     }
@@ -224,21 +224,8 @@
       17.6,
       17.6,
       17.6,
-      42.4,
-      56.3
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Bounded Dropping Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      17.6,
-      18.2,
-      18.2,
-      19.4,
-      29.7,
-      46.6
+      39.4,
+      55.7
      ],
      "runs": 3
     },
@@ -249,9 +236,22 @@
       17.6,
       18.2,
       18.2,
-      24.2,
-      29.7,
-      95.1
+      18.2,
+      20.0,
+      28.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      17.6,
+      18.2,
+      18.2,
+      18.2,
+      27.3,
+      46.0
      ],
      "runs": 3
     },
@@ -264,7 +264,7 @@
       18.8,
       18.8,
       29.1,
-      43.6
+      46.6
      ],
      "runs": 3
     },
@@ -276,8 +276,8 @@
       18.8,
       18.8,
       19.4,
-      31.5,
-      79.3
+      20.6,
+      81.8
      ],
      "runs": 3
     },
@@ -286,11 +286,11 @@
      "url": "https://github.com/Tencent/BqLog",
      "values": [
       18.2,
-      19.4,
-      30.3,
-      30.9,
-      46.0,
-      104.2
+      18.8,
+      18.8,
+      29.7,
+      31.5,
+      67.8
      ],
      "runs": 3
     },
@@ -299,11 +299,11 @@
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
       64.8,
-      73.9,
-      78.1,
+      73.3,
+      77.5,
       80.6,
-      85.4,
-      121.1
+      84.8,
+      106.0
      ],
      "runs": 3
     },
@@ -311,12 +311,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      115.7,
-      127.2,
-      138.1,
-      166.6,
-      185.9,
-      1508.1
+      113.3,
+      122.9,
+      130.2,
+      153.8,
+      174.4,
+      1449.3
      ],
      "runs": 3
     },
@@ -324,12 +324,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      96.3,
-      142.3,
-      216.8,
-      241.7,
-      275.6,
-      356.7
+      97.5,
+      155.7,
+      219.8,
+      245.3,
+      294.9,
+      390.0
      ],
      "runs": 3
     },
@@ -337,12 +337,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      275.6,
-      328.3,
-      1795.1,
-      3088.2,
-      4835.5,
-      6097.0
+      277.4,
+      331.3,
+      2109.5,
+      3241.4,
+      4750.1,
+      5846.9
      ],
      "runs": 3
     },
@@ -350,12 +350,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      2470.4,
-      3604.2,
-      4569.6,
-      5258.2,
-      6407.7,
-      7270.2
+      2286.9,
+      3107.0,
+      4205.6,
+      4871.2,
+      6221.2,
+      7065.5
      ],
      "runs": 3
     },
@@ -363,12 +363,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      2622.4,
-      3797.4,
-      4694.4,
-      5191.0,
-      6071.6,
-      7044.3
+      2093.1,
+      3116.1,
+      4307.4,
+      4864.6,
+      5810.6,
+      6749.3
      ],
      "runs": 3
     },
@@ -376,12 +376,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      3483.1,
-      4272.8,
-      4826.4,
-      5165.6,
-      6169.1,
-      7450.1
+      3450.4,
+      4218.9,
+      4774.9,
+      5122.0,
+      6112.8,
+      7362.2
      ],
      "runs": 3
     }
@@ -406,15 +406,15 @@
      "runs": 3
     },
     {
-     "name": "Quill - Macro Free Mode",
+     "name": "Quill Bounded Dropping Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
+      18.8,
+      18.8,
       19.4,
-      20.0,
-      20.0,
-      20.0,
-      21.8,
-      61.2
+      19.4,
+      24.2,
+      43.6
      ],
      "runs": 3
     },
@@ -423,24 +423,24 @@
      "url": "https://github.com/odygrd/quill",
      "values": [
       19.4,
+      19.4,
       20.0,
       20.0,
-      20.0,
-      24.8,
-      33.3
+      25.4,
+      47.2
      ],
      "runs": 3
     },
     {
-     "name": "Quill Bounded Dropping Queue",
+     "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
       19.4,
-      19.4,
       20.0,
       20.0,
-      24.8,
-      44.2
+      20.6,
+      22.4,
+      89.6
      ],
      "runs": 3
     },
@@ -449,11 +449,11 @@
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
       19.4,
-      20.0,
+      19.4,
       20.0,
       20.6,
-      33.3,
-      91.5
+      30.9,
+      93.3
      ],
      "runs": 3
     },
@@ -465,8 +465,8 @@
       20.6,
       20.6,
       23.0,
-      49.1,
-      61.8
+      49.7,
+      59.4
      ],
      "runs": 3
     },
@@ -474,12 +474,12 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      20.0,
-      21.8,
-      32.1,
-      32.1,
+      20.6,
+      20.6,
+      21.2,
+      24.2,
       49.7,
-      66.0
+      57.5
      ],
      "runs": 3
     },
@@ -491,8 +491,8 @@
       47.2,
       47.8,
       48.5,
-      79.3,
-      89.0
+      78.7,
+      88.4
      ],
      "runs": 3
     },
@@ -500,12 +500,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      84.8,
+      84.2,
       85.4,
       86.6,
-      89.6,
-      124.8,
-      1179.2
+      89.0,
+      125.4,
+      1169.5
      ],
      "runs": 3
     },
@@ -513,12 +513,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      139.9,
-      166.6,
-      200.5,
-      1145.9,
-      1419.6,
-      2505.6
+      138.7,
+      165.3,
+      199.3,
+      1140.4,
+      1300.3,
+      2191.8
      ],
      "runs": 3
     },
@@ -526,12 +526,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      63.0,
-      85.4,
-      348.2,
-      411.2,
-      503.9,
-      675.9
+      61.2,
+      86.6,
+      353.1,
+      417.9,
+      499.1,
+      579.0
      ],
      "runs": 3
     },
@@ -539,12 +539,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      1289.4,
-      1330.0,
-      1413.6,
-      2574.6,
-      2676.4,
-      2820.5
+      1268.8,
+      1312.4,
+      1397.2,
+      2518.3,
+      2644.3,
+      2825.9
      ],
      "runs": 3
     },
@@ -552,12 +552,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      847.3,
-      1462.0,
-      1867.8,
-      1910.8,
-      1990.8,
-      2208.8
+      836.4,
+      1578.9,
+      1859.9,
+      1901.1,
+      1970.2,
+      2186.4
      ],
      "runs": 3
     },
@@ -565,12 +565,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1549.2,
-      1634.0,
-      2867.1,
-      2927.1,
-      3010.1,
-      3088.2
+      1527.4,
+      1625.6,
+      2928.3,
+      2990.7,
+      3080.3,
+      3186.9
      ],
      "runs": 3
     }
@@ -595,54 +595,15 @@
      "runs": 3
     },
     {
-     "name": "fmtlog",
-     "url": "https://github.com/MengRao/fmtlog",
-     "values": [
-      19.4,
-      20.0,
-      20.0,
-      25.4,
-      49.1,
-      103.0
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Unbounded Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      19.4,
-      20.0,
-      20.6,
-      30.3,
-      31.5,
-      89.0
-     ],
-     "runs": 3
-    },
-    {
-     "name": "XTR",
-     "url": "https://github.com/choll/xtr",
-     "values": [
-      20.0,
-      20.6,
-      22.4,
-      31.5,
-      52.7,
-      95.1
-     ],
-     "runs": 3
-    },
-    {
      "name": "Quill Bounded Dropping Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
+      18.8,
+      18.8,
       19.4,
-      20.0,
-      22.4,
+      20.6,
       32.1,
-      33.3,
-      59.4
+      48.5
      ],
      "runs": 3
     },
@@ -652,10 +613,49 @@
      "values": [
       19.4,
       20.0,
-      30.3,
+      20.0,
+      21.2,
+      30.9,
+      79.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      19.4,
+      19.4,
+      20.0,
+      23.0,
+      32.7,
+      70.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      19.4,
+      19.4,
+      23.6,
       31.5,
+      42.4,
+      91.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "values": [
+      20.0,
+      20.6,
+      24.2,
       32.1,
-      92.7
+      53.3,
+      95.1
      ],
      "runs": 3
     },
@@ -663,12 +663,12 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      20.0,
-      30.3,
-      32.1,
-      33.9,
-      55.1,
-      89.6
+      20.6,
+      21.2,
+      36.3,
+      36.9,
+      55.7,
+      79.9
      ],
      "runs": 3
     },
@@ -680,8 +680,8 @@
       76.9,
       81.2,
       83.6,
-      89.6,
-      131.4
+      88.4,
+      119.9
      ],
      "runs": 3
     },
@@ -689,12 +689,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      113.9,
-      125.4,
-      136.9,
-      163.5,
-      182.3,
-      1357.9
+      115.1,
+      126.0,
+      133.2,
+      155.7,
+      176.8,
+      1538.9
      ],
      "runs": 3
     },
@@ -702,12 +702,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      264.7,
-      310.1,
-      349.5,
-      426.4,
-      1970.8,
-      3200.8
+      268.9,
+      314.3,
+      360.4,
+      1109.5,
+      2388.7,
+      3828.3
      ],
      "runs": 3
     },
@@ -715,25 +715,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      106.0,
-      231.4,
-      546.3,
-      620.8,
-      717.7,
-      847.3
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Boost.Log",
-     "url": "https://www.boost.org",
-     "values": [
-      2118.5,
-      3194.8,
-      4162.6,
-      4828.8,
-      6064.3,
-      6858.9
+      104.2,
+      215.6,
+      551.1,
+      671.1,
+      820.0,
+      1138.6
      ],
      "runs": 3
     },
@@ -741,12 +728,25 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      2434.7,
-      3544.2,
-      4378.2,
-      4831.2,
-      5674.9,
-      6637.9
+      1683.7,
+      2489.2,
+      3687.8,
+      4284.3,
+      5188.6,
+      6163.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      2058.6,
+      2970.1,
+      4033.6,
+      4720.4,
+      5977.1,
+      6767.5
      ],
      "runs": 3
     },
@@ -754,12 +754,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      3412.2,
-      4205.0,
-      4750.1,
-      5094.1,
-      6117.6,
-      7375.0
+      3462.5,
+      4214.1,
+      4777.3,
+      5135.9,
+      6110.4,
+      7268.4
      ],
      "runs": 3
     }
@@ -787,11 +787,11 @@
      "name": "Quill Bounded Dropping Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      46.0,
-      51.5,
+      48.5,
+      56.9,
       69.0,
-      73.3,
-      81.8,
+      72.7,
+      83.0,
       100.5
      ],
      "runs": 3
@@ -800,12 +800,12 @@
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      49.1,
-      58.1,
-      74.5,
-      89.0,
-      99.3,
-      116.9
+      47.8,
+      53.9,
+      73.3,
+      86.0,
+      98.1,
+      109.6
      ],
      "runs": 3
     },
@@ -813,12 +813,12 @@
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      49.7,
-      65.4,
-      83.0,
+      47.2,
+      64.8,
+      82.4,
       95.1,
-      102.4,
-      116.3
+      101.7,
+      113.3
      ],
      "runs": 3
     },
@@ -826,25 +826,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      112.0,
+      112.7,
       119.3,
-      132.6,
-      149.0,
-      174.4,
-      265.3
-     ],
-     "runs": 3
-    },
-    {
-     "name": "fmtlog",
-     "url": "https://github.com/MengRao/fmtlog",
-     "values": [
-      789.8,
-      857.0,
-      921.2,
-      952.1,
-      993.3,
-      1038.1
+      143.5,
+      153.8,
+      194.4,
+      268.3
      ],
      "runs": 3
     },
@@ -852,12 +839,25 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
-      792.2,
-      866.7,
-      925.4,
-      952.7,
-      994.5,
-      1052.6
+      787.3,
+      863.7,
+      921.8,
+      947.8,
+      992.7,
+      1048.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      792.8,
+      859.4,
+      924.8,
+      955.7,
+      999.3,
+      1041.1
      ],
      "runs": 3
     },
@@ -865,12 +865,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      2354.8,
-      2429.2,
-      3739.3,
-      3793.8,
-      3883.4,
-      4020.3
+      2153.1,
+      2225.8,
+      3536.4,
+      3583.0,
+      3655.7,
+      3756.8
      ],
      "runs": 3
     },
@@ -878,12 +878,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      6654.2,
-      6777.2,
-      7765.6,
-      7828.6,
-      7932.1,
-      8176.8
+      6663.3,
+      6785.7,
+      7775.3,
+      7841.9,
+      7946.7,
+      8204.1
      ],
      "runs": 3
     }
@@ -901,8 +901,8 @@
       12.1,
       12.1,
       12.7,
-      17.0,
-      18.8,
+      12.7,
+      18.2,
       20.6
      ],
      "runs": 3
@@ -912,11 +912,11 @@
      "url": "https://github.com/odygrd/quill",
      "values": [
       61.2,
-      86.0,
+      81.2,
       108.4,
-      119.9,
-      140.5,
-      171.4
+      124.8,
+      151.4,
+      175.0
      ],
      "runs": 3
     },
@@ -924,12 +924,12 @@
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      63.6,
-      90.2,
-      124.8,
+      59.4,
+      84.8,
+      122.9,
       141.7,
-      160.5,
-      185.9
+      158.7,
+      180.5
      ],
      "runs": 3
     },
@@ -937,12 +937,12 @@
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      66.6,
-      105.4,
-      137.5,
-      150.2,
-      167.2,
-      224.7
+      67.2,
+      99.3,
+      135.1,
+      147.8,
+      163.5,
+      182.3
      ],
      "runs": 3
     },
@@ -950,12 +950,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      145.4,
-      158.7,
-      185.3,
-      205.3,
-      251.9,
-      321.6
+      147.8,
+      163.5,
+      196.2,
+      217.4,
+      257.4,
+      310.7
      ],
      "runs": 3
     },
@@ -963,12 +963,12 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
-      823.1,
-      882.4,
-      940.0,
-      970.9,
-      1022.3,
-      1089.6
+      823.7,
+      883.0,
+      941.2,
+      973.3,
+      1026.0,
+      1088.3
      ],
      "runs": 3
     },
@@ -976,12 +976,12 @@
      "name": "fmtlog",
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
-      850.3,
-      910.3,
-      968.4,
-      1003.0,
-      1064.1,
-      1135.0
+      851.5,
+      909.7,
+      969.0,
+      1005.4,
+      1069.6,
+      1139.8
      ],
      "runs": 3
     },
@@ -989,12 +989,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      3117.9,
-      4341.9,
-      5335.1,
-      6008.6,
-      7035.2,
-      7986.7
+      3060.9,
+      4275.9,
+      5229.8,
+      5912.9,
+      6926.8,
+      7773.5
      ],
      "runs": 3
     },
@@ -1002,12 +1002,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      8280.4,
-      9484.4,
-      10365.0,
-      10838.6,
-      11815.6,
-      13012.3
+      8367.6,
+      9546.8,
+      10460.1,
+      10967.0,
+      11987.0,
+      13217.6
      ],
      "runs": 3
     }
@@ -1035,12 +1035,12 @@
      "name": "Quill Bounded Dropping Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      26.0,
-      26.0,
-      26.6,
-      27.3,
-      56.9,
-      64.2
+      24.8,
+      24.8,
+      25.4,
+      25.4,
+      35.1,
+      62.4
      ],
      "runs": 3
     },
@@ -1048,12 +1048,12 @@
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      26.0,
-      26.0,
-      26.6,
-      27.3,
-      57.5,
-      75.7
+      24.8,
+      24.8,
+      25.4,
+      28.5,
+      35.7,
+      72.1
      ],
      "runs": 3
     },
@@ -1063,10 +1063,10 @@
      "values": [
       25.4,
       26.0,
-      29.1,
-      30.9,
-      67.2,
-      109.6
+      26.6,
+      31.5,
+      61.8,
+      101.1
      ],
      "runs": 3
     },
@@ -1074,12 +1074,12 @@
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      27.9,
+      27.3,
+      27.3,
       28.5,
-      29.1,
-      33.3,
-      63.0,
-      96.9
+      32.7,
+      61.2,
+      75.7
      ],
      "runs": 3
     },
@@ -1087,10 +1087,10 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
-      26.0,
+      26.6,
       27.3,
-      32.1,
-      33.9,
+      29.1,
+      33.3,
       57.5,
       76.9
      ],
@@ -1100,12 +1100,12 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      26.0,
-      33.3,
-      38.8,
-      41.2,
-      63.6,
-      95.7
+      26.6,
+      28.5,
+      34.5,
+      42.4,
+      62.4,
+      73.9
      ],
      "runs": 3
     },
@@ -1115,10 +1115,10 @@
      "values": [
       54.5,
       55.1,
-      55.7,
+      60.0,
       85.4,
       92.7,
-      109.0
+      108.4
      ],
      "runs": 3
     },
@@ -1126,12 +1126,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      92.1,
-      93.3,
-      99.9,
-      118.7,
-      132.6,
-      1173.1
+      91.5,
+      92.7,
+      96.9,
+      107.8,
+      133.2,
+      1158.0
      ],
      "runs": 3
     },
@@ -1139,12 +1139,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      154.4,
-      181.1,
+      153.8,
+      180.5,
       214.4,
-      1161.6,
-      1388.7,
-      2472.2
+      1156.8,
+      1335.5,
+      2699.4
      ],
      "runs": 3
     },
@@ -1152,12 +1152,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      78.7,
-      215.0,
-      418.5,
-      526.3,
-      651.7,
-      792.8
+      78.1,
+      216.2,
+      437.9,
+      534.8,
+      664.4,
+      794.0
      ],
      "runs": 3
     },
@@ -1165,12 +1165,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      1570.5,
-      1612.9,
-      1692.2,
-      2921.1,
-      3047.0,
-      3196.0
+      1549.8,
+      1593.5,
+      1672.8,
+      2902.3,
+      3028.8,
+      3143.9
      ],
      "runs": 3
     },
@@ -1178,12 +1178,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      978.1,
-      1327.0,
-      2016.8,
-      2053.1,
-      2118.6,
-      2405.6
+      963.0,
+      1417.2,
+      1994.4,
+      2033.2,
+      2100.4,
+      2344.5
      ],
      "runs": 3
     },
@@ -1191,12 +1191,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1826.6,
-      1918.1,
-      3195.4,
-      3247.5,
-      3329.2,
-      3477.6
+      1803.0,
+      1958.7,
+      3152.4,
+      3317.7,
+      3467.3,
+      3564.2
      ],
      "runs": 3
     }
@@ -1215,8 +1215,47 @@
       12.7,
       12.7,
       12.7,
-      13.3,
-      18.2
+      12.7,
+      17.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      24.8,
+      24.8,
+      29.1,
+      37.6,
+      55.7,
+      93.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      24.8,
+      24.8,
+      32.1,
+      37.6,
+      56.9,
+      109.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      27.3,
+      27.9,
+      32.1,
+      44.8,
+      75.7,
+      112.0
      ],
      "runs": 3
     },
@@ -1225,24 +1264,24 @@
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
       25.4,
-      26.0,
-      30.3,
-      40.6,
-      99.3,
+      29.1,
+      39.4,
+      50.3,
+      96.9,
       120.5
      ],
      "runs": 3
     },
     {
-     "name": "Quill - Macro Free Mode",
-     "url": "https://github.com/odygrd/quill",
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
      "values": [
-      27.9,
-      28.5,
-      35.7,
-      56.3,
-      76.3,
-      116.9
+      27.3,
+      31.5,
+      42.4,
+      61.2,
+      74.5,
+      95.1
      ],
      "runs": 3
     },
@@ -1250,11 +1289,376 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
+      26.6,
+      31.5,
+      46.0,
+      53.9,
+      68.4,
+      103.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "values": [
+      72.1,
+      79.9,
+      86.6,
+      91.5,
+      116.9,
+      136.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      121.1,
+      133.8,
+      146.0,
+      161.7,
+      182.9,
+      1540.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "values": [
+      146.0,
+      302.2,
+      523.9,
+      608.7,
+      749.8,
+      1099.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Iyengar NanoLog",
+     "url": "https://github.com/Iyengar111/NanoLog",
+     "values": [
+      276.2,
+      325.8,
+      579.6,
+      2960.4,
+      4729.5,
+      5878.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      2010.1,
+      2833.8,
+      4056.6,
+      4645.9,
+      5577.4,
+      6520.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      2420.2,
+      3502.5,
+      4486.6,
+      5180.1,
+      6427.1,
+      7307.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      3508.5,
+      4311.0,
+      4865.2,
+      5206.7,
+      6144.9,
+      7356.2
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "many_sites",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      13.3,
+      13.3,
+      13.9,
+      13.9,
+      13.9,
+      14.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      20.0,
+      24.2,
+      28.5,
+      30.9,
+      46.0,
+      89.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      20.6,
+      27.3,
+      29.1,
+      30.9,
+      35.7,
+      58.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "values": [
+      20.6,
       26.0,
+      29.1,
+      30.9,
+      42.4,
+      60.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      20.6,
+      26.6,
+      29.1,
+      31.5,
+      36.9,
+      53.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      21.2,
       27.9,
+      29.7,
+      32.1,
       36.3,
-      50.9,
-      66.6,
+      60.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      21.2,
+      26.0,
+      30.9,
+      34.5,
+      48.5,
+      90.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "values": [
+      50.3,
+      51.5,
+      59.4,
+      63.6,
+      87.8,
+      109.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      87.2,
+      91.5,
+      97.5,
+      104.8,
+      134.5,
+      1192.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Iyengar NanoLog",
+     "url": "https://github.com/Iyengar111/NanoLog",
+     "values": [
+      146.0,
+      169.0,
+      205.3,
+      1149.5,
+      1316.7,
+      2196.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "values": [
+      59.4,
+      90.8,
+      227.7,
+      320.4,
+      414.3,
+      499.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      1371.2,
+      1538.3,
+      1666.1,
+      2531.0,
+      2786.6,
+      2974.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      907.9,
+      1683.7,
+      1915.1,
+      1958.1,
+      2027.7,
+      2180.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1718.8,
+      1890.2,
+      2881.7,
+      3010.1,
+      3119.1,
+      3238.4
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "many_sites",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      13.3,
+      13.3,
+      13.9,
+      13.9,
+      14.5,
+      27.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      20.6,
+      27.9,
+      32.1,
+      35.7,
+      49.7,
+      87.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      20.6,
+      27.9,
+      32.1,
+      35.7,
+      49.7,
+      93.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      21.2,
+      27.9,
+      32.1,
+      36.3,
+      56.3,
+      110.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "values": [
+      21.2,
+      29.1,
+      35.7,
+      43.0,
+      76.3,
+      110.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      22.4,
+      29.1,
+      36.9,
+      44.2,
+      74.5,
       103.0
      ],
      "runs": 3
@@ -1263,38 +1667,12 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      26.6,
-      37.6,
-      43.0,
-      56.3,
-      77.5,
-      113.3
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Bounded Dropping Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      26.0,
-      27.3,
-      48.5,
-      53.9,
-      61.2,
-      103.0
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Unbounded Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      26.0,
+      21.8,
       30.3,
-      50.9,
-      54.5,
-      67.8,
-      116.3
+      40.0,
+      49.1,
+      89.6,
+      181.7
      ],
      "runs": 3
     },
@@ -1302,12 +1680,12 @@
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
-      74.5,
+      67.2,
+      76.3,
       83.0,
-      88.4,
-      96.9,
-      118.1,
-      138.7
+      87.2,
+      113.9,
+      148.4
      ],
      "runs": 3
     },
@@ -1315,12 +1693,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      126.6,
-      139.9,
-      156.3,
-      180.5,
-      202.9,
-      1399.0
+      115.7,
+      129.0,
+      142.9,
+      162.3,
+      189.6,
+      1237.9
      ],
      "runs": 3
     },
@@ -1328,12 +1706,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      134.5,
-      291.9,
-      510.0,
-      597.2,
-      741.9,
-      1084.7
+      116.3,
+      219.2,
+      301.0,
+      361.0,
+      465.1,
+      602.6
      ],
      "runs": 3
     },
@@ -1341,25 +1719,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      281.0,
-      336.1,
-      2164.0,
-      3362.6,
-      5073.5,
-      6261.2
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Boost.Log",
-     "url": "https://www.boost.org",
-     "values": [
-      2414.1,
-      3552.7,
-      4533.9,
-      5223.7,
-      6395.0,
-      7262.9
+      261.0,
+      307.7,
+      355.5,
+      531.2,
+      3365.6,
+      5611.3
      ],
      "runs": 3
     },
@@ -1367,12 +1732,25 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      2478.3,
-      3649.0,
-      4600.5,
-      5109.8,
-      6008.6,
-      6981.9
+      1545.0,
+      2097.4,
+      3004.6,
+      3864.0,
+      5086.2,
+      6170.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      2203.3,
+      3157.8,
+      4153.5,
+      4825.8,
+      6143.1,
+      7015.8
      ],
      "runs": 3
     },
@@ -1380,12 +1758,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      3630.2,
-      4441.2,
-      5034.1,
-      5407.8,
-      6358.1,
-      7547.0
+      3142.7,
+      4057.2,
+      4651.4,
+      4985.7,
+      5889.3,
+      7162.4
      ],
      "runs": 3
     }
@@ -1410,6 +1788,19 @@
      "runs": 3
     },
     {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "values": [
+      6.5,
+      6.5,
+      6.5,
+      7.8,
+      8.6,
+      10.5
+     ],
+     "runs": 3
+    },
+    {
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
@@ -1417,8 +1808,8 @@
       6.5,
       6.6,
       6.6,
-      7.1,
-      10.1
+      8.1,
+      10.8
      ],
      "runs": 3
     },
@@ -1431,7 +1822,7 @@
       6.6,
       6.6,
       8.7,
-      9.2
+      9.4
      ],
      "runs": 3
     },
@@ -1443,21 +1834,8 @@
       6.5,
       6.6,
       6.9,
-      8.1,
-      9.9
-     ],
-     "runs": 3
-    },
-    {
-     "name": "XTR",
-     "url": "https://github.com/choll/xtr",
-     "values": [
-      6.5,
-      6.5,
-      6.6,
       7.9,
-      9.1,
-      11.2
+      9.9
      ],
      "runs": 3
     },
@@ -1467,10 +1845,10 @@
      "values": [
       6.6,
       6.6,
-      6.7,
-      6.8,
-      8.5,
-      11.4
+      6.6,
+      6.9,
+      8.8,
+      10.7
      ],
      "runs": 3
     },
@@ -1478,12 +1856,12 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      6.8,
-      6.8,
-      7.4,
-      8.5,
-      9.7,
-      15.7
+      6.6,
+      6.6,
+      7.0,
+      7.6,
+      8.7,
+      9.8
      ],
      "runs": 3
     },
@@ -1492,11 +1870,11 @@
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
       8.2,
-      8.3,
-      8.7,
+      8.4,
+      8.9,
       10.1,
-      11.2,
-      11.9
+      11.1,
+      13.2
      ],
      "runs": 3
     },
@@ -1504,12 +1882,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      42.4,
-      46.9,
-      48.1,
-      48.9,
-      50.3,
-      65.0
+      42.5,
+      47.0,
+      47.7,
+      48.6,
+      50.1,
+      67.4
      ],
      "runs": 3
     },
@@ -1517,12 +1895,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      49.5,
-      54.7,
-      61.3,
-      66.9,
-      106.4,
-      146.7
+      57.0,
+      63.0,
+      69.3,
+      73.9,
+      109.9,
+      157.9
      ],
      "runs": 3
     },
@@ -1530,12 +1908,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      104.8,
-      113.0,
-      150.5,
-      159.1,
-      198.7,
-      221.8
+      106.3,
+      114.3,
+      152.7,
+      160.7,
+      201.7,
+      232.1
      ],
      "runs": 3
     },
@@ -1543,12 +1921,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      235.7,
-      244.6,
-      253.8,
-      259.9,
-      274.8,
-      292.2
+      236.5,
+      243.6,
+      251.3,
+      257.9,
+      269.9,
+      284.5
      ],
      "runs": 3
     },
@@ -1556,10 +1934,10 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      990.4,
-      1011.6,
-      1028.8,
-      1040.4,
+      987.1,
+      1008.4,
+      1027.7,
+      1038.7,
       1061.5,
       1091.8
      ],
@@ -1569,12 +1947,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1679.3,
-      1720.3,
-      1760.5,
-      1786.4,
-      1842.1,
-      1959.1
+      1662.3,
+      1705.9,
+      1745.3,
+      1768.9,
+      1821.2,
+      1910.1
      ],
      "runs": 3
     }
@@ -1594,7 +1972,20 @@
       0.8,
       0.8,
       0.8,
-      3.6
+      1.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      6.6,
+      7.2,
+      7.6,
+      8.4,
+      9.8,
+      13.6
      ],
      "runs": 3
     },
@@ -1603,24 +1994,11 @@
      "url": "https://github.com/choll/xtr",
      "values": [
       6.5,
-      7.1,
-      8.8,
+      7.7,
+      8.7,
       9.2,
-      11.2,
-      12.9
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Unbounded Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      6.9,
-      7.9,
-      9.1,
-      9.3,
-      10.2,
-      14.8
+      11.0,
+      12.5
      ],
      "runs": 3
     },
@@ -1628,12 +2006,12 @@
      "name": "Quill Bounded Dropping Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
+      7.0,
       7.5,
-      9.1,
-      9.4,
-      9.8,
+      8.9,
+      9.3,
       10.5,
-      13.4
+      14.7
      ],
      "runs": 3
     },
@@ -1641,12 +2019,12 @@
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      8.3,
-      9.8,
-      10.2,
-      10.7,
-      12.5,
-      17.4
+      8.1,
+      8.5,
+      9.7,
+      10.1,
+      11.2,
+      14.6
      ],
      "runs": 3
     },
@@ -1654,25 +2032,12 @@
      "name": "fmtlog",
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
-      6.5,
-      7.6,
-      10.4,
-      11.0,
-      11.8,
-      13.4
-     ],
-     "runs": 3
-    },
-    {
-     "name": "PlatformLab NanoLog",
-     "url": "https://github.com/PlatformLab/NanoLog",
-     "values": [
-      9.5,
-      10.3,
-      11.1,
-      11.5,
-      12.7,
-      20.7
+      6.6,
+      9.7,
+      10.5,
+      10.8,
+      11.7,
+      13.1
      ],
      "runs": 3
     },
@@ -1680,12 +2045,25 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      6.8,
-      9.0,
+      6.6,
+      8.4,
+      10.9,
       11.5,
-      12.4,
-      13.5,
-      20.7
+      12.8,
+      14.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "values": [
+      9.6,
+      10.1,
+      10.9,
+      11.5,
+      12.8,
+      19.4
      ],
      "runs": 3
     },
@@ -1693,12 +2071,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      53.1,
-      58.9,
-      64.8,
-      70.1,
-      125.8,
-      254.1
+      55.1,
+      60.8,
+      66.3,
+      70.4,
+      133.0,
+      267.1
      ],
      "runs": 3
     },
@@ -1706,12 +2084,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      155.1,
-      167.1,
-      175.9,
-      180.8,
-      190.3,
-      200.1
+      158.5,
+      171.2,
+      180.3,
+      185.4,
+      194.9,
+      210.0
      ],
      "runs": 3
     },
@@ -1719,12 +2097,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      226.8,
-      523.6,
-      641.5,
-      729.7,
-      879.9,
-      1102.2
+      208.2,
+      311.4,
+      575.7,
+      652.6,
+      830.6,
+      988.3
      ],
      "runs": 3
     },
@@ -1732,12 +2110,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      1279.1,
-      1561.9,
-      1798.1,
-      1949.6,
-      2254.4,
-      2550.1
+      1278.1,
+      1551.2,
+      1795.1,
+      1947.8,
+      2245.6,
+      2540.1
      ],
      "runs": 3
     },
@@ -1745,12 +2123,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1803.6,
-      1895.2,
-      1996.2,
-      2068.2,
-      2219.2,
-      2406.8
+      1822.6,
+      1914.5,
+      2012.3,
+      2078.5,
+      2212.8,
+      2381.6
      ],
      "runs": 3
     },
@@ -1758,12 +2136,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      1835.6,
-      2141.1,
-      2469.6,
-      2647.4,
-      2941.2,
-      3344.3
+      1729.2,
+      2003.8,
+      2327.3,
+      2502.0,
+      2784.5,
+      3050.2
      ],
      "runs": 3
     }
@@ -1792,10 +2170,10 @@
      "url": "https://github.com/odygrd/quill",
      "values": [
       6.8,
-      8.0,
+      7.9,
       8.4,
       8.7,
-      9.8,
+      9.7,
       11.9
      ],
      "runs": 3
@@ -1805,11 +2183,11 @@
      "url": "https://github.com/odygrd/quill",
      "values": [
       6.8,
-      7.9,
+      8.0,
       8.4,
       9.0,
       10.1,
-      11.5
+      11.3
      ],
      "runs": 3
     },
@@ -1817,12 +2195,12 @@
      "name": "fmtlog",
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
-      7.6,
-      8.0,
-      8.8,
-      9.2,
-      10.2,
-      13.8
+      7.4,
+      7.8,
+      8.7,
+      9.1,
+      10.5,
+      15.0
      ],
      "runs": 3
     },
@@ -1830,12 +2208,12 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
-      6.9,
+      7.0,
       8.0,
-      9.0,
-      9.8,
-      11.6,
-      14.3
+      8.8,
+      9.5,
+      11.1,
+      13.3
      ],
      "runs": 3
     },
@@ -1846,9 +2224,9 @@
       8.1,
       8.9,
       9.8,
-      10.4,
-      11.4,
-      13.0
+      10.6,
+      11.7,
+      14.6
      ],
      "runs": 3
     },
@@ -1856,12 +2234,12 @@
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
-      9.9,
-      10.8,
-      11.6,
-      12.1,
-      13.1,
-      14.3
+      9.7,
+      10.6,
+      11.4,
+      11.9,
+      13.0,
+      14.8
      ],
      "runs": 3
     },
@@ -1869,12 +2247,12 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      9.9,
-      11.1,
-      12.1,
-      13.0,
-      15.9,
-      19.8
+      10.9,
+      12.2,
+      13.6,
+      14.7,
+      17.0,
+      19.4
      ],
      "runs": 3
     },
@@ -1882,12 +2260,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      56.7,
-      63.1,
-      69.7,
-      74.4,
-      110.3,
-      155.3
+      55.4,
+      59.7,
+      63.0,
+      65.6,
+      109.5,
+      142.0
      ],
      "runs": 3
     },
@@ -1895,12 +2273,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      103.1,
-      121.0,
-      125.9,
-      128.0,
+      103.7,
+      122.2,
+      126.7,
+      128.8,
       132.5,
-      162.0
+      152.5
      ],
      "runs": 3
     },
@@ -1908,12 +2286,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      107.5,
-      118.0,
-      155.7,
-      161.3,
-      199.3,
-      222.1
+      107.7,
+      117.8,
+      154.4,
+      159.8,
+      197.9,
+      220.7
      ],
      "runs": 3
     },
@@ -1921,12 +2299,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      217.9,
-      225.0,
-      233.3,
-      238.9,
-      252.9,
-      268.6
+      218.3,
+      224.5,
+      232.3,
+      238.3,
+      248.1,
+      259.9
      ],
      "runs": 3
     },
@@ -1934,12 +2312,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      826.0,
-      840.3,
-      855.8,
-      866.1,
-      884.5,
-      900.7
+      826.1,
+      839.5,
+      853.4,
+      863.3,
+      883.5,
+      899.2
      ],
      "runs": 3
     },
@@ -1947,12 +2325,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1469.6,
-      1518.0,
-      1569.0,
-      1602.9,
-      1686.9,
-      1795.3
+      1473.4,
+      1519.1,
+      1566.8,
+      1601.0,
+      1684.4,
+      1776.3
      ],
      "runs": 3
     }
@@ -1972,7 +2350,46 @@
       0.8,
       0.8,
       0.8,
-      1.8
+      1.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      9.9,
+      10.8,
+      12.1,
+      12.9,
+      14.6,
+      17.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      9.7,
+      11.2,
+      12.2,
+      13.0,
+      13.9,
+      16.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      11.1,
+      11.6,
+      12.7,
+      13.4,
+      14.9,
+      17.5
      ],
      "runs": 3
     },
@@ -1981,50 +2398,11 @@
      "url": "https://github.com/choll/xtr",
      "values": [
       8.1,
-      9.8,
-      12.6,
-      14.0,
-      15.9,
-      18.4
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill - Macro Free Mode",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      11.0,
-      11.6,
-      12.8,
-      13.7,
-      15.9,
-      23.1
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Unbounded Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      10.5,
-      12.0,
+      10.1,
       12.9,
-      13.3,
-      14.4,
-      18.8
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Bounded Dropping Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      10.6,
-      12.1,
-      13.2,
-      13.7,
-      15.3,
-      17.7
+      14.1,
+      15.8,
+      18.3
      ],
      "runs": 3
     },
@@ -2032,25 +2410,12 @@
      "name": "fmtlog",
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
-      7.8,
-      9.2,
-      14.8,
-      15.6,
-      16.9,
-      23.6
-     ],
-     "runs": 3
-    },
-    {
-     "name": "BqLog",
-     "url": "https://github.com/Tencent/BqLog",
-     "values": [
-      10.4,
-      11.7,
-      15.5,
-      19.0,
-      20.4,
-      23.3
+      7.7,
+      9.7,
+      14.9,
+      15.7,
+      16.8,
+      19.5
      ],
      "runs": 3
     },
@@ -2058,12 +2423,25 @@
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
-      13.7,
-      15.8,
-      18.3,
-      20.0,
-      22.4,
-      27.9
+      13.2,
+      14.8,
+      16.4,
+      17.6,
+      21.1,
+      26.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      11.7,
+      14.3,
+      17.7,
+      19.2,
+      20.3,
+      21.9
      ],
      "runs": 3
     },
@@ -2071,12 +2449,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      54.6,
-      61.0,
-      67.3,
-      72.4,
-      129.2,
-      223.2
+      53.4,
+      58.6,
+      63.9,
+      68.3,
+      127.6,
+      200.0
      ],
      "runs": 3
     },
@@ -2084,12 +2462,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      245.1,
-      267.5,
-      283.4,
-      291.9,
-      306.2,
-      327.3
+      244.4,
+      264.3,
+      279.1,
+      287.6,
+      302.9,
+      321.7
      ],
      "runs": 3
     },
@@ -2097,12 +2475,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      226.0,
-      518.3,
-      629.6,
-      707.4,
-      864.6,
-      1134.0
+      210.5,
+      367.7,
+      590.1,
+      661.8,
+      828.6,
+      1019.2
      ],
      "runs": 3
     },
@@ -2110,12 +2488,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      1245.0,
-      1536.8,
-      1776.3,
-      1928.3,
-      2235.1,
-      2546.0
+      1241.2,
+      1511.8,
+      1742.7,
+      1886.2,
+      2182.4,
+      2527.6
      ],
      "runs": 3
     },
@@ -2123,12 +2501,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1681.0,
-      1775.0,
-      1873.3,
-      1940.2,
-      2075.2,
-      2243.0
+      1725.2,
+      1823.3,
+      1923.9,
+      1990.5,
+      2130.6,
+      2306.0
      ],
      "runs": 3
     },
@@ -2136,12 +2514,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      1574.3,
-      1753.8,
-      1929.9,
-      2041.0,
-      2255.7,
-      2490.4
+      1655.4,
+      1910.7,
+      2188.6,
+      2352.3,
+      2624.5,
+      2903.6
      ],
      "runs": 3
     }
@@ -2161,7 +2539,7 @@
       0.8,
       0.8,
       0.8,
-      1.1
+      1.2
      ],
      "runs": 3
     },
@@ -2171,10 +2549,10 @@
      "values": [
       31.4,
       32.8,
-      34.2,
-      35.0,
-      37.5,
-      44.2
+      34.1,
+      34.9,
+      37.7,
+      43.8
      ],
      "runs": 3
     },
@@ -2182,12 +2560,12 @@
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      37.2,
-      38.6,
-      40.1,
-      41.0,
-      43.2,
-      47.5
+      36.9,
+      38.2,
+      39.7,
+      40.7,
+      43.1,
+      47.2
      ],
      "runs": 3
     },
@@ -2196,11 +2574,11 @@
      "url": "https://github.com/odygrd/quill",
      "values": [
       39.8,
-      41.7,
+      41.6,
       43.4,
-      44.3,
+      44.4,
       46.2,
-      50.2
+      49.2
      ],
      "runs": 3
     },
@@ -2208,25 +2586,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      84.9,
-      90.4,
-      101.0,
-      108.4,
-      125.4,
-      144.4
-     ],
-     "runs": 3
-    },
-    {
-     "name": "XTR",
-     "url": "https://github.com/choll/xtr",
-     "values": [
-      749.1,
-      785.9,
-      824.5,
-      849.9,
-      913.9,
-      1020.4
+      84.4,
+      88.6,
+      95.8,
+      104.8,
+      115.9,
+      131.1
      ],
      "runs": 3
     },
@@ -2234,12 +2599,25 @@
      "name": "fmtlog",
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
-      753.3,
-      785.4,
-      825.9,
-      855.1,
-      926.5,
-      1028.0
+      756.7,
+      787.5,
+      823.1,
+      846.9,
+      902.5,
+      978.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "values": [
+      750.6,
+      784.6,
+      824.3,
+      849.9,
+      903.6,
+      996.1
      ],
      "runs": 3
     },
@@ -2247,12 +2625,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      2597.5,
-      2790.0,
-      2963.9,
-      3043.5,
-      3197.4,
-      3383.2
+      2370.4,
+      2642.2,
+      2770.7,
+      2839.3,
+      2992.2,
+      3169.3
      ],
      "runs": 3
     },
@@ -2260,12 +2638,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      6682.2,
-      6748.7,
-      6807.8,
-      6851.1,
-      6979.4,
-      7658.9
+      6661.7,
+      6727.2,
+      6790.2,
+      6834.7,
+      6930.4,
+      7273.4
      ],
      "runs": 3
     }
@@ -2283,22 +2661,9 @@
       0.8,
       0.8,
       0.8,
-      1.5,
-      2.0,
-      3.1
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill - Macro Free Mode",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      66.6,
-      72.9,
-      87.4,
-      92.0,
-      95.2,
-      98.0
+      1.3,
+      1.9,
+      2.1
      ],
      "runs": 3
     },
@@ -2306,12 +2671,12 @@
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      66.4,
-      73.1,
-      89.5,
-      91.8,
-      94.5,
-      96.8
+      64.5,
+      69.3,
+      74.3,
+      78.9,
+      91.9,
+      109.5
      ],
      "runs": 3
     },
@@ -2319,12 +2684,25 @@
      "name": "Quill Bounded Dropping Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      67.3,
-      74.6,
-      89.8,
-      92.0,
-      94.7,
-      97.1
+      64.7,
+      69.6,
+      75.7,
+      83.5,
+      92.5,
+      95.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      67.5,
+      72.9,
+      78.2,
+      82.5,
+      92.8,
+      96.9
      ],
      "runs": 3
     },
@@ -2332,12 +2710,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      110.0,
-      142.4,
-      152.2,
-      157.6,
-      169.7,
-      177.6
+      124.6,
+      144.2,
+      152.0,
+      156.4,
+      168.2,
+      176.5
      ],
      "runs": 3
     },
@@ -2345,12 +2723,12 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
-      690.8,
-      722.4,
-      759.5,
-      793.2,
-      843.8,
-      918.4
+      688.4,
+      723.5,
+      766.1,
+      800.8,
+      864.6,
+      943.1
      ],
      "runs": 3
     },
@@ -2358,11 +2736,11 @@
      "name": "fmtlog",
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
-      692.8,
-      735.0,
-      777.6,
-      812.2,
-      861.8,
+      688.9,
+      731.2,
+      773.5,
+      807.1,
+      865.6,
       934.3
      ],
      "runs": 3
@@ -2371,12 +2749,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      2681.1,
-      2795.0,
-      2934.4,
-      3132.6,
-      4232.0,
-      4827.1
+      2579.2,
+      2697.5,
+      2834.9,
+      3021.5,
+      3802.6,
+      4158.7
      ],
      "runs": 3
     },
@@ -2384,12 +2762,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      6567.5,
-      6698.4,
-      6855.5,
-      7242.8,
-      10349.4,
-      12605.1
+      6537.4,
+      6661.8,
+      6821.9,
+      7202.6,
+      9788.5,
+      10348.4
      ],
      "runs": 3
     }
@@ -2407,22 +2785,9 @@
       0.8,
       0.8,
       0.8,
-      0.9,
+      0.8,
       0.9,
       1.1
-     ],
-     "runs": 3
-    },
-    {
-     "name": "fmtlog",
-     "url": "https://github.com/MengRao/fmtlog",
-     "values": [
-      13.5,
-      14.6,
-      15.7,
-      16.3,
-      17.5,
-      25.6
      ],
      "runs": 3
     },
@@ -2430,25 +2795,25 @@
      "name": "Quill Bounded Dropping Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      13.8,
+      13.1,
+      14.0,
       14.9,
-      15.9,
-      16.5,
-      17.9,
-      23.3
+      15.6,
+      18.7,
+      27.5
      ],
      "runs": 3
     },
     {
-     "name": "XTR",
-     "url": "https://github.com/choll/xtr",
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
      "values": [
-      14.8,
-      16.0,
-      17.1,
-      17.9,
-      19.6,
-      22.0
+      13.4,
+      14.5,
+      15.6,
+      16.2,
+      17.4,
+      22.4
      ],
      "runs": 3
     },
@@ -2456,38 +2821,25 @@
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      15.8,
-      17.2,
-      18.6,
-      19.4,
-      20.7,
-      22.5
+      14.7,
+      15.4,
+      16.3,
+      16.7,
+      18.0,
+      21.6
      ],
      "runs": 3
     },
     {
-     "name": "PlatformLab NanoLog",
-     "url": "https://github.com/PlatformLab/NanoLog",
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
      "values": [
-      19.3,
-      20.2,
-      21.0,
-      21.6,
-      22.8,
+      14.9,
+      16.2,
+      17.7,
+      18.8,
+      21.4,
       27.2
-     ],
-     "runs": 3
-    },
-    {
-     "name": "BqLog",
-     "url": "https://github.com/Tencent/BqLog",
-     "values": [
-      23.3,
-      24.4,
-      25.5,
-      26.3,
-      28.4,
-      34.0
      ],
      "runs": 3
     },
@@ -2495,12 +2847,38 @@
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      28.8,
-      29.9,
-      31.2,
-      32.0,
-      33.5,
-      36.0
+      17.9,
+      19.1,
+      20.1,
+      20.9,
+      22.3,
+      25.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "values": [
+      19.2,
+      20.0,
+      20.8,
+      21.3,
+      22.5,
+      25.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      24.3,
+      25.7,
+      27.2,
+      28.3,
+      30.7,
+      34.1
      ],
      "runs": 3
     },
@@ -2509,11 +2887,11 @@
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
       75.5,
-      79.9,
+      80.1,
       84.1,
       87.2,
-      131.8,
-      173.0
+      135.4,
+      175.5
      ],
      "runs": 3
     },
@@ -2521,12 +2899,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      121.7,
-      131.2,
-      168.1,
-      174.4,
-      214.7,
-      239.4
+      120.3,
+      129.6,
+      167.0,
+      172.8,
+      212.7,
+      236.3
      ],
      "runs": 3
     },
@@ -2534,12 +2912,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      168.7,
-      176.2,
-      182.2,
-      186.1,
-      194.4,
-      214.4
+      166.8,
+      175.6,
+      182.4,
+      186.3,
+      193.7,
+      211.2
      ],
      "runs": 3
     },
@@ -2547,12 +2925,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      357.7,
-      370.0,
-      380.5,
-      387.1,
-      410.7,
-      614.2
+      340.9,
+      355.0,
+      366.8,
+      374.9,
+      557.0,
+      595.8
      ],
      "runs": 3
     },
@@ -2560,12 +2938,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      1023.5,
-      1038.1,
-      1064.8,
-      1130.7,
-      1288.5,
-      1362.9
+      1021.9,
+      1035.3,
+      1053.5,
+      1109.2,
+      1295.7,
+      1367.6
      ],
      "runs": 3
     },
@@ -2573,12 +2951,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1768.7,
-      1816.9,
-      1859.7,
-      1890.6,
-      1963.7,
-      2109.6
+      1722.5,
+      1786.5,
+      1849.8,
+      1891.4,
+      1974.1,
+      2086.2
      ],
      "runs": 3
     }
@@ -2598,33 +2976,7 @@
       0.8,
       0.9,
       0.9,
-      1.8
-     ],
-     "runs": 3
-    },
-    {
-     "name": "fmtlog",
-     "url": "https://github.com/MengRao/fmtlog",
-     "values": [
-      14.8,
-      23.0,
-      30.8,
-      33.5,
-      35.6,
-      37.2
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Bounded Dropping Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      25.4,
-      29.9,
-      31.9,
-      32.9,
-      33.8,
-      36.3
+      1.7
      ],
      "runs": 3
     },
@@ -2632,25 +2984,12 @@
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      25.8,
-      30.7,
-      32.6,
-      33.0,
-      34.2,
-      38.7
-     ],
-     "runs": 3
-    },
-    {
-     "name": "XTR",
-     "url": "https://github.com/choll/xtr",
-     "values": [
-      17.4,
-      27.4,
-      32.7,
-      35.8,
-      37.8,
-      42.2
+      22.6,
+      23.7,
+      25.0,
+      26.2,
+      29.2,
+      33.1
      ],
      "runs": 3
     },
@@ -2658,12 +2997,51 @@
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      32.2,
-      35.6,
-      37.9,
-      38.5,
-      40.0,
-      45.9
+      23.1,
+      24.4,
+      26.0,
+      27.1,
+      30.7,
+      36.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      22.5,
+      24.1,
+      27.0,
+      29.1,
+      32.0,
+      41.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      25.7,
+      27.9,
+      29.7,
+      31.1,
+      33.9,
+      36.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "values": [
+      27.5,
+      30.3,
+      32.8,
+      34.2,
+      36.8,
+      38.8
      ],
      "runs": 3
     },
@@ -2671,12 +3049,12 @@
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
-      31.7,
-      37.4,
-      42.1,
-      44.6,
-      50.8,
-      54.6
+      31.1,
+      33.6,
+      36.3,
+      39.4,
+      46.4,
+      53.6
      ],
      "runs": 3
     },
@@ -2684,12 +3062,12 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      23.8,
-      26.3,
-      43.2,
-      46.8,
-      49.9,
-      51.3
+      24.0,
+      34.2,
+      45.0,
+      47.0,
+      49.5,
+      50.7
      ],
      "runs": 3
     },
@@ -2697,12 +3075,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      72.9,
-      80.2,
-      87.8,
-      94.1,
-      130.1,
-      187.2
+      73.3,
+      80.9,
+      88.1,
+      93.1,
+      150.6,
+      208.5
      ],
      "runs": 3
     },
@@ -2710,12 +3088,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      300.9,
-      319.7,
-      332.6,
+      306.8,
+      326.7,
       339.5,
-      352.3,
-      368.4
+      346.5,
+      359.8,
+      376.0
      ],
      "runs": 3
     },
@@ -2723,12 +3101,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      213.4,
-      483.7,
-      630.9,
-      697.4,
-      814.7,
-      1011.7
+      209.3,
+      484.2,
+      634.7,
+      701.5,
+      828.5,
+      1037.2
      ],
      "runs": 3
     },
@@ -2736,12 +3114,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      1429.5,
-      1695.7,
-      1934.1,
-      2092.0,
-      2388.2,
-      2655.4
+      1413.6,
+      1680.5,
+      1919.8,
+      2081.2,
+      2364.1,
+      2668.1
      ],
      "runs": 3
     },
@@ -2749,12 +3127,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1850.8,
-      1944.9,
-      2055.2,
-      2137.6,
-      2364.4,
-      2645.6
+      1862.8,
+      1957.3,
+      2065.1,
+      2141.2,
+      2323.8,
+      2554.4
      ],
      "runs": 3
     },
@@ -2762,12 +3140,390 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      2100.6,
-      2383.0,
-      2626.0,
-      2766.8,
-      3048.1,
-      3604.7
+      1981.0,
+      2256.7,
+      2500.2,
+      2644.3,
+      2902.3,
+      3248.8
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "many_sites",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.8,
+      0.8,
+      0.8,
+      0.9,
+      0.9,
+      0.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      8.9,
+      9.8,
+      10.5,
+      11.1,
+      12.0,
+      14.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      9.1,
+      10.0,
+      10.7,
+      11.2,
+      12.2,
+      14.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "values": [
+      9.5,
+      10.4,
+      11.3,
+      11.9,
+      13.2,
+      14.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      10.2,
+      11.1,
+      11.9,
+      12.4,
+      13.4,
+      15.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      12.0,
+      12.6,
+      13.3,
+      13.8,
+      14.9,
+      17.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      11.7,
+      12.7,
+      13.7,
+      14.5,
+      17.0,
+      23.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "values": [
+      16.0,
+      17.0,
+      18.0,
+      18.6,
+      19.9,
+      23.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      63.5,
+      68.8,
+      74.2,
+      78.3,
+      121.7,
+      157.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "values": [
+      72.3,
+      86.2,
+      98.5,
+      105.8,
+      120.1,
+      131.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Iyengar NanoLog",
+     "url": "https://github.com/Iyengar111/NanoLog",
+     "values": [
+      111.1,
+      120.3,
+      157.5,
+      163.6,
+      201.7,
+      226.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      240.0,
+      250.0,
+      259.9,
+      266.0,
+      278.7,
+      294.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      877.7,
+      895.1,
+      912.5,
+      922.3,
+      942.0,
+      964.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1636.0,
+      1681.0,
+      1723.2,
+      1749.5,
+      1803.4,
+      1917.6
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "many_sites",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Timer only (no logging)",
+     "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
+     "values": [
+      0.8,
+      0.8,
+      1.1,
+      1.6,
+      1.9,
+      5.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      13.1,
+      14.5,
+      15.7,
+      16.4,
+      17.7,
+      23.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      13.3,
+      14.6,
+      15.7,
+      16.4,
+      17.8,
+      23.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "values": [
+      13.1,
+      15.3,
+      16.5,
+      17.3,
+      19.4,
+      29.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      15.5,
+      16.6,
+      17.6,
+      18.3,
+      20.3,
+      28.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      17.7,
+      19.1,
+      20.3,
+      21.0,
+      23.0,
+      32.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      13.1,
+      18.3,
+      20.3,
+      21.5,
+      26.8,
+      44.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "values": [
+      21.6,
+      23.4,
+      24.8,
+      25.7,
+      27.6,
+      35.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      66.1,
+      72.4,
+      78.3,
+      82.7,
+      131.2,
+      184.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "values": [
+      214.8,
+      233.4,
+      246.3,
+      253.5,
+      267.6,
+      282.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Iyengar NanoLog",
+     "url": "https://github.com/Iyengar111/NanoLog",
+     "values": [
+      216.2,
+      503.1,
+      632.7,
+      696.2,
+      827.2,
+      1011.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      1326.7,
+      1614.4,
+      1867.5,
+      2025.0,
+      2319.4,
+      2629.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1833.4,
+      1930.9,
+      2037.2,
+      2107.0,
+      2250.1,
+      2414.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "values": [
+      1661.2,
+      1924.1,
+      2223.4,
+      2394.6,
+      2656.9,
+      2933.6
      ],
      "runs": 3
     }
@@ -2795,25 +3551,25 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
+      29.7,
       30.3,
       30.9,
-      31.5,
-      44.8,
-      47.8,
-      60.0
+      44.2,
+      47.2,
+      50.3
      ],
      "runs": 3
     },
     {
-     "name": "BqLog",
-     "url": "https://github.com/Tencent/BqLog",
+     "name": "Quill Unbounded Queue",
+     "url": "https://github.com/odygrd/quill",
      "values": [
+      44.2,
       45.4,
+      46.0,
       46.6,
-      47.8,
-      49.1,
-      56.9,
-      236.8
+      47.2,
+      60.0
      ],
      "runs": 3
     },
@@ -2821,12 +3577,12 @@
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      46.0,
-      47.2,
-      48.5,
+      46.6,
+      47.8,
+      49.1,
       49.7,
-      66.0,
-      81.8
+      64.8,
+      76.3
      ],
      "runs": 3
     },
@@ -2836,23 +3592,23 @@
      "values": [
       47.8,
       48.5,
-      49.1,
-      49.7,
+      50.3,
       63.6,
-      67.2
+      66.0,
+      76.9
      ],
      "runs": 3
     },
     {
-     "name": "Quill Unbounded Queue",
-     "url": "https://github.com/odygrd/quill",
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
      "values": [
-      46.0,
-      47.2,
-      49.1,
-      60.6,
-      63.6,
-      70.9
+      49.7,
+      50.3,
+      50.9,
+      51.5,
+      56.9,
+      63.6
      ],
      "runs": 3
     },
@@ -2861,11 +3617,11 @@
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
       45.4,
-      49.1,
-      61.8,
-      63.0,
+      47.8,
+      60.6,
+      62.4,
       64.8,
-      85.4
+      75.1
      ],
      "runs": 3
     },
@@ -2873,12 +3629,12 @@
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
-      60.6,
-      62.4,
+      59.4,
+      60.0,
+      61.2,
+      61.8,
       75.1,
-      76.9,
-      79.9,
-      89.0
+      90.8
      ],
      "runs": 3
     },
@@ -2886,12 +3642,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      68.4,
-      73.9,
+      73.3,
+      78.1,
+      89.0,
       90.8,
-      98.1,
-      249.5,
-      520.9
+      96.9,
+      234.4
      ],
      "runs": 3
     },
@@ -2903,8 +3659,8 @@
       99.9,
       102.4,
       104.2,
-      1551.1,
-      1979.3
+      1531.1,
+      2162.8
      ],
      "runs": 3
     },
@@ -2912,12 +3668,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      179.3,
-      186.5,
-      217.4,
-      1681.3,
-      1858.1,
-      3564.2
+      165.3,
+      171.4,
+      201.1,
+      1632.8,
+      1783.0,
+      3024.6
      ],
      "runs": 3
     },
@@ -2925,12 +3681,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      1103.5,
-      1141.0,
-      1190.7,
-      1262.2,
-      2620.0,
-      2775.1
+      1100.5,
+      1138.0,
+      1188.3,
+      1270.0,
+      2582.5,
+      2736.9
      ],
      "runs": 3
     },
@@ -2938,12 +3694,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      2016.8,
-      2063.4,
-      2110.1,
-      2139.7,
-      2207.6,
-      3797.4
+      2010.7,
+      2062.8,
+      2115.5,
+      2150.0,
+      2233.6,
+      2481.3
      ],
      "runs": 3
     },
@@ -2951,12 +3707,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      2234.2,
-      2289.9,
-      2356.0,
-      2413.5,
-      3871.9,
-      4084.5
+      2213.0,
+      2260.3,
+      2313.6,
+      2368.7,
+      3788.3,
+      3950.6
      ],
      "runs": 3
     }
@@ -2981,15 +3737,15 @@
      "runs": 3
     },
     {
-     "name": "Quill Unbounded Queue",
+     "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      45.4,
+      44.8,
       46.0,
+      46.6,
       47.2,
-      47.8,
-      52.7,
-      67.2
+      56.9,
+      104.2
      ],
      "runs": 3
     },
@@ -2997,25 +3753,12 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
-      34.5,
-      42.4,
-      49.1,
-      50.3,
-      62.4,
-      90.2
-     ],
-     "runs": 3
-    },
-    {
-     "name": "fmtlog",
-     "url": "https://github.com/MengRao/fmtlog",
-     "values": [
+      32.1,
+      33.3,
       47.2,
-      47.8,
-      49.1,
-      63.0,
-      67.8,
-      136.3
+      49.7,
+      61.2,
+      83.6
      ],
      "runs": 3
     },
@@ -3026,22 +3769,22 @@
       48.5,
       49.1,
       49.7,
-      64.2,
-      67.8,
-      79.9
+      50.3,
+      55.1,
+      68.4
      ],
      "runs": 3
     },
     {
-     "name": "Quill - Macro Free Mode",
+     "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
       47.8,
-      48.5,
-      49.7,
-      66.0,
-      68.4,
-      95.7
+      49.1,
+      51.5,
+      63.6,
+      67.2,
+      75.1
      ],
      "runs": 3
     },
@@ -3049,12 +3792,25 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
+      47.2,
       49.7,
-      50.9,
-      54.5,
-      57.5,
-      79.3,
-      208.9
+      55.1,
+      58.7,
+      74.5,
+      83.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "values": [
+      46.6,
+      47.8,
+      62.4,
+      63.6,
+      67.2,
+      129.0
      ],
      "runs": 3
     },
@@ -3062,12 +3818,12 @@
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
-      64.2,
-      65.4,
-      80.6,
-      83.0,
-      100.5,
-      124.8
+      66.0,
+      67.2,
+      69.6,
+      84.2,
+      99.9,
+      121.7
      ],
      "runs": 3
     },
@@ -3075,12 +3831,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      97.5,
-      99.3,
+      100.5,
       103.0,
-      115.1,
-      1634.0,
-      2213.6
+      106.0,
+      116.3,
+      1571.7,
+      2108.3
      ],
      "runs": 3
     },
@@ -3088,12 +3844,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      164.1,
-      168.4,
-      196.2,
-      1709.7,
-      2012.6,
-      4675.6
+      167.8,
+      174.4,
+      198.7,
+      1635.9,
+      1800.0,
+      2849.6
      ],
      "runs": 3
     },
@@ -3101,12 +3857,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      90.8,
-      103.0,
-      260.4,
-      303.4,
-      361.6,
-      737.7
+      90.2,
+      104.8,
+      265.9,
+      311.3,
+      371.3,
+      859.4
      ],
      "runs": 3
     },
@@ -3114,12 +3870,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      1071.4,
-      1105.9,
-      1150.1,
-      1222.2,
-      2555.8,
-      2718.7
+      1089.6,
+      1130.1,
+      1183.4,
+      1400.9,
+      2625.5,
+      2769.0
      ],
      "runs": 3
     },
@@ -3127,12 +3883,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      1661.3,
-      1706.1,
-      1754.6,
-      1784.8,
-      1848.4,
-      3460.1
+      1633.4,
+      1674.0,
+      1719.4,
+      1749.1,
+      1807.2,
+      1890.8
      ],
      "runs": 3
     },
@@ -3140,12 +3896,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      1859.9,
-      1899.9,
-      1947.8,
-      1993.2,
-      3514.6,
-      3667.8
+      1847.2,
+      1886.6,
+      1936.9,
+      1993.8,
+      3515.2,
+      3689.0
      ],
      "runs": 3
     }
@@ -3173,25 +3929,12 @@
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      69.0,
-      80.6,
-      91.5,
-      95.7,
-      107.8,
-      137.5
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Bounded Dropping Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      69.6,
-      83.6,
-      92.1,
-      98.1,
-      112.0,
-      282.8
+      68.4,
+      79.9,
+      90.8,
+      95.1,
+      104.8,
+      126.6
      ],
      "runs": 3
     },
@@ -3199,12 +3942,25 @@
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      71.5,
-      84.8,
-      95.7,
-      99.9,
-      110.8,
-      133.2
+      76.9,
+      86.0,
+      95.1,
+      100.5,
+      114.5,
+      164.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      75.1,
+      89.0,
+      98.1,
+      104.2,
+      115.7,
+      158.1
      ],
      "runs": 3
     },
@@ -3212,12 +3968,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      132.0,
-      141.7,
-      154.4,
-      164.7,
-      242.9,
-      1724.9
+      130.8,
+      136.3,
+      144.7,
+      152.6,
+      196.8,
+      1808.5
      ],
      "runs": 3
     },
@@ -3225,12 +3981,12 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
-      610.5,
-      666.8,
-      722.5,
-      753.4,
-      811.0,
-      875.8
+      601.4,
+      658.3,
+      711.6,
+      742.5,
+      795.8,
+      853.4
      ],
      "runs": 3
     },
@@ -3238,12 +3994,12 @@
      "name": "fmtlog",
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
-      636.5,
-      701.9,
-      762.5,
-      797.0,
-      855.8,
-      924.2
+      632.3,
+      696.5,
+      755.8,
+      787.9,
+      844.9,
+      904.8
      ],
      "runs": 3
     },
@@ -3251,12 +4007,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      2737.5,
-      2778.1,
-      2822.3,
-      2857.4,
-      4327.9,
-      4562.3
+      2640.0,
+      2680.0,
+      2723.6,
+      2758.1,
+      4231.7,
+      4464.2
      ],
      "runs": 3
     },
@@ -3264,12 +4020,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      6982.5,
-      7047.9,
-      7116.3,
-      7182.4,
-      8556.0,
-      8826.1
+      6969.8,
+      7035.2,
+      7107.9,
+      7173.9,
+      8514.8,
+      8743.7
      ],
      "runs": 3
     }
@@ -3297,12 +4053,12 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
-      37.6,
+      35.7,
+      36.3,
       46.6,
-      53.3,
-      55.1,
-      72.7,
-      94.5
+      48.5,
+      68.4,
+      87.2
      ],
      "runs": 3
     },
@@ -3310,25 +4066,12 @@
      "name": "Quill Unbounded Queue",
      "url": "https://github.com/odygrd/quill",
      "values": [
+      49.7,
+      50.9,
       53.9,
-      56.9,
-      63.0,
-      65.4,
-      87.8,
-      103.0
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill Bounded Dropping Queue",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      51.5,
-      53.3,
-      63.6,
-      69.6,
-      84.2,
-      103.0
+      66.6,
+      79.3,
+      105.4
      ],
      "runs": 3
     },
@@ -3336,12 +4079,25 @@
      "name": "fmtlog",
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
+      51.5,
       52.7,
-      54.5,
-      69.0,
-      71.5,
-      96.3,
-      142.3
+      55.7,
+      70.3,
+      93.9,
+      143.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill Bounded Dropping Queue",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      50.9,
+      53.9,
+      59.4,
+      64.8,
+      78.7,
+      97.5
      ],
      "runs": 3
     },
@@ -3349,12 +4105,12 @@
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
      "values": [
-      52.7,
       55.1,
-      70.3,
-      74.5,
-      96.3,
-      166.6
+      56.3,
+      61.8,
+      72.7,
+      91.5,
+      108.4
      ],
      "runs": 3
     },
@@ -3362,12 +4118,12 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
-      56.9,
-      59.4,
-      72.1,
-      75.1,
-      91.5,
-      223.5
+      55.7,
+      57.5,
+      64.2,
+      74.5,
+      90.8,
+      101.1
      ],
      "runs": 3
     },
@@ -3375,12 +4131,12 @@
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
-      73.3,
-      87.2,
-      93.3,
-      95.7,
-      115.7,
-      139.3
+      69.0,
+      79.9,
+      89.6,
+      92.1,
+      111.4,
+      130.2
      ],
      "runs": 3
     },
@@ -3388,12 +4144,12 @@
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      106.6,
-      110.2,
-      113.3,
-      118.7,
-      1672.8,
-      2116.1
+      107.8,
+      115.1,
+      120.5,
+      137.5,
+      1635.2,
+      2102.2
      ],
      "runs": 3
     },
@@ -3401,12 +4157,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      184.1,
-      192.6,
-      233.8,
-      1650.4,
-      1806.6,
-      2993.7
+      189.0,
+      196.8,
+      240.4,
+      1675.8,
+      1836.9,
+      2939.2
      ],
      "runs": 3
     },
@@ -3414,12 +4170,12 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "values": [
-      122.3,
-      238.0,
-      315.5,
-      352.5,
-      425.8,
-      811.6
+      124.2,
+      221.1,
+      313.7,
+      344.6,
+      399.1,
+      869.7
      ],
      "runs": 3
     },
@@ -3427,12 +4183,12 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      1236.1,
-      1274.9,
-      1325.8,
-      1420.8,
-      2778.7,
-      2962.2
+      1260.3,
+      1297.3,
+      1342.7,
+      1389.4,
+      2784.8,
+      2964.0
      ],
      "runs": 3
     },
@@ -3440,12 +4196,12 @@
      "name": "g3log",
      "url": "https://github.com/KjellKod/g3log",
      "values": [
-      2097.4,
-      2145.2,
-      2193.7,
-      2225.1,
-      2299.0,
-      2392.9
+      1967.1,
+      2038.6,
+      2134.9,
+      2230.6,
+      2459.5,
+      2655.2
      ],
      "runs": 3
     },
@@ -3453,12 +4209,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      2340.8,
-      2382.0,
-      2430.5,
-      2478.9,
-      4008.8,
-      4194.1
+      2382.6,
+      2427.4,
+      2477.7,
+      2520.1,
+      3997.9,
+      4188.6
      ],
      "runs": 3
     }
@@ -3473,7 +4229,7 @@
      "name": "Timer only (no logging)",
      "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
      "values": [
-      0.2,
+      0.1,
       0.2,
       0.2,
       0.2,
@@ -3491,7 +4247,7 @@
       0.2,
       0.2,
       0.2,
-      0.4
+      0.3
      ],
      "runs": 3
     },
@@ -3502,8 +4258,8 @@
       0.2,
       0.2,
       0.2,
-      0.3,
-      0.3,
+      0.2,
+      0.2,
       0.3
      ],
      "runs": 3
@@ -3548,19 +4304,6 @@
      "runs": 3
     },
     {
-     "name": "MS BinLog",
-     "url": "https://github.com/Morgan-Stanley/binlog",
-     "values": [
-      0.7,
-      0.7,
-      0.7,
-      0.8,
-      0.8,
-      0.9
-     ],
-     "runs": 3
-    },
-    {
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
@@ -3570,6 +4313,19 @@
       1.4,
       1.4,
       1.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      2.1,
+      2.1,
+      2.1,
+      2.1,
+      2.1,
+      2.2
      ],
      "runs": 3
     },
@@ -3603,12 +4359,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
+      50.3,
+      50.4,
+      50.4,
       50.4,
       50.5,
-      50.5,
-      50.5,
-      50.5,
-      51.0
+      50.7
      ],
      "runs": 3
     }
@@ -3636,12 +4392,12 @@
      "name": "fmtlog",
      "url": "https://github.com/MengRao/fmtlog",
      "values": [
-      23.6,
-      24.2,
-      24.2,
       24.2,
       24.8,
-      25.4
+      24.8,
+      25.4,
+      25.4,
+      26.0
      ],
      "runs": 3
     },
@@ -3649,12 +4405,12 @@
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
      "values": [
-      26.0,
-      26.6,
-      26.6,
-      26.6,
-      27.3,
-      27.9
+      24.2,
+      24.8,
+      24.8,
+      25.4,
+      25.4,
+      26.6
      ],
      "runs": 3
     },
@@ -3662,12 +4418,12 @@
      "name": "Iyengar NanoLog",
      "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      26.6,
-      26.6,
-      26.6,
-      27.3,
-      27.3,
-      27.9
+      25.4,
+      25.4,
+      26.0,
+      26.0,
+      26.0,
+      26.6
      ],
      "runs": 3
     },
@@ -3680,20 +4436,7 @@
       38.2,
       38.2,
       38.8,
-      38.8
-     ],
-     "runs": 3
-    },
-    {
-     "name": "Quill - Macro Free Mode",
-     "url": "https://github.com/odygrd/quill",
-     "values": [
-      38.2,
-      38.2,
-      38.8,
-      38.8,
-      39.4,
-      43.6
+      39.4
      ],
      "runs": 3
     },
@@ -3701,12 +4444,25 @@
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
      "values": [
-      40.0,
-      40.6,
       41.2,
-      41.2,
+      41.8,
       42.4,
-      43.0
+      42.4,
+      43.0,
+      43.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill - Macro Free Mode",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      41.2,
+      41.8,
+      42.4,
+      42.4,
+      43.0,
+      47.2
      ],
      "runs": 3
     },
@@ -3714,25 +4470,12 @@
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
      "values": [
-      43.0,
       43.6,
       43.6,
       44.2,
+      44.2,
       44.8,
-      81.2
-     ],
-     "runs": 3
-    },
-    {
-     "name": "MS BinLog",
-     "url": "https://github.com/Morgan-Stanley/binlog",
-     "values": [
-      56.9,
-      57.5,
-      57.5,
-      58.1,
-      58.1,
-      58.7
+      45.4
      ],
      "runs": 3
     },
@@ -3740,12 +4483,25 @@
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
      "values": [
+      50.9,
+      51.5,
+      52.1,
+      52.7,
+      53.3,
+      61.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "values": [
+      57.5,
+      58.1,
+      58.7,
       58.7,
       59.4,
-      60.6,
-      61.2,
-      62.4,
-      70.3
+      64.2
      ],
      "runs": 3
     },
@@ -3753,12 +4509,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      208.3,
-      217.4,
-      227.1,
-      233.8,
-      246.5,
-      282.2
+      207.7,
+      216.8,
+      225.3,
+      231.4,
+      247.7,
+      310.1
      ],
      "runs": 3
     }
@@ -3778,7 +4534,7 @@
       0.2,
       0.2,
       0.2,
-      0.3
+      0.2
      ],
      "runs": 3,
      "argument_evaluated": false
@@ -3790,7 +4546,7 @@
       0.2,
       0.2,
       0.2,
-      0.3,
+      0.2,
       0.3,
       0.3
      ],
@@ -3826,29 +4582,29 @@
      "argument_evaluated": false
     },
     {
-     "name": "MS BinLog",
-     "url": "https://github.com/Morgan-Stanley/binlog",
+     "name": "Iyengar NanoLog",
+     "url": "https://github.com/Iyengar111/NanoLog",
      "values": [
-      1.0,
-      1.0,
-      1.1,
-      1.1,
-      1.2,
-      1.2
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3
      ],
      "runs": 3,
      "argument_evaluated": false
     },
     {
-     "name": "Iyengar NanoLog",
-     "url": "https://github.com/Iyengar111/NanoLog",
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
      "values": [
-      1.3,
-      1.4,
-      1.4,
-      1.4,
-      1.4,
-      1.4
+      1.8,
+      1.8,
+      1.8,
+      1.9,
+      1.9,
+      1.9
      ],
      "runs": 3,
      "argument_evaluated": false
@@ -3857,12 +4613,12 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "values": [
-      50.6,
-      50.6,
-      50.6,
-      50.7,
-      50.7,
-      50.7
+      50.4,
+      50.4,
+      50.5,
+      50.5,
+      50.5,
+      50.6
      ],
      "runs": 3,
      "argument_evaluated": false
@@ -3904,7 +4660,7 @@
       89.2,
       89.2,
       89.2,
-      89.2
+      89.9
      ],
      "runs": 3,
      "argument_evaluated": true
@@ -3913,12 +4669,12 @@
      "name": "Argument only (no logging)",
      "url": "https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp",
      "values": [
-      89.4,
-      89.4,
-      89.4,
-      89.4,
-      89.4,
-      89.4
+      89.5,
+      89.5,
+      89.5,
+      89.5,
+      89.5,
+      89.5
      ],
      "runs": 3,
      "argument_evaluated": true
@@ -3935,9 +4691,9 @@
      "url": "https://github.com/PlatformLab/NanoLog",
      "logger": "PlatformLab NanoLog (binary log)",
      "threads": 1,
-     "throughput": 29.13,
-     "elapsed_ms": 137.0,
-     "producers_ms": 129.0,
+     "throughput": 31.35,
+     "elapsed_ms": 127.0,
+     "producers_ms": 118.0,
      "runs": 3
     },
     {
@@ -3945,9 +4701,9 @@
      "url": "https://github.com/Morgan-Stanley/binlog",
      "logger": "MS BinLog (binary log)",
      "threads": 1,
-     "throughput": 18.03,
-     "elapsed_ms": 221.0,
-     "producers_ms": 221.0,
+     "throughput": 17.92,
+     "elapsed_ms": 223.0,
+     "producers_ms": 223.0,
      "runs": 3
     },
     {
@@ -3955,9 +4711,9 @@
      "url": "https://github.com/Tencent/BqLog",
      "logger": "BqLog (binary log)",
      "threads": 1,
-     "throughput": 16.83,
-     "elapsed_ms": 237.0,
-     "producers_ms": 237.0,
+     "throughput": 17.57,
+     "elapsed_ms": 227.0,
+     "producers_ms": 227.0,
      "runs": 3
     },
     {
@@ -3965,9 +4721,9 @@
      "url": "https://github.com/odygrd/quill",
      "logger": "Quill",
      "threads": 1,
-     "throughput": 7.76,
-     "elapsed_ms": 515.0,
-     "producers_ms": 151.0,
+     "throughput": 7.89,
+     "elapsed_ms": 507.0,
+     "producers_ms": 146.0,
      "runs": 3
     },
     {
@@ -3975,9 +4731,9 @@
      "url": "https://github.com/choll/xtr",
      "logger": "XTR",
      "threads": 1,
-     "throughput": 7.7,
+     "throughput": 7.69,
      "elapsed_ms": 519.0,
-     "producers_ms": 518.0,
+     "producers_ms": 519.0,
      "runs": 3
     },
     {
@@ -3985,9 +4741,9 @@
      "url": "https://github.com/Tencent/BqLog",
      "logger": "BqLog",
      "threads": 1,
-     "throughput": 7.35,
-     "elapsed_ms": 543.0,
-     "producers_ms": 543.0,
+     "throughput": 7.32,
+     "elapsed_ms": 546.0,
+     "producers_ms": 546.0,
      "runs": 3
     },
     {
@@ -3995,9 +4751,9 @@
      "url": "https://github.com/odygrd/quill",
      "logger": "Quill - Macro Free Mode",
      "threads": 1,
-     "throughput": 7.12,
-     "elapsed_ms": 561.0,
-     "producers_ms": 197.0,
+     "throughput": 7.2,
+     "elapsed_ms": 555.0,
+     "producers_ms": 193.0,
      "runs": 3
     },
     {
@@ -4005,9 +4761,9 @@
      "url": "https://github.com/mattiasflodin/reckless",
      "logger": "Reckless",
      "threads": 1,
-     "throughput": 3.31,
-     "elapsed_ms": 1208.0,
-     "producers_ms": 1207.0,
+     "throughput": 3.24,
+     "elapsed_ms": 1232.0,
+     "producers_ms": 1232.0,
      "runs": 3
     },
     {
@@ -4015,9 +4771,9 @@
      "url": "https://github.com/MengRao/fmtlog",
      "logger": "fmtlog",
      "threads": 1,
-     "throughput": 3.16,
-     "elapsed_ms": 1266.0,
-     "producers_ms": 1258.0,
+     "throughput": 3.13,
+     "elapsed_ms": 1278.0,
+     "producers_ms": 1269.0,
      "runs": 3
     },
     {
@@ -4025,9 +4781,9 @@
      "url": "https://github.com/gabime/spdlog",
      "logger": "spdlog",
      "threads": 1,
-     "throughput": 2.37,
-     "elapsed_ms": 1685.0,
-     "producers_ms": 1685.0,
+     "throughput": 2.38,
+     "elapsed_ms": 1683.0,
+     "producers_ms": 1683.0,
      "runs": 3
     },
     {
@@ -4036,8 +4792,8 @@
      "logger": "Boost.Log",
      "threads": 1,
      "throughput": 0.66,
-     "elapsed_ms": 6076.0,
-     "producers_ms": 6076.0,
+     "elapsed_ms": 6082.0,
+     "producers_ms": 6082.0,
      "runs": 3
     }
    ]
@@ -4050,7 +4806,7 @@
      "url": "https://github.com/Morgan-Stanley/binlog",
      "logger": "MS BinLog (binary log)",
      "threads": 4,
-     "throughput": 102.34,
+     "throughput": 102.01,
      "elapsed_ms": 39.0,
      "producers_ms": 39.0,
      "runs": 3
@@ -4060,9 +4816,9 @@
      "url": "https://github.com/PlatformLab/NanoLog",
      "logger": "PlatformLab NanoLog (binary log)",
      "threads": 4,
-     "throughput": 29.44,
+     "throughput": 29.46,
      "elapsed_ms": 135.0,
-     "producers_ms": 123.0,
+     "producers_ms": 124.0,
      "runs": 3
     },
     {
@@ -4070,9 +4826,9 @@
      "url": "https://github.com/Tencent/BqLog",
      "logger": "BqLog (binary log)",
      "threads": 4,
-     "throughput": 16.78,
-     "elapsed_ms": 238.0,
-     "producers_ms": 238.0,
+     "throughput": 17.18,
+     "elapsed_ms": 232.0,
+     "producers_ms": 232.0,
      "runs": 3
     },
     {
@@ -4080,9 +4836,9 @@
      "url": "https://github.com/choll/xtr",
      "logger": "XTR",
      "threads": 4,
-     "throughput": 7.57,
-     "elapsed_ms": 528.0,
-     "producers_ms": 527.0,
+     "throughput": 7.61,
+     "elapsed_ms": 525.0,
+     "producers_ms": 524.0,
      "runs": 3
     },
     {
@@ -4090,9 +4846,9 @@
      "url": "https://github.com/odygrd/quill",
      "logger": "Quill",
      "threads": 4,
-     "throughput": 7.44,
-     "elapsed_ms": 537.0,
-     "producers_ms": 40.0,
+     "throughput": 7.5,
+     "elapsed_ms": 532.0,
+     "producers_ms": 39.0,
      "runs": 3
     },
     {
@@ -4100,9 +4856,9 @@
      "url": "https://github.com/Tencent/BqLog",
      "logger": "BqLog",
      "threads": 4,
-     "throughput": 6.98,
-     "elapsed_ms": 572.0,
-     "producers_ms": 572.0,
+     "throughput": 7.11,
+     "elapsed_ms": 562.0,
+     "producers_ms": 562.0,
      "runs": 3
     },
     {
@@ -4110,8 +4866,8 @@
      "url": "https://github.com/odygrd/quill",
      "logger": "Quill - Macro Free Mode",
      "threads": 4,
-     "throughput": 6.71,
-     "elapsed_ms": 596.0,
+     "throughput": 6.85,
+     "elapsed_ms": 584.0,
      "producers_ms": 53.0,
      "runs": 3
     },
@@ -4120,9 +4876,9 @@
      "url": "https://github.com/mattiasflodin/reckless",
      "logger": "Reckless",
      "threads": 4,
-     "throughput": 3.32,
-     "elapsed_ms": 1204.0,
-     "producers_ms": 1204.0,
+     "throughput": 3.25,
+     "elapsed_ms": 1230.0,
+     "producers_ms": 1230.0,
      "runs": 3
     },
     {
@@ -4130,9 +4886,9 @@
      "url": "https://github.com/MengRao/fmtlog",
      "logger": "fmtlog",
      "threads": 4,
-     "throughput": 3.0,
-     "elapsed_ms": 1331.0,
-     "producers_ms": 1296.0,
+     "throughput": 2.94,
+     "elapsed_ms": 1362.0,
+     "producers_ms": 1326.0,
      "runs": 3
     },
     {
@@ -4141,8 +4897,8 @@
      "logger": "Boost.Log",
      "threads": 4,
      "throughput": 1.21,
-     "elapsed_ms": 3303.0,
-     "producers_ms": 2006.0,
+     "elapsed_ms": 3319.0,
+     "producers_ms": 2036.0,
      "runs": 3
     },
     {
@@ -4150,9 +4906,9 @@
      "url": "https://github.com/gabime/spdlog",
      "logger": "spdlog",
      "threads": 4,
-     "throughput": 0.69,
-     "elapsed_ms": 5763.0,
-     "producers_ms": 5762.0,
+     "throughput": 0.7,
+     "elapsed_ms": 5731.0,
+     "producers_ms": 5730.0,
      "runs": 3
     }
    ]

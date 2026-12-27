@@ -21,7 +21,7 @@ which compiles ``2000`` auto-generated log statements with varied argument types
       Measured on the Linux system described on the :doc:`benchmarks page <benchmarks>` with ``-march=x86-64-v3``,
       on four CPU cores kept free of other work. Clang builds additionally enable ``-ftime-trace``.
 
-      With C++17 instead of the default C++20, the same builds take 62.76 s with GCC and 36.30 s with Clang.
+      With C++17 instead of the default C++20, the same builds take 59.14 s with GCC and 35.68 s with Clang.
 
       .. list-table::
          :header-rows: 1
@@ -32,13 +32,13 @@ which compiles ``2000`` auto-generated log statements with varied argument types
            - Benchmark Binary
            - Main TU Object
          * - ``clang 17.0.6``
-           - ``37.22 s``
-           - ``5.85 MB``
-           - ``8.23 MB``
+           - ``36.67 s``
+           - ``5.63 MB``
+           - ``7.95 MB``
          * - ``gcc 14.2.1``
-           - ``63.74 s``
-           - ``5.73 MB``
-           - ``8.51 MB``
+           - ``60.13 s``
+           - ``5.63 MB``
+           - ``8.29 MB``
 
    .. md-tab-item:: Windows (MSVC)
 
@@ -55,9 +55,9 @@ which compiles ``2000`` auto-generated log statements with varied argument types
            - Benchmark Binary
            - Main TU Object
          * - ``MSVC 19.44``
-           - ``11.77 s``
-           - ``4.13 MB``
-           - ``17.86 MB``
+           - ``11.00 s``
+           - ``3.79 MB``
+           - ``16.67 MB``
 
 **Shared code between log statements:** Quill's macros pass the call-site metadata (file, line, format string and
 tags) as a ``MacroMetadata`` argument rather than as part of a template, so log statements with the same argument
