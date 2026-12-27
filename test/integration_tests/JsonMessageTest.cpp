@@ -9,6 +9,7 @@
 #include "quill/sinks/JsonSink.h"
 #include "quill/sinks/LogRecord.h"
 
+#include <chrono>
 #include <csignal>
 #include <string>
 #include <vector>
@@ -58,6 +59,7 @@ TEST_CASE("json_message_has_the_values_of_arguments_without_names")
   LOGV_INFO(logger, "Done", status);
   LOG_INFO(logger, "Closed");
   LOG_INFO(logger, "Request {path} done", "/users");
+  LOG_INFO_LIMIT(std::chrono::nanoseconds{0}, logger, "Retry {}", 3);
 
   REQUIRE(quill::Backend::flush_from_signal_handler(SIGTERM));
 #if defined(_WIN32)
@@ -79,6 +81,7 @@ TEST_CASE("json_message_has_the_values_of_arguments_without_names")
   messages.emplace_back(R"("a\nthen b {}"})");
   messages.emplace_back(R"("Done [status: 200]"})");
   messages.emplace_back(R"("Closed"})");
+  messages.emplace_back("\"Retry 3 (1x)\"}");
   messages.emplace_back("\"Received signal: SIGTERM (signum: " + std::to_string(SIGTERM) + ")\"}");
 #if defined(_WIN32)
   messages.emplace_back("\"Program interrupted by Ctrl+C or Ctrl+Break signal\"}");
@@ -100,8 +103,10 @@ TEST_CASE("json_message_has_the_values_of_arguments_without_names")
   std::string const configured_named = R"("msg":"Request {path} done","body":"Request /users done","path":"/users"})";
   std::string const configured_positional =
     R"("msg":"Request {} took {:.2f} ms","body":"Request \"/users\" took 1.50 ms"})";
+  std::string const configured_rate_limited = "\"msg\":\"Retry {}\",\"body\":\"Retry 3 (1x)\"}";
   CHECK(quill::testing::file_contains(configured_records, configured_named));
   CHECK(quill::testing::file_contains(configured_records, configured_positional));
+  CHECK(quill::testing::file_contains(configured_records, configured_rate_limited));
 
   quill::testing::remove_file(filename);
   quill::testing::remove_file(configured_filename);

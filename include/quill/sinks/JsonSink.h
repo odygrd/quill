@@ -371,11 +371,12 @@ protected:
         _format.append(occurrence_key.data(), occurrence_key.size());
         _format += "}x)";
       }
-      else
+      else if (!_json_layout)
       {
         // Positional events intentionally have no structured argument vector carrying the
         // occurrence count. Preserve the complete rendered message instead of producing a mixed
-        // manual/automatic indexing template such as "{1} {0} ({}x)".
+        // manual/automatic indexing template such as "{1} {0} ({}x)". A configured layout writes
+        // the format only next to the rendered message, which has the count.
         _format.assign(log_message.data(), log_message.size());
       }
     }
