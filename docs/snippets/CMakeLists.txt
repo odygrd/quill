@@ -31,6 +31,7 @@ set(EXAMPLE_TARGETS
         quill_docs_log_functions
         quill_docs_logfmt_logging
         quill_docs_quick_start
+        quill_docs_simulation_time
         quill_docs_small_footprint
         quill_docs_spdlog_migration
         quill_docs_static_objects

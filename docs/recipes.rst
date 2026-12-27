@@ -1,7 +1,7 @@
 .. title:: Recipes: Logging STL and User-Defined Types
 
 .. meta::
-   :description: Worked C++ logging examples with Quill: log STL containers, enums and user-defined types, write formatters and codecs, and choose compile-time settings.
+   :description: Worked C++ logging examples with Quill: log STL containers, enums and user-defined types, write formatters and codecs, log simulation time, and choose compile-time settings.
 
 .. _recipes:
 .. _cheat_sheet:
@@ -898,3 +898,58 @@ its own name, as an existing name returns the existing logger with its sinks.
 .. literalinclude:: snippets/quill_docs_unit_test_logs.cpp
    :language: cpp
    :linenos:
+
+Logging With Simulation Time
+----------------------------
+A hardware model, testbench or discrete-event simulation can log its own time instead of wall time. Give the logger a
+:ref:`custom clock <timestamp_types:providing a custom timestamp>` that returns it in nanoseconds.
+
+.. literalinclude:: snippets/quill_docs_simulation_time.cpp
+   :language: cpp
+   :linenos:
+
+Output:
+
+.. code-block:: text
+
+   00:00:00.000000000 INFO      fifo   Cycle 0 (1x)
+   00:00:00.000001000 INFO      fifo   Cycle 250 (250x)
+   00:00:00.000001200 WARNING   fifo   Almost full, level=14
+   00:00:00.000002000 INFO      fifo   Cycle 500 (250x)
+
+``LOG_INFO_LIMIT`` measures real time, so rate limits use ``LOG_INFO_LIMIT_AT`` with the simulation time.
+
+**SystemC and Verilator.** Both count the time in steps, which are 1 ps unless the model sets another resolution.
+
+.. code-block:: cpp
+
+   class SystemCClock final : public quill::UserClockSource
+   {
+   public:
+     uint64_t now() const noexcept override { return sc_core::sc_time_stamp().value() / 1000; }
+   };
+
+   class VerilatorClock final : public quill::UserClockSource
+   {
+   public:
+     explicit VerilatorClock(VerilatedContext const& context) : _context(context) {}
+
+     uint64_t now() const noexcept override { return _context.time() / 1000; }
+
+   private:
+     VerilatedContext const& _context;
+   };
+
+Types such as ``sc_lv`` and ``ap_uint`` need a formatter and a codec, see
+:ref:`recipes:logging user defined types`.
+
+**Picoseconds.** Return the picoseconds without the division and set the timestamp pattern to ``"%s.%Qns"``. The
+timestamp is then in milliseconds with all its digits: 2.5 ns is ``0.000002500``.
+
+**Several threads.** The records of one thread keep their order.
+
+- The ordering grace period is real time and does not apply to simulation time. If the order between threads must be
+  exact, call ``poll()`` of a :doc:`manual_backend_worker` at the end of each time step, when no thread logs.
+- Simulation time is smaller than wall time, so its records are written before waiting records of other threads that
+  use wall time. Give the two kinds of loggers different files, or call ``flush_log()`` between the phases of the
+  program.
