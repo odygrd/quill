@@ -1,7 +1,7 @@
 .. title:: C++ Logging Libraries Compared: Notes and Verdict
 
 .. meta::
-   :description: How Quill, spdlog, fmtlog, BqLog, XTR, g3log, Boost.Log, PlatformLab NanoLog, Iyengar NanoLog, MS BinLog and Reckless work, their strengths and drawbacks, and how each was set up for the benchmarks.
+   :description: How Quill, spdlog, fmtlog, BqLog, XTR, g3log, Boost.Log, CppLogging, haclog, lwlog, PlatformLab NanoLog, Iyengar NanoLog, MS BinLog and Reckless work, their strengths and drawbacks, and how each was set up for the benchmarks.
 
 .. _benchmarks_library_notes:
 
@@ -114,6 +114,36 @@ The state of each library in December 2026.
      - Grows; bounded options
      - Waits for work
      - Yes
+   * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+     - Active
+     - Linux · Windows · macOS
+     - Sync or async
+     - Text, binary, hashed binary
+     - Backend
+     - No
+     - Blocks, or drops
+     - Sleeps 100 ns
+     - No
+   * - `haclog <https://github.com/MuggleWei/haclog>`__
+     - Active
+     - Linux · Windows · macOS · Android
+     - Async
+     - Text
+     - Backend
+     - No
+     - Blocks
+     - Sleeps 100 ns
+     - Calling thread's messages
+   * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+     - Low activity
+     - Linux · Windows · macOS
+     - Sync or async
+     - Text; async lines can hold :ref:`wrong values <benchmarks_library_notes:lwlog>`
+     - Arguments on the calling thread, line on the backend
+     - No
+     - Block, overwrite or drop
+     - Spins
+     - No
    * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
      - Unmaintained (last code Dec 2020)
      - Linux
@@ -155,8 +185,8 @@ The state of each library in December 2026.
      - Sleeps up to 1 s
      - Yes
 
-Every library here is open source under a permissive license: MIT (Quill, spdlog, fmtlog, XTR, Iyengar NanoLog,
-Reckless); Apache-2.0 (BqLog, MS BinLog); ISC (PlatformLab NanoLog); BSL-1.0 (Boost.Log); Unlicense (g3log).
+Every library here is open source under a permissive license: MIT (Quill, spdlog, fmtlog, XTR, CppLogging,
+haclog, lwlog, Iyengar NanoLog, Reckless); Apache-2.0 (BqLog, MS BinLog); ISC (PlatformLab NanoLog); BSL-1.0 (Boost.Log); Unlicense (g3log).
 
 Quill
 -----
@@ -430,6 +460,133 @@ unbounded queue every record signals the sink's event.
 - An asynchronous sink with the default unbounded queue, fed by a thread pinned to the backend CPU, and the
   thread-safe ``severity_logger_mt`` shared by every logging thread.
 
+CppLogging
+----------
+
+`CppLogging <https://github.com/chronoxor/CppLogging>`__ builds loggers from processors, filters, layouts and
+appenders. A log call copies the format string and the arguments into a record of the calling thread and swaps it
+into a queue; a processor thread formats it with {fmt}.
+
+**Threading:** Synchronous or asynchronous processors, each asynchronous one with a thread of its own. All threads
+share the processor's queue, 8,192 records by default, reserving a place in it with atomic operations. A log call
+never wakes the processor, which sleeps 100 ns at a time when the queue is empty.
+
+**The good**
+
+- Deferred formatting of numbers, strings and your own types, for which you write an ``operator<<`` that stores the
+  fields the formatter needs.
+- A binary layout that skips formatting, and a hash layout that stores a 32-bit hash in place of each format string.
+  Tools in its repository turn both into text.
+- Loggers are assembled from parts you can replace, with console, file, rolling file and syslog appenders and
+  filters by level, logger name or message.
+
+**The bad**
+
+- All threads share one queue: with four threads logging at once, a call takes about two to seven times as long as
+  with one on Linux, and the binary layout's throughput falls from 8.27 to 0.61 million messages per second on Intel
+  and from 14.0 to 1.25 on AMD. On Windows it does not fall.
+- The binary layout writes each format string with every message, so its files are no smaller: 418 MiB for the
+  throughput benchmark's messages against 376 MiB of text.
+- The level is a filter that runs after the call has read the clock and started its record, so a disabled statement
+  costs much more than a comparison. Only debug statements are compiled out of release builds.
+- Its log calls are functions without a source location, so no line can show its file and line.
+- No built-in support for STL containers.
+- The asynchronous ``Flush()`` only queues a flush and returns. Stopping the processor is the only way to wait until
+  the messages are written.
+- The processor flushes about every two seconds, and the file appender then calls ``fsync``, with no setting to
+  turn it off.
+
+**As benchmarked**
+
+- ``AsyncWaitFreeProcessor`` with its default queue, blocking when it is full.
+- The text layout; throughput also has the binary layout, listed as binary output and left out of the chart.
+- A file appender that does not call ``fsync``, as for every other library.
+- The disabled statement is an info statement under a warning level, as debug statements are compiled out.
+
+haclog
+------
+
+`haclog <https://github.com/MuggleWei/haclog>`__ is a C11 library with ``printf`` formats. Each thread writes its
+arguments into a buffer of its own, 1 MiB by default, and one background thread formats and writes them.
+
+**Threading:** One background thread per process, which cannot be stopped. Each thread has its own buffer and never
+wakes the background thread, which sleeps 100 ns at a time when the buffers are empty. Asynchronous only.
+
+**The good**
+
+- Little work on the calling thread for numbers and strings, and the only plain C library here.
+- Each statement parses its format string once, on its first call, and GCC and Clang check the arguments against it.
+- Small, with console, file and rotating file handlers, each with its own level.
+
+**The bad**
+
+- Low throughput: the background thread formats every argument with ``snprintf`` and flushes the file after every
+  message, so a producer that logs faster fills its buffer and then waits for it.
+- ``printf`` formats that must be string literals, so there is no way to log user-defined types or STL containers.
+- It does not touch a thread's 1 MiB buffer in advance, so until the thread has logged that much, each call that
+  reaches a new memory page waits about a microsecond for the operating system. This is its 99th percentile in the
+  cold cache tables on Linux.
+- One global context for the whole process, and no named loggers. The level shares a cache line with a lock that the
+  idle background thread keeps taking, so on AMD a disabled statement on a cold cache takes about 120 ns, most of it
+  spent fetching that line from the other core.
+- Lines from different threads are not sorted by time: the background thread reads each buffer in turn.
+- Each thread should call ``haclog_thread_context_cleanup()`` before it exits. It waits until the thread's messages
+  are written, and there is no flush that keeps the thread logging or covers other threads.
+
+**As benchmarked**
+
+- The default 1 MiB buffer per thread; a full buffer always blocks.
+- A metadata callback that writes the same fields as the other libraries.
+- Its built-in idle sleep of 100 ns, which has no setting.
+
+lwlog
+-----
+
+`lwlog <https://github.com/ChristianPanov/lwlog>`__ is a C++17 logger configured through template parameters. Its
+asynchronous logger converts each argument to text on the calling thread, and a background thread puts the line
+together.
+
+.. warning::
+
+   The asynchronous logger of the benchmarked version, 1.3.0, writes wrong values. A buffer that holds a message's
+   arguments can be handed to the next call while the background thread still has to read it
+   (``argument_buffers_pool::release_args_buffer()``). In the throughput benchmark at least 98% of the lines
+   had the arguments of another message, on every platform. The number of lines is right, so its results are
+   shown, but do not read them as the speed of a working logger. The synchronous logger wrote every message
+   correctly.
+
+**Threading:** Synchronous or asynchronous loggers. Each asynchronous logger has a background thread and one queue of
+1,024 messages that all threads share, guarded by a spinlock. The background thread never sleeps.
+
+**The good**
+
+- Levels, sinks, threading and queue behavior are chosen at compile time, and each sink can have its own pattern and
+  level.
+- Its logging functions record the file and line of the call without a macro.
+- Three full-queue policies: block, overwrite the oldest message, or discard the new one.
+
+**The bad**
+
+- The asynchronous logger mixes up arguments, as described above.
+- Eight argument buffers shared by all threads limit how many messages with arguments can wait at once, so a burst
+  waits for the background thread long before the queue is full.
+- Every call pays for converting its arguments to text. A message takes at most four arguments of 63 characters
+  unless you raise the limits, and longer ones are cut.
+- ``{}`` accepts no format specification, and a ``char`` is printed as a number.
+- The background thread reads the time and the thread id, so a line shows when it was written and the id of the
+  background thread, not when and where it was logged.
+- The level is checked on the background thread, so a disabled statement is still converted and queued.
+- No flush call: only destroying the logger waits until the messages are written.
+- Its header defines functions that are not ``inline``, so a program that includes it in two source files does not
+  link.
+- No built-in support for STL containers.
+
+**As benchmarked**
+
+- The asynchronous multi-threaded file logger with its default queue, blocking when it is full.
+- Limits raised to six arguments of 128 characters and messages of 256, which the benchmark's messages need.
+- A patch that adds the missing ``inline``. The argument buffers are not patched.
+
 PlatformLab NanoLog
 -------------------
 
@@ -584,8 +741,8 @@ strong general-purpose choice here:
     every cold table.
   - **Logging functions:** at p90, Quill's C++20 logging functions are within two nanoseconds of its macros for
     numbers and strings in nearly every single-call and burst table with GCC, and cost several nanoseconds more with
-    MSVC. They still record each call's file and line, which no other library here does without a macro: spdlog's
-    logging functions, for one, leave the source location empty. Code that avoids macros therefore gives up
+    MSVC. They still record each call's file and line, which of the other libraries only lwlog does without a macro:
+    spdlog's logging functions, for one, leave the source location empty. Code that avoids macros therefore gives up
     little, though the macros still skip a disabled statement's arguments and can be compiled out with
     ``QUILL_COMPILE_ACTIVE_LOG_LEVEL``.
 
@@ -613,3 +770,12 @@ Another library fits better when:
   509 MiB of its own text.
 - **One logging setup must span several languages and platforms**, mobile included:
   :ref:`BqLog <benchmarks_library_notes:bqlog>`.
+- **Your code is plain C**: :ref:`haclog <benchmarks_library_notes:haclog>`, the only C library here. In the bursts
+  of one thread its calls take 29 to 51 ns at p90 on Linux Intel and 30 to 45 ns on AMD, against 7 to 16 ns and 8 to
+  9 ns for Quill, but it writes less than a million messages a second on Intel and 1.64 million on AMD.
+
+:ref:`CppLogging <benchmarks_library_notes:cpplogging>` does much less work on the calling thread than :ref:`spdlog
+<benchmarks_library_notes:spdlog>`, with a comparable text throughput for one producer: 2.57 against 2.38 million
+messages a second on Linux Intel, 4.05 against 4.94 on AMD and 1.41 against 2.01 on Windows. It is well behind the
+fastest libraries in both. Do not use the asynchronous logger of :ref:`lwlog <benchmarks_library_notes:lwlog>` until
+it stops writing wrong values.

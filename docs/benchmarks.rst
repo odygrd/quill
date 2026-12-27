@@ -1,7 +1,7 @@
 .. title:: C++ Logging Library Benchmarks: Latency, Throughput, Compile Time
 
 .. meta::
-   :description: Comprehensive C++ logging library benchmarks: call latency, throughput and compile time of Quill, spdlog, fmtlog, BqLog, XTR, NanoLog, MS BinLog, Reckless, g3log and Boost.Log on Linux and Windows.
+   :description: Comprehensive C++ logging library benchmarks: call latency, throughput and compile time of Quill, spdlog, fmtlog, BqLog, XTR, NanoLog, MS BinLog, Reckless, g3log, Boost.Log, CppLogging, haclog and lwlog on Linux and Windows.
 
 .. _benchmarks:
 
@@ -39,10 +39,12 @@ The libraries are :ref:`Quill <benchmarks_library_notes:quill>`, :ref:`spdlog <b
 :ref:`fmtlog <benchmarks_library_notes:fmtlog>`, :ref:`BqLog <benchmarks_library_notes:bqlog>`,
 :ref:`XTR <benchmarks_library_notes:xtr>`, :ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>`,
 :ref:`Iyengar NanoLog <benchmarks_library_notes:iyengar nanolog>`, :ref:`MS BinLog <benchmarks_library_notes:ms binlog>`,
-:ref:`Reckless <benchmarks_library_notes:reckless>`, :ref:`g3log <benchmarks_library_notes:g3log>` and
-:ref:`Boost.Log <benchmarks_library_notes:boost.log>`. The benchmarks are maintained by the Quill project; their code
-is in the `logger_benchmarks <https://github.com/odygrd/logger_benchmarks>`__ repository, so anyone can check the
-setup of each library and reproduce the results.
+:ref:`Reckless <benchmarks_library_notes:reckless>`, :ref:`g3log <benchmarks_library_notes:g3log>`,
+:ref:`Boost.Log <benchmarks_library_notes:boost.log>`, :ref:`CppLogging <benchmarks_library_notes:cpplogging>`,
+:ref:`haclog <benchmarks_library_notes:haclog>` and :ref:`lwlog <benchmarks_library_notes:lwlog>`. The benchmarks are
+maintained by the Quill project; their code is in the
+`logger_benchmarks <https://github.com/odygrd/logger_benchmarks>`__ repository, so anyone can check the setup of each
+library and reproduce the results.
 
 Reading the Results
 -------------------
@@ -68,9 +70,9 @@ How the Benchmarks Are Run
   which is given :ref:`512 KiB per thread <benchmarks_latency:burst of 20 calls>`. The
   :doc:`library notes <benchmarks_library_notes>` list what this changes from each library's defaults.
 - **Same work**: every library logs the same messages, with the log pattern closest to time, thread, file and
-  line, level and message that it offers. Some cannot print every field: BqLog and Reckless, for example, have no
-  file and line. Quill's default pattern pads its fields to line them up, which the other libraries do not offer,
-  so it is not used here.
+  line, level and message that it offers. Some cannot print every field: BqLog, Reckless and CppLogging, for
+  example, have no file and line. Quill's default pattern pads its fields to line them up, which the other
+  libraries do not offer, so it is not used here.
 - **Pinned threads**: the calling threads and the backend thread each run on their own CPU core.
 - **Warm-up**: every thread logs before timing starts, and the first samples of each run are discarded, so
   creating queues and first-time costs are not measured.
@@ -78,7 +80,8 @@ How the Benchmarks Are Run
   library's best run: the lowest 90th, then 95th, 99th and 99.9th percentile for latency, the highest throughput.
   The same rule applies to every library.
 - **Every message checked**: after each run the lines of every text log file are counted, and a run that lost a
-  message is not published.
+  message is not published. The count does not cover the text of a line: :ref:`lwlog <benchmarks_library_notes:lwlog>`
+  writes the right number of lines with wrong values in them.
 - **Pinned versions**: every library is built from the version recorded in logger_benchmarks'
   `vendor_manifest.json <https://github.com/odygrd/logger_benchmarks/blob/master/vendor_manifest.json>`__, all with
   the same compiler and flags, listed for each platform below.
@@ -140,9 +143,12 @@ System Configuration
         percentiles are noisier than on the tuned Linux systems. The benchmarks and the method are the same as on
         Linux; they run at high priority, with every benchmark thread pinned to its own P-core (no SMT siblings, no
         E-cores).
-      - **Extra Runs:** the results that varied most between the three runs ran three more times, and their tables
-        show the best of six: for every library, Quill included, the hot and cold disabled statement, the mixed
-        arguments and the cold cache tables of numbers and large strings; and one table each of g3log and spdlog, and
-        two each of fmtlog and MS BinLog. MS BinLog's throughput with four threads still varies between two levels.
+      - **Extra Runs:** the results that varied most between the three runs ran three more times, and their
+        tables show the best of six: for every library except CppLogging, haclog and lwlog, Quill included, the
+        hot and cold disabled statement, the mixed arguments and the cold cache tables of numbers and large
+        strings; and one table each of g3log and spdlog, and two each of fmtlog and MS BinLog. MS BinLog's
+        throughput with four threads still varies between two levels. CppLogging, haclog and lwlog ran later under the same rule,
+        with six runs for most of CppLogging's cold cache and single call results, its disabled statement and its
+        binary log, and for haclog's bursts of large strings and mixed arguments.
       - **Not Built on Windows:** XTR (Linux and FreeBSD only), PlatformLab NanoLog (Linux only), Iyengar NanoLog
         (does not compile with MSVC) and Reckless (conflicts with the current Windows SDK headers).

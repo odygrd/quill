@@ -1,7 +1,7 @@
 .. title:: C++ Logging Latency Benchmarks
 
 .. meta::
-   :description: Latency of a log call on the calling thread for C++ logging libraries: Quill, spdlog, fmtlog, BqLog, XTR, NanoLog, MS BinLog, Reckless, g3log and Boost.Log, measured per call, in bursts, with a cold cache and for disabled statements.
+   :description: Latency of a log call on the calling thread for C++ logging libraries: Quill, spdlog, fmtlog, BqLog, XTR, NanoLog, MS BinLog, Reckless, g3log, Boost.Log, CppLogging, haclog and lwlog, measured per call, in bursts, with a cold cache and for disabled statements.
 
 .. _benchmarks_latency:
 
@@ -84,10 +84,10 @@ of the check, never that of a mispredicted branch. g3log and Reckless are not sh
 runtime level check.
 
 - **Hot:** the average of 1,000 such calls in a loop, the cost of a filtered-out statement in a hot path, from
-  2,000 samples. The loop alone, the **Timer only** row, takes one or two CPU cycles per call. The libraries a few
-  tenths of a nanosecond above it check the level inline, or through a call to a small function (both NanoLogs):
-  they differ by a cycle or two, as much from how the compiler arranged the benchmark loop for each library as
-  from the library, so their order is not a ranking. Four libraries do more than an inline check:
+  2,000 samples. The loop alone, the **Timer only** row, takes one or two CPU cycles per call. The libraries up
+  to about 1.5 ns above it check the level inline, or through a call to a small function (both NanoLogs and
+  haclog): they differ by a few cycles, as much from how the compiler arranged the benchmark loop for each
+  library as from the library, so their order is not a ranking. These libraries do more than an inline check:
 
   - MS BinLog's macro first calls a function that finds the calling thread's writer.
   - BqLog's fast mode macros leave the inline path for two function calls.
@@ -95,6 +95,8 @@ runtime level check.
     checked.
   - Boost.Log has no level to compare: it locks the logger, opens a record and evaluates the severity filter of
     the core, which rejects it.
+  - CppLogging's log call is a function that reads the clock and starts a record before its level filter rejects it.
+  - lwlog's log call converts the arguments and queues the message; its background thread checks the level.
 
 - **Cold:** one call after the :ref:`cache sweep <benchmarks_latency:cold cache>`, from 20,000 samples: the level
   comes from the L3 cache and the branch is still predicted correctly. Most of each number is the cost of timing
@@ -103,8 +105,8 @@ runtime level check.
   **Argument** column says whether the library computed it. A library that checks the level before evaluating the
   arguments, in a macro or a stream expression, skips the computation. A library whose log call is a function
   evaluates its arguments first and pays for them on every call, logged or not: Quill's macro-free functions,
-  spdlog and BqLog. In place of Timer only, this table has an **Argument only** row: the same loop computing the
-  argument without a logger.
+  spdlog, BqLog, CppLogging and lwlog. In place of Timer only, this table has an **Argument only** row: the same
+  loop computing the argument without a logger.
 
 .. include:: benchmark_tables/latency_disabled.inc
 

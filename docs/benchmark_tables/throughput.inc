@@ -33,6 +33,10 @@
                  - 17.57
                  - 227 ms
                  - 227 ms
+               * - `CppLogging (binary log) <https://github.com/chronoxor/CppLogging>`__
+                 - 8.27
+                 - 483 ms
+                 - 482 ms
                * - `Quill <https://github.com/odygrd/quill>`__
                  - 7.89
                  - 507 ms
@@ -57,14 +61,26 @@
                  - 3.13
                  - 1278 ms
                  - 1269 ms
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 2.57
+                 - 1559 ms
+                 - 1556 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 2.38
                  - 1683 ms
                  - 1683 ms
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 0.78
+                 - 5146 ms
+                 - 5137 ms
                * - `Boost.Log <https://www.boost.org>`__
                  - 0.66
                  - 6082 ms
                  - 6082 ms
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 0.64
+                 - 6252 ms
+                 - 6252 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -117,14 +133,30 @@
                  - 2.94
                  - 1362 ms
                  - 1326 ms
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 2.39
+                 - 1672 ms
+                 - 1669 ms
                * - `Boost.Log <https://www.boost.org>`__
                  - 1.21
                  - 3319 ms
                  - 2036 ms
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 0.78
+                 - 5133 ms
+                 - 5110 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 0.70
                  - 5731 ms
                  - 5730 ms
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 0.63
+                 - 6343 ms
+                 - 6343 ms
+               * - `CppLogging (binary log) <https://github.com/chronoxor/CppLogging>`__
+                 - 0.61
+                 - 6595 ms
+                 - 6594 ms
 
 
 
@@ -158,6 +190,10 @@
                  - 20.34
                  - 196 ms
                  - 196 ms
+               * - `CppLogging (binary log) <https://github.com/chronoxor/CppLogging>`__
+                 - 14.00
+                 - 285 ms
+                 - 285 ms
                * - `XTR <https://github.com/choll/xtr>`__
                  - 10.72
                  - 373 ms
@@ -182,10 +218,22 @@
                  - 4.54
                  - 880 ms
                  - 874 ms
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 4.05
+                 - 988 ms
+                 - 986 ms
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                  - 3.70
                  - 1082 ms
                  - 1082 ms
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 1.64
+                 - 2432 ms
+                 - 2427 ms
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 1.28
+                 - 3133 ms
+                 - 3133 ms
                * - `Boost.Log <https://www.boost.org>`__
                  - 1.23
                  - 3260 ms
@@ -242,14 +290,30 @@
                  - 3.62
                  - 1106 ms
                  - 1106 ms
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 3.54
+                 - 1130 ms
+                 - 1128 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 2.06
                  - 1944 ms
                  - 1943 ms
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 1.64
+                 - 2440 ms
+                 - 2428 ms
                * - `Boost.Log <https://www.boost.org>`__
                  - 1.36
                  - 2946 ms
                  - 1141 ms
+               * - `CppLogging (binary log) <https://github.com/chronoxor/CppLogging>`__
+                 - 1.25
+                 - 3202 ms
+                 - 3202 ms
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 1.25
+                 - 3188 ms
+                 - 3188 ms
 
 
 
@@ -283,6 +347,10 @@
                  - 6.63
                  - 603 ms
                  - 603 ms
+               * - `CppLogging (binary log) <https://github.com/chronoxor/CppLogging>`__
+                 - 6.12
+                 - 653 ms
+                 - 652 ms
                * - `Quill <https://github.com/odygrd/quill>`__
                  - 5.29
                  - 756 ms
@@ -299,10 +367,22 @@
                  - 1.44
                  - 2786 ms
                  - 2768 ms
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 1.41
+                 - 2837 ms
+                 - 2831 ms
                * - `Boost.Log <https://www.boost.org>`__
                  - 0.51
                  - 7865 ms
                  - 7865 ms
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 0.42
+                 - 9604 ms
+                 - 9549 ms
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 0.23
+                 - 17637 ms
+                 - 17637 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -327,6 +407,10 @@
                  - 14.38
                  - 278 ms
                  - 278 ms
+               * - `CppLogging (binary log) <https://github.com/chronoxor/CppLogging>`__
+                 - 6.10
+                 - 655 ms
+                 - 654 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
                  - 6.09
                  - 656 ms
@@ -343,6 +427,10 @@
                  - 1.36
                  - 2951 ms
                  - 2881 ms
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 1.32
+                 - 3036 ms
+                 - 3030 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 0.79
                  - 5059 ms
@@ -351,3 +439,11 @@
                  - 0.52
                  - 7718 ms
                  - 4817 ms
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 0.40
+                 - 10125 ms
+                 - 10051 ms
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 0.22
+                 - 18315 ms
+                 - 18315 ms

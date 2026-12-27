@@ -75,8 +75,8 @@ PAYLOADS = {
         "Complex Types",
         "Two integers and a ``std::vector<std::string>`` of 16 strings of 50 to 60 characters:",
         'LOG_INFO(logger, "Logging int: {}, int: {}, vector: {}", i, j, v);',
-        "PlatformLab NanoLog, Reckless, BqLog, g3log and Iyengar NanoLog cannot log a ``std::vector`` and are not "
-        "shown. Boost.Log cannot either; its benchmark writes each element into the record on the calling thread.",
+        "PlatformLab NanoLog, Reckless, BqLog, g3log, CppLogging, haclog, lwlog and Iyengar NanoLog cannot log a "
+        "``std::vector`` and are not shown. Boost.Log cannot either; its benchmark writes each element into the record on the calling thread.",
     ),
     "multi_str": (
         "Mixed Arguments",
@@ -84,8 +84,8 @@ PAYLOADS = {
         "optimization, a ``std::string_view`` and a ``char const*``:",
         'LOG_INFO(logger, "req={} latency={:.3f}ms endpoint={} trace={} region={} status={}", id, ms, endpoint, trace, '
         "region, status);",
-        "PlatformLab NanoLog, Iyengar NanoLog and Reckless cannot log a ``std::string_view``; they log the string it "
-        "views, PlatformLab NanoLog as a C string and the others as a ``std::string``.",
+        "PlatformLab NanoLog, haclog, Iyengar NanoLog and Reckless cannot log a ``std::string_view``; they log the string "
+        "it views, PlatformLab NanoLog and haclog as a C string and the others as a ``std::string``.",
     ),
     "many_sites": (
         "Multiple Call Sites",
