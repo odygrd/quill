@@ -277,8 +277,18 @@ activity distorts latency and throughput results.
     (`COARSE_TIMER_PLATFORMS`), and the Timer Resolution section of `docs/benchmarks_latency.rst` explains it.
   - Record its system configuration in its own tab of `docs/benchmarks.rst`: CPU, memory and its configured speed,
     OS, kernel, compiler and `/proc/cmdline`.
+- Linux ARM64 runtime benchmarks, on an AWS Graviton5 virtual machine with 8 cores (`c9g.2xlarge`):
+  - Use the kernel arguments of the Intel machine (`isolcpus=domain,managed_irq,1-5` and the rest), irqbalance off,
+    and write the results as `linux_arm64.json`. XTR, PlatformLab NanoLog and Reckless are not built on ARM64.
+  - After a boot, wait until `chronyc tracking` shows a settled clock, then stop chronyd for the run: while it
+    corrects the clock, the harness calibrates its timer up to 8% wrong. `Timer only` reads 28 ns for one call.
+  - The `Cold cache check` line reads 3 to 5 ns there, although the sweep evicts L2: the CPU learns its pattern.
+  - Other virtual machines share the host: in one of the three runs some bursts were up to about 70% slower, and
+    stayed so after a reboot. Check that every published value also appears in a second run.
+  - The delivery check only counts lines. Count the distinct messages of each library's `int_int_double_single` log
+    too, each must appear five times: a queue without memory barriers, such as fmtlog's, passes on x86 only.
 - Tables and charts:
-  - Copy `linux.json`, `linux_amd.json` and `windows.json` to `docs/benchmark_results/` and run
+  - Copy `linux.json`, `linux_amd.json`, `linux_arm64.json` and `windows.json` to `docs/benchmark_results/` and run
     `python3 scripts/generate_benchmark_tables.py`. It rewrites `docs/benchmark_tables/*.inc`, which the latency and
     throughput pages include: every table inside payload, platform and thread tabs, after its chart. Never edit the
     `.inc` files by hand.
@@ -349,7 +359,7 @@ activity distorts latency and throughput results.
   python3 tools/generate_tables.py --stat best --format json > linux.json
 
   # Quill
-  cp linux.json linux_amd.json windows.json <quill>/docs/benchmark_results/
+  cp linux.json linux_amd.json linux_arm64.json windows.json <quill>/docs/benchmark_results/
   python3 scripts/generate_benchmark_tables.py
 
   # Compile time, three clean builds per compiler, on the benchmark CPUs once nothing benchmarks

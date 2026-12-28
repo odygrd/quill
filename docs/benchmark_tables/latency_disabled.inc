@@ -749,6 +749,333 @@
 
 
 
+   .. md-tab-item:: Linux ARM64 (GCC)
+
+      .. md-tab-set::
+
+         .. md-tab-item:: Hot
+
+            .. raw:: html
+
+               <div class="bench-chart" data-title="Disabled Statement · Hot · Linux ARM64 (GCC)"></div>
+
+            .. list-table::
+               :header-rows: 1
+               :class: bench-table bench-center
+
+               * - Library
+                 - 50th
+                 - 75th
+                 - 90th
+                 - 95th
+                 - 99th
+                 - 99.9th
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+               * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.4
+               * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 0.6
+                 - 0.6
+                 - 0.6
+                 - 0.6
+                 - 0.6
+                 - 0.6
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 1.0
+                 - 1.0
+                 - 1.0
+                 - 1.0
+                 - 1.1
+                 - 1.1
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 1.2
+                 - 1.2
+                 - 1.2
+                 - 1.2
+                 - 1.2
+                 - 1.2
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 1.9
+                 - 1.9
+                 - 1.9
+                 - 1.9
+                 - 1.9
+                 - 1.9
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 2.6
+                 - 2.7
+                 - 2.7
+                 - 2.7
+                 - 2.7
+                 - 2.7
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 7.3
+                 - 7.4
+                 - 8.0
+                 - 8.1
+                 - 8.2
+                 - 8.2
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 27.5
+                 - 27.5
+                 - 27.5
+                 - 27.5
+                 - 27.6
+                 - 27.6
+               * - `Boost.Log <https://www.boost.org>`__
+                 - 76.7
+                 - 76.8
+                 - 76.8
+                 - 76.9
+                 - 80.1
+                 - 82.4
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 236.4
+                 - 237.3
+                 - 242.2
+                 - 243.5
+                 - 245.1
+                 - 251.2
+
+
+         .. md-tab-item:: Cold
+
+            .. raw:: html
+
+               <div class="bench-chart" data-title="Disabled Statement · Cold · Linux ARM64 (GCC)"></div>
+
+            .. list-table::
+               :header-rows: 1
+               :class: bench-table bench-center
+
+               * - Library
+                 - 50th
+                 - 75th
+                 - 90th
+                 - 95th
+                 - 99th
+                 - 99.9th
+               * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                 - 28
+                 - 28
+                 - 29
+                 - 29
+                 - 29
+                 - 30
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 31
+                 - 32
+                 - 32
+                 - 32
+                 - 33
+                 - 59
+               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 35
+                 - 47
+                 - 52
+                 - 53
+                 - 67
+                 - 81
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 34
+                 - 52
+                 - 53
+                 - 56
+                 - 57
+                 - 61
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 51
+                 - 52
+                 - 58
+                 - 59
+                 - 76
+                 - 81
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 34
+                 - 58
+                 - 59
+                 - 59
+                 - 60
+                 - 61
+               * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 39
+                 - 59
+                 - 60
+                 - 80
+                 - 82
+                 - 85
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 58
+                 - 59
+                 - 66
+                 - 78
+                 - 83
+                 - 116
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 53
+                 - 59
+                 - 75
+                 - 76
+                 - 78
+                 - 82
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 77
+                 - 87
+                 - 94
+                 - 105
+                 - 161
+                 - 188
+               * - `Boost.Log <https://www.boost.org>`__
+                 - 186
+                 - 202
+                 - 219
+                 - 230
+                 - 255
+                 - 290
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 253
+                 - 274
+                 - 286
+                 - 298
+                 - 403
+                 - 480
+
+
+         .. md-tab-item:: Expensive Argument
+
+            .. raw:: html
+
+               <div class="bench-chart" data-title="Disabled Statement · Expensive Argument · Linux ARM64 (GCC)"></div>
+
+            .. list-table::
+               :header-rows: 1
+               :class: bench-table bench-center
+
+               * - Library
+                 - 50th
+                 - 75th
+                 - 90th
+                 - 95th
+                 - 99th
+                 - 99.9th
+                 - Argument
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - skipped
+               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - 0.3
+                 - skipped
+               * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 0.6
+                 - 0.6
+                 - 0.6
+                 - 0.6
+                 - 0.6
+                 - 0.6
+                 - skipped
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 1.2
+                 - 1.2
+                 - 1.2
+                 - 1.2
+                 - 1.2
+                 - 1.2
+                 - skipped
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 1.9
+                 - 1.9
+                 - 1.9
+                 - 1.9
+                 - 1.9
+                 - 1.9
+                 - skipped
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 60.3
+                 - 60.3
+                 - 60.3
+                 - 60.4
+                 - 60.4
+                 - 60.4
+                 - evaluated
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 60.3
+                 - 60.3
+                 - 60.4
+                 - 60.4
+                 - 60.4
+                 - 60.4
+                 - evaluated
+               * - `Argument only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                 - 60.4
+                 - 60.4
+                 - 60.4
+                 - 60.4
+                 - 60.5
+                 - 60.5
+                 - evaluated
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 60.4
+                 - 60.4
+                 - 60.4
+                 - 60.4
+                 - 65.8
+                 - 67.1
+                 - evaluated
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 65.4
+                 - 65.5
+                 - 65.6
+                 - 65.7
+                 - 66.3
+                 - 67.0
+                 - evaluated
+               * - `Boost.Log <https://www.boost.org>`__
+                 - 77.3
+                 - 77.3
+                 - 77.4
+                 - 77.4
+                 - 83.9
+                 - 86.6
+                 - skipped
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 253.3
+                 - 254.0
+                 - 254.8
+                 - 257.8
+                 - 261.1
+                 - 263.7
+                 - evaluated
+
+
+
    .. md-tab-item:: Windows Intel (MSVC)
 
       .. md-tab-set::

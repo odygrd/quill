@@ -61,11 +61,12 @@ rarely.
 
 - **Before each call** the calling thread reads a buffer four times the largest L2 cache the harness finds, at
   least 4 MiB: 5 MiB on Linux Intel (1.25 MiB of L2), 8 MiB on Windows (the i5-12600K's E-cores have 2 MiB of L2,
-  although the benchmarks run on its P-cores) and 4 MiB on AMD (1 MiB of L2). The logger's data then comes from
-  the L3 cache or memory. The harness checks this before each run: a line read before the sweep reloads in about
-  7 ns on Linux Intel, an L3 hit, but in about 2 ns on AMD, an L2 hit, so on AMD the sweep leaves more in L2 and
-  the calls start less cold. On Windows it reloads in 8 to 20 ns, varying between runs: some runs also lose the
-  line's address translation, so the cold tables there vary more between runs.
+  although the benchmarks run on its P-cores), 4 MiB on AMD (1 MiB of L2) and 8 MiB on ARM64 (2 MiB of L2). The
+  logger's data then comes from the L3 cache or memory. The harness checks this before each run: a line read before
+  the sweep reloads in about 7 ns on Linux Intel, an L3 hit, but in about 2 ns on AMD, an L2 hit, so on AMD the
+  sweep leaves more in L2 and the calls start less cold. On Windows it reloads in 8 to 20 ns, varying between runs: some runs also lose the
+  line's address translation, so the cold tables there vary more between runs. On ARM64 a line reloads in about
+  23 ns, an L3 hit, measured apart: the harness's own check repeats one pattern, which that CPU learns to prefetch.
 - **Kept warm:** the top of the calling thread's stack and the call's arguments, which a running thread always
   has in its cache, are read back before the call is timed. Everything that belongs to the logger stays cold,
   including the benchmark's own pointer to it.
@@ -121,7 +122,8 @@ How many calls a sample averages sets how finely its table resolves time:
 
 - **One call per sample** (single call, cold cache and disabled cold). On the Intel CPUs the counter advances
   every few tenths of a nanosecond, so one call is resolved to well under a nanosecond, but it varies by about a
-  nanosecond between runs. These tables show whole nanoseconds, as a tenth would suggest a precision the
+  nanosecond between runs. On the ARM64 CPU it advances every nanosecond, and timing a call costs more: about 28 ns
+  of every sample there. These tables show whole nanoseconds, as a tenth would suggest a precision the
   measurement does not have.
 - **Many calls per sample** (the burst of 20 calls, and the disabled hot and expensive argument scenarios of
   1,000 calls). The average resolves tenths of a nanosecond, so these tables keep one decimal.

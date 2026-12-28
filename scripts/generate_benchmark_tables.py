@@ -4,10 +4,10 @@ Writes the result tables of the benchmark pages, docs/benchmark_tables/*.inc, fr
 logger_benchmarks.
 
 Each platform's results are one JSON file, written in logger_benchmarks with
-`python3 tools/generate_tables.py --stat best --format json`, and kept in docs/benchmark_results/:
-linux.json and windows.json. Every table is written inside tabs, Linux and Windows, then thread
-counts, after the chart that docs/_static/benchmark_charts.js draws from it. The benchmark pages
-include these files, so updating the results is:
+`python3 tools/generate_tables.py --stat best --format json`, and kept in docs/benchmark_results/ under
+the names in PLATFORMS. Every table is written inside tabs, platforms, then thread counts, after the
+chart that docs/_static/benchmark_charts.js draws from it. The benchmark pages include these files, so
+updating the results is:
 
     python3 scripts/generate_benchmark_tables.py
 """
@@ -25,6 +25,7 @@ OUTPUT = DOCS / "benchmark_tables"
 PLATFORMS = [
     ("Linux Intel (GCC)", "linux.json", True),
     ("Linux AMD (GCC)", "linux_amd.json", False),
+    ("Linux ARM64 (GCC)", "linux_arm64.json", False),
     ("Windows Intel (MSVC)", "windows.json", True),
 ]
 

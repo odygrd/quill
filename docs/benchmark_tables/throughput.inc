@@ -317,6 +317,139 @@
 
 
 
+   .. md-tab-item:: Linux ARM64 (GCC)
+
+      .. md-tab-set::
+
+         .. md-tab-item:: 1 Producer
+
+            .. raw:: html
+
+               <div class="bench-chart" data-title="Throughput · 1 Producer · Linux ARM64 (GCC)"></div>
+
+            .. list-table::
+               :header-rows: 1
+               :class: bench-table bench-center
+
+               * - Library
+                 - million msg/second
+                 - elapsed time
+                 - producers done
+               * - `BqLog (binary log) <https://github.com/Tencent/BqLog>`__
+                 - 19.17
+                 - 208 ms
+                 - 208 ms
+               * - `CppLogging (binary log) <https://github.com/chronoxor/CppLogging>`__
+                 - 11.26
+                 - 355 ms
+                 - 354 ms
+               * - `MS BinLog (binary log) <https://github.com/Morgan-Stanley/binlog>`__
+                 - 11.04
+                 - 362 ms
+                 - 362 ms
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 9.08
+                 - 440 ms
+                 - 440 ms
+               * - `Quill <https://github.com/odygrd/quill>`__
+                 - 8.43
+                 - 474 ms
+                 - 104 ms
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 7.65
+                 - 523 ms
+                 - 141 ms
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 2.60
+                 - 1540 ms
+                 - 1537 ms
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 2.60
+                 - 1541 ms
+                 - 1530 ms
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 2.34
+                 - 1711 ms
+                 - 1711 ms
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 0.92
+                 - 4341 ms
+                 - 4334 ms
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 0.63
+                 - 6394 ms
+                 - 6394 ms
+               * - `Boost.Log <https://www.boost.org>`__
+                 - 0.47
+                 - 8474 ms
+                 - 8474 ms
+
+
+         .. md-tab-item:: 4 Producers
+
+            .. raw:: html
+
+               <div class="bench-chart" data-title="Throughput · 4 Producers · Linux ARM64 (GCC)"></div>
+
+            .. list-table::
+               :header-rows: 1
+               :class: bench-table bench-center
+
+               * - Library
+                 - million msg/second
+                 - elapsed time
+                 - producers done
+               * - `MS BinLog (binary log) <https://github.com/Morgan-Stanley/binlog>`__
+                 - 48.39
+                 - 82 ms
+                 - 82 ms
+               * - `BqLog (binary log) <https://github.com/Tencent/BqLog>`__
+                 - 19.02
+                 - 210 ms
+                 - 210 ms
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 8.98
+                 - 445 ms
+                 - 445 ms
+               * - `Quill <https://github.com/odygrd/quill>`__
+                 - 8.12
+                 - 492 ms
+                 - 27 ms
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 7.35
+                 - 544 ms
+                 - 38 ms
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 2.53
+                 - 1582 ms
+                 - 1539 ms
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 2.34
+                 - 1712 ms
+                 - 1710 ms
+               * - `Boost.Log <https://www.boost.org>`__
+                 - 1.01
+                 - 3957 ms
+                 - 2547 ms
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 1.00
+                 - 3993 ms
+                 - 3992 ms
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 0.93
+                 - 4321 ms
+                 - 4301 ms
+               * - `CppLogging (binary log) <https://github.com/chronoxor/CppLogging>`__
+                 - 0.76
+                 - 5246 ms
+                 - 5146 ms
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 0.64
+                 - 6267 ms
+                 - 6267 ms
+
+
+
    .. md-tab-item:: Windows Intel (MSVC)
 
       .. md-tab-set::

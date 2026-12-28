@@ -293,6 +293,123 @@
                  - 1533
 
 
+         .. md-tab-item:: Linux ARM64 (GCC)
+
+            .. raw:: html
+
+               <div class="bench-chart" data-title="Cold Cache · Numbers · Linux ARM64 (GCC)"></div>
+
+            .. list-table::
+               :header-rows: 1
+               :class: bench-table bench-center
+
+               * - Library
+                 - 50th
+                 - 75th
+                 - 90th
+                 - 95th
+                 - 99th
+                 - 99.9th
+               * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                 - 28
+                 - 28
+                 - 29
+                 - 29
+                 - 29
+                 - 30
+               * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                 - 54
+                 - 55
+                 - 58
+                 - 60
+                 - 79
+                 - 132
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 53
+                 - 59
+                 - 62
+                 - 72
+                 - 82
+                 - 102
+               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 53
+                 - 58
+                 - 62
+                 - 79
+                 - 82
+                 - 93
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 54
+                 - 60
+                 - 63
+                 - 75
+                 - 86
+                 - 128
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 75
+                 - 78
+                 - 80
+                 - 83
+                 - 98
+                 - 113
+               * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 105
+                 - 107
+                 - 109
+                 - 111
+                 - 1460
+                 - 2372
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 95
+                 - 105
+                 - 121
+                 - 132
+                 - 1160
+                 - 2200
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 124
+                 - 139
+                 - 159
+                 - 192
+                 - 261
+                 - 398
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 265
+                 - 273
+                 - 288
+                 - 304
+                 - 407
+                 - 464
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 243
+                 - 263
+                 - 291
+                 - 1252
+                 - 2194
+                 - 3885
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 1062
+                 - 1094
+                 - 1126
+                 - 1157
+                 - 1940
+                 - 2045
+               * - `g3log <https://github.com/KjellKod/g3log>`__
+                 - 1819
+                 - 1872
+                 - 1930
+                 - 1992
+                 - 2784
+                 - 2941
+               * - `Boost.Log <https://www.boost.org>`__
+                 - 2270
+                 - 2315
+                 - 2364
+                 - 2409
+                 - 3148
+                 - 3337
+
+
          .. md-tab-item:: Windows Intel (MSVC)
 
             .. raw:: html
@@ -694,6 +811,123 @@
                  - 1373
 
 
+         .. md-tab-item:: Linux ARM64 (GCC)
+
+            .. raw:: html
+
+               <div class="bench-chart" data-title="Cold Cache · Large Strings · Linux ARM64 (GCC)"></div>
+
+            .. list-table::
+               :header-rows: 1
+               :class: bench-table bench-center
+
+               * - Library
+                 - 50th
+                 - 75th
+                 - 90th
+                 - 95th
+                 - 99th
+                 - 99.9th
+               * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                 - 28
+                 - 28
+                 - 29
+                 - 29
+                 - 29
+                 - 30
+               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 42
+                 - 53
+                 - 57
+                 - 58
+                 - 75
+                 - 88
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 42
+                 - 54
+                 - 58
+                 - 65
+                 - 72
+                 - 120
+               * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                 - 41
+                 - 54
+                 - 59
+                 - 60
+                 - 79
+                 - 95
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 58
+                 - 60
+                 - 62
+                 - 79
+                 - 196
+                 - 233
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 82
+                 - 86
+                 - 88
+                 - 98
+                 - 196
+                 - 227
+               * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 114
+                 - 115
+                 - 118
+                 - 126
+                 - 2086
+                 - 2420
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 94
+                 - 106
+                 - 128
+                 - 148
+                 - 1116
+                 - 2219
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 127
+                 - 142
+                 - 178
+                 - 203
+                 - 284
+                 - 368
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 264
+                 - 278
+                 - 288
+                 - 317
+                 - 383
+                 - 427
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 261
+                 - 283
+                 - 319
+                 - 1234
+                 - 2217
+                 - 3867
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 1061
+                 - 1101
+                 - 1142
+                 - 1180
+                 - 1968
+                 - 2141
+               * - `g3log <https://github.com/KjellKod/g3log>`__
+                 - 1546
+                 - 1582
+                 - 1627
+                 - 1682
+                 - 2563
+                 - 2747
+               * - `Boost.Log <https://www.boost.org>`__
+                 - 2087
+                 - 2128
+                 - 2174
+                 - 2215
+                 - 2990
+                 - 3116
+
+
          .. md-tab-item:: Windows Intel (MSVC)
 
             .. raw:: html
@@ -983,6 +1217,81 @@
                  - 4508
                  - 4599
                  - 4699
+
+
+         .. md-tab-item:: Linux ARM64 (GCC)
+
+            .. raw:: html
+
+               <div class="bench-chart" data-title="Cold Cache · Complex Types · Linux ARM64 (GCC)"></div>
+
+            .. list-table::
+               :header-rows: 1
+               :class: bench-table bench-center
+
+               * - Library
+                 - 50th
+                 - 75th
+                 - 90th
+                 - 95th
+                 - 99th
+                 - 99.9th
+               * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                 - 28
+                 - 28
+                 - 29
+                 - 29
+                 - 29
+                 - 30
+               * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                 - 122
+                 - 131
+                 - 138
+                 - 142
+                 - 155
+                 - 213
+               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 129
+                 - 139
+                 - 150
+                 - 156
+                 - 173
+                 - 206
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 130
+                 - 140
+                 - 151
+                 - 158
+                 - 177
+                 - 203
+               * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 187
+                 - 197
+                 - 208
+                 - 221
+                 - 336
+                 - 1897
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 664
+                 - 730
+                 - 797
+                 - 836
+                 - 915
+                 - 1025
+               * - `Boost.Log <https://www.boost.org>`__
+                 - 2901
+                 - 2948
+                 - 3002
+                 - 3055
+                 - 3832
+                 - 4004
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 11940
+                 - 12045
+                 - 12139
+                 - 12228
+                 - 12888
+                 - 20934
 
 
          .. md-tab-item:: Windows Intel (MSVC)
@@ -1351,6 +1660,123 @@
                  - 1533
                  - 1573
                  - 1663
+
+
+         .. md-tab-item:: Linux ARM64 (GCC)
+
+            .. raw:: html
+
+               <div class="bench-chart" data-title="Cold Cache · Mixed Arguments · Linux ARM64 (GCC)"></div>
+
+            .. list-table::
+               :header-rows: 1
+               :class: bench-table bench-center
+
+               * - Library
+                 - 50th
+                 - 75th
+                 - 90th
+                 - 95th
+                 - 99th
+                 - 99.9th
+               * - `Timer only (no logging) <https://github.com/odygrd/logger_benchmarks/blob/master/benchmarks/call_site_latency/benchmark_timer_only_call_site_latency.cpp>`__
+                 - 28
+                 - 28
+                 - 29
+                 - 29
+                 - 29
+                 - 30
+               * - `Quill Unbounded Queue <https://github.com/odygrd/quill>`__
+                 - 57
+                 - 59
+                 - 66
+                 - 75
+                 - 82
+                 - 163
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 62
+                 - 66
+                 - 71
+                 - 82
+                 - 113
+                 - 142
+               * - `Quill Bounded Dropping Queue <https://github.com/odygrd/quill>`__
+                 - 60
+                 - 64
+                 - 77
+                 - 83
+                 - 95
+                 - 114
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 68
+                 - 72
+                 - 84
+                 - 94
+                 - 231
+                 - 285
+               * - `fmtlog <https://github.com/MengRao/fmtlog>`__
+                 - 79
+                 - 85
+                 - 89
+                 - 110
+                 - 261
+                 - 315
+               * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
+                 - 115
+                 - 117
+                 - 125
+                 - 137
+                 - 1329
+                 - 2254
+               * - `haclog <https://github.com/MuggleWei/haclog>`__
+                 - 133
+                 - 146
+                 - 164
+                 - 182
+                 - 1083
+                 - 2204
+               * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
+                 - 155
+                 - 203
+                 - 229
+                 - 259
+                 - 335
+                 - 431
+               * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
+                 - 259
+                 - 273
+                 - 289
+                 - 300
+                 - 434
+                 - 491
+               * - `Iyengar NanoLog <https://github.com/Iyengar111/NanoLog>`__
+                 - 270
+                 - 295
+                 - 332
+                 - 1336
+                 - 2287
+                 - 3598
+               * - `spdlog <https://github.com/gabime/spdlog>`__
+                 - 1163
+                 - 1201
+                 - 1239
+                 - 1274
+                 - 2062
+                 - 2180
+               * - `g3log <https://github.com/KjellKod/g3log>`__
+                 - 1831
+                 - 1880
+                 - 1938
+                 - 2013
+                 - 2796
+                 - 2973
+               * - `Boost.Log <https://www.boost.org>`__
+                 - 2302
+                 - 2354
+                 - 2414
+                 - 2472
+                 - 3260
+                 - 3477
 
 
          .. md-tab-item:: Windows Intel (MSVC)
