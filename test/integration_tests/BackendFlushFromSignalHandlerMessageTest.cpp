@@ -1,12 +1,15 @@
 #include "doctest/doctest.h"
 
+#include "misc/TestUtilities.h"
 #include "quill/Backend.h"
+#include "quill/CompactLogReader.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
 #include "quill/backend/SignalHandler.h"
 #include "quill/backend/SignalHandlerFlush.h"
 #include "quill/backend/ThreadUtilities.h"
+#include "quill/sinks/CompactFileSink.h"
 #include "quill/sinks/Sink.h"
 
 #include <atomic>
@@ -41,15 +44,21 @@ void backend_flush_from_signal_handler_message_test_handler(int signal_number)
   flush_result_in_handler.store(Backend::flush_from_signal_handler(signal_number) ? 1 : 0);
 }
 
-/** Keeps "<level> <thread id> <message><mdc>" of each record, in the order in which they are written */
+/** @return "<level> <thread id> <message><mdc>" */
+std::string format_message(LogRecord const& record)
+{
+  return std::string{record.log_level_description} + " " + std::string{record.thread_id} + " " +
+    std::string{record.log_message} + std::string{record.mdc};
+}
+
+/** Keeps the format_message() of each record, in the order in which they are written */
 class BackendFlushFromSignalHandlerMessageSink final : public Sink
 {
 public:
   void write_log(LogRecord const& record) override
   {
     std::lock_guard<std::mutex> const lock{_mutex};
-    _messages.push_back(std::string{record.log_level_description} + " " + std::string{record.thread_id} +
-                        " " + std::string{record.log_message} + std::string{record.mdc});
+    _messages.push_back(format_message(record));
   }
 
   void flush_sink(SinkFlushReason /* flush_reason */) override {}
@@ -75,7 +84,8 @@ private:
  * BackendOptions of each start select the logger of the messages, without SignalHandlerOptions too,
  * and a named logger that does not exist is reported. On Windows, the calls for an exception filter
  * and a console handler of the application write the messages of Quill's, and a CRT handler flushes
- * after a start without SignalHandlerOptions.
+ * after a start without SignalHandlerOptions. A sink that writes the arguments of a record in place
+ * of its message gets the messages too.
  */
 TEST_CASE("backend_flush_from_signal_handler_message")
 {
@@ -92,7 +102,13 @@ TEST_CASE("backend_flush_from_signal_handler_message")
     "backend_flush_from_signal_handler_message_sink");
   auto second_sink = Frontend::create_or_get_sink<BackendFlushFromSignalHandlerMessageSink>(
     "backend_flush_from_signal_handler_message_second_sink");
-  Logger* logger = Frontend::create_or_get_logger(logger_name, {sink, second_sink});
+
+  static constexpr char const* compact_filename = "backend_flush_from_signal_handler_message.qlog";
+  FileSinkConfig compact_config;
+  compact_config.set_open_mode('w');
+  auto compact_sink = Frontend::create_or_get_sink<CompactFileSink>(compact_filename, compact_config);
+
+  Logger* logger = Frontend::create_or_get_logger(logger_name, {sink, second_sink, compact_sink});
 
   std::string const main_thread_id = std::to_string(detail::get_thread_id());
   std::string const sigabrt = std::to_string(SIGABRT);
@@ -327,4 +343,16 @@ TEST_CASE("backend_flush_from_signal_handler_message")
   REQUIRE_EQ(messages_after_crt_signal.back(),
              "INFO " + main_thread_id + " Received signal: SIGABRT (signum: " + sigabrt + ")");
 #endif
+
+  std::vector<std::string> compact_messages;
+  CompactLogReader reader{compact_filename};
+
+  while (LogRecord const* record = reader.next())
+  {
+    compact_messages.push_back(format_message(*record));
+  }
+
+  bool const has_equal_messages = (compact_messages == sink->messages());
+  REQUIRE(has_equal_messages);
+  testing::remove_file(compact_filename);
 }

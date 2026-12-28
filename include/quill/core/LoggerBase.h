@@ -298,6 +298,14 @@ protected:
 
   // -- backend access BEGIN --
   LogLevel _backtrace_flush_level{LogLevel::None}; /** Applied with the queued capacity */
+
+  enum class EncodedArgs : uint8_t
+  {
+    Unknown,
+    Unused,
+    Used
+  };
+  EncodedArgs _encoded_args{EncodedArgs::Unknown}; /* Whether a sink writes LogRecord::encoded_args. The backend thread sets this once */
   PatternFormatterOptions _pattern_formatter_options; /* Set by the frontend once and accessed by the backend to initialise PatternFormatter */
   std::vector<std::shared_ptr<Sink>> _sinks; /* Set by the frontend once and accessed by the backend */
   std::shared_ptr<PatternFormatter> _pattern_formatter; /* The backend thread will set this once, we never access it on the frontend */

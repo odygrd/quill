@@ -194,6 +194,7 @@ public:
                                             nullptr,
                                             log_level,
                                             MacroMetadata::Event::Log};
+    _static_metadata[index].set_temporary();
     _storage[index].macro_metadata = &_static_metadata[index];
     _back_has_static_source_location = true;
   }

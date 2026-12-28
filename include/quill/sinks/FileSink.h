@@ -874,8 +874,37 @@ protected:
     _write_to_file(first, first_size, second, second_size);
   }
 
-  /** Appends to the native write buffer, which is written to the file when it is full */
-  QUILL_ATTRIBUTE_HOT void _write_buffered(char const* data, size_t size)
+  /**
+   * @return where to write a record of up to `size` bytes in the native write buffer, before
+   * _commit_buffered() keeps it, or nullptr if the buffer has no room for it
+   */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT char* _reserve_buffered(size_t size) const noexcept
+  {
+    return QUILL_LIKELY(size <= _native_write_buffer_cap - _native_write_pos)
+      ? _native_write_buffer.get() + _native_write_pos
+      : nullptr;
+  }
+
+  /** Keeps the first `size` bytes written where _reserve_buffered() returned */
+  QUILL_ATTRIBUTE_HOT void _commit_buffered(size_t size) noexcept
+  {
+    _file_size += size;
+    _native_write_pos += size;
+    _write_occurred = true;
+  }
+
+  /** Drops the records in the native write buffer */
+  void _drop_buffered() noexcept
+  {
+    _native_write_pos = 0;
+    ++_file_state;
+  }
+
+  /**
+   * Appends to the native write buffer, which is written to the file when it is full
+   * @return false if the bytes are lost, which is only returned without exceptions
+   */
+  QUILL_ATTRIBUTE_HOT bool _write_buffered(char const* data, size_t size)
   {
     // Counted also when the flush below fails: a record that the file cannot take brings a sink
     // that rotates by size closer to its rotation, which makes room when it removes a backup
@@ -884,7 +913,7 @@ protected:
 
     if (QUILL_UNLIKELY(size == 0))
     {
-      return;
+      return true;
     }
 
     if (_native_write_pos + size > _native_write_buffer_cap)
@@ -892,7 +921,7 @@ protected:
       if (QUILL_UNLIKELY(!_flush_native_write_buffer()))
       {
         // Without exceptions a flush that fails returns, and the buffer has no room for the record
-        return;
+        return false;
       }
     }
 
@@ -905,6 +934,8 @@ protected:
     {
       _write_to_file(data, size, nullptr, 0);
     }
+
+    return true;
   }
 
   /**
@@ -1110,6 +1141,7 @@ private:
       _opened_target = std::move(opened_target);
     }
     _opened_file() = opened_file_guard.release();
+    ++_file_state;
     _recovering_replacement = false;
     _next_replacement_attempt = {};
     _set_initial_file_size(initial_file_size);
@@ -2191,6 +2223,7 @@ private:
 protected:
   FileSinkConfig _config;
   std::chrono::steady_clock::time_point _last_fsync_timestamp{};
+  uint64_t _file_state{0}; /**< Changes when a file is opened and when records are dropped from the write buffer, for a sink whose records need the ones before them */
   uint64_t _initial_file_size{0}; /**< Size of the open file when open_file() had created it, 0 if it had content */
   bool _fsync_pending{false}; /**< An fsync was skipped because of minimum_fsync_interval, or a header is not synced */
   bool _flush_failed{false}; /**< The last flush_sink() returned without the records written and synced, which it only does without exceptions */

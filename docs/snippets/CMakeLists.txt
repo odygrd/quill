@@ -1,6 +1,9 @@
 # Define a variable with all example targets
 set(EXAMPLE_TARGETS
         quill_docs_binary_file_writer
+        quill_docs_compact_log_json
+        quill_docs_compact_log_reader
+        quill_docs_compact_logging
         quill_docs_custom_clock
         quill_docs_custom_codec_private_members
         quill_docs_custom_tsc_clock

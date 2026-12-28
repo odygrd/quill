@@ -66,6 +66,13 @@ struct LogRecord
    * it is a number or a bool, in decimal and without padding. See JsonSinkConfig::set_typed_values()
    */
   uint64_t unquoted_named_args{0};
+
+  /**
+   * The arguments as only CompactFileSink reads them, which writes them in place of log_message, or
+   * empty when no sink of the logger is one. A sink that changes the message of a record before it
+   * forwards it to a CompactFileSink clears them
+   */
+  std::string_view encoded_args{};
 };
 
 QUILL_END_EXPORT

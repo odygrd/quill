@@ -11,12 +11,14 @@
 #endif
 
 #include "quill/UserClockSource.h"
+#include "quill/backend/ArgsEncoder.h"
 #include "quill/backend/BackendMdcState.h"
 #include "quill/backend/BackendOptions.h"
 #include "quill/backend/BackendUtilities.h"
 #include "quill/backend/BackendWorkerLock.h"
 #include "quill/backend/BacktraceStorage.h"
 #include "quill/backend/FrontendDefinitions.h"
+#include "quill/backend/MessageFormat.h"
 #include "quill/backend/NamedArgsFormat.h"
 #include "quill/backend/NamedArgsTemplate.h"
 #include "quill/backend/NamedArgsTemplateCache.h"
@@ -1555,39 +1557,9 @@ private:
     _is_rdtsc_clock_config_valid.store(_options.sleep_duration <= _options.rdtsc_resync_interval,
                                        std::memory_order_relaxed);
 
-    // Evaluate the printable-character predicate once per byte value, instead of calling the
-    // std::function for every character of every formatted message.
     if (_options.check_printable_char)
     {
-      for (size_t c = 0; c < _printable_chars.printable.size(); ++c)
-      {
-        // A predicate that throws for a byte marks it non-printable instead of terminating here,
-        // in the backend startup, for a byte the application may never log
-        _printable_chars.printable[c] = false;
-        QUILL_TRY
-        {
-          _printable_chars.printable[c] =
-            _options.check_printable_char(static_cast<char>(static_cast<unsigned char>(c)));
-        }
-#if !defined(QUILL_NO_EXCEPTIONS)
-        QUILL_CATCH_ALL() {}
-#endif
-      }
-
-      // Terminals can take the C1 control characters, U+0080 to U+009F, for the escape sequences
-      // that start with ESC: U+009B is ESC [. A check that rejects ESC does not want them either
-      _printable_chars.escapes_c1_controls =
-        _printable_chars.printable[0xC2] && !_printable_chars.printable[0x1B];
-      if (_printable_chars.escapes_c1_controls)
-      {
-        _printable_chars.printable[0xC2] = false;
-      }
-
-      _printable_chars.printable_ascii = true;
-      for (size_t c = ' '; c <= '~'; ++c)
-      {
-        _printable_chars.printable_ascii &= _printable_chars.printable[c];
-      }
+      _printable_chars = make_printable_chars(_options.check_printable_char);
     }
 
     (void)get_thread_name();
@@ -1998,6 +1970,12 @@ private:
     {
       // As for a record with a string argument, which each of these messages has
       (void)sanitize_non_printable_chars(message, _printable_chars);
+    }
+
+    if (_encodes_args(logger_base, macro_metadata))
+    {
+      // A sink that writes the arguments gets the message, see _split_encoded_args()
+      _append_encoded_args_size(message, 0, true);
     }
 
     TransitEvent transit_event;
@@ -2628,6 +2606,15 @@ private:
           fmtquill::detail::buffer<char>& formatted_msg =
             thread_context->_transit_event_buffer->back_message();
 
+          bool const encodes_args =
+            QUILL_UNLIKELY(transit_event->logger_base->_encoded_args != LoggerBase::EncodedArgs::Unused) &&
+            _encodes_args(*transit_event->logger_base, macro_metadata);
+
+          if (encodes_args && _encode_args_only(*thread_context, transit_event, formatted_msg, is_dynamic_runtime_metadata))
+          {
+            break;
+          }
+
           // The arguments are decoded. A failure from here on, e.g. to allocate, is written in
           // place of the message, and the record is not decoded a second time
           QUILL_TRY
@@ -2693,6 +2680,11 @@ private:
             _clear_named_args(transit_event);
           }
 #endif
+
+          if (encodes_args)
+          {
+            _append_encoded_args(*transit_event, formatted_msg, is_dynamic_runtime_metadata);
+          }
           break;
         }
         case MacroMetadata::Event::Binary:
@@ -3536,7 +3528,19 @@ private:
     record.mdc = mdc ? std::string_view{mdc->formatted} : std::string_view{};
     record.mdc_fields = mdc ? &mdc->fields : nullptr;
 
-    _write_log_statement(*transit_event.logger_base, record);
+    LoggerBase& logger_base = *transit_event.logger_base;
+
+    if (QUILL_LIKELY(logger_base._encoded_args == LoggerBase::EncodedArgs::Unused))
+    {
+      _write_log_statement<false>(logger_base, record);
+      return;
+    }
+
+    bool const has_message =
+      !_encodes_args(logger_base, *transit_event.macro_metadata) || _split_encoded_args(record);
+
+    _write_log_statement<true>(logger_base, record, has_message);
+    record.encoded_args = std::string_view{};
   }
 
   /**
@@ -3591,8 +3595,11 @@ private:
 
   /**
    * Formats and writes the log statement to each sink
+   * @param has_message false for a record that _encode_args_only() stored
    */
-  QUILL_ATTRIBUTE_HOT void _write_log_statement(LoggerBase const& logger_base, LogRecord& record)
+  template <bool uses_encoded_args>
+  QUILL_ATTRIBUTE_HOT void _write_log_statement(LoggerBase const& logger_base, LogRecord& record,
+                                                QUILL_MAYBE_UNUSED bool has_message = true)
   {
     std::string_view default_log_statement;
 
@@ -3602,6 +3609,21 @@ private:
       if (QUILL_UNLIKELY(record.log_level < sink->_log_level.load(std::memory_order_relaxed)))
       {
         continue;
+      }
+
+      if constexpr (uses_encoded_args)
+      {
+        if (sink->_args_encoder && (!has_message || !sink->_has_user_filters()))
+        {
+          _run_guarded([&]() { _write_encoded_args(*sink, record); });
+          continue;
+        }
+
+        if (!has_message)
+        {
+          // The log level of the sink was lowered after the record was read
+          continue;
+        }
       }
 
       _run_guarded(
@@ -3636,7 +3658,7 @@ private:
           }
 
           // Apply filters now that we have the formatted log
-          if (sink->_apply_all_user_filters(record))
+          if (!sink->_has_user_filters() || sink->_apply_all_user_filters(record))
           {
             // Forward the message using the computed log statement that passed the filter
             sink->write_log(record);
@@ -3647,6 +3669,18 @@ private:
             }
           }
         });
+    }
+  }
+
+  /** Writes a record to a sink that reads its arguments and not the statement, which is not formatted */
+  static void _write_encoded_args(Sink& sink, LogRecord& record)
+  {
+    record.log_statement = std::string_view{};
+    sink.write_log(record);
+
+    if (record.log_level >= sink._flush_level.load(std::memory_order_relaxed))
+    {
+      _flush_after_record(sink);
     }
   }
 
@@ -4436,133 +4470,6 @@ private:
     }
   }
 
-  /** Writes the common default-formatted values into the string the record owns. */
-  struct NamedValueWriter
-  {
-    void operator()(fmtquill::string_view text) const
-    {
-      if (text.size() != 0)
-      {
-        value.assign(text.data(), text.size());
-      }
-    }
-
-    template <typename T>
-    void operator()(T arg) const
-    {
-      if constexpr (std::is_same_v<T, int> || std::is_same_v<T, unsigned int> ||
-                    std::is_same_v<T, long long> || std::is_same_v<T, unsigned long long>)
-      {
-        fmtquill::format_int const digits{arg};
-        value.assign(digits.data(), digits.size());
-      }
-      else
-      {
-        fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{buffer}}(arg);
-        value.assign(buffer.data(), buffer.size());
-      }
-    }
-
-    std::string& value;
-    fmtquill::memory_buffer& buffer;
-  };
-
-  /**
-   * Formats each named-arg value individually. A value with a format spec is formatted with all the
-   * arguments of the statement, as in the message: a formatter of its own can read the other
-   * arguments through its format context, e.g. a precision. fmt gives a field without a spec no
-   * other arguments.
-   * @param user_arg_count the number of arguments of the log statement. A rate-limited record has
-   * its occurrence count after them, which is the value of the last named arg
-   * @param value_buffer scratch buffer for the values that fmt formats before they are copied into
-   * their strings; strings and integers of {} fields are written to their strings directly
-   */
-  static void _format_and_split_arguments(std::vector<std::pair<std::string, std::string>> const& orig_arg_names,
-                                          std::vector<std::pair<std::string, std::string>>& named_args,
-                                          DynamicFormatArgStore const& format_args_store,
-                                          size_t user_arg_count, fmtquill::memory_buffer& value_buffer)
-  {
-    // Written first, so that the count is kept when formatting a value of the statement throws
-    if (user_arg_count < static_cast<size_t>(format_args_store.size()))
-    {
-      format_args_store.data()[user_arg_count].visit(NamedValueWriter{named_args.back().second, value_buffer});
-    }
-
-    fmtquill::format_args const format_args{format_args_store.data(), static_cast<int>(user_arg_count)};
-
-    for (size_t i = 0; i < user_arg_count; ++i)
-    {
-      value_buffer.clear();
-
-      // orig_arg_names[i].second stores the normalized format syntax, for example ":.2f" or ":{}".
-      if ((i < orig_arg_names.size()) && !orig_arg_names[i].second.empty())
-      {
-        std::string_view const spec = std::string_view{orig_arg_names[i].second}.substr(1);
-        fmtquill::basic_memory_buffer<char, 64> field_spec;
-        append_to_buffer(field_spec, spec);
-        field_spec.push_back('}');
-
-        // Start after the field's automatic index, just as in the full message. Custom
-        // formatters can inspect both the original spec and the complete argument list.
-        char const* const begin = field_spec.data();
-        char const* const end = begin + field_spec.size();
-        fmtquill::detail::format_handler<char> handler{
-          fmtquill::format_parse_context{fmtquill::string_view{begin, field_spec.size()},
-                                         static_cast<int>(i + 1)},
-          fmtquill::format_context{fmtquill::appender{value_buffer}, format_args}};
-        if (handler.on_format_specs(static_cast<int>(i), begin, end) != end - 1)
-        {
-          fmtquill::report_error("unknown format specifier");
-        }
-        named_args[i].second.assign(value_buffer.data(), value_buffer.size());
-      }
-      else
-      {
-        format_args_store.data()[i].visit(NamedValueWriter{named_args[i].second, value_buffer});
-      }
-    }
-  }
-
-  /** @return LogRecord::unquoted_named_args for the values of `named_args` */
-  QUILL_NODISCARD uint64_t _get_unquoted_named_args(std::vector<std::pair<std::string, std::string>> const& named_args,
-                                                    std::vector<std::pair<std::string, std::string>> const& arg_names) const
-  {
-    uint64_t unquoted_named_args{0};
-
-    // The occurrence count of a rate-limited record is the last argument and the last value
-    for (size_t i = 0; (i < static_cast<size_t>(_format_args_store.size())) && (i < 64); ++i)
-    {
-      std::string const& value = named_args[i].second;
-      auto const type = _format_args_store.data()[i].type();
-      bool const is_number_or_bool =
-        fmtquill::detail::is_arithmetic_type(type) && (type != fmtquill::detail::type::char_type);
-
-      // Not for "nan" and "inf", which JSON does not have. "true" and "false" end with an e. A
-      // value is empty when the statement has fewer arguments than names
-      if (is_number_or_bool && !value.empty() && (_is_digit(value.back()) || (value.back() == 'e')) &&
-          ((i >= arg_names.size()) || _is_json_number_spec(arg_names[i].second)))
-      {
-        unquoted_named_args |= uint64_t{1} << i;
-      }
-    }
-
-    return unquoted_named_args;
-  }
-
-  /**
-   * @param format_spec empty, or starts with a colon, e.g. ":.2f"
-   * @return true if the spec writes a number in decimal and without padding, as JSON has it
-   */
-  QUILL_NODISCARD static bool _is_json_number_spec(std::string const& format_spec)
-  {
-    // A digit after the colon is a width
-    return (format_spec.size() < 2) ||
-      (!_is_digit(format_spec[1]) &&
-       (format_spec.find_first_not_of(".0123456789deEfFgG", 1) == std::string::npos));
-  }
-
-  QUILL_NODISCARD static bool _is_digit(char c) { return (c >= '0') && (c <= '9'); }
-
   /**
    * Formats the value of each named argument. The values are sanitized after the message is built
    * from them, see _sanitize_named_arg_values()
@@ -4584,42 +4491,27 @@ private:
       return false;
     }
 
-    named_args->resize(arg_names.size());
-
-    // We first populate the arg names in the transit buffer
-    for (size_t i = 0; i < arg_names.size(); ++i)
-    {
-      (*named_args)[i].first = arg_names[i].first;
-      (*named_args)[i].second.clear();
-    }
-
     bool const is_rate_limited = transit_event->macro_metadata->is_rate_limited();
     QUILL_ASSERT(!is_rate_limited || (_format_args_store.size() > 0),
                  "A rate-limited log event must contain its occurrence count");
     size_t const user_arg_count =
       static_cast<size_t>(_format_args_store.size()) - static_cast<size_t>(is_rate_limited);
 
-    for (size_t i = arg_names.size(); i < user_arg_count; ++i)
-    {
-      // we do not have a named_arg for the argument value here so we just append its index as a
-      // placeholder, suffixed if a named argument already uses it, e.g. "{_1}" logged with two values
-      named_args->push_back(std::pair<std::string, std::string>(
-        make_unique_named_arg_key(*named_args, fmtquill::format("_{}", i)), std::string{}));
-    }
-
-    if (is_rate_limited)
-    {
-      named_args->push_back(
-        std::pair<std::string, std::string>{make_unique_named_arg_key(arg_names, "occurred"), {}});
-    }
+    set_named_arg_names(*named_args, arg_names, user_arg_count, is_rate_limited);
 
     // Then populate all the values of each arg
     bool values_formatted{false};
 
     QUILL_TRY
     {
-      _format_and_split_arguments(arg_names, *named_args, _format_args_store, user_arg_count, _named_arg_value_buffer);
-      transit_event->extra_data->unquoted_named_args = _get_unquoted_named_args(*named_args, arg_names);
+      format_named_arg_values(arg_names, *named_args, _format_args_store, user_arg_count, _named_arg_value_buffer);
+      transit_event->extra_data->unquoted_named_args = get_unquoted_named_args(
+        *named_args, arg_names, static_cast<size_t>(_format_args_store.size()),
+        [this](size_t i)
+        {
+          auto const type = _format_args_store.data()[i].type();
+          return fmtquill::detail::is_arithmetic_type(type) && (type != fmtquill::detail::type::char_type);
+        });
       values_formatted = true;
     }
 #if !defined(QUILL_NO_EXCEPTIONS)
@@ -4638,34 +4530,10 @@ private:
   /** Sanitizes the values of the named arguments, as _populate_formatted_log_message does the message */
   void _sanitize_named_arg_values(TransitEvent* transit_event)
   {
-    if (!_options.check_printable_char || !_format_args_store.has_string_related_type())
+    if (_options.check_printable_char && _format_args_store.has_string_related_type())
     {
-      return;
-    }
-
-    uint64_t named_arg_bit{1};
-
-    for (auto& named_arg : transit_event->extra_data->named_args)
-    {
-      bool is_changed{true};
-
-      QUILL_TRY { is_changed = sanitize_non_printable_chars(named_arg.second, _printable_chars); }
-#if !defined(QUILL_NO_EXCEPTIONS)
-      QUILL_CATCH_ALL()
-      {
-        // The sanitized value did not get its memory. It is left empty, like a value that fails
-        // to format, rather than written with the characters it must not have
-        named_arg.second.clear();
-      }
-#endif
-
-      if (is_changed)
-      {
-        // JSON cannot have the value without quotes anymore, e.g. when -1 became \x2D1
-        transit_event->extra_data->unquoted_named_args &= ~named_arg_bit;
-      }
-
-      named_arg_bit <<= 1;
+      sanitize_named_arg_values(transit_event->extra_data->named_args,
+                                transit_event->extra_data->unquoted_named_args, _printable_chars);
     }
   }
 
@@ -4843,6 +4711,184 @@ private:
     }
   }
 
+  /** @return true if the record has arguments and a sink of its logger writes them encoded */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT static bool _encodes_args(LoggerBase& logger_base,
+                                                                MacroMetadata const& macro_metadata) noexcept
+  {
+    if (QUILL_LIKELY(logger_base._encoded_args == LoggerBase::EncodedArgs::Unused))
+    {
+      return false;
+    }
+
+    if (QUILL_UNLIKELY(logger_base._encoded_args == LoggerBase::EncodedArgs::Unknown))
+    {
+      logger_base._encoded_args =
+        _args_encoder(logger_base) ? LoggerBase::EncodedArgs::Used : LoggerBase::EncodedArgs::Unused;
+    }
+
+    return (logger_base._encoded_args == LoggerBase::EncodedArgs::Used) &&
+      (!macro_metadata.has_no_braces() || macro_metadata.is_rate_limited());
+  }
+
+  /** @return the encoder of the first sink that has one. All of them write the same format */
+  QUILL_NODISCARD static ArgsEncoder* _args_encoder(LoggerBase const& logger_base) noexcept
+  {
+    for (auto const& sink : logger_base._sinks)
+    {
+      if (sink->_args_encoder)
+      {
+        return sink->_args_encoder;
+      }
+    }
+
+    return nullptr;
+  }
+
+  /**
+   * Stores the encoded arguments of a record in place of its message, for a logger whose sinks do
+   * not need the message of this record
+   * @return false if the record needs its message
+   */
+  QUILL_NODISCARD QUILL_ATTRIBUTE_HOT QUILL_NOINLINE bool _encode_args_only(
+    ThreadContext const& thread_context, TransitEvent* transit_event,
+    fmtquill::detail::buffer<char>& formatted_msg, bool is_dynamic_runtime_metadata)
+  {
+    LogLevel const log_level = transit_event->log_level();
+
+    if (log_level == LogLevel::Backtrace)
+    {
+      // It can be stored for long, and the log levels of the sinks change until it is written
+      return false;
+    }
+
+    for (auto const& sink : transit_event->logger_base->_sinks)
+    {
+      // The level of a sink can also be lowered between this check and the write of the record,
+      // which must not pass its filters unread then
+      bool const needs_message = sink->_args_encoder
+        ? sink->_has_user_filters()
+        : (log_level >= sink->_log_level.load(std::memory_order_relaxed));
+
+      if (needs_message)
+      {
+        return false;
+      }
+    }
+
+    QUILL_TRY
+    {
+      if (_try_encode_args(*transit_event, formatted_msg, is_dynamic_runtime_metadata))
+      {
+        _append_encoded_args_size(formatted_msg, formatted_msg.size(), false);
+        _set_transit_event_mdc(thread_context, transit_event);
+        return true;
+      }
+    }
+#if !defined(QUILL_NO_EXCEPTIONS)
+    QUILL_CATCH_ALL()
+    {
+      // Building the message fails in the same way, and reports the error
+    }
+#endif
+
+    formatted_msg.clear();
+    return false;
+  }
+
+  /** Stores the encoded arguments of a record after its message, which the other sinks write */
+  QUILL_NOINLINE void _append_encoded_args(TransitEvent const& transit_event,
+                                           fmtquill::detail::buffer<char>& formatted_msg,
+                                           bool is_dynamic_runtime_metadata)
+  {
+    size_t const message_size = formatted_msg.size();
+    size_t encoded_args_size{0};
+
+    QUILL_TRY
+    {
+      if (_try_encode_args(transit_event, formatted_msg, is_dynamic_runtime_metadata))
+      {
+        encoded_args_size = formatted_msg.size() - message_size;
+      }
+    }
+#if !defined(QUILL_NO_EXCEPTIONS)
+    QUILL_CATCH_ALL()
+    {
+      // Without encoded arguments the sink writes the message, which has the error
+    }
+#endif
+
+    QUILL_TRY
+    {
+      formatted_msg.try_resize(message_size + encoded_args_size);
+      _append_encoded_args_size(formatted_msg, encoded_args_size, true);
+    }
+#if !defined(QUILL_NO_EXCEPTIONS)
+    QUILL_CATCH_ALL()
+    {
+      // There is no memory for the size, which _split_encoded_args() needs
+      formatted_msg.clear();
+    }
+#endif
+  }
+
+  /** @return false if the record needs its message, and `formatted_msg` can have a part of the arguments */
+  QUILL_NODISCARD bool _try_encode_args(TransitEvent const& transit_event,
+                                        fmtquill::detail::buffer<char>& formatted_msg, bool is_dynamic_runtime_metadata)
+  {
+    ArgsEncoder& args_encoder = *_args_encoder(*transit_event.logger_base);
+    MacroMetadata const& macro_metadata = *transit_event.macro_metadata;
+    std::string_view positional_format{macro_metadata.message_format(), macro_metadata.message_format_size()};
+
+    if (macro_metadata.has_named_args() && args_encoder.needs_positional_format(_format_args_store))
+    {
+      if (is_dynamic_runtime_metadata)
+      {
+        process_named_args_format_message(positional_format, _runtime_named_format, _runtime_arg_names);
+        positional_format = _runtime_named_format;
+      }
+      else
+      {
+        positional_format = _named_args_template_cache.get(macro_metadata.message_format()).format();
+      }
+    }
+
+    return args_encoder.encode(formatted_msg, macro_metadata, positional_format, _format_args_store);
+  }
+
+  /** The size of the encoded arguments, and whether the message is before them, end the stored text */
+  static void _append_encoded_args_size(fmtquill::detail::buffer<char>& formatted_msg,
+                                        uint64_t encoded_args_size, bool has_message)
+  {
+    uint64_t const packed_size = (encoded_args_size << 1u) | static_cast<uint64_t>(has_message);
+    size_t const size = formatted_msg.size();
+    formatted_msg.try_resize(size + sizeof(packed_size));
+    std::memcpy(formatted_msg.data() + size, &packed_size, sizeof(packed_size));
+  }
+
+  /**
+   * Splits the text stored by the functions above
+   * @return false if the record was stored without its message
+   */
+  QUILL_NODISCARD static bool _split_encoded_args(LogRecord& record) noexcept
+  {
+    std::string_view const stored = record.log_message;
+    uint64_t packed_size;
+
+    if (QUILL_UNLIKELY(stored.size() < sizeof(packed_size)))
+    {
+      // There was no memory for the size
+      return true;
+    }
+
+    std::memcpy(&packed_size, stored.data() + stored.size() - sizeof(packed_size), sizeof(packed_size));
+
+    auto const encoded_args_size = static_cast<size_t>(packed_size >> 1u);
+    size_t const message_size = stored.size() - sizeof(packed_size) - encoded_args_size;
+    record.encoded_args = stored.substr(message_size, encoded_args_size);
+    record.log_message = stored.substr(0, message_size);
+    return (packed_size & 1u) != 0;
+  }
+
   /**
    * For a record whose formatting failed before its named arguments were all set: the transit
    * event can still hold the ones of an earlier record, which are not written with this one
@@ -4867,10 +4913,7 @@ private:
 
     QUILL_TRY
     {
-      std::string const error =
-        fmtquill::format(R"([Could not format log statement. message: "{}", location: "{}", error: "{}"])",
-                         transit_event->macro_metadata->message_format(),
-                         transit_event->macro_metadata->short_source_location(), error_description);
+      std::string const error = make_format_error_message(*transit_event->macro_metadata, error_description);
 
       formatted_msg.append(error.data(), error.data() + error.size());
       _notify_error(error);
@@ -4933,43 +4976,6 @@ private:
 
     // point to the runtime metadata
     transit_event->macro_metadata = &runtime_metadata.macro_metadata;
-  }
-
-  template <typename TFormattedMsg>
-  static bool sanitize_non_printable_chars(TFormattedMsg& formatted_msg, PrintableChars const& printable_chars)
-  {
-    if (!printable_chars.contains_non_printable(std::string_view{formatted_msg.data(), formatted_msg.size()}))
-    {
-      return false;
-    }
-
-    // in this rare event we will replace the non-printable chars with their hex values
-    std::string const formatted_msg_copy = {formatted_msg.data(), formatted_msg.size()};
-    formatted_msg.clear();
-
-    size_t pos{0};
-    while (pos != formatted_msg_copy.size())
-    {
-      size_t const escape_size = printable_chars.escape_size(formatted_msg_copy, pos);
-      if (escape_size == 0)
-      {
-        formatted_msg.push_back(formatted_msg_copy[pos]);
-        ++pos;
-        continue;
-      }
-
-      // convert non-printable character to hex
-      for (size_t const end = pos + escape_size; pos != end; ++pos)
-      {
-        unsigned char const byte = static_cast<unsigned char>(formatted_msg_copy[pos]);
-        constexpr char hex[] = "0123456789ABCDEF";
-        formatted_msg.push_back('\\');
-        formatted_msg.push_back('x');
-        formatted_msg.push_back(hex[(byte >> 4) & 0xF]);
-        formatted_msg.push_back(hex[byte & 0xF]);
-      }
-    }
-    return true;
   }
 
 private:
