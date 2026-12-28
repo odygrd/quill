@@ -101,6 +101,12 @@ PAYLOADS = {
 
 DISABLED = {"disabled_hot": "Hot", "disabled_cold": "Cold", "disabled_argument": "Expensive Argument"}
 
+OUTPUTS = {"text": "Text Logs", "binary": "Binary Logs"}
+
+# The messages of each throughput run, and the text log that the sizes of the binary ones are compared with
+MESSAGES = 4_000_000
+TEXT_REFERENCE = "Quill (text log)"
+
 # Decimals shown per scenario. A sample of one call is timed with two reads of the CPU's timestamp counter, so it
 # moves in steps of a few tenths of a nanosecond and varies by about a nanosecond between runs: whole nanoseconds.
 # Burst and the disabled hot and expensive argument samples average 20 or 1,000 calls, which resolves tenths.
@@ -143,6 +149,25 @@ def throughput_table(rows: list[dict], title: str) -> list[str]:
         producers = f"{row['producers_ms']:.0f} ms" if row.get("producers_ms") is not None else "-"
         lines.append(f"   * - {link(row)}")
         lines += [f"     - {row['throughput']:.2f}", f"     - {row['elapsed_ms']:.0f} ms", f"     - {producers}"]
+    return lines + [""]
+
+
+def file_size_table(tables: dict[tuple[str, int], list[dict]], title: str) -> list[str]:
+    """The size of each binary log, with the text log of Quill for reference."""
+    def sizes(output: str, threads: int) -> dict[str, dict]:
+        return {row["name"]: row for row in tables[output, threads]}
+
+    one, four = ({**sizes("binary", threads), TEXT_REFERENCE: sizes("text", threads)["Quill"]} for threads in (1, 4))
+    text_size = one[TEXT_REFERENCE]["file_bytes"]
+
+    lines = chart(title) + [".. list-table::", "   :header-rows: 1", "   :class: bench-table bench-center", ""]
+    columns = ("file size", "bytes per message", "of the text log", "with 4 producers")
+    lines += ["   * - Library"] + [f"     - {column}" for column in columns]
+    for name in sorted(one, key=lambda name: one[name]["file_bytes"]):
+        size = one[name]["file_bytes"]
+        lines.append(f"   * - {link({**one[name], 'name': name})}")
+        lines += [f"     - {size / 1e6:.1f} MB", f"     - {size / MESSAGES:.1f}", f"     - {100 * size / text_size:.0f}%",
+                  f"     - {four[name]['file_bytes'] / 1e6:.1f} MB"]
     return lines + [""]
 
 
@@ -223,16 +248,26 @@ def disabled_fragment(platform_results: list[tuple[str, dict]]) -> list[str]:
     return tab_set(platform_items, "platform")
 
 
-def throughput_fragment(platform_results: list[tuple[str, dict]]) -> list[str]:
+def throughput_tables(results: dict) -> dict[tuple[str, int], list[dict]]:
+    return {(table["output"], table["threads"]): table["rows"] for table in results["throughput"]}
+
+
+def throughput_fragment(platform_results: list[tuple[str, dict]], output: str) -> list[str]:
     platform_items = []
     for platform, results in platform_results:
         items = []
-        for table in sorted(results["throughput"], key=lambda table: table["threads"]):
-            threads = table["threads"]
-            label = "1 Producer" if threads == 1 else f"{threads} Producers"
-            items.append((label, throughput_table(table["rows"], f"Throughput · {label} · {platform}")))
+        for (table_output, threads), rows in sorted(throughput_tables(results).items()):
+            if table_output == output:
+                label = "1 Producer" if threads == 1 else f"{threads} Producers"
+                items.append((label, throughput_table(rows, f"{OUTPUTS[output]} · {label} · {platform}")))
         platform_items.append((platform, tab_set(items) if items else not_run(platform, results)))
     return tab_set(platform_items, "platform")
+
+
+def file_size_fragment(platform_results: list[tuple[str, dict]]) -> list[str]:
+    # The same messages give nearly the same size on every platform, so the first one stands for all
+    platform, results = platform_results[0]
+    return file_size_table(throughput_tables(results), f"Log File Size · 4 Million Messages · 1 Producer · {platform}")
 
 
 def write(name: str, lines: list[str]) -> None:
@@ -255,7 +290,9 @@ def main() -> None:
     for scenario in SCENARIOS:
         write(f"latency_{scenario}.inc", latency_fragment(platform_results, scenario))
     write("latency_disabled.inc", disabled_fragment(platform_results))
-    write("throughput.inc", throughput_fragment(platform_results))
+    for output in OUTPUTS:
+        write(f"throughput_{output}.inc", throughput_fragment(platform_results, output))
+    write("throughput_file_size.inc", file_size_fragment(platform_results))
 
 
 if __name__ == "__main__":

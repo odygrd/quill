@@ -415,11 +415,6 @@
   font-weight: 700;
 }
 
-.bench-chart__label-note {
-  fill: var(--bench-ink-2);
-  font-weight: 400;
-}
-
 .bench-chart__value {
   fill: var(--bench-ink);
   font-size: calc(12.5px * var(--bench-u));
@@ -508,13 +503,6 @@
 .bench-chart__row.is-dimmed:focus-visible .bench-chart__label,
 .bench-chart__row.is-dimmed:focus-visible .bench-chart__value { opacity: 1; }
 
-/* Binary logs are hatched, so they never read as comparable with text output */
-.bench-chart__hatch { --hatch: var(--bench-other); }
-.bench-chart__hatch--quill { --hatch: var(--bench-quill); }
-.bench-chart__hatch--pinned { --hatch: var(--bench-pinned); }
-.bench-chart__hatch-ground { fill: var(--hatch); fill-opacity: 0.2; }
-.bench-chart__hatch-line { fill: var(--hatch); }
-
 /* ---------- legend ---------- */
 
 .bench-chart__footer {
@@ -553,12 +541,6 @@
 .bench-chart__key--dot { width: 10px; height: 10px; border-radius: 50%; background: var(--key); }
 .bench-chart__key--bar { width: 14px; height: 9px; border-radius: 0 3px 3px 0; background: var(--key); }
 .bench-chart__key--floor { width: 0; height: 13px; border-left: 2px dashed var(--bench-floor); }
-.bench-chart__key--binary {
-  width: 14px;
-  height: 9px;
-  border-radius: 0 3px 3px 0;
-  background: repeating-linear-gradient(135deg, var(--bench-other) 0 1.6px, transparent 1.6px 4.2px);
-}
 
 /* The key of the distribution view: the mark itself, with a percentile under every step */
 .bench-chart__legend-item--strip {
@@ -720,24 +702,15 @@
   background: var(--tip-mark);
 }
 
-.bench-chart--throughput .bench-chart__tooltip-swatch {
+.bench-chart--bars .bench-chart__tooltip-swatch {
   width: 13px;
   border-radius: 0 3px 3px 0;
-}
-
-.bench-chart__tooltip.is-binary .bench-chart__tooltip-swatch {
-  background: repeating-linear-gradient(135deg, var(--tip-mark) 0 1.6px, transparent 1.6px 4.2px);
 }
 
 .bench-chart__tooltip-title {
   flex: 1;
   font-size: 1.08em;
   font-weight: 700;
-}
-
-.bench-chart__tooltip-note {
-  margin: 1px 0 8px;
-  color: var(--bench-ink-2);
 }
 
 .bench-chart__tooltip-list {
@@ -747,7 +720,7 @@
   gap: 2px 10px;
 }
 
-.bench-chart--throughput .bench-chart__tooltip-list {
+.bench-chart--bars .bench-chart__tooltip-list {
   grid-template-columns: auto 0 auto;
   gap: 2px 14px;
 }
@@ -766,7 +739,7 @@
   background: var(--bench-track);
 }
 
-.bench-chart--throughput .bench-chart__tooltip-track {
+.bench-chart--bars .bench-chart__tooltip-track {
   visibility: hidden;
 }
 
@@ -839,8 +812,7 @@
   order: 3;
 }
 
-.bench-chart.is-narrow .bench-chart__group--view,
-.bench-chart.is-narrow .bench-chart__group--binary {
+.bench-chart.is-narrow .bench-chart__group--view {
   flex: 1 1 auto;
 }
 

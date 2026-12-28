@@ -28,7 +28,7 @@ Open-source C++ logging libraries compared on Linux with Intel, AMD and ARM64 CP
   thread for numbers, large strings, STL containers, mixed arguments and many call sites: one call at a time, in
   bursts, with a cold cache and for disabled statements.*
 - :si-icon:`octicons/pulse-16` :doc:`Throughput <benchmarks_throughput>` *How many messages per second each library
-  writes to a log file, with one and four producer threads.*
+  writes to a text or binary log file, with one and four producer threads, and the size of each binary file.*
 - :si-icon:`octicons/stopwatch-16` :doc:`Compile Time <benchmarks_compile_time>` *How long code full of log statements
   takes to build, with interactive compile-time profiles.*
 - :si-icon:`octicons/checklist-16` :doc:`Library Notes and Verdict <benchmarks_library_notes>` *How each library works
@@ -114,7 +114,8 @@ System Configuration
       - **Quill Version:** v15.0.0
       - **OS:** AlmaLinux 10.3, kernel 6.12
       - **CPU:** AMD Ryzen 9 9950X (Zen 5), 16 cores on two CCDs of 8, up to 5.7 GHz
-      - **Memory:** 128 GB DDR5 (4 x 32 GB at 3600 MT/s)
+      - **Memory:** 192 GB DDR5 (4 x 48 GB at 3600 MT/s). The latency benchmarks ran on a second machine, the same
+        except for its 128 GB (4 x 32 GB at 3600 MT/s).
       - **Compiler:** GCC 14.4
       - **Build:** C++20, Release with ``-m64 -march=x86-64-v3``
       - **Benchmark-Tuned System:** Tuned like the Intel system: SMT off, CPUs 1 to 7 of the first CCD isolated, the
@@ -131,7 +132,7 @@ System Configuration
         .. code-block:: shell
 
            $ cat /proc/cmdline
-           BOOT_IMAGE=(md/0)/boot/vmlinuz-6.12.0-264.24.1.el10_3.x86_64 root=UUID=8affd3cb-4b40-45c6-902f-8b4b90d6c360 ro console=tty0 console=ttyS0,115200n8 no_timer_check biosdevname=0 net.ifnames=0 rd.auto=1 rd.md=1 nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
+           BOOT_IMAGE=(md/0)/boot/vmlinuz-6.12.0-264.24.1.el10_3.x86_64 root=UUID=4b4228b2-7f46-458e-8b43-fe87ea63e22d ro console=tty0 console=ttyS0,115200n8 no_timer_check biosdevname=0 net.ifnames=0 rd.auto=1 rd.md=1 nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
 
    .. md-tab-item:: Linux ARM64 (GCC)
 
@@ -168,9 +169,10 @@ System Configuration
       - **Extra Runs:** the results that varied most between the three runs ran three more times, and their
         tables show the best of six: for every library except CppLogging, haclog and lwlog, Quill included, the
         hot and cold disabled statement, the mixed arguments and the cold cache tables of numbers and large
-        strings; and one table each of g3log and spdlog, and two each of fmtlog and MS BinLog. MS BinLog's
-        throughput with four threads still varies between two levels. CppLogging, haclog and lwlog ran later under the same rule,
-        with six runs for most of CppLogging's cold cache and single call results, its disabled statement and its
-        binary log, and for haclog's bursts of large strings and mixed arguments.
+        strings; and one latency table each of g3log, spdlog and MS BinLog, and two of fmtlog. CppLogging, haclog and
+        lwlog ran later under the same rule, with six runs for most of CppLogging's cold cache and single call results
+        and its disabled statement, and for haclog's bursts of large strings and mixed arguments. In the throughput
+        tables, the text logs of BqLog and spdlog and the binary log of CppLogging with one producer, and MS BinLog
+        with four, have six runs.
       - **Not Built on Windows:** XTR (Linux and FreeBSD only), PlatformLab NanoLog (Linux only), Iyengar NanoLog
         (does not compile with MSVC) and Reckless (conflicts with the current Windows SDK headers).

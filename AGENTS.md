@@ -227,7 +227,9 @@ activity distorts latency and throughput results.
     system configuration, and checks that every text log has all its lines.
   - Read every `delivery:` line: a `FAIL` means a library dropped messages or stopped its clock early, and its numbers
     must not be published. `generate_tables.py` skips such runs and names them on stderr. Binary logs (MS BinLog,
-    BqLog binary, PlatformLab NanoLog) cannot be line-counted, so check their end-of-run logic by reading the code.
+    BqLog binary, CppLogging binary, PlatformLab NanoLog, Quill's compact log) cannot be line-counted, so check their
+    end-of-run logic by reading the code. After a change to the logged messages, also decode one file of each with the
+    library's own tool and compare the messages with spdlog's text log.
   - Check after the run, before publishing:
     - Every binary has exactly three result files and every `exit code:` is 0.
     - Every disabled expensive argument result says `Disabled argument: evaluated` or `skipped`, with a count of 0
