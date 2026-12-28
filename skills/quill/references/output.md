@@ -22,6 +22,7 @@ The backend thread writes and flushes; a file sink opens its file on the thread 
 | `ConsoleSink` | `ConsoleSink.h` | `ConsoleSinkConfig` (optional); `set_colour_log_level_only(true)` colours only the level, not the whole line |
 | `FileSink` | `FileSink.h` | `FileSinkConfig` (optional) |
 | `RotatingFileSink` | `RotatingFileSink.h` | `RotatingFileSinkConfig` |
+| `CompactFileSink`, `RotatingCompactFileSink` | `CompactFileSink.h`, `RotatingCompactFileSink.h` | `FileSinkConfig` (optional), `RotatingFileSinkConfig` (v15) |
 | `JsonConsoleSink`, `JsonFileSink` | `JsonSink.h` | `JsonSinkConfig` (optional); `FileSinkConfig`, then `JsonSinkConfig` (optional) |
 | `RotatingJsonFileSink` | `RotatingJsonFileSink.h` | `RotatingFileSinkConfig`, then `JsonSinkConfig` (optional) |
 | `LogfmtConsoleSink`, `LogfmtFileSink` | `LogfmtSink.h` | none, `FileSinkConfig` (optional) |
@@ -217,3 +218,21 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
   `time=2026-12-02T09:30:15.123456789Z level=INFO logger=app caller=main.cpp:25 thread=546036 msg="POST returned 200" method=POST status=200`.
   They ignore the pattern too. `quill::RotatingSink<quill::LogfmtFileSink>`, from
   `quill/sinks/RotatingSink.h`, takes a `RotatingFileSinkConfig` and rotates the file.
+- `CompactFileSink` (v15) writes the arguments in binary, about 8 times smaller than text in Quill's
+  benchmark, for large logs that are seldom read and for devices with little CPU time, disk or
+  bandwidth, whose files are read on another computer. `grep`, `tail` and log collectors cannot read the
+  file: print it with `quill-cat app.qlog` (`--json`, `--follow`, `--level`, `--lines`, `--pattern`,
+  `--since` and `--until` with e.g. `"2026-12-28 09:30"` or `10m`, `--raw` for control characters as
+  logged and not as `\x1B`), with `-` as the file for a pipe, e.g.
+  `ssh host tail -c +1 -F app.qlog | quill-cat -` (`tail` needs `-c`), or read it with
+  `quill::CompactLogReader` from `quill/CompactLogReader.h`, whose `next()` returns a
+  `quill::LogRecord const*`, or `nullptr` at the end; without a file name, give it the bytes with
+  `append()`. `quill-cat --json` has the default JSON fields: for others, pass each record to
+  `write_log()` of a `quill::JsonConsoleSink` with a `JsonSinkConfig`. Get `quill-cat` by compiling the one file
+  `share/quill/quill_cat.cpp` of an installed Quill (`tools/quill_cat.cpp` in the repository), with
+  the CMake option `QUILL_BUILD_TOOLS`, or with
+  `bazel run @quill//:quill-cat -- /full/path/app.qlog`. The sink ignores the pattern, `LOG_BINARY`
+  and metrics, and throws for a file header, `set_write_buffer_size(0)` or `before_write`. One
+  process writes each file, so a child of `fork()` that logs needs a sink for another one. A filter
+  on the sink, or a text or JSON sink of the logger without `set_log_level_filter()`, makes the
+  backend format every message again.

@@ -202,6 +202,7 @@ struct TransitEvent
       macro_metadata =
         MacroMetadata(std::string_view{source_location}, function_name.data(), std::string_view{fmt},
                       tags.empty() ? nullptr : tags.data(), log_level, MacroMetadata::Event::Log);
+      macro_metadata.set_temporary();
     }
 
     /** Owns copies of the strings of `source`, see TransitEvent::copy_to() */
@@ -213,6 +214,7 @@ struct TransitEvent
         macro_metadata(std::string_view{source_location}, function_name.data(), std::string_view{fmt},
                        tags.empty() ? nullptr : tags.data(), source.log_level(), MacroMetadata::Event::Log)
     {
+      macro_metadata.set_temporary();
     }
 
     RuntimeMetadata(RuntimeMetadata const& other) = delete;

@@ -31,8 +31,9 @@ QUILL_BEGIN_NAMESPACE
 
 namespace detail
 {
+class ArgsEncoder;
 class BackendWorker;
-}
+} // namespace detail
 
 /** Forward Declarations **/
 QUILL_BEGIN_EXPORT
@@ -189,8 +190,24 @@ public:
    */
   QUILL_ATTRIBUTE_HOT virtual void run_periodic_tasks() {}
 
+protected:
+  /**
+   * For the constructor of a sink that writes LogRecord::encoded_args. The backend then builds the
+   * message of a record only for the filters of the sink and for the other sinks of the logger
+   */
+  void _set_args_encoder(detail::ArgsEncoder* args_encoder) noexcept
+  {
+    _args_encoder = args_encoder;
+  }
+
 private:
   friend class detail::BackendWorker;
+
+  /** @return true if the sink has filters, which read the message of a record */
+  QUILL_NODISCARD bool _has_user_filters() const noexcept
+  {
+    return !_local_filters.empty() || _new_filter.load(std::memory_order_relaxed);
+  }
 
   /** Applies user-defined filters after the sink log-level check has passed. */
   QUILL_NODISCARD bool _apply_all_user_filters(LogRecord const& record)
@@ -239,6 +256,8 @@ private:
   /** Override PatternFormatter for this sink **/
   std::optional<PatternFormatterOptions> _override_pattern_formatter_options; /* Set by the frontend and accessed by the backend to initialise PatternFormatter */
   std::shared_ptr<PatternFormatter> _override_pattern_formatter; /* The backend thread will set this once */
+
+  detail::ArgsEncoder* _args_encoder{nullptr}; /** Owned by the derived sink, see _set_args_encoder() */
 
   /** Local Filters for this sink **/
   std::vector<Filter*> _local_filters;

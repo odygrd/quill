@@ -63,7 +63,7 @@ def generate_fixed_messages():
     return [f'"{component} {event}"' for component in components for event in events]
 
 
-def write_file(output_file, log_file, pattern_comment, pattern_options, *, fixed=False):
+def write_file(output_file, log_file, pattern_comment, pattern_options, *, fixed=False, sink="FileSink"):
     if fixed:
         statements = generate_fixed_messages()
         arguments = "without arguments"
@@ -88,7 +88,7 @@ def write_file(output_file, log_file, pattern_comment, pattern_options, *, fixed
 #include "quill/Backend.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
-#include "quill/sinks/FileSink.h"
+#include "quill/sinks/{sink}.h"
 
 static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
@@ -123,7 +123,7 @@ int main()
   quill::Backend::start(backend_options);
 
   // Create a file sink to write to a file
-  std::shared_ptr<quill::Sink> file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>(
+  std::shared_ptr<quill::Sink> file_sink = quill::Frontend::create_or_get_sink<quill::{sink}>(
     "{log_file}",
     []()
     {{
@@ -189,3 +189,6 @@ if __name__ == "__main__":
 
     write_file("quill_backend_throughput_fixed_messages.cpp", "quill_backend_total_time_fixed_messages.log",
                "The default pattern, as most applications use it", "quill::PatternFormatterOptions{}", fixed=True)
+
+    write_file("quill_backend_throughput_compact.cpp", "quill_backend_total_time_compact.qlog",
+               "The sink does not use the pattern", "quill::PatternFormatterOptions{}", sink="CompactFileSink")

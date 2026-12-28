@@ -32,6 +32,8 @@ option(QUILL_IMPORT_STD "Use import std in the experimental named module instead
 
 option(QUILL_BUILD_EXAMPLE_PROMETHEUS "Build the prometheus-cpp metric publishing example. Requires prometheus-cpp to be installed and findable via CMAKE_PREFIX_PATH." OFF)
 
+option(QUILL_BUILD_TOOLS "Enable this option to build and install quill-cat, which prints the files of CompactFileSink." OFF)
+
 option(QUILL_BUILD_TESTS "Enable this option to build the test suite." OFF)
 
 option(QUILL_ENABLE_EXTENSIVE_TESTS "Enable extensive tests that may require more resources and are not suitable for hosted CI runners." OFF)
@@ -211,6 +213,11 @@ if (QUILL_BUILD_BENCHMARKS)
     add_subdirectory(benchmarks)
 endif ()
 
+# A test runs quill-cat, which needs exceptions
+if ((QUILL_BUILD_TOOLS OR QUILL_BUILD_TESTS) AND NOT QUILL_NO_EXCEPTIONS AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tools)
+    add_subdirectory(tools)
+endif ()
+
 if (QUILL_BUILD_TESTS AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test)
     add_subdirectory(test)
 endif ()
@@ -228,6 +235,7 @@ set(TARGET_NAME quill)
 
 # header files
 set(HEADER_FILES
+        include/quill/backend/ArgsEncoder.h
         include/quill/backend/BackendManager.h
         include/quill/backend/BackendMdcState.h
         include/quill/backend/BackendOptions.h
@@ -235,9 +243,11 @@ set(HEADER_FILES
         include/quill/backend/BackendWorker.h
         include/quill/backend/BackendWorkerLock.h
         include/quill/backend/BacktraceStorage.h
+        include/quill/backend/CompactLogFormat.h
         include/quill/backend/FrontendDefinitions.h
         include/quill/backend/ManualBackendWorker.h
         include/quill/backend/MessageArena.h
+        include/quill/backend/MessageFormat.h
         include/quill/backend/NamedArgsFormat.h
         include/quill/backend/NamedArgsTemplate.h
         include/quill/backend/NamedArgsTemplateCache.h
@@ -301,6 +311,7 @@ set(HEADER_FILES
 
         include/quill/sinks/AndroidSink.h
         include/quill/sinks/BinaryRecord.h
+        include/quill/sinks/CompactFileSink.h
         include/quill/sinks/ConsoleSink.h
         include/quill/sinks/FileSink.h
         include/quill/sinks/JsonSink.h
@@ -310,6 +321,7 @@ set(HEADER_FILES
         include/quill/sinks/metrics/PrometheusSink.h
         include/quill/sinks/NullSink.h
         include/quill/sinks/QtSink.h
+        include/quill/sinks/RotatingCompactFileSink.h
         include/quill/sinks/RotatingFileSink.h
         include/quill/sinks/RotatingJsonFileSink.h
         include/quill/sinks/RotatingSink.h
@@ -350,6 +362,7 @@ set(HEADER_FILES
         include/quill/BackendTscClock.h
         include/quill/BinaryDataDeferredFormatCodec.h
         include/quill/BinaryWriter.h
+        include/quill/CompactLogReader.h
         include/quill/CsvWriter.h
         include/quill/DeferredFormatCodec.h
         include/quill/DirectFormatCodec.h
@@ -647,6 +660,11 @@ if (QUILL_MASTER_PROJECT OR QUILL_ENABLE_INSTALL)
 
     # Install the headers
     install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/include/quill DESTINATION ${QUILL_INC_DIR})
+
+    # Install the source of quill-cat, for users to compile
+    if (EXISTS ${CMAKE_CURRENT_LIST_DIR}/tools/quill_cat.cpp)
+        install(FILES ${CMAKE_CURRENT_LIST_DIR}/tools/quill_cat.cpp DESTINATION ${CMAKE_INSTALL_DATADIR}/quill)
+    endif ()
 
     # Install the library
     install(TARGETS ${TARGET_NAME} fmtquill EXPORT ${targets_export_name}

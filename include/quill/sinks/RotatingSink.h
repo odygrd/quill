@@ -769,7 +769,7 @@ private:
       return false;
     }
 
-    this->_native_write_pos = 0;
+    this->_drop_buffered();
 
     // The file can end with a part of a record now. It counts as over its size limit, so that a
     // size rotation stays due for the next record whatever its size, also one without bytes, as

@@ -210,6 +210,23 @@ RotatingFileSink Alias
 
 .. doxygentypedef:: RotatingFileSink
 
+CompactFileSink Class
+---------------------
+
+.. doxygenclass:: CompactFileSink
+   :members:
+
+RotatingCompactFileSink Alias
+-----------------------------
+
+.. doxygentypedef:: RotatingCompactFileSink
+
+CompactLogReader Class
+----------------------
+
+.. doxygenclass:: CompactLogReader
+   :members:
+
 JsonSinkConfig Class
 --------------------
 

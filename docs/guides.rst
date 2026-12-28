@@ -42,6 +42,7 @@ See the :doc:`recipes` for worked examples.
 
 - :si-icon:`octicons/code-square-16` :doc:`JSON Logging <json_logging>` *Write structured fields to a file or console alongside text logs.*
 - :si-icon:`octicons/search-16` :doc:`Logging Tools <logging_tools>` *Send logs to Grafana Loki, Elasticsearch, Vector and others.*
+- :si-icon:`octicons/package-16` :doc:`Compact Logging <compact_logging>` *Write files several times smaller than text, and read them with quill-cat.*
 - :si-icon:`octicons/table-16` :doc:`CSV Writing <csv_writing>` *Write CSV files asynchronously on the backend thread, alongside your logs.*
 - :si-icon:`octicons/filter-16` :doc:`Filters <filters>` *Route records by level, content or custom criteria.*
 - :si-icon:`octicons/tag-16` :doc:`Log Tagging <log_tagging>` *Classify, filter or monitor records by tag.*
@@ -66,6 +67,7 @@ See the :doc:`recipes` for worked examples.
    backend_options
    backtrace_logging
    binary_protocols
+   compact_logging
    csv_writing
    filters
    formatters

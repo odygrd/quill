@@ -320,7 +320,8 @@ Can I use Quill with fork()?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Yes. The child process has the loggers and sinks of its parent, but no backend thread: call ``Backend::start()``
-again in a child that logs.
+again in a child that logs. Several processes cannot write to one :doc:`compact file <compact_logging>`, so such a child
+needs a logger with a ``CompactFileSink`` for a file of its own.
 
 .. literalinclude:: snippets/quill_docs_fork.cpp
    :language: cpp

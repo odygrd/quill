@@ -108,6 +108,7 @@ module;
     #define NOMINMAX
   #endif
   // import std does not provide these Windows runtime declarations.
+  #include <fcntl.h>
   #include <io.h>
   #include <malloc.h>
   #include <share.h>
@@ -232,6 +233,7 @@ using ostream_formatter = basic_ostream_formatter<char>;
 #include "quill/BackendTscClock.h"
 #include "quill/BinaryDataDeferredFormatCodec.h"
 #include "quill/BinaryWriter.h"
+#include "quill/CompactLogReader.h"
 #include "quill/CsvWriter.h"
 #include "quill/DeferredFormatCodec.h"
 #include "quill/DirectFormatCodec.h"
@@ -247,6 +249,7 @@ using ostream_formatter = basic_ostream_formatter<char>;
 #include "quill/Utility.h"
 #include "quill/filters/Filter.h"
 #include "quill/sinks/BinaryRecord.h"
+#include "quill/sinks/CompactFileSink.h"
 #include "quill/sinks/ConsoleSink.h"
 #include "quill/sinks/FileSink.h"
 #include "quill/sinks/JsonSink.h"
@@ -254,6 +257,7 @@ using ostream_formatter = basic_ostream_formatter<char>;
 #include "quill/sinks/LogfmtSink.h"
 #include "quill/sinks/MetricRecord.h"
 #include "quill/sinks/NullSink.h"
+#include "quill/sinks/RotatingCompactFileSink.h"
 #include "quill/sinks/RotatingFileSink.h"
 #include "quill/sinks/RotatingJsonFileSink.h"
 #include "quill/sinks/RotatingSink.h"

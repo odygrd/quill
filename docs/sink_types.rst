@@ -1,7 +1,7 @@
 .. title:: Sink Types
 
 .. meta::
-   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, JSON, logfmt, syslog, systemd, Android, Qt, Windows debugger, Windows Event Log and null sinks, and their configuration options.
+   :description: The built-in Quill sinks for C++ logging: console, file, rotating file, compact binary file, JSON, logfmt, syslog, systemd, Android, Qt, Windows debugger, Windows Event Log and null sinks, and their configuration options.
 
 Sink Types
 ==========
@@ -104,6 +104,17 @@ RotatingFileSink
   ``RotatingSink<LogfmtFileSink>``.
 
 .. literalinclude:: ../examples/rotating_file_logging.cpp
+   :language: cpp
+   :linenos:
+
+CompactFileSink
+~~~~~~~~~~~~~~~
+
+:cpp:class:`CompactFileSink` writes the arguments of each record in binary, to a file that is several times smaller
+than text. ``quill-cat`` or :cpp:class:`CompactLogReader` read it, see :doc:`compact_logging`.
+:cpp:type:`RotatingCompactFileSink` adds size, interval or daily rotation.
+
+.. literalinclude:: snippets/quill_docs_compact_logging.cpp
    :language: cpp
    :linenos:
 

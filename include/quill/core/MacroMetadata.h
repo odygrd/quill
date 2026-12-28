@@ -197,6 +197,22 @@ public:
     return (_format_flags & _json_safe_flag) != 0;
   }
 
+  /**
+   * @return true for the metadata that the backend builds for a record of a macro-free call. Its
+   * address and strings are the ones of another record after that, while the metadata of a logging
+   * macro is the same until its library is unloaded
+   */
+  QUILL_NODISCARD bool is_temporary() const noexcept
+  {
+    return (_format_flags & _temporary_flag) != 0;
+  }
+
+  /** Marks the metadata as is_temporary() */
+  void set_temporary() noexcept
+  {
+    _format_flags = static_cast<uint8_t>(_format_flags | _temporary_flag);
+  }
+
   QUILL_NODISCARD Event event() const noexcept { return _event; }
 
   QUILL_NODISCARD bool is_rate_limited() const noexcept { return _is_rate_limited; }
@@ -253,12 +269,13 @@ public:
   }
 
 private:
-  /** The flags that _scan_format() finds in a format string */
+  /** The flags that _scan_format() finds in a format string, and set_temporary() */
   static constexpr uint8_t _named_args_flag{1u};
   static constexpr uint8_t _only_empty_fields_flag{2u};
   static constexpr uint8_t _printable_ascii_flag{4u};
   static constexpr uint8_t _json_safe_flag{8u};
   static constexpr uint8_t _no_braces_flag{16u};
+  static constexpr uint8_t _temporary_flag{32u};
 
   /**
    * Detect named arguments, formats with only "{}" fields and formats without braces in one

@@ -40,6 +40,9 @@ meson.override_dependency('fmtquill', fmtquill_dep)
 
 install_subdir('include/quill', install_dir : get_option('includedir'), install_tag : 'devel')
 
+# The source of quill-cat, for users to compile
+install_data('tools/quill_cat.cpp', install_dir : get_option('datadir') / 'quill', install_tag : 'devel')
+
 pkg_mod = import('pkgconfig')
 pkg_mod.generate(
     name : 'quill',

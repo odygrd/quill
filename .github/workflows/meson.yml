@@ -91,3 +91,9 @@ jobs:
           # dependency() finds the installed quill.pc and fmtquill.pc
           meson setup ../build-installed "$consumer" --wrap-mode=nofallback
           meson test -C ../build-installed --print-errorlogs
+
+      - name: Compile the installed source of quill-cat
+        run: |
+          g++ -std=c++17 "$GITHUB_WORKSPACE/../quill-install/share/quill/quill_cat.cpp" \
+            $(pkg-config --cflags --libs quill) -o ../quill-cat
+          ../quill-cat --help
