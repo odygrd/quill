@@ -70,7 +70,7 @@ struct FormatString
     : metadata{const_cast<char const*>(fmt),
                location.file_name(),
                location.function_name(),
-               {static_cast<uint32_t>(location.line()), 0u}}
+               {0u, static_cast<uint32_t>(location.line())}}
   {
     // A longer one is copied, also so that the scan does not exceed the constexpr limits of the compiler
     auto const text = detail::c_string_view(metadata.fmt);
@@ -99,7 +99,10 @@ struct FormatString
 
   /** Any format string, copied by each call */
   FormatString(char const* fmt, SourceLocation location = SourceLocation::current()) noexcept
-    : metadata{fmt, location.file_name(), location.function_name(), {static_cast<uint32_t>(location.line()), 0u}}
+    : metadata{fmt,
+               location.file_name(),
+               location.function_name(),
+               {0u, static_cast<uint32_t>(location.line())}}
   {
   }
 #endif
@@ -130,7 +133,7 @@ struct FormatString
     : metadata{static_cast<T&&>(fmt),
                location.file_name(),
                location.function_name(),
-               {static_cast<uint32_t>(location.line()), 0u}}
+               {0u, static_cast<uint32_t>(location.line())}}
   {
   }
 

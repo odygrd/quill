@@ -143,8 +143,36 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline size_t find_byte_sse2(char const* dat
 #endif
 
 /**
+ * Finds the first match in [pos, size) eight bytes at a time. `has_candidate` tells whether a word
+ * may hold a match, and `matches` tells whether a byte is one
+ */
+template <typename THasCandidate, typename TMatches>
+QUILL_NODISCARD inline size_t find_byte_by_word(char const* data, size_t pos, size_t size,
+                                                THasCandidate has_candidate, TMatches matches) noexcept
+{
+  for (; size - pos >= sizeof(uint64_t); pos += sizeof(uint64_t))
+  {
+    if (has_candidate(load_unaligned<uint64_t>(data + pos)))
+    {
+      // Share the scalar loop with the tail so the JSON writer can inline this scan.
+      break;
+    }
+  }
+
+  // A candidate before pos in the overlapping tail only triggers the scalar check.
+  size_t const remaining = size - pos;
+  if ((remaining != 0) && (remaining < sizeof(uint64_t)) && (size >= sizeof(uint32_t)) &&
+      !has_candidate(load_byte_scan_tail(data, size)))
+  {
+    return size;
+  }
+  return find_byte_if(data, pos, size, matches);
+}
+
+/**
  * The XORs turn quotes and backslashes into zero bytes, which subtracting one flags in their high
- * bits. A borrow can also flag an adjacent byte, so the scalar scan locates the exact match.
+ * bits. A borrow can also flag an adjacent byte, so the scalar scan locates the exact match. The
+ * logfmt scan works the same way.
  */
 QUILL_NODISCARD inline bool has_json_escape_candidate(uint64_t word) noexcept
 {
@@ -169,23 +197,7 @@ QUILL_NODISCARD inline size_t find_json_escape_candidate(char const* data, size_
   auto const mask = [](__m128i bytes) { return byte_match_mask<0x1f, '"', '\\'>(bytes, bytes); };
   return find_byte_sse2(data, pos, size, mask, matches);
 #else
-  for (; size - pos >= sizeof(uint64_t); pos += sizeof(uint64_t))
-  {
-    if (has_json_escape_candidate(load_unaligned<uint64_t>(data + pos)))
-    {
-      // Share the scalar loop with the tail so the JSON writer can inline this scan.
-      break;
-    }
-  }
-
-  // A candidate before pos in the overlapping tail only triggers the scalar check.
-  size_t const remaining = size - pos;
-  if ((remaining != 0) && (remaining < sizeof(uint64_t)) && (size >= sizeof(uint32_t)) &&
-      !has_json_escape_candidate(load_byte_scan_tail(data, size)))
-  {
-    return size;
-  }
-  return find_byte_if(data, pos, size, matches);
+  return find_byte_by_word(data, pos, size, has_json_escape_candidate, matches);
 #endif
 }
 
@@ -202,7 +214,16 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline size_t find_logfmt_byte(char const* d
   };
   return find_byte_sse2(data, pos, size, mask, matches);
 #else
-  return find_byte_if(data, pos, size, matches);
+  auto const has_candidate = [](uint64_t word)
+  {
+    uint64_t const a = word ^ (byte_ones * A);
+    uint64_t const b = word ^ (byte_ones * B);
+    uint64_t const c = word ^ (byte_ones * C);
+    uint64_t const candidates = ((word - (byte_ones * (Last + 1u))) & ~word) |
+      ((a - byte_ones) & ~a) | ((b - byte_ones) & ~b) | ((c - byte_ones) & ~c);
+    return (candidates & byte_high_bits) != 0;
+  };
+  return find_byte_by_word(data, pos, size, has_candidate, matches);
 #endif
 }
 
