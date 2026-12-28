@@ -238,9 +238,10 @@ private:
   QUILL_ATTRIBUTE_HOT void _append_fields(LogRecord const& record,
                                           std::vector<std::pair<std::string, std::string>> const& fields)
   {
-    for (auto const& [name, value] : fields)
+    // Not a structured binding, see JsonSink::_append_json_named_args()
+    for (std::pair<std::string, std::string> const& field : fields)
     {
-      std::string_view key{name};
+      std::string_view key{field.first};
       bool const is_argument_name = (&fields == record.mdc_fields) && _has_name(record.named_args, key);
 
       if (QUILL_UNLIKELY(is_argument_name || !_is_written_as_is(key)))
@@ -251,7 +252,7 @@ private:
       _logfmt_line.push_back(' ');
       append_to_buffer(_logfmt_line, key);
       _logfmt_line.push_back('=');
-      append_logfmt_value(_logfmt_line, value);
+      append_logfmt_value(_logfmt_line, field.second);
     }
   }
 

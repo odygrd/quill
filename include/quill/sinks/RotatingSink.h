@@ -267,6 +267,54 @@ private:
   bool _rotation_on_creation{false};
 };
 
+namespace detail
+{
+/**
+ * Limits how often something that failed is tried again. It is not a part of RotatingSink because
+ * MSVC compiles a template in the program that imports the module, and does not find the operators
+ * of std::chrono there
+ */
+class RetryTimer
+{
+public:
+  using TimePoint = std::chrono::steady_clock::time_point;
+
+  QUILL_NODISCARD bool is_waiting(TimePoint now) const noexcept { return now < _next_attempt; }
+
+  void start(TimePoint now) noexcept { _next_attempt = now + std::chrono::seconds{1}; }
+
+  void reset() noexcept { _next_attempt = TimePoint{}; }
+
+private:
+  TimePoint _next_attempt{};
+};
+
+/**
+ * Not a part of RotatingSink for the same reason
+ * @param directory the directory
+ * @param name_prefix how the file names start, as the directory can have many files of others
+ * @param ec set if the directory cannot be listed in full
+ * @return the entries of the directory with such a name
+ */
+QUILL_NODISCARD QUILL_ATTRIBUTE_COLD QUILL_MODULE_INLINE std::vector<fs::directory_entry> list_directory(
+  fs::path const& directory, fs::path::string_type const& name_prefix, std::error_code& ec)
+{
+  std::vector<fs::directory_entry> entries;
+
+  // Iterate with the non-throwing overloads: under QUILL_NO_EXCEPTIONS a filesystem_error
+  // thrown from construction or increment would be uncatchable and terminate at startup
+  for (fs::directory_iterator dir_it{directory, ec}, dir_end; !ec && (dir_it != dir_end); dir_it.increment(ec))
+  {
+    if (dir_it->path().filename().native().compare(0, name_prefix.size(), name_prefix) == 0)
+    {
+      entries.push_back(*dir_it);
+    }
+  }
+
+  return entries;
+}
+} // namespace detail
+
 /**
  * @brief The RotatingSink class
  */
@@ -565,8 +613,8 @@ private:
   {
     if (record_timestamp_ns >= _next_rotation_time)
     {
-      // A failed rotation stays due, so it is retried after rotation_retry_interval instead of at
-      // the next scheduled rotation
+      // A failed rotation stays due, so it is retried after the interval of RetryTimer instead of
+      // at the next scheduled rotation
       if (_rotate_files(record_timestamp_ns))
       {
         _next_rotation_time = _calculate_rotation_tp(_next_rotation_time, record_timestamp_ns, _config);
@@ -597,7 +645,7 @@ private:
     // A failed rotation is retried once per interval rather than for every record, because each
     // attempt flushes, closes and reopens the file.
     auto const now = std::chrono::steady_clock::now();
-    if (now < _next_rotation_attempt)
+    if (_rotation_retry.is_waiting(now))
     {
       return false;
     }
@@ -619,7 +667,7 @@ private:
       // A previous rotation left the sink without an open file (e.g. the disk was full when
       // reopen was attempted). Try to recover by reopening before doing anything else, so we
       // do not flush/fsync a null handle and re-enter this path again on the next write.
-      _next_rotation_attempt = now + rotation_retry_interval;
+      _rotation_retry.start(now);
       if (!this->open_file(this->_filename, _reopen_mode_after_failed_rotation(_config.open_mode())))
       {
         // Without exceptions an open that fails returns. It is tried again after the interval
@@ -639,7 +687,7 @@ private:
       }
       else
       {
-        _next_rotation_attempt = {};
+        _rotation_retry.reset();
         _open_file_timestamp = record_timestamp_ns;
       }
 
@@ -653,12 +701,12 @@ private:
       // We have reached the max number of backup files, and we are not allowed to overwrite the
       // oldest file. Rotate again only once a backup was removed outside Quill. That check touches
       // the disk, so run it at most once per retry interval rather than for every record.
-      if (now < _next_backup_limit_check)
+      if (_backup_limit_retry.is_waiting(now))
       {
         return true;
       }
 
-      _next_backup_limit_check = now + rotation_retry_interval;
+      _backup_limit_retry.start(now);
       _forget_missing_backups();
 
       if (_created_files.size() > _config.max_backup_files())
@@ -779,11 +827,8 @@ private:
     return true;
   }
 
-  /** A failed rotation is attempted again once rotation_retry_interval has passed */
-  void _delay_rotation_retry()
-  {
-    _next_rotation_attempt = std::chrono::steady_clock::now() + rotation_retry_interval;
-  }
+  /** A failed rotation is attempted again after the interval of RetryTimer */
+  void _delay_rotation_retry() { _rotation_retry.start(std::chrono::steady_clock::now()); }
 
   /**
    * Opens the file of the sink after a rotation has closed it. Without exceptions an open that
@@ -1059,7 +1104,7 @@ private:
                 {
                   if (a.date_time != b.date_time)
                   {
-                    return a.date_time > b.date_time;
+                    return a.date_time.compare(b.date_time) > 0;
                   }
                   return a.index < b.index;
                 });
@@ -1114,15 +1159,13 @@ private:
       backups.clear();
       dir_ec.clear();
 
-      // Iterate with the non-throwing overloads: under QUILL_NO_EXCEPTIONS a filesystem_error
-      // thrown from construction or increment would be uncatchable and terminate at startup
-      for (fs::directory_iterator dir_it{parent_dir, dir_ec}, dir_end;
-           !dir_ec && (dir_it != dir_end); dir_it.increment(dir_ec))
+      for (fs::directory_entry const& entry :
+           detail::list_directory(parent_dir, filename.stem().native(), dir_ec))
       {
         ParsedRotatedFileInfo parsed_file_info;
-        if (_try_parse_rotated_file(filename, dir_it->path(), parsed_file_info))
+        if (_try_parse_rotated_file(filename, entry.path(), parsed_file_info))
         {
-          backups.emplace_back(*dir_it, std::move(parsed_file_info));
+          backups.emplace_back(entry, std::move(parsed_file_info));
         }
       }
 
@@ -1137,9 +1180,11 @@ private:
       _throw_directory_not_listed(parent_dir, dir_ec);
     }
 
-    for (auto const& [entry, parsed_file_info] : backups)
+    // Not a structured binding: MSVC compiles this in the program that imports the module, where
+    // std::tuple_element is not declared
+    for (auto const& backup : backups)
     {
-      fn(entry, parsed_file_info);
+      fn(backup.first, backup.second);
     }
   }
 
@@ -1206,7 +1251,7 @@ private:
     auto const now = std::chrono::duration_cast<std::chrono::nanoseconds>(
       std::chrono::system_clock::now().time_since_epoch());
 
-    return (now > age) ? static_cast<uint64_t>((now - age).count()) : 0;
+    return (now.count() > age.count()) ? static_cast<uint64_t>(now.count() - age.count()) : 0;
   }
 
   struct ParsedRotatedFileInfo
@@ -1639,7 +1684,7 @@ private:
                      [&date_time, index](FileInfo const& file_info)
                      {
                        return !file_info.date_time.empty() &&
-                         ((file_info.date_time < date_time) ||
+                         ((file_info.date_time.compare(date_time) < 0) ||
                           ((file_info.date_time == date_time) && (file_info.index >= index)));
                      });
 
@@ -1684,10 +1729,8 @@ protected:
     uint32_t new_index;
   };
 
-  static constexpr std::chrono::seconds rotation_retry_interval{1};
-
-  std::chrono::steady_clock::time_point _next_rotation_attempt{}; /**< Earliest retry after a failed rotation */
-  std::chrono::steady_clock::time_point _next_backup_limit_check{}; /**< Earliest recheck at the backup limit */
+  detail::RetryTimer _rotation_retry;     /**< After a failed rotation */
+  detail::RetryTimer _backup_limit_retry; /**< Of the check for removed backups at their limit */
   /**
    * The files this sink created or recovered on startup, newest first. A std::vector, not a
    * std::deque that compiles much more code: it only changes on a rotation or a recovery

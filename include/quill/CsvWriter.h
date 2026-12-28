@@ -321,7 +321,8 @@ private:
     // Writers that are given the same file name share its sink
     std::shared_ptr<TFileSink> sink = frontend_t::template create_or_get_sink<TFileSink>(filename, sink_config);
 
-    if (should_write_header && (sink->config().file_header() != sink_config.file_header()))
+    // Not operator!=: MSVC does not find it when a program uses this template through `import quill;`
+    if (should_write_header && (sink->config().file_header().compare(sink_config.file_header()) != 0))
     {
       // The file has a sink already, which keeps the configuration that another writer or the
       // application created it with, whatever its type. A header that this writer logged would

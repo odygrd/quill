@@ -9,6 +9,7 @@ function(quill_add_module_test TEST_NAME SOURCE OUTPUT)
     set_tests_properties(${TEST_NAME} PROPERTIES PASS_REGULAR_EXPRESSION "${OUTPUT}")
 endfunction()
 
+quill_add_module_test(quill_module_file_sinks_test FileSinksTest.cpp "Rotated files through the Quill module")
 quill_add_module_test(quill_module_flush_log_test FlushLogTest.cpp "Flushed through the Quill module: 42")
 
 if (QUILL_FMT_EXTERNAL)
