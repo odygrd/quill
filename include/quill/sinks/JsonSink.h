@@ -444,8 +444,11 @@ protected:
   {
     size_t const args_offset = out.size();
     uint64_t unquoted = unquoted_args;
-    for (auto const& [key, value] : named_args)
+    // Not a structured binding: MSVC compiles this in the program that imports the module, where it
+    // does not find std::get
+    for (std::pair<std::string, std::string> const& named_arg : named_args)
     {
+      std::string const& key = named_arg.first;
       append_to_buffer(out, std::string_view{",\""});
 
       if (QUILL_UNLIKELY(is_field_key(key)))
@@ -468,7 +471,7 @@ protected:
         return;
       }
 
-      _append_json_named_arg_value(out, value, (unquoted & 1) != 0);
+      _append_json_named_arg_value(out, named_arg.second, (unquoted & 1) != 0);
       unquoted >>= 1;
     }
   }
@@ -1061,7 +1064,7 @@ private:
   /** Appends the fields of the record, in the layout of the JsonSinkConfig of the sink if it has one */
   QUILL_ATTRIBUTE_HOT void _append_json_fields(LogRecord const& record, char const* message_format)
   {
-    if (QUILL_UNLIKELY(_json_layout != nullptr))
+    if (QUILL_UNLIKELY(static_cast<bool>(_json_layout)))
     {
       _json_layout->append_fields(_json_message, record,
                                   _message_format_view(*record.log_metadata, message_format));

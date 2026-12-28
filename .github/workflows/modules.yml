@@ -63,10 +63,10 @@ jobs:
       - name: Build the module examples
         run: >-
           cmake --build build --target quill_docs_module
-          quill_example_console_logging_module quill_module_flush_log_test
+          quill_example_console_logging_module quill_module_file_sinks_test quill_module_flush_log_test
           ${{ matrix.fmt_external == 'ON' && 'quill_module_external_fmt_test' || '' }} --parallel 2
       - name: Test logging, flushing and automatic shutdown
-        run: ctest --test-dir build -R '^quill_module_(logging|shutdown|flush_log|external_fmt)_test$' --output-on-failure
+        run: ctest --test-dir build -R '^quill_module_(logging|shutdown|file_sinks|flush_log|external_fmt)_test$' --output-on-failure
       - name: Configure the shared-library module test with sequential thread IDs
         if: matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF' && matrix.fmt_external == 'OFF'
         run: >-
@@ -103,10 +103,11 @@ jobs:
       - name: Build the module examples
         run: >-
           cmake --build build --target quill_docs_module
-          quill_example_console_logging_module quill_module_flush_log_test --parallel 2
+          quill_example_console_logging_module quill_module_file_sinks_test
+          quill_module_flush_log_test --parallel 2
       - name: Test logging, flushing and automatic shutdown
         run: >-
-          ctest --test-dir build -R '^quill_module_(logging|shutdown|flush_log)_test$'
+          ctest --test-dir build -R '^quill_module_(logging|shutdown|file_sinks|flush_log)_test$'
           --output-on-failure --timeout 30
 
   windows-msvc:
@@ -159,11 +160,11 @@ jobs:
       - name: Build the module examples
         run: >-
           cmake --build build-module --target quill_docs_module
-          quill_example_console_logging_module quill_module_flush_log_test
+          quill_example_console_logging_module quill_module_file_sinks_test quill_module_flush_log_test
           ${{ matrix.fmt_external == 'ON' && 'quill_module_external_fmt_test' || '' }} --parallel 2
       - name: Test logging, flushing and automatic shutdown
         run: >-
-          ctest --test-dir build-module -R '^quill_module_(logging|shutdown|flush_log|external_fmt)_test$'
+          ctest --test-dir build-module -R '^quill_module_(logging|shutdown|file_sinks|flush_log|external_fmt)_test$'
           --output-on-failure --timeout 30
       - name: Configure the module with sequential thread IDs
         if: matrix.build_type == 'Release' && matrix.no_exceptions == 'OFF' && matrix.import_std == 'OFF' && matrix.fmt_external == 'OFF'

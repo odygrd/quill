@@ -158,7 +158,7 @@ QUILL_NODISCARD inline std::string format_strftime(std::string_view pattern, tm 
  * @return copy of the buf pointer, or throws on error
  * @throws QuillError on failure
  */
-inline tm* gmtime_rs(time_t const* timer, tm* buf)
+QUILL_MODULE_INLINE tm* gmtime_rs(time_t const* timer, tm* buf)
 {
 #if defined(_WIN32)
   errno_t const res = gmtime_s(buf, timer);
@@ -187,7 +187,7 @@ inline tm* gmtime_rs(time_t const* timer, tm* buf)
  * @return copy of the buf pointer, or throws on error
  * @throws QuillError on failure
  */
-inline tm* localtime_rs(time_t const* timer, tm* buf)
+QUILL_MODULE_INLINE tm* localtime_rs(time_t const* timer, tm* buf)
 {
 #if defined(_WIN32)
   auto const res = localtime_s(buf, timer);
@@ -214,7 +214,7 @@ inline tm* localtime_rs(time_t const* timer, tm* buf)
  * @param tm struct tm to convert
  * @throws on invalid input
  */
-inline time_t timegm(tm* tm)
+QUILL_MODULE_INLINE time_t timegm(tm* tm)
 {
   // Rotation dates come from uint64_t nanoseconds, within the range of 64-bit timegm.
 #if defined(_WIN32)
@@ -245,7 +245,7 @@ inline time_t timegm(tm* tm)
  * @param tm struct tm to convert
  * @throws when the time cannot be represented
  */
-inline time_t mktime(tm* tm)
+QUILL_MODULE_INLINE time_t mktime(tm* tm)
 {
   // -1 is also a valid time. A conversion that succeeds sets the day of the week
   tm->tm_wday = -1;

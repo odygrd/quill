@@ -260,8 +260,6 @@ The experimental, opt-in named module lives in ``src/quill.cc``. Ordinary header
 
 CMake and Bazel module targets define ``QUILL_USE_MODULE`` for consumers. Modules cannot export macros.
 To use logging macros, include ``quill/LogMacros.h`` after the import. The guard below also handles custom builds.
-With MSVC, a source file that creates a rotating sink, e.g. ``RotatingFileSink``, also includes ``<filesystem>``
-before the import.
 With ``QUILL_FMT_EXTERNAL``, include the {fmt} headers that you use before the import, and ``<fmt/format.h>`` for a
 formatter of your own. The module does not support the header-only {fmt} or ``import fmt;``.
 

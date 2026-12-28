@@ -323,8 +323,8 @@ Changes what still compiles but works differently.
   a program that has a global variable named `logger`.
 - In programs that import the C++20 module, `Logger::flush_log()` could return before the records were written, e.g.
   with Clang 17 and optimisations, and `QUILL_LOGGABLE_DEFERRED_FORMAT` and `QUILL_LOGGABLE_DIRECT_FORMAT` failed to
-  compile. With MSVC, `quill::init_signal_handler()` failed with error C1605, and the `quill_module` target did not link
-  with `BUILD_SHARED_LIBS=ON`.
+  compile. With MSVC, `quill::init_signal_handler()` failed with error C1605, `JsonFileSink`, the rotating file sinks
+  and `CsvWriter` did not compile, and the `quill_module` target did not link with `BUILD_SHARED_LIBS=ON`.
 - On Windows, a project that takes Quill's compiler flags from pkg-config could not find the headers when Quill was
   installed under a path with spaces, such as `C:/Program Files/quill`.
 

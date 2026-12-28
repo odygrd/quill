@@ -62,7 +62,7 @@ public:
   }
 
   void reset_rename_count() { _rename_call_count = 0; }
-  void expire_rotation_retry_interval() { _next_rotation_attempt = {}; }
+  void expire_rotation_retry_interval() { _rotation_retry.reset(); }
 
   auto const& created_files() const { return _created_files; }
 
