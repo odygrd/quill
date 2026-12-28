@@ -447,8 +447,11 @@ struct StaticRuntimeMetadata
 
   struct PackedFields
   {
-    uint32_t source;
+    // First, because has_literal_metadata() reads it alone right after the call site has written
+    // the struct with 16-byte stores. Neoverse V2, V3 and N3 forward a store only to a load that
+    // begins at its start or middle, and this is the middle of the second one
     uint32_t format;
+    uint32_t source;
   };
 
   /** A fact above its limit makes this a copied record, with its full source line. */
@@ -458,12 +461,12 @@ struct StaticRuntimeMetadata
     if ((line > max_line) || (fmt_len > max_fmt_len) || (file_len > max_file_len) ||
         (file_name_pos > max_file_name_pos))
     {
-      return {line, 0};
+      return {0, line};
     }
 
     uint32_t const flags = ((format_flags & 6u) == 6u) ? 3u : (format_flags & 3u);
-    return {line | static_cast<uint32_t>(file_name_pos << 20u),
-            static_cast<uint32_t>(fmt_len) | (static_cast<uint32_t>(file_len) << 16u) | (flags << 30u)};
+    return {static_cast<uint32_t>(fmt_len) | (static_cast<uint32_t>(file_len) << 16u) | (flags << 30u),
+            line | static_cast<uint32_t>(file_name_pos << 20u)};
   }
 
   /** @return true if the record refers to the literals of the call, false if it copies them */

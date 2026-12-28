@@ -250,6 +250,9 @@ Changes what still compiles but works differently.
   slightly for the default pattern, for custom patterns with the same fields and for JSON sinks with named arguments.
 - With MSVC, reduced the time that `LOG_INFO` and the other macros take on the calling thread when they log a
   `std::string`, a `std::string_view` or a container of strings, most of all in programs with many log statements.
+- On ARM64 with GCC and C++20, reduced the time that `quill::info()` and the other functions of `quill/LogFunctions.h`
+  take on the calling thread, in programs with many log statements.
+- On ARM64, improved backend throughput for logfmt sinks, and slightly for JSON sinks.
 
 ### Bug Fixes
 

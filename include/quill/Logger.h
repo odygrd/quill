@@ -149,7 +149,7 @@ QUILL_ATTRIBUTE_HOT inline void encode_static_runtime_metadata(std::byte*& buffe
 #if defined(_MSC_VER) && !defined(__clang__)
   // MSVC writes the two 32-bit fields of a call site's FormatString with two 4-byte stores. One
   // 8-byte load of both cannot be forwarded from them and waits until both reach the cache, so
-  // they are copied one at a time. GCC and clang write them with one 8-byte store
+  // they are copied one at a time. GCC and clang write both with one store
   constexpr size_t fields_offset = offsetof(detail::StaticRuntimeMetadata, fields);
   std::memcpy(buffer + fields_offset + offsetof(detail::StaticRuntimeMetadata::PackedFields, source),
               &metadata.fields.source, sizeof(metadata.fields.source));
