@@ -425,9 +425,11 @@ private:
 
   // Keep the cached storage, mask and writer together so a reservation does not have to
   // follow _producer to the current node. All four fields still have short offsets on x86.
+  // Keep _mask away from the write position: with -O2, GCC 14 reads two adjacent operands of an
+  // operation as one vector, and waits for the previous call's store to the write position.
   Node* _producer{nullptr};
-  std::byte* _storage{nullptr};
   size_t _mask{0};
+  std::byte* _storage{nullptr};
   BoundedSPSCQueue::Writer _writer;
   size_t _max_capacity; /**< producer only, to grow */
   alignas(QUILL_CACHE_LINE_ALIGNED) Node* _consumer{nullptr};

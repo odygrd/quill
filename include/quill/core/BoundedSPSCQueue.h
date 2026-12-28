@@ -487,7 +487,12 @@ private:
   }
 
 private:
-  integer_type const _capacity;
+  // Only the producer uses the line of _writer. The backend waits for _atomic_writer_pos to change,
+  // and its prefetcher also takes the lines next to that one, so keep _writer apart from it: with
+  // one of them next to the other, bursts of records missed the cache on _writer.
+  alignas(QUILL_CACHE_LINE_ALIGNED) Writer _writer;
+
+  alignas(QUILL_CACHE_LINE_ALIGNED) integer_type const _capacity;
   integer_type const _mask;
   integer_type const _bytes_per_batch;
   std::byte* _storage{nullptr};
@@ -495,7 +500,6 @@ private:
   HugePagesPolicy const _huge_pages_policy;
 
   alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<integer_type> _atomic_writer_pos{0};
-  alignas(QUILL_CACHE_LINE_ALIGNED) Writer _writer;
 
   alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<integer_type> _atomic_reader_pos{0};
   alignas(QUILL_CACHE_LINE_ALIGNED) integer_type _reader_pos{0};
