@@ -26,10 +26,8 @@ WORDS = ["order", "quantity", "price", "venue", "side", "sequence", "latency", "
 PREFIXES = ["", "Event ", "Order update ", "Risk check ", "Market data ", "Session "]
 SEPARATORS = [" ", ", ", " | "]
 
-# Arguments of the types an application commonly logs, all derived from the iteration
-ARGUMENTS = ["iteration", "-static_cast<int64_t>(iteration)", "static_cast<double>(iteration) / 8",
-             "symbols[iteration & 7]", "static_cast<char>('A' + (iteration % 26))",
-             "static_cast<uint32_t>(iteration * 3)"]
+# Arguments of the types an application commonly logs, with the random values of random_arguments.h
+ARGUMENTS = ["unsigned_integer", "signed_integer", "number", "text.c_str()", "letter", "small_integer"]
 
 
 def generate_statements():
@@ -40,7 +38,7 @@ def generate_statements():
         num_args = rng.randint(1, 5)
         fields = [f"{rng.choice(WORDS)}: {{}}" for _ in range(num_args)]
         message = f"{rng.choice(PREFIXES)}#{index} {rng.choice(SEPARATORS).join(fields)}"
-        args = ", ".join(rng.choice(ARGUMENTS) for _ in range(num_args))
+        args = ", ".join(f"args[{position}].{rng.choice(ARGUMENTS)}" for position in range(num_args))
         statements.append(f'"{message}", {args}')
 
     return statements
@@ -67,12 +65,20 @@ def write_file(output_file, log_file, pattern_comment, pattern_options, *, fixed
     if fixed:
         statements = generate_fixed_messages()
         arguments = "without arguments"
-        symbols = ""
+        include = ""
+        make_arguments = ""
+        get_arguments = ""
     else:
         statements = generate_statements()
-        arguments = "with 1 to 5 arguments"
-        symbols = """
-  static char const* const symbols[8] = {"AAPL", "MSFT", "ES", "NQ", "CL", "ZN", "GC", "EURUSD"};
+        arguments = "with 1 to 5 random arguments"
+        include = """
+#include "random_arguments.h"
+"""
+        make_arguments = """
+  std::vector<RandomArguments> const random_arguments = make_random_arguments();
+"""
+        get_arguments = """    RandomArguments const* const args = get_random_arguments(random_arguments, iteration);
+
 """
 
     assert len(statements) == len(set(statements)) == NUM_STATEMENTS
@@ -89,7 +95,7 @@ def write_file(output_file, log_file, pattern_comment, pattern_options, *, fixed
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/sinks/{sink}.h"
-
+{include}
 static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
 /**
@@ -139,7 +145,7 @@ int main()
 
   // Measure enabled logging regardless of the application environment.
   logger->set_log_level(quill::LogLevel::Info);
-{symbols}
+{make_arguments}
   // The order of the statements, chosen before the timing starts
   std::vector<uint8_t> order(65536);
   uint32_t state{{2463534242u}};
@@ -158,7 +164,7 @@ int main()
   auto const start_time = std::chrono::steady_clock::now();
   for (size_t iteration = 0; iteration < total_iterations; ++iteration)
   {{
-    switch (order[iteration & (order.size() - 1)])
+{get_arguments}    switch (order[iteration & (order.size() - 1)])
     {{
 {cases}
     default:
