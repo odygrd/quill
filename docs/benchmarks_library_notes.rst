@@ -21,7 +21,8 @@ The state of each library in December 2026.
 - **Status:** *active* means a real code change in the last 12 months, *low activity* in the last three years,
   and *unmaintained* none for three years or more, or an archived repository.
 - **Platforms:** Reckless no longer builds with the current Windows SDK and Iyengar NanoLog does not compile with
-  MSVC.
+  MSVC. XTR, PlatformLab NanoLog and Reckless contain x86 assembly and do not build on ARM64; every other library
+  here does, but :ref:`fmtlog <benchmarks_library_notes:fmtlog>` can write wrong messages there.
 - **Mode:** *sync* writes on the calling thread, *async* hands the message to another thread. Every benchmark uses
   the async mode, and the other columns describe it.
 - **Output:** compact binary logs take less space than text, but need the library's own decoder to read.
@@ -283,6 +284,13 @@ fmtlog
 `fmtlog <https://github.com/MengRao/fmtlog>`__ is a {fmt}-based logger with a 1 MiB queue per thread. It has no
 backend thread of its own: nothing is written until the application calls ``fmtlog::poll()``.
 
+.. warning::
+
+   Do not use fmtlog on ARM64: it can write wrong or repeated messages, or crash. Its queue has no memory barriers,
+   so the poller can read a message before the CPU has made all of it visible. In the single call benchmark three of
+   505,000 messages were wrong, and one of the three burst runs with a vector of strings crashed and was repeated. In
+   a stress test that keeps the poller waiting for the next message every run failed; with barriers added, none did.
+
 **Threading:** One poller for all queues: your own thread calling ``poll()``, or the thread
 ``startPollingThread()`` starts. Each thread logs into a queue of its own and never wakes the poller. Calling
 ``poll()`` yourself also lets it run synchronously in a single thread.
@@ -291,7 +299,7 @@ backend thread of its own: nothing is written until the application calls ``fmtl
 
 - Little work on the calling thread for numbers and strings, formatted later by the poller; STL containers and
   user-defined types work through {fmt}.
-- Timestamps from the CPU's timestamp counter.
+- Timestamps from the CPU's timestamp counter on x86; on other CPUs it reads the system clock.
 - A small code base, about 1,500 lines in two headers, usable header-only or as a compiled library.
 
 **The bad**
@@ -303,7 +311,8 @@ backend thread of its own: nothing is written until the application calls ``fmtl
 - One global logger and one output file.
 - Its queue publishes each message with ``volatile`` and plain stores rather than atomics, so the compiler may
   reorder them: in the GCC 14 build here the message size, which tells the backend a message is ready, is stored
-  before the last argument, so the backend can read that argument before it is written.
+  before the last argument, so the backend can read that argument before it is written. No message was wrong in the
+  x86 benchmarks; on ARM64 the CPU reorders them too, see the warning above.
 - STL containers and user-defined types are costly: the whole object, such as a vector and every string in it, is
   copied into the queue on the calling thread, with heap allocations, instead of being serialized into it.
 
@@ -391,7 +400,8 @@ spins. Asynchronous, with the option to drive the consumer from your own thread 
   keeps a CPU core fully busy even when nothing is logged.
 - STL containers and user-defined types are costly: the whole object, such as a vector and every string in it, is
   copied into the queue on the calling thread, with heap allocations, instead of being serialized into it.
-- Linux and FreeBSD only, so it is absent from the Windows results.
+- Linux and FreeBSD on x86-64 only, as it reads the CPU's timestamp counter with x86 assembly, so it is absent from
+  the Windows and ARM64 results.
 - A full sink blocks the caller (``XTR_TRY_LOG`` drops instead).
 - The sink queue size is fixed when the library is compiled (``XTR_SINK_CAPACITY``).
 - ``sync()`` always calls ``fsync``, so there is no way to wait for the data to be written without waiting for the
@@ -550,7 +560,7 @@ together.
 
    The asynchronous logger of the benchmarked version, 1.3.0, writes wrong values. A buffer that holds a message's
    arguments can be handed to the next call while the background thread still has to read it
-   (``argument_buffers_pool::release_args_buffer()``). In the throughput benchmark at least 98% of the lines
+   (``argument_buffers_pool::release_args_buffer()``). In the throughput benchmark at least 90% of the lines
    had the arguments of another message, on every platform. The number of lines is right, so its results are
    shown, but do not read them as the speed of a working logger. The synchronous logger wrote every message
    correctly.
@@ -610,7 +620,7 @@ buffer of its own and never wakes the backend. Asynchronous only.
   user-defined types or STL containers.
 - Binary output that needs the decompressor.
 - Buffer sizes and the poll interval are constants in its source, not settings.
-- Linux only.
+- Linux on x86-64 only: its timestamps and memory fences are x86 assembly.
 
 **As benchmarked**
 
@@ -698,7 +708,8 @@ only.
   ``%s``, so existing format strings often need changing, and a wrong conversion is only found when the line is
   written.
 - No runtime log level filter, and no built-in support for STL containers.
-- Not built on Windows here, because it conflicts with the current Windows SDK headers.
+- x86 only, as its headers contain x86 instructions, so it is absent from the ARM64 results. Not built on Windows
+  here either, because it conflicts with the current Windows SDK headers.
 
 **As benchmarked**
 
@@ -722,42 +733,42 @@ strong general-purpose choice here:
     its formatter needs. Of the other libraries, only :ref:`MS BinLog <benchmarks_library_notes:ms binlog>` also
     serializes such types; the rest copy-construct them, format them on the calling thread or cannot log them.
   - **Numbers and strings:** Quill is among the fastest, at most about a nanosecond behind the leader in the
-    single-call and burst scenarios on Linux and first in all of them on Windows. On AMD the fastest libraries tie
-    within its 10 ns timer steps.
+    single-call and burst scenarios on Linux and first in all of them on ARM64 and Windows. On AMD the fastest
+    libraries tie within its 10 ns timer steps.
   - **Mixed arguments:** with six arguments of different types, Quill is first in the single-call and burst
-    scenarios on Linux Intel and on Windows, where it is up to 46 ns ahead of
+    scenarios on Linux Intel, on ARM64 and on Windows, where it is up to 46 ns ahead of
     :ref:`fmtlog <benchmarks_library_notes:fmtlog>`. In the bursts of one thread on Linux Intel only its bounded queue
     is first, and the default queue is within a nanosecond of fmtlog. On AMD the two are level.
-  - **Multiple call sites:** with 320 different statements, as in an application rather than a loop, Quill is first
-    in the bursts on Linux Intel and in every table on Windows. In the single calls on Linux Intel it is level with
-    fmtlog and XTR with one thread and first with four. On AMD it is level with fmtlog, and XTR is about 5 ns behind
-    in the bursts.
+  - **Multiple call sites:** with 320 different statements, as in an application rather than a loop, Quill is first in
+    the bursts on Linux Intel and in every table on ARM64 and Windows. In the single calls on Linux Intel it is level
+    with fmtlog and XTR with one thread and first with four. On AMD it is level with fmtlog, and XTR is about 5 ns
+    behind in the bursts.
   - **Cold cache:** libraries such as fmtlog and XTR reach their state through a global or thread-local variable,
-    while Quill's calls first load the logger object held by the application, which is cold in these scenarios.
-    That extra load puts them ahead in the disabled cold scenario, by about 13 ns at p90 on Linux Intel and about
-    40 ns on Windows. In the cold scenario, XTR is ahead of Quill on Linux Intel with numbers and mixed arguments,
-    by up to about 15 ns at p90, and on AMD XTR is one or two timer steps ahead in every table but complex types and
-    fmtlog one step in two of them; on Windows Quill is first in every cold table. Quill stays among the fastest in
-    every cold table.
+    while Quill's calls first load the logger object held by the application, which is cold in these scenarios. That
+    extra load puts them ahead in the disabled cold scenario, by about 13 ns at p90 on Linux Intel, 20 ns on ARM64
+    (fmtlog) and 40 ns on Windows. In the cold scenario, XTR is ahead of Quill on Linux Intel with numbers and mixed
+    arguments, by up to about 15 ns at p90, and on AMD XTR is one or two timer steps ahead in every table but complex
+    types and fmtlog one step in two of them; on ARM64 and Windows Quill is first in every cold table. Quill stays
+    among the fastest in every cold table.
   - **Logging functions:** at p90, Quill's C++20 logging functions are within two nanoseconds of its macros for
     numbers and strings in nearly every single-call and burst table with GCC, and cost several nanoseconds more with
-    MSVC. They still record each call's file and line, which of the other libraries only lwlog does without a macro:
-    spdlog's logging functions, for one, leave the source location empty. Code that avoids macros therefore gives up
-    little, though the macros still skip a disabled statement's arguments and can be compiled out with
-    ``QUILL_COMPILE_ACTIVE_LOG_LEVEL``.
+    MSVC. On ARM64 they cost about 6 ns more in the bursts over many call sites. They still record each call's file
+    and line, which of the other libraries only lwlog does without a macro: spdlog's logging functions, for one, leave
+    the source location empty. Code that avoids macros therefore gives up little, though the macros still skip a
+    disabled statement's arguments and can be compiled out with ``QUILL_COMPILE_ACTIVE_LOG_LEVEL``.
 
-- **Throughput:** its text throughput is near the top: on Linux Intel first with one producer thread and second
-  with four, a little behind :ref:`XTR <benchmarks_library_notes:xtr>`; on AMD third, a little behind XTR and
-  :ref:`BqLog <benchmarks_library_notes:bqlog>`; and on Windows second, behind BqLog. Both do less per message:
-  their line layouts are fixed, and neither sorts lines from different threads by time. Of the binary loggers,
-  :ref:`MS BinLog <benchmarks_library_notes:ms binlog>` has the highest throughput with several producer threads.
-  At these rates more throughput rarely matters: at 7.5 to 9.7 million messages a second on Linux, Quill writes more
-  than 2.5 TB an hour of the benchmark's lines, about 100 bytes each, so an application that logs anywhere near that
-  rate runs out of disk space long before it reaches the logger's limit.
+- **Throughput:** its text throughput is near the top: on Linux Intel first with one producer thread and second with
+  four, a little behind :ref:`XTR <benchmarks_library_notes:xtr>`; on AMD third, a little behind XTR and :ref:`BqLog
+  <benchmarks_library_notes:bqlog>`; and on ARM64 and Windows second, behind BqLog. Both do less per message: their
+  line layouts are fixed, and neither sorts lines from different threads by time. Of the binary loggers, :ref:`MS
+  BinLog <benchmarks_library_notes:ms binlog>` has the highest throughput with several producer threads. At these
+  rates more throughput rarely matters: at 7.5 to 9.7 million messages a second on Linux, Quill writes more than 2.5
+  TB an hour of the benchmark's lines, about 100 bytes each, so an application that logs anywhere near that rate runs
+  out of disk space long before it reaches the logger's limit.
 - **Control:** nearly every part is the application's to tune or replace, from the queues and the backend thread to
   sinks, filters, patterns, clocks and how each of your own types is queued and formatted.
-- **Scope:** it runs on Linux, Windows and macOS with nothing to set up first, and the same backend also publishes
-  metrics and writes CSV files, raw binary data and packet captures.
+- **Scope:** it runs on Linux, Windows and macOS, on x86 and ARM64, with nothing to set up first, and the same backend
+  also publishes metrics and writes CSV files, raw binary data and packet captures.
 
 Another library fits better when:
 
@@ -771,11 +782,18 @@ Another library fits better when:
 - **One logging setup must span several languages and platforms**, mobile included:
   :ref:`BqLog <benchmarks_library_notes:bqlog>`.
 - **Your code is plain C**: :ref:`haclog <benchmarks_library_notes:haclog>`, the only C library here. In the bursts
-  of one thread its calls take 29 to 51 ns at p90 on Linux Intel and 30 to 45 ns on AMD, against 7 to 16 ns and 8 to
-  9 ns for Quill, but it writes less than a million messages a second on Intel and 1.64 million on AMD.
+  of one thread its calls take 29 to 51 ns at p90 on Linux Intel, 30 to 45 ns on AMD and 45 to 68 ns on ARM64, against
+  7 to 16 ns, 8 to 9 ns and 12 to 22 ns for Quill, but it writes less than a million messages a second on Intel and
+  ARM64 and 1.64 million on AMD.
+
+**On ARM64** the choice is smaller. :ref:`XTR <benchmarks_library_notes:xtr>`,
+:ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>` and
+:ref:`Reckless <benchmarks_library_notes:reckless>` contain x86 assembly and do not build there, and
+:ref:`fmtlog <benchmarks_library_notes:fmtlog>` builds but is not safe to use. Of the libraries left, BqLog is the
+closest to Quill on the calling thread for numbers and strings, and ahead of it in text throughput.
 
 :ref:`CppLogging <benchmarks_library_notes:cpplogging>` does much less work on the calling thread than :ref:`spdlog
 <benchmarks_library_notes:spdlog>`, with a comparable text throughput for one producer: 2.57 against 2.38 million
-messages a second on Linux Intel, 4.05 against 4.94 on AMD and 1.41 against 2.01 on Windows. It is well behind the
-fastest libraries in both. Do not use the asynchronous logger of :ref:`lwlog <benchmarks_library_notes:lwlog>` until
-it stops writing wrong values.
+messages a second on Linux Intel, 4.05 against 4.94 on AMD, 2.60 against 2.34 on ARM64 and 1.41 against 2.01 on
+Windows. It is well behind the fastest libraries in both. Do not use the asynchronous logger of :ref:`lwlog
+<benchmarks_library_notes:lwlog>` until it stops writing wrong values.

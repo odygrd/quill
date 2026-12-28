@@ -8,7 +8,7 @@
 Comprehensive C++ Logging Library Benchmarks
 ============================================
 
-Open-source C++ logging libraries compared on Linux with Intel and AMD CPUs (GCC) and on Windows (MSVC).
+Open-source C++ logging libraries compared on Linux with Intel, AMD and ARM64 CPUs (GCC) and on Windows (MSVC).
 
 .. rst-class:: quill-meta
 
@@ -55,7 +55,7 @@ Reading the Results
   calls. The tails show how often a logger stalls your thread, which the median hides.
 - Differences of a few nanoseconds at the top of the latency tables are within run-to-run noise.
 - Compare libraries within one platform, not one platform with another: the Windows machine is not tuned for
-  benchmarking.
+  benchmarking, and the ARM64 one is a virtual machine.
 - Each chart is drawn from the table below it. Latency tables are sorted by the 90th percentile and throughput
   tables by messages per second. Hover over a library for all its numbers, click it to highlight it in every
   chart, and use the buttons to change the percentile, the view or the scale of all charts at once. Tabs with
@@ -81,7 +81,8 @@ How the Benchmarks Are Run
   The same rule applies to every library.
 - **Every message checked**: after each run the lines of every text log file are counted, and a run that lost a
   message is not published. The count does not cover the text of a line: :ref:`lwlog <benchmarks_library_notes:lwlog>`
-  writes the right number of lines with wrong values in them.
+  writes the right number of lines with wrong values in them, and on ARM64
+  :ref:`fmtlog <benchmarks_library_notes:fmtlog>` a few.
 - **Pinned versions**: every library is built from the version recorded in logger_benchmarks'
   `vendor_manifest.json <https://github.com/odygrd/logger_benchmarks/blob/master/vendor_manifest.json>`__, all with
   the same compiler and flags, listed for each platform below.
@@ -131,6 +132,27 @@ System Configuration
 
            $ cat /proc/cmdline
            BOOT_IMAGE=(md/0)/boot/vmlinuz-6.12.0-264.24.1.el10_3.x86_64 root=UUID=8affd3cb-4b40-45c6-902f-8b4b90d6c360 ro console=tty0 console=ttyS0,115200n8 no_timer_check biosdevname=0 net.ifnames=0 rd.auto=1 rd.md=1 nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
+
+   .. md-tab-item:: Linux ARM64 (GCC)
+
+      - **Quill Version:** v15.0.0
+      - **OS:** Linux RHEL 10.3, kernel 6.12
+      - **CPU:** AWS Graviton5 (Arm Neoverse V3), 8 cores with 2 MiB of L2 each and a shared L3 cache
+      - **Machine:** An AWS ``c9g.2xlarge`` virtual machine with 16 GiB of memory. Each of its virtual CPUs is a
+        physical core, but other virtual machines share the host, so results vary more between runs: in
+        one of the three runs some bursts took up to about 70% longer.
+      - **Compiler:** GCC 14.4
+      - **Build:** C++20, Release with ``-march=armv8.2-a``
+      - **Benchmark-Tuned System:** Tuned like the Intel system: CPUs 1 to 5 isolated and interrupts on CPU 0.
+      - **Not Built on ARM64:** XTR, PlatformLab NanoLog and Reckless, which contain x86 assembly.
+      - **fmtlog** reads the system clock for its timestamps here, as it uses the CPU's counter only on x86.
+
+      - **Command Line Parameters:**
+
+        .. code-block:: shell
+
+           $ cat /proc/cmdline
+           BOOT_IMAGE=(hd0,gpt2)/boot/vmlinuz-6.12.0-264.20.1.el10_3.aarch64 root=UUID=380ad9d4-a199-4dc6-ab94-605337169cdb console=tty0 console=ttyS0,115200n8 nvme_core.io_timeout=4294967295 crashkernel=2G-4G:256M,4G-64G:320M,64G-:576M isolcpus=domain,managed_irq,1-5 nohz_full=1-5 rcu_nocbs=1-5 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
 
    .. md-tab-item:: Windows Intel (MSVC)
 
