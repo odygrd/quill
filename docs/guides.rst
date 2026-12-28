@@ -7,7 +7,7 @@ Guides
 ======
 
 Choose a guide when you need to configure Quill beyond the initial setup, add an output or integrate logging with your application.
-See the :doc:`recipes` for worked examples.
+See :doc:`features` for a list of everything Quill can do, and the :doc:`recipes` for worked examples.
 
 .. rubric:: Core behavior
    :heading-level: 2

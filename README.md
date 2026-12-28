@@ -6,8 +6,13 @@
 
   <p><b>Easy-to-Use C++17 Logging and Metrics for Any Application, with Ultra-Low Latency</b></p>
 
+  <p>Text, JSON, logfmt and compact binary logs, metrics, CSV and pcap files.<br>
+  Header-only, with {fmt} bundled, and your program compiles only the outputs that it uses.</p>
+
   <p>
     <a href="https://quillcpp.readthedocs.io" title="Explore the full documentation"><b>Documentation</b></a>
+    <span>&nbsp;·&nbsp;</span>
+    <a href="https://quillcpp.readthedocs.io/en/latest/features.html" title="Everything Quill can do and how to turn it on"><b>Features</b></a>
     <span>&nbsp;·&nbsp;</span>
     <a href="https://quillcpp.readthedocs.io/en/latest/benchmarks.html" title="Benchmark methodology and results"><b>Benchmarks</b></a>
     <span>&nbsp;·&nbsp;</span>
@@ -117,8 +122,8 @@
 
 ## ✨ Introduction
 
-**Quill** is a logging library for any application written in **C++17 or later**, from a command-line tool to a
-server. One call sets up a logger, and the format strings use the [{fmt}](https://github.com/fmtlib/fmt) syntax:
+**Quill** is a header-only logging library for any application written in **C++17 or later**, from a command-line tool to
+a server. One call sets up a logger, and the format strings use the [{fmt}](https://github.com/fmtlib/fmt) syntax:
 
 ```c++
 #include "quill/LogMacros.h"
@@ -147,6 +152,11 @@ or [install Quill with a package manager](#installation).
 
 Logging is asynchronous by default: a backend thread formats the messages and writes them, so a simple log call can
 take the calling thread only a few nanoseconds and detailed logging can stay in your fastest code paths.
+
+**Many features, and still light.** Quill can do a lot, but you do not carry what you do not use. Each output is a header of
+its own, and one that you do not include adds no code to your program. The files that log include two light headers,
+without sinks, formatting code or the backend. You compile the backend once, in one `.cpp` file or in a small static
+library as in the [recommended usage example](examples/recommended_usage).
 
 <table>
 <tr>
@@ -188,9 +198,8 @@ the console and custom sinks. See the [throughput benchmarks](https://quillcpp.r
 <td width="50%" valign="top">
 
 **Fast to Compile**<br>
-Files that log include only `Logger.h` and `LogMacros.h`, two headers with minimal dependencies. Log statements
-with the same argument types share their code, and the backend is compiled in a single `.cpp` file of your own, not
-in the files that log. See the
+The two headers of the files that log, `Logger.h` and `LogMacros.h`, have minimal dependencies, and log statements with
+the same argument types share their code. See the
 [compilation time benchmark](https://quillcpp.readthedocs.io/en/latest/benchmarks_compile_time.html).
 
 </td>
@@ -221,13 +230,25 @@ See [Logging Modes](https://quillcpp.readthedocs.io/en/latest/overview.html#logg
 <td colspan="2" valign="top">
 
 **Logs, Metrics and Data Files**<br>
-The same asynchronous backend that writes your logs also publishes pre-registered
-[metrics](https://quillcpp.readthedocs.io/en/latest/metrics.html), through the bundled Prometheus sink or a sink of
-your own. It also writes [CSV files](https://quillcpp.readthedocs.io/en/latest/csv_writing.html), records
-[raw data](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#raw-binary-file-writing) such as a market
-data feed to files as it arrives, and writes
-[packet captures](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#writing-pcap-files) that Wireshark
-and tcpdump can open. See the [Use Cases](#-use-cases) for an example of each.
+One backend thread writes them all, and one logger can write to several of them at once:
+
+- **Text** to the console, to [rotated files](https://quillcpp.readthedocs.io/en/latest/sink_types.html#rotatingfilesink)
+  or to the log of the system.
+- **[JSON](https://quillcpp.readthedocs.io/en/latest/json_logging.html)** and
+  **[logfmt](https://quillcpp.readthedocs.io/en/latest/sink_types.html#logfmtfilesink-logfmtconsolesink)** for
+  [logging tools](https://quillcpp.readthedocs.io/en/latest/logging_tools.html) such as Grafana Loki and Elasticsearch.
+- **[Compact binary logs](https://quillcpp.readthedocs.io/en/latest/compact_logging.html)**, several times smaller than
+  text, for cars, robots and other devices with little CPU time, disk or bandwidth for logs, and for large logs that are
+  read later. `quill-cat` prints, follows and filters them on any computer, as text in any pattern or as JSON.
+- **[Metrics](https://quillcpp.readthedocs.io/en/latest/metrics.html)**, through the bundled Prometheus sink or a sink of
+  your own.
+- **[CSV files](https://quillcpp.readthedocs.io/en/latest/csv_writing.html)**,
+  **[raw binary data](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#raw-binary-file-writing)** such as a
+  sensor stream, and **[packet captures](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#writing-pcap-files)**
+  that Wireshark and tcpdump can open.
+
+See the [Use Cases](#-use-cases) for an example of each, and
+[All Features](https://quillcpp.readthedocs.io/en/latest/features.html) for everything you can turn on.
 
 </td>
 </tr>
@@ -264,17 +285,18 @@ formats them and writes the output. If a slow destination fills a queue, the
 [queue policy](https://quillcpp.readthedocs.io/en/latest/frontend_options.html) determines whether it grows, the
 caller waits or the record is dropped.
 
-| Use Quill to                                                                                                                                                                                                                                     | Your thread calls                                               | The backend thread writes                                                                       |
-|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------|:------------------------------------------------------------------------------------------------|
-| Log [text](https://quillcpp.readthedocs.io/en/latest/sink_types.html) to the console, to files rotated by size or time, or to syslog, the systemd journal, the Windows Event Log, the Visual Studio Output window, Android logcat and Qt windows | `LOG_INFO(logger, "User {} logged in from {}", user, address);` | `User alice logged in from 10.0.0.5`, with the time, thread and source location of your pattern |
-| Write structured [JSON](https://quillcpp.readthedocs.io/en/latest/json_logging.html) logs, for a log pipeline to search                                                                                                                          | `LOGJ_INFO(logger, "User logged in", user, address);`           | `{…,"user":"alice","address":"10.0.0.5"}`                                                       |
-| Log [your own types](https://quillcpp.readthedocs.io/en/latest/recipes.html#logging-user-defined-types) with the formatter they already have                                                                                                     | `LOG_INFO(logger, "Connected to {}", endpoint);`                | `Connected to example.org:443`                                                                  |
-| Publish [metrics](https://quillcpp.readthedocs.io/en/latest/metrics.html) to any metrics system, with a built-in sink for Prometheus                                                                                                             | `METRIC(metrics_logger, requests_total, 1.0);`                  | Each sample to your metrics sink, e.g. `requests_total 1024` for Prometheus                     |
-| Write [CSV files](https://quillcpp.readthedocs.io/en/latest/csv_writing.html)                                                                                                                                                                    | `weather_csv.append_row("Athens", 21.4, 40);`                   | `Athens,21.4,40`, below the header `city,temperature,humidity` of every file                    |
-| Record [binary data](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#raw-binary-file-writing) as it arrives, such as a sensor stream or a market data feed                                                                       | `LOG_BINARY(logger, &reading, sizeof(reading));`                | The bytes as they are, or after their size and timestamp                                        |
-| Capture [network traffic](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#writing-pcap-files)                                                                                                                                    | `pcap_writer.write_packet(frame, frame_size, timestamp_ns);`    | A capture that Wireshark and tcpdump open, in a new file every hour if you like                 |
-| Decode [binary protocols](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html) such as SBE into readable text                                                                                                                        | `LOG_INFO(logger, "[IN] {}", SbeMessage{buffer, size});`        | The fields of each message, decoded on the backend thread                                       |
-| Send records [anywhere](https://quillcpp.readthedocs.io/en/latest/sinks.html): a database, a socket, a message bus                                                                                                                               | A sink of your own, with `write_log(LogRecord const&)`          | Whatever your sink does with each record                                                        |
+| Use Quill to                                                                                                                                                                                                                                                                                                                | Your thread calls                                               | The backend thread writes                                                                           |
+|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------|:----------------------------------------------------------------------------------------------------|
+| Log [text](https://quillcpp.readthedocs.io/en/latest/sink_types.html) to the console, to files rotated by size or time, or to syslog, the systemd journal, the Windows Event Log, the Visual Studio Output window, Android logcat and Qt windows                                                                            | `LOG_INFO(logger, "User {} logged in from {}", user, address);` | `User alice logged in from 10.0.0.5`, with the time, thread and source location of your pattern     |
+| Write structured [JSON](https://quillcpp.readthedocs.io/en/latest/json_logging.html) or [logfmt](https://quillcpp.readthedocs.io/en/latest/sink_types.html#logfmtfilesink-logfmtconsolesink) logs, for [logging tools](https://quillcpp.readthedocs.io/en/latest/logging_tools.html) such as Grafana Loki and Elasticsearch | `LOGJ_INFO(logger, "User logged in", user, address);`           | `{…,"user":"alice","address":"10.0.0.5"}`                                                           |
+| Write [compact binary logs](https://quillcpp.readthedocs.io/en/latest/compact_logging.html), about 8 times smaller than text in our benchmark, e.g. on a device that uploads its logs                                                                                                                                       | `LOG_INFO(logger, "User {} logged in from {}", user, address);` | Arguments in binary. `quill-cat` prints them in any pattern or as JSON, and follows the file        |
+| Log [your own types](https://quillcpp.readthedocs.io/en/latest/recipes.html#logging-user-defined-types) with the formatter they already have                                                                                                                                                                                | `LOG_INFO(logger, "Connected to {}", endpoint);`                | `Connected to example.org:443`                                                                      |
+| Publish [metrics](https://quillcpp.readthedocs.io/en/latest/metrics.html) to any metrics system, with a built-in sink for Prometheus                                                                                                                                                                                        | `METRIC(metrics_logger, requests_total, 1.0);`                  | Each sample to your metrics sink, e.g. `requests_total 1024` for Prometheus                         |
+| Write [CSV files](https://quillcpp.readthedocs.io/en/latest/csv_writing.html)                                                                                                                                                                                                                                               | `weather_csv.append_row("Athens", 21.4, 40);`                   | `Athens,21.4,40`, below the header `city,temperature,humidity` of every file                        |
+| Record [binary data](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#raw-binary-file-writing) as it arrives, such as a sensor stream or a market data feed                                                                                                                                                  | `LOG_BINARY(logger, &reading, sizeof(reading));`                | The bytes as they are, or after their size and timestamp                                            |
+| Capture [network traffic](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html#writing-pcap-files)                                                                                                                                                                                                               | `pcap_writer.write_packet(frame, frame_size, timestamp_ns);`    | A capture that Wireshark and tcpdump open, in a new file every hour if you like                     |
+| Decode [binary protocols](https://quillcpp.readthedocs.io/en/latest/binary_protocols.html) such as SBE into readable text                                                                                                                                                                                                   | `LOG_INFO(logger, "[IN] {}", SbeMessage{buffer, size});`        | The fields of each message, decoded on the backend thread                                           |
+| Send records [anywhere](https://quillcpp.readthedocs.io/en/latest/sinks.html): a database, a socket, a message bus                                                                                                                                                                                                          | A sink of your own, with `write_log(LogRecord const&)`          | Whatever your sink does with each record                                                            |
 
 ---
 
@@ -389,39 +411,61 @@ With the [Quill skill](https://quillcpp.readthedocs.io/en/latest/ai_agents.html)
 
 ## 🎯 Features
 
-In addition to the highlights of the [Introduction](#-introduction):
+**[All Features](https://quillcpp.readthedocs.io/en/latest/features.html)** lists everything Quill can do, with the class,
+option or macro that turns it on. The main ones, in addition to the highlights of the [Introduction](#-introduction):
 
-- **Compile-Time Optimization**: Eliminate specific log levels at compile time.
+**Outputs**
+
+- **Many Destinations**: Console (with color), files rotated by size or time, syslog, the systemd journal, the Windows
+  Event Log, Android logcat, Qt windows and sinks of your own. A logger can write to several, each with its own level,
+  filters and pattern. See [Sink Types](https://quillcpp.readthedocs.io/en/latest/sink_types.html).
+- **JSON and logfmt**: Structured files that work with Grafana Loki, Elasticsearch, Vector, OpenTelemetry and others.
+  See [Integrating with Logging Tools](https://quillcpp.readthedocs.io/en/latest/logging_tools.html).
+- **Compact Log Files**: Write files several times smaller than text, and print, follow or filter them by time and
+  level with `quill-cat`. Choose the pattern, the time zone, text or JSON when you read the file, not when you log. A
+  device can upload its files, and one `quill-cat` reads those of every firmware version. See
+  [Compact Logging](https://quillcpp.readthedocs.io/en/latest/compact_logging.html).
 - **Custom Formatters**: Define your own log output patterns.
   See [Formatters](https://quillcpp.readthedocs.io/en/latest/formatters.html).
-- **Flexible Timestamps**: `rdtsc`, `chrono` or a custom clock, ideal for simulations; a custom clock can be
-  runtime-polymorphic or a concrete type that allows frontend inlining. The backend orders events across threads by
-  timestamp, with a configurable grace window for delayed producers and optional sink-visible monotonic timestamp
-  correction. See [Timestamp Types](https://quillcpp.readthedocs.io/en/latest/timestamp_types.html).
-- **Backtrace Logging**: Store messages in a ring buffer for on-demand display.
-  See [Backtrace Logging](https://quillcpp.readthedocs.io/en/latest/backtrace_logging.html)
-- **Multiple Output Sinks**: Console (with color), files (with rotation), structured
-  [JSON](https://quillcpp.readthedocs.io/en/latest/json_logging.html), custom sinks and more.
-- **Compact Log Files**: Write files several times smaller than text, and print them as text or JSON with `quill-cat`.
-  See [Compact Logging](https://quillcpp.readthedocs.io/en/latest/compact_logging.html).
-- **Logging Tools**: The JSON files work with Grafana Loki, Elasticsearch, Vector, OpenTelemetry and others.
-  See [Integrating with Logging Tools](https://quillcpp.readthedocs.io/en/latest/logging_tools.html).
+
+**Log Statements**
+
+- **Type-Safe API**: Format strings are those of the [{fmt}](https://github.com/fmtlib/fmt) library, with macros or with
+  [functions](https://quillcpp.readthedocs.io/en/latest/macro_free_mode.html).
+- **Log Levels**: Set them at run time, for each logger, sink or from the environment, or remove the low ones at compile
+  time. See [Log Levels](https://quillcpp.readthedocs.io/en/latest/log_levels.html).
 - **Log Filtering**: Process only relevant messages.
   See [Filters](https://quillcpp.readthedocs.io/en/latest/filters.html).
 - **Mapped Diagnostic Context (MDC)**: Thread-local key/value context attached automatically to subsequent log lines.
   See [MDC](https://quillcpp.readthedocs.io/en/latest/mdc.html).
+- **Backtrace Logging**: Store messages in a ring buffer for on-demand display.
+  See [Backtrace Logging](https://quillcpp.readthedocs.io/en/latest/backtrace_logging.html).
 - **Rate-Limited Macros**: `LOG_*_LIMIT` / `LOGV_*_LIMIT` emit at most once per configured interval per thread and
   call site.
-- **Configurable Queue Modes**: `bounded/unbounded` and `blocking/dropping` options with monitoring on dropped messages,
-  queue reallocations, and blocked hot threads.
-- **Crash Handling**: Optional signal handler, off by default, that writes pending messages when the program crashes.
-  See [Handling Application Crashes](https://quillcpp.readthedocs.io/en/latest/overview.html#handling-application-crashes).
-- **Huge Pages Support (Linux)**: Use huge pages on the hot path for optimized performance.
 - **Wide Character Support (Windows)**: Logs wide strings by converting them to UTF-8 on the backend, with support for
   STL containers consisting of wide strings.
+
+**Modes and Tuning**
+
+- **Logging Modes**: Asynchronous by default, synchronous without a backend thread, or with the backend on
+  [a thread of your own](https://quillcpp.readthedocs.io/en/latest/manual_backend_worker.html).
+  See [Logging Modes](https://quillcpp.readthedocs.io/en/latest/overview.html#logging-modes).
+- **Configurable Queue Modes**: `bounded/unbounded` and `blocking/dropping` options with monitoring on dropped messages,
+  queue reallocations, and blocked hot threads. See [Frontend Options](https://quillcpp.readthedocs.io/en/latest/frontend_options.html).
+- **Flexible Timestamps**: `rdtsc`, `chrono` or a custom clock, ideal for simulations; a custom clock can be
+  runtime-polymorphic or a concrete type that allows frontend inlining. The backend orders events across threads by
+  timestamp, with a configurable grace window for delayed producers and optional sink-visible monotonic timestamp
+  correction. See [Timestamp Types](https://quillcpp.readthedocs.io/en/latest/timestamp_types.html).
+- **Huge Pages Support (Linux)**: Use huge pages on the hot path for optimized performance.
+
+**Reliability and Builds**
+
+- **Crash Handling**: Optional signal handler, off by default, that writes pending messages when the program crashes.
+  See [Handling Application Crashes](https://quillcpp.readthedocs.io/en/latest/overview.html#handling-application-crashes).
 - **Exception-Free Option**: Configurable builds with or without exception handling.
+- **C++20 Module**: `import quill;` as an alternative to the headers.
+  See [Using the C++20 Module](https://quillcpp.readthedocs.io/en/latest/installing.html#using-the-c-20-module).
 - **Clean Codebase**: Maintained to high standards, warning-free even at strict levels.
-- **Type-Safe API**: Built on [{fmt}](https://github.com/fmtlib/fmt) library.
 
 ---
 

@@ -8,6 +8,37 @@ Sink Types
 
 Choose a built-in sink for your output destination. See :doc:`sinks` for creating, sharing and extending sinks.
 
+.. list-table::
+   :header-rows: 1
+   :widths: 46 54
+
+   * - Sink
+     - Writes
+   * - :cpp:class:`ConsoleSink`
+     - Text to ``stdout`` or ``stderr``, with colors
+   * - :cpp:class:`FileSink`, :cpp:type:`RotatingFileSink`
+     - Text files
+   * - :cpp:class:`CompactFileSink`, :cpp:type:`RotatingCompactFileSink`
+     - :doc:`Compact binary files <compact_logging>`, several times smaller than text, which ``quill-cat`` prints
+   * - :cpp:class:`JsonFileSink`, :cpp:type:`RotatingJsonFileSink`, :cpp:class:`JsonConsoleSink`
+     - :doc:`JSON <json_logging>`, one object per line
+   * - :cpp:class:`LogfmtFileSink`, :cpp:class:`LogfmtConsoleSink`
+     - logfmt, ``key=value`` pairs
+   * - :cpp:class:`SyslogSink`, :cpp:class:`SystemdSink`
+     - syslog and the systemd journal
+   * - :cpp:class:`WindowsEventLogSink`, :cpp:class:`WindowsDebuggerSink`
+     - The Windows Event Log and the Output window of Visual Studio
+   * - :cpp:class:`AndroidSink`
+     - The Android log
+   * - :cpp:class:`QtSink`
+     - A text widget of a Qt application
+   * - :cpp:class:`PrometheusSink`
+     - :doc:`Metrics <metrics>` for Prometheus
+   * - :cpp:class:`StreamSink`
+     - A ``FILE*`` of your own
+   * - :cpp:class:`NullSink`
+     - Nothing
+
 ConsoleSink
 ~~~~~~~~~~~
 
@@ -107,11 +138,12 @@ RotatingFileSink
    :language: cpp
    :linenos:
 
-CompactFileSink
-~~~~~~~~~~~~~~~
+CompactFileSink/RotatingCompactFileSink
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 :cpp:class:`CompactFileSink` writes the arguments of each record in binary, to a file that is several times smaller
-than text. ``quill-cat`` or :cpp:class:`CompactLogReader` read it, see :doc:`compact_logging`.
+than text. ``quill-cat`` prints it with the pattern and time zone that you choose then, or as JSON, and
+:cpp:class:`CompactLogReader` reads it from C++, see :doc:`compact_logging`.
 :cpp:type:`RotatingCompactFileSink` adds size, interval or daily rotation.
 
 .. literalinclude:: snippets/quill_docs_compact_logging.cpp
