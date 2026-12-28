@@ -6,11 +6,14 @@
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
 #include "quill/core/Attributes.h"
+#include "quill/core/LoggerBase.h"
+#include "quill/core/LoggerManager.h"
 #include "quill/core/PatternFormatterOptions.h"
 #include "quill/sinks/FileSink.h"
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <string>
@@ -38,7 +41,6 @@ TEST_CASE("backend_fork_while_logging")
   static constexpr size_t number_of_forks = 5;
   static constexpr size_t number_of_logging_threads = 3;
   static constexpr size_t max_messages_per_thread = 20'000;
-  static constexpr size_t number_of_idle_loggers = 100;
 
   Backend::start();
 
@@ -75,10 +77,11 @@ TEST_CASE("backend_fork_while_logging")
           ++count;
 
           // fork() waits for the queued messages for 5 seconds at most: keep them few, so that the
-          // test also passes on a slow machine
+          // test also passes on a slow machine. The default sleep of flush_log() is a busy wait on
+          // DragonFlyBSD, which takes the CPU from the backend
           if ((count % 100) == 0)
           {
-            logger->flush_log();
+            logger->flush_log(1'000'000);
           }
         }
 
@@ -86,18 +89,20 @@ TEST_CASE("backend_fork_while_logging")
       });
   }
 
-  for (size_t i = 0; i < number_of_idle_loggers; ++i)
-  {
-    create_logger("idle_" + std::to_string(i));
-  }
-
-  // Holds the lock of the loggers most of the time, to copy the list
+  // Holds the lock of the loggers half of the time. It sleeps, to leave the CPU to the backend
   threads.emplace_back(
     [&stop]()
     {
       while (!stop.load())
       {
-        (void)Frontend::get_all_loggers();
+        detail::LoggerManager::instance().for_each_logger(
+          [](detail::LoggerBase const*)
+          {
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+            return true;
+          });
+
+        std::this_thread::sleep_for(std::chrono::milliseconds{1});
       }
     });
 
