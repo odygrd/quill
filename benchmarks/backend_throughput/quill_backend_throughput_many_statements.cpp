@@ -9,11 +9,13 @@
 #include "quill/LogMacros.h"
 #include "quill/sinks/FileSink.h"
 
+#include "random_arguments.h"
+
 static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
 /**
  * The backend worker just spins, so we just measure the total time elapsed for total_iterations.
- * 256 distinct log statements with 1 to 5 arguments are logged in a fixed pseudo-random
+ * 256 distinct log statements with 1 to 5 random arguments are logged in a fixed pseudo-random
  * order, as an application logs many different statements rather than repeating a few
  */
 int main()
@@ -59,7 +61,7 @@ int main()
   // Measure enabled logging regardless of the application environment.
   logger->set_log_level(quill::LogLevel::Info);
 
-  static char const* const symbols[8] = {"AAPL", "MSFT", "ES", "NQ", "CL", "ZN", "GC", "EURUSD"};
+  std::vector<RandomArguments> const random_arguments = make_random_arguments();
 
   // The order of the statements, chosen before the timing starts
   std::vector<uint8_t> order(65536);
@@ -79,1118 +81,987 @@ int main()
   auto const start_time = std::chrono::steady_clock::now();
   for (size_t iteration = 0; iteration < total_iterations; ++iteration)
   {
+    RandomArguments const* const args = get_random_arguments(random_arguments, iteration);
+
     switch (order[iteration & (order.size() - 1)])
     {
     case 0:
-      LOG_INFO(logger, "Session #0 position: {} message: {} cancel: {} risk: {} risk: {}",
-               static_cast<double>(iteration) / 8, symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Session #0 position: {} message: {} cancel: {} risk: {} risk: {}", args[0].number,
+               args[1].text.c_str(), args[2].small_integer, args[3].number, args[4].number);
       break;
     case 1:
-      LOG_INFO(logger, "Order update #1 message: {} latency: {} gap: {} level: {}", symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3), symbols[iteration & 7], iteration);
+      LOG_INFO(logger, "Order update #1 message: {} latency: {} gap: {} level: {}", args[0].text.c_str(),
+               args[1].small_integer, args[2].text.c_str(), args[3].unsigned_integer);
       break;
     case 2:
       LOG_INFO(logger, "Session #2 message: {}, level: {}, cancel: {}, retry: {}, retry: {}",
-               static_cast<uint32_t>(iteration * 3), iteration, static_cast<double>(iteration) / 8,
-               static_cast<char>('A' + (iteration % 26)), iteration);
+               args[0].small_integer, args[1].unsigned_integer, args[2].number, args[3].letter,
+               args[4].unsigned_integer);
       break;
     case 3:
       LOG_INFO(logger, "Order update #3 bytes: {} | sequence: {} | count: {} | request: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + (iteration % 26)),
-               symbols[iteration & 7], static_cast<char>('A' + (iteration % 26)));
+               args[0].small_integer, args[1].letter, args[2].text.c_str(), args[3].letter);
       break;
     case 4:
-      LOG_INFO(logger, "#4 count: {} | latency: {} | position: {}", static_cast<char>('A' + (iteration % 26)),
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#4 count: {} | latency: {} | position: {}", args[0].letter, args[1].letter,
+               args[2].letter);
       break;
     case 5:
-      LOG_INFO(logger, "Risk check #5 price: {}", static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Risk check #5 price: {}", args[0].letter);
       break;
     case 6:
-      LOG_INFO(logger, "#6 level: {}", -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#6 level: {}", args[0].signed_integer);
       break;
     case 7:
-      LOG_INFO(logger, "Event #7 venue: {}, symbol: {}", static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Event #7 venue: {}, symbol: {}", args[0].small_integer, args[1].letter);
       break;
     case 8:
-      LOG_INFO(logger, "Order update #8 order: {}, count: {}, limit: {}",
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration),
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Order update #8 order: {}, count: {}, limit: {}", args[0].letter,
+               args[1].signed_integer, args[2].letter);
       break;
     case 9:
-      LOG_INFO(logger, "Market data #9 gap: {}", static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Market data #9 gap: {}", args[0].small_integer);
       break;
     case 10:
-      LOG_INFO(logger, "Event #10 request: {} | latency: {} | limit: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)),
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Event #10 request: {} | latency: {} | limit: {}", args[0].letter,
+               args[1].letter, args[2].signed_integer);
       break;
     case 11:
-      LOG_INFO(logger, "Risk check #11 connection: {}", static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Risk check #11 connection: {}", args[0].small_integer);
       break;
     case 12:
       LOG_INFO(logger, "Market data #12 spread: {} | order: {} | count: {} | ask: {} | bid: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8,
-               static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + (iteration % 26)),
-               static_cast<char>('A' + (iteration % 26)));
+               args[0].small_integer, args[1].number, args[2].small_integer, args[3].letter, args[4].letter);
       break;
     case 13:
-      LOG_INFO(logger, "Event #13 session: {} price: {} message: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, iteration);
+      LOG_INFO(logger, "Event #13 session: {} price: {} message: {}", args[0].signed_integer,
+               args[1].number, args[2].unsigned_integer);
       break;
     case 14:
-      LOG_INFO(logger, "Order update #14 spread: {} position: {}",
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Order update #14 spread: {} position: {}", args[0].letter, args[1].signed_integer);
       break;
     case 15:
-      LOG_INFO(logger, "Risk check #15 cancel: {}, limit: {}, message: {}, quantity: {}",
-               static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), iteration,
-               static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Risk check #15 cancel: {}, limit: {}, message: {}, quantity: {}", args[0].small_integer,
+               args[1].signed_integer, args[2].unsigned_integer, args[3].small_integer);
       break;
     case 16:
       LOG_INFO(logger, "Order update #16 cancel: {} | retry: {} | price: {} | latency: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8);
+               args[0].small_integer, args[1].small_integer, args[2].letter, args[3].number);
       break;
     case 17:
-      LOG_INFO(logger, "Risk check #17 latency: {}, side: {}",
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7]);
+      LOG_INFO(logger, "Risk check #17 latency: {}, side: {}", args[0].letter, args[1].text.c_str());
       break;
     case 18:
       LOG_INFO(logger,
                "Order update #18 session: {}, sequence: {}, bytes: {}, message: {}, worker: {}",
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration),
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7],
-               -static_cast<int64_t>(iteration));
+               args[0].letter, args[1].signed_integer, args[2].letter, args[3].text.c_str(),
+               args[4].signed_integer);
       break;
     case 19:
-      LOG_INFO(logger, "#19 limit: {} message: {} book: {} fill: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)),
-               -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#19 limit: {} message: {} book: {} fill: {}", args[0].letter,
+               args[1].letter, args[2].signed_integer, args[3].small_integer);
       break;
     case 20:
       LOG_INFO(logger, "Risk check #20 symbol: {}, gap: {}, position: {}, fill: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-               symbols[iteration & 7], static_cast<char>('A' + (iteration % 26)));
+               args[0].signed_integer, args[1].number, args[2].text.c_str(), args[3].letter);
       break;
     case 21:
-      LOG_INFO(logger, "Order update #21 book: {} | retry: {} | side: {} | limit: {}",
-               -static_cast<int64_t>(iteration), symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3), iteration);
+      LOG_INFO(logger, "Order update #21 book: {} | retry: {} | side: {} | limit: {}", args[0].signed_integer,
+               args[1].text.c_str(), args[2].small_integer, args[3].unsigned_integer);
       break;
     case 22:
       LOG_INFO(logger, "Order update #22 message: {}, order: {}, fill: {}, price: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)),
-               symbols[iteration & 7], -static_cast<int64_t>(iteration));
+               args[0].letter, args[1].letter, args[2].text.c_str(), args[3].signed_integer);
       break;
     case 23:
-      LOG_INFO(logger, "Market data #23 request: {}", symbols[iteration & 7]);
+      LOG_INFO(logger, "Market data #23 request: {}", args[0].text.c_str());
       break;
     case 24:
-      LOG_INFO(logger, "#24 book: {} | spread: {}", -static_cast<int64_t>(iteration),
-               static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "#24 book: {} | spread: {}", args[0].signed_integer, args[1].number);
       break;
     case 25:
-      LOG_INFO(logger, "Session #25 bid: {}", static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Session #25 bid: {}", args[0].number);
       break;
     case 26:
-      LOG_INFO(logger, "Session #26 fill: {} session: {} risk: {} venue: {} level: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)),
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3), iteration);
+      LOG_INFO(logger, "Session #26 fill: {} session: {} risk: {} venue: {} level: {}", args[0].letter,
+               args[1].letter, args[2].small_integer, args[3].small_integer, args[4].unsigned_integer);
       break;
     case 27:
-      LOG_INFO(logger, "Risk check #27 bid: {} symbol: {} order: {} side: {} side: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7], symbols[iteration & 7]);
+      LOG_INFO(logger, "Risk check #27 bid: {} symbol: {} order: {} side: {} side: {}", args[0].small_integer,
+               args[1].small_integer, args[2].letter, args[3].text.c_str(), args[4].text.c_str());
       break;
     case 28:
-      LOG_INFO(logger, "Event #28 sequence: {}", -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Event #28 sequence: {}", args[0].signed_integer);
       break;
     case 29:
-      LOG_INFO(logger, "Session #29 book: {} | quantity: {}", symbols[iteration & 7], symbols[iteration & 7]);
+      LOG_INFO(logger, "Session #29 book: {} | quantity: {}", args[0].text.c_str(), args[1].text.c_str());
       break;
     case 30:
-      LOG_INFO(logger, "#30 level: {} | symbol: {} | gap: {} | fill: {}", symbols[iteration & 7],
-               static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3), iteration);
+      LOG_INFO(logger, "#30 level: {} | symbol: {} | gap: {} | fill: {}", args[0].text.c_str(),
+               args[1].number, args[2].small_integer, args[3].unsigned_integer);
       break;
     case 31:
-      LOG_INFO(logger, "#31 price: {}, message: {}", static_cast<uint32_t>(iteration * 3),
-               static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#31 price: {}, message: {}", args[0].small_integer, args[1].small_integer);
       break;
     case 32:
-      LOG_INFO(logger, "Event #32 sequence: {} level: {}", iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Event #32 sequence: {} level: {}", args[0].unsigned_integer, args[1].signed_integer);
       break;
     case 33:
-      LOG_INFO(logger, "#33 book: {}, retry: {}, risk: {}, limit: {}, bytes: {}",
-               -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3), symbols[iteration & 7],
-               static_cast<double>(iteration) / 8, static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#33 book: {}, retry: {}, risk: {}, limit: {}, bytes: {}", args[0].signed_integer,
+               args[1].small_integer, args[2].text.c_str(), args[3].number, args[4].letter);
       break;
     case 34:
-      LOG_INFO(logger, "#34 bid: {} connection: {} latency: {} price: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "#34 bid: {} connection: {} latency: {} price: {}", args[0].small_integer,
+               args[1].small_integer, args[2].signed_integer, args[3].number);
       break;
     case 35:
-      LOG_INFO(logger, "#35 risk: {} | retry: {} | order: {}", -static_cast<int64_t>(iteration),
-               iteration, static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#35 risk: {} | retry: {} | order: {}", args[0].signed_integer,
+               args[1].unsigned_integer, args[2].letter);
       break;
     case 36:
       LOG_INFO(logger,
                "Market data #36 venue: {} | request: {} | book: {} | retry: {} | session: {}",
-               static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), iteration, symbols[iteration & 7]);
+               args[0].number, args[1].signed_integer, args[2].small_integer,
+               args[3].unsigned_integer, args[4].text.c_str());
       break;
     case 37:
-      LOG_INFO(logger, "Session #37 bid: {}, cancel: {}, quantity: {}", iteration,
-               static_cast<char>('A' + (iteration % 26)), iteration);
+      LOG_INFO(logger, "Session #37 bid: {}, cancel: {}, quantity: {}", args[0].unsigned_integer,
+               args[1].letter, args[2].unsigned_integer);
       break;
     case 38:
-      LOG_INFO(logger, "#38 gap: {}", symbols[iteration & 7]);
+      LOG_INFO(logger, "#38 gap: {}", args[0].text.c_str());
       break;
     case 39:
       LOG_INFO(logger, "Risk check #39 depth: {} | retry: {} | bid: {} | sequence: {} | order: {}",
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), iteration,
-               symbols[iteration & 7], -static_cast<int64_t>(iteration));
+               args[0].signed_integer, args[1].signed_integer, args[2].unsigned_integer,
+               args[3].text.c_str(), args[4].signed_integer);
       break;
     case 40:
-      LOG_INFO(logger, "Session #40 position: {}", -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Session #40 position: {}", args[0].signed_integer);
       break;
     case 41:
-      LOG_INFO(logger, "Event #41 bytes: {} | limit: {} | worker: {} | price: {}",
-               -static_cast<int64_t>(iteration), symbols[iteration & 7], iteration, symbols[iteration & 7]);
+      LOG_INFO(logger, "Event #41 bytes: {} | limit: {} | worker: {} | price: {}", args[0].signed_integer,
+               args[1].text.c_str(), args[2].unsigned_integer, args[3].text.c_str());
       break;
     case 42:
       LOG_INFO(logger, "Session #42 position: {}, gap: {}, symbol: {}, venue: {}, message: {}",
-               static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3),
-               symbols[iteration & 7], static_cast<double>(iteration) / 8);
+               args[0].number, args[1].unsigned_integer, args[2].small_integer,
+               args[3].text.c_str(), args[4].number);
       break;
     case 43:
-      LOG_INFO(logger, "Market data #43 order: {} | gap: {} | cancel: {}", static_cast<double>(iteration) / 8,
-               static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Market data #43 order: {} | gap: {} | cancel: {}", args[0].number,
+               args[1].small_integer, args[2].signed_integer);
       break;
     case 44:
-      LOG_INFO(logger, "#44 position: {}", iteration);
+      LOG_INFO(logger, "#44 position: {}", args[0].unsigned_integer);
       break;
     case 45:
       LOG_INFO(logger, "Risk check #45 message: {} ask: {} retry: {} quantity: {}",
-               static_cast<uint32_t>(iteration * 3), iteration,
-               static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + (iteration % 26)));
+               args[0].small_integer, args[1].unsigned_integer, args[2].small_integer, args[3].letter);
       break;
     case 46:
       LOG_INFO(logger, "Market data #46 connection: {} | spread: {} | price: {} | fill: {}",
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7],
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)));
+               args[0].letter, args[1].text.c_str(), args[2].letter, args[3].letter);
       break;
     case 47:
-      LOG_INFO(logger, "Market data #47 price: {} | spread: {}", static_cast<double>(iteration) / 8,
-               static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Market data #47 price: {} | spread: {}", args[0].number, args[1].small_integer);
       break;
     case 48:
-      LOG_INFO(logger, "#48 quantity: {} side: {} side: {}", static_cast<char>('A' + (iteration % 26)),
-               symbols[iteration & 7], -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#48 quantity: {} side: {} side: {}", args[0].letter, args[1].text.c_str(),
+               args[2].signed_integer);
       break;
     case 49:
-      LOG_INFO(logger, "Order update #49 latency: {}, level: {}", symbols[iteration & 7],
-               static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Order update #49 latency: {}, level: {}", args[0].text.c_str(), args[1].number);
       break;
     case 50:
-      LOG_INFO(logger, "Market data #50 cancel: {}", -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Market data #50 cancel: {}", args[0].signed_integer);
       break;
     case 51:
-      LOG_INFO(logger, "#51 bid: {} | session: {} | count: {} | position: {} | count: {}",
-               static_cast<double>(iteration) / 8, symbols[iteration & 7], static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#51 bid: {} | session: {} | count: {} | position: {} | count: {}", args[0].number,
+               args[1].text.c_str(), args[2].number, args[3].signed_integer, args[4].small_integer);
       break;
     case 52:
-      LOG_INFO(logger, "Event #52 gap: {}", static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Event #52 gap: {}", args[0].small_integer);
       break;
     case 53:
-      LOG_INFO(logger, "Session #53 side: {} quantity: {}", iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Session #53 side: {} quantity: {}", args[0].unsigned_integer, args[1].signed_integer);
       break;
     case 54:
-      LOG_INFO(logger, "Session #54 venue: {} symbol: {} latency: {}", static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7]);
+      LOG_INFO(logger, "Session #54 venue: {} symbol: {} latency: {}", args[0].small_integer,
+               args[1].letter, args[2].text.c_str());
       break;
     case 55:
-      LOG_INFO(logger, "#55 ask: {} risk: {} retry: {} connection: {} retry: {}",
-               -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3),
-               static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#55 ask: {} risk: {} retry: {} connection: {} retry: {}", args[0].signed_integer,
+               args[1].small_integer, args[2].number, args[3].small_integer, args[4].signed_integer);
       break;
     case 56:
       LOG_INFO(logger,
                "Order update #56 level: {} | quantity: {} | connection: {} | bytes: {} | venue: {}",
-               static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, iteration);
+               args[0].number, args[1].number, args[2].number, args[3].number, args[4].unsigned_integer);
       break;
     case 57:
-      LOG_INFO(logger, "Session #57 depth: {} fill: {} fill: {}", static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Session #57 depth: {} fill: {} fill: {}", args[0].small_integer,
+               args[1].letter, args[2].letter);
       break;
     case 58:
       LOG_INFO(logger, "Order update #58 position: {} session: {} quantity: {}",
-               -static_cast<int64_t>(iteration), symbols[iteration & 7], symbols[iteration & 7]);
+               args[0].signed_integer, args[1].text.c_str(), args[2].text.c_str());
       break;
     case 59:
-      LOG_INFO(logger, "Event #59 book: {} | count: {} | risk: {} | fill: {}", symbols[iteration & 7],
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3), iteration);
+      LOG_INFO(logger, "Event #59 book: {} | count: {} | risk: {} | fill: {}", args[0].text.c_str(),
+               args[1].letter, args[2].small_integer, args[3].unsigned_integer);
       break;
     case 60:
       LOG_INFO(logger, "Market data #60 price: {}, risk: {}, latency: {}, message: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration), static_cast<char>('A' + (iteration % 26)));
+               args[0].small_integer, args[1].number, args[2].signed_integer, args[3].letter);
       break;
     case 61:
       LOG_INFO(logger, "Market data #61 level: {}, limit: {}, limit: {}, depth: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + (iteration % 26)),
-               -static_cast<int64_t>(iteration), symbols[iteration & 7]);
+               args[0].small_integer, args[1].letter, args[2].signed_integer, args[3].text.c_str());
       break;
     case 62:
       LOG_INFO(logger, "Order update #62 connection: {}, retry: {}, sequence: {}, price: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-               static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + (iteration % 26)));
+               args[0].signed_integer, args[1].number, args[2].small_integer, args[3].letter);
       break;
     case 63:
-      LOG_INFO(logger, "#63 message: {} ask: {} session: {}", static_cast<char>('A' + (iteration % 26)),
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#63 message: {} ask: {} session: {}", args[0].letter,
+               args[1].signed_integer, args[2].signed_integer);
       break;
     case 64:
-      LOG_INFO(logger, "Market data #64 level: {} depth: {} side: {}", static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Market data #64 level: {} depth: {} side: {}", args[0].small_integer,
+               args[1].signed_integer, args[2].letter);
       break;
     case 65:
-      LOG_INFO(logger, "Market data #65 message: {} cancel: {} level: {} depth: {}",
-               static_cast<double>(iteration) / 8, iteration, symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Market data #65 message: {} cancel: {} level: {} depth: {}", args[0].number,
+               args[1].unsigned_integer, args[2].text.c_str(), args[3].small_integer);
       break;
     case 66:
-      LOG_INFO(logger, "#66 limit: {} ask: {} spread: {} gap: {}", iteration,
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration),
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#66 limit: {} ask: {} spread: {} gap: {}", args[0].unsigned_integer,
+               args[1].letter, args[2].signed_integer, args[3].signed_integer);
       break;
     case 67:
-      LOG_INFO(logger, "Session #67 message: {} price: {}", static_cast<uint32_t>(iteration * 3), iteration);
+      LOG_INFO(logger, "Session #67 message: {} price: {}", args[0].small_integer, args[1].unsigned_integer);
       break;
     case 68:
       LOG_INFO(logger, "Market data #68 quantity: {} | risk: {} | ask: {} | limit: {} | order: {}",
-               static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration),
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration));
+               args[0].number, args[1].signed_integer, args[2].letter, args[3].number, args[4].signed_integer);
       break;
     case 69:
-      LOG_INFO(logger, "Order update #69 limit: {}, message: {}, symbol: {}",
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7],
-               static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Order update #69 limit: {}, message: {}, symbol: {}", args[0].letter,
+               args[1].text.c_str(), args[2].number);
       break;
     case 70:
-      LOG_INFO(logger, "Market data #70 quantity: {}, position: {}", iteration, symbols[iteration & 7]);
+      LOG_INFO(logger, "Market data #70 quantity: {}, position: {}", args[0].unsigned_integer,
+               args[1].text.c_str());
       break;
     case 71:
-      LOG_INFO(logger, "Session #71 retry: {} bytes: {} spread: {} gap: {}", -static_cast<int64_t>(iteration),
-               iteration, static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Session #71 retry: {} bytes: {} spread: {} gap: {}", args[0].signed_integer,
+               args[1].unsigned_integer, args[2].small_integer, args[3].small_integer);
       break;
     case 72:
       LOG_INFO(logger, "Market data #72 sequence: {}, retry: {}, session: {}, gap: {}, limit: {}",
-               static_cast<double>(iteration) / 8, symbols[iteration & 7],
-               -static_cast<int64_t>(iteration), iteration, iteration);
+               args[0].number, args[1].text.c_str(), args[2].signed_integer,
+               args[3].unsigned_integer, args[4].unsigned_integer);
       break;
     case 73:
-      LOG_INFO(logger, "Session #73 book: {}, session: {}, fill: {}, spread: {}, order: {}",
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration),
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7], symbols[iteration & 7]);
+      LOG_INFO(logger, "Session #73 book: {}, session: {}, fill: {}, spread: {}, order: {}", args[0].letter,
+               args[1].signed_integer, args[2].letter, args[3].text.c_str(), args[4].text.c_str());
       break;
     case 74:
-      LOG_INFO(logger, "#74 cancel: {}", -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#74 cancel: {}", args[0].signed_integer);
       break;
     case 75:
       LOG_INFO(logger, "Risk check #75 limit: {} session: {} risk: {} spread: {} symbol: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3),
-               iteration, static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+               args[0].letter, args[1].small_integer, args[2].unsigned_integer,
+               args[3].small_integer, args[4].small_integer);
       break;
     case 76:
-      LOG_INFO(logger, "Market data #76 level: {} | spread: {} | retry: {}",
-               static_cast<char>('A' + (iteration % 26)), iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Market data #76 level: {} | spread: {} | retry: {}", args[0].letter,
+               args[1].unsigned_integer, args[2].signed_integer);
       break;
     case 77:
       LOG_INFO(logger, "Risk check #77 book: {} | connection: {} | position: {} | sequence: {}",
-               static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8,
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration));
+               args[0].number, args[1].number, args[2].letter, args[3].signed_integer);
       break;
     case 78:
       LOG_INFO(logger, "Risk check #78 position: {} | request: {} | symbol: {} | request: {}",
-               symbols[iteration & 7], static_cast<char>('A' + (iteration % 26)),
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)));
+               args[0].text.c_str(), args[1].letter, args[2].letter, args[3].letter);
       break;
     case 79:
-      LOG_INFO(logger, "Session #79 depth: {} quantity: {} side: {} fill: {}",
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7],
-               static_cast<double>(iteration) / 8, iteration);
+      LOG_INFO(logger, "Session #79 depth: {} quantity: {} side: {} fill: {}", args[0].letter,
+               args[1].text.c_str(), args[2].number, args[3].unsigned_integer);
       break;
     case 80:
       LOG_INFO(logger, "Session #80 bytes: {}, bytes: {}, cancel: {}, session: {}, sequence: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8, iteration,
-               symbols[iteration & 7], static_cast<double>(iteration) / 8);
+               args[0].signed_integer, args[1].number, args[2].unsigned_integer,
+               args[3].text.c_str(), args[4].number);
       break;
     case 81:
-      LOG_INFO(logger, "#81 book: {}", iteration);
+      LOG_INFO(logger, "#81 book: {}", args[0].unsigned_integer);
       break;
     case 82:
-      LOG_INFO(logger, "Event #82 message: {} message: {}",
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7]);
+      LOG_INFO(logger, "Event #82 message: {} message: {}", args[0].letter, args[1].text.c_str());
       break;
     case 83:
-      LOG_INFO(logger, "#83 book: {} depth: {} level: {} worker: {} request: {}", iteration,
-               -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#83 book: {} depth: {} level: {} worker: {} request: {}", args[0].unsigned_integer,
+               args[1].signed_integer, args[2].small_integer, args[3].signed_integer, args[4].letter);
       break;
     case 84:
-      LOG_INFO(logger, "Market data #84 cancel: {}", static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Market data #84 cancel: {}", args[0].letter);
       break;
     case 85:
       LOG_INFO(logger, "Market data #85 quantity: {} latency: {} price: {} ask: {} fill: {}",
-               static_cast<double>(iteration) / 8, static_cast<char>('A' + (iteration % 26)),
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8);
+               args[0].number, args[1].letter, args[2].letter, args[3].number, args[4].number);
       break;
     case 86:
       LOG_INFO(logger, "Order update #86 worker: {} spread: {} session: {} venue: {} spread: {}",
-               iteration, iteration, -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+               args[0].unsigned_integer, args[1].unsigned_integer, args[2].signed_integer,
+               args[3].small_integer, args[4].number);
       break;
     case 87:
-      LOG_INFO(logger, "Event #87 price: {} level: {} side: {}",
-               static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration), iteration);
+      LOG_INFO(logger, "Event #87 price: {} level: {} side: {}", args[0].small_integer,
+               args[1].signed_integer, args[2].unsigned_integer);
       break;
     case 88:
-      LOG_INFO(logger, "#88 side: {} cancel: {} connection: {} book: {} session: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8,
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7],
-               static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "#88 side: {} cancel: {} connection: {} book: {} session: {}", args[0].small_integer,
+               args[1].number, args[2].letter, args[3].text.c_str(), args[4].number);
       break;
     case 89:
       LOG_INFO(logger, "Order update #89 order: {}, depth: {}, message: {}, latency: {}",
-               static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3),
-               static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3));
+               args[0].number, args[1].small_integer, args[2].number, args[3].small_integer);
       break;
     case 90:
       LOG_INFO(logger, "Market data #90 venue: {}, limit: {}, position: {}, request: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)));
+               args[0].signed_integer, args[1].number, args[2].letter, args[3].letter);
       break;
     case 91:
-      LOG_INFO(logger, "Risk check #91 bid: {} request: {} worker: {}", symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Risk check #91 bid: {} request: {} worker: {}", args[0].text.c_str(),
+               args[1].small_integer, args[2].number);
       break;
     case 92:
-      LOG_INFO(logger, "Market data #92 level: {}, book: {}, risk: {}, side: {}",
-               static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Market data #92 level: {}, book: {}, risk: {}, side: {}", args[0].number,
+               args[1].unsigned_integer, args[2].small_integer, args[3].letter);
       break;
     case 93:
       LOG_INFO(logger, "Market data #93 fill: {} | bid: {} | gap: {} | price: {} | session: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration),
-               static_cast<double>(iteration) / 8);
+               args[0].signed_integer, args[1].number, args[2].number, args[3].signed_integer,
+               args[4].number);
       break;
     case 94:
       LOG_INFO(logger, "Session #94 connection: {}, position: {}, connection: {}, sequence: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8, static_cast<char>('A' + (iteration % 26)));
+               args[0].signed_integer, args[1].number, args[2].number, args[3].letter);
       break;
     case 95:
       LOG_INFO(logger, "Event #95 order: {} | gap: {} | cancel: {} | spread: {} | request: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               static_cast<uint32_t>(iteration * 3), symbols[iteration & 7],
-               static_cast<char>('A' + (iteration % 26)));
+               args[0].letter, args[1].number, args[2].small_integer, args[3].text.c_str(), args[4].letter);
       break;
     case 96:
       LOG_INFO(logger, "Order update #96 bytes: {}, side: {}, connection: {}, bytes: {}",
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+               args[0].signed_integer, args[1].signed_integer, args[2].small_integer, args[3].number);
       break;
     case 97:
-      LOG_INFO(logger, "#97 request: {}, bid: {}, level: {}, retry: {}, level: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8,
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8, iteration);
+      LOG_INFO(logger, "#97 request: {}, bid: {}, level: {}, retry: {}, level: {}", args[0].small_integer,
+               args[1].number, args[2].small_integer, args[3].number, args[4].unsigned_integer);
       break;
     case 98:
-      LOG_INFO(logger, "#98 ask: {}, fill: {}", static_cast<uint32_t>(iteration * 3), iteration);
+      LOG_INFO(logger, "#98 ask: {}, fill: {}", args[0].small_integer, args[1].unsigned_integer);
       break;
     case 99:
-      LOG_INFO(logger, "Market data #99 price: {} book: {}", symbols[iteration & 7],
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Market data #99 price: {} book: {}", args[0].text.c_str(), args[1].signed_integer);
       break;
     case 100:
       LOG_INFO(logger, "Event #100 cancel: {} depth: {} sequence: {} bytes: {} latency: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)),
-               static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration),
-               static_cast<char>('A' + (iteration % 26)));
+               args[0].letter, args[1].letter, args[2].number, args[3].signed_integer, args[4].letter);
       break;
     case 101:
-      LOG_INFO(logger, "Session #101 count: {}, fill: {}, request: {}, venue: {}", iteration,
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               symbols[iteration & 7]);
+      LOG_INFO(logger, "Session #101 count: {}, fill: {}, request: {}, venue: {}",
+               args[0].unsigned_integer, args[1].letter, args[2].number, args[3].text.c_str());
       break;
     case 102:
-      LOG_INFO(logger, "Order update #102 spread: {}", symbols[iteration & 7]);
+      LOG_INFO(logger, "Order update #102 spread: {}", args[0].text.c_str());
       break;
     case 103:
-      LOG_INFO(logger, "Event #103 count: {} | symbol: {} | level: {}", -static_cast<int64_t>(iteration),
-               symbols[iteration & 7], static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Event #103 count: {} | symbol: {} | level: {}", args[0].signed_integer,
+               args[1].text.c_str(), args[2].number);
       break;
     case 104:
       LOG_INFO(logger, "Risk check #104 depth: {} | ask: {} | order: {} | spread: {} | fill: {}",
-               static_cast<uint32_t>(iteration * 3), symbols[iteration & 7],
-               static_cast<double>(iteration) / 8, symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3));
+               args[0].small_integer, args[1].text.c_str(), args[2].number, args[3].text.c_str(),
+               args[4].small_integer);
       break;
     case 105:
-      LOG_INFO(logger, "Session #105 bid: {}", iteration);
+      LOG_INFO(logger, "Session #105 bid: {}", args[0].unsigned_integer);
       break;
     case 106:
-      LOG_INFO(logger, "Event #106 fill: {}, ask: {}, cancel: {}, quantity: {}", symbols[iteration & 7],
-               iteration, static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Event #106 fill: {}, ask: {}, cancel: {}, quantity: {}",
+               args[0].text.c_str(), args[1].unsigned_integer, args[2].letter, args[3].small_integer);
       break;
     case 107:
-      LOG_INFO(logger, "#107 price: {}", -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#107 price: {}", args[0].signed_integer);
       break;
     case 108:
-      LOG_INFO(logger, "Session #108 worker: {}, gap: {}, retry: {}, gap: {}",
-               static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration),
-               static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Session #108 worker: {}, gap: {}, retry: {}, gap: {}", args[0].number,
+               args[1].signed_integer, args[2].number, args[3].number);
       break;
     case 109:
-      LOG_INFO(logger, "#109 price: {} fill: {} bid: {} bytes: {} limit: {}",
-               -static_cast<int64_t>(iteration), iteration, static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#109 price: {} fill: {} bid: {} bytes: {} limit: {}", args[0].signed_integer,
+               args[1].unsigned_integer, args[2].number, args[3].signed_integer, args[4].letter);
       break;
     case 110:
-      LOG_INFO(logger, "Order update #110 ask: {} | cancel: {} | book: {}", symbols[iteration & 7],
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Order update #110 ask: {} | cancel: {} | book: {}", args[0].text.c_str(),
+               args[1].letter, args[2].signed_integer);
       break;
     case 111:
       LOG_INFO(logger,
                "Risk check #111 sequence: {} | session: {} | order: {} | bytes: {} | gap: {}",
-               static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3),
-               iteration, symbols[iteration & 7]);
+               args[0].number, args[1].unsigned_integer, args[2].small_integer,
+               args[3].unsigned_integer, args[4].text.c_str());
       break;
     case 112:
       LOG_INFO(logger, "Market data #112 bytes: {}, cancel: {}, position: {}, book: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration), static_cast<char>('A' + (iteration % 26)));
+               args[0].small_integer, args[1].number, args[2].signed_integer, args[3].letter);
       break;
     case 113:
-      LOG_INFO(logger, "Event #113 latency: {} price: {} connection: {}",
-               static_cast<double>(iteration) / 8, static_cast<char>('A' + (iteration % 26)), iteration);
+      LOG_INFO(logger, "Event #113 latency: {} price: {} connection: {}", args[0].number,
+               args[1].letter, args[2].unsigned_integer);
       break;
     case 114:
-      LOG_INFO(logger, "Event #114 venue: {}, depth: {}, level: {}, price: {}, side: {}", iteration,
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration),
-               symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Event #114 venue: {}, depth: {}, level: {}, price: {}, side: {}",
+               args[0].unsigned_integer, args[1].signed_integer, args[2].signed_integer,
+               args[3].text.c_str(), args[4].small_integer);
       break;
     case 115:
-      LOG_INFO(logger, "Session #115 count: {} | gap: {}", symbols[iteration & 7], iteration);
+      LOG_INFO(logger, "Session #115 count: {} | gap: {}", args[0].text.c_str(), args[1].unsigned_integer);
       break;
     case 116:
-      LOG_INFO(logger, "Event #116 position: {} | bytes: {}", static_cast<double>(iteration) / 8,
-               static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Event #116 position: {} | bytes: {}", args[0].number, args[1].small_integer);
       break;
     case 117:
-      LOG_INFO(logger, "Session #117 symbol: {}, bytes: {}, count: {}",
-               static_cast<double>(iteration) / 8, iteration, iteration);
+      LOG_INFO(logger, "Session #117 symbol: {}, bytes: {}, count: {}", args[0].number,
+               args[1].unsigned_integer, args[2].unsigned_integer);
       break;
     case 118:
-      LOG_INFO(logger, "Session #118 depth: {}", iteration);
+      LOG_INFO(logger, "Session #118 depth: {}", args[0].unsigned_integer);
       break;
     case 119:
-      LOG_INFO(logger, "#119 ask: {}", static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#119 ask: {}", args[0].letter);
       break;
     case 120:
       LOG_INFO(logger, "Risk check #120 connection: {} | sequence: {} | book: {}",
-               symbols[iteration & 7], symbols[iteration & 7], static_cast<uint32_t>(iteration * 3));
+               args[0].text.c_str(), args[1].text.c_str(), args[2].small_integer);
       break;
     case 121:
-      LOG_INFO(logger, "Event #121 order: {}, level: {}, order: {}", -static_cast<int64_t>(iteration),
-               static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Event #121 order: {}, level: {}, order: {}", args[0].signed_integer,
+               args[1].number, args[2].small_integer);
       break;
     case 122:
-      LOG_INFO(logger, "Order update #122 gap: {} order: {} bid: {} side: {} bytes: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration), symbols[iteration & 7], static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Order update #122 gap: {} order: {} bid: {} side: {} bytes: {}", args[0].signed_integer,
+               args[1].number, args[2].signed_integer, args[3].text.c_str(), args[4].number);
       break;
     case 123:
-      LOG_INFO(logger, "#123 bid: {} | cancel: {} | order: {} | request: {}", -static_cast<int64_t>(iteration),
-               -static_cast<int64_t>(iteration), iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#123 bid: {} | cancel: {} | order: {} | request: {}", args[0].signed_integer,
+               args[1].signed_integer, args[2].unsigned_integer, args[3].signed_integer);
       break;
     case 124:
       LOG_INFO(logger, "Session #124 quantity: {}, bytes: {}, message: {}, sequence: {}",
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+               args[0].letter, args[1].signed_integer, args[2].small_integer, args[3].signed_integer);
       break;
     case 125:
-      LOG_INFO(logger, "Market data #125 count: {} bid: {} latency: {}", static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8, symbols[iteration & 7]);
+      LOG_INFO(logger, "Market data #125 count: {} bid: {} latency: {}", args[0].number,
+               args[1].number, args[2].text.c_str());
       break;
     case 126:
       LOG_INFO(logger, "Risk check #126 order: {}, limit: {}, limit: {}, retry: {}",
-               static_cast<uint32_t>(iteration * 3), iteration, static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8);
+               args[0].small_integer, args[1].unsigned_integer, args[2].number, args[3].number);
       break;
     case 127:
-      LOG_INFO(logger, "Order update #127 price: {}", symbols[iteration & 7]);
+      LOG_INFO(logger, "Order update #127 price: {}", args[0].text.c_str());
       break;
     case 128:
-      LOG_INFO(logger, "Session #128 worker: {} book: {} session: {}", symbols[iteration & 7],
-               -static_cast<int64_t>(iteration), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Session #128 worker: {} book: {} session: {}", args[0].text.c_str(),
+               args[1].signed_integer, args[2].letter);
       break;
     case 129:
-      LOG_INFO(logger, "#129 latency: {} | level: {}", iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#129 latency: {} | level: {}", args[0].unsigned_integer, args[1].signed_integer);
       break;
     case 130:
       LOG_INFO(logger,
                "Session #130 session: {} | session: {} | session: {} | fill: {} | sequence: {}",
-               -static_cast<int64_t>(iteration), symbols[iteration & 7],
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7],
-               -static_cast<int64_t>(iteration));
+               args[0].signed_integer, args[1].text.c_str(), args[2].letter, args[3].text.c_str(),
+               args[4].signed_integer);
       break;
     case 131:
-      LOG_INFO(logger, "#131 side: {}", symbols[iteration & 7]);
+      LOG_INFO(logger, "#131 side: {}", args[0].text.c_str());
       break;
     case 132:
       LOG_INFO(logger, "Order update #132 quantity: {} | position: {} | retry: {} | price: {}",
-               iteration, symbols[iteration & 7], iteration, symbols[iteration & 7]);
+               args[0].unsigned_integer, args[1].text.c_str(), args[2].unsigned_integer,
+               args[3].text.c_str());
       break;
     case 133:
       LOG_INFO(logger,
                "Order update #133 quantity: {} | retry: {} | bytes: {} | book: {} | depth: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8);
+               args[0].letter, args[1].number, args[2].letter, args[3].number, args[4].number);
       break;
     case 134:
-      LOG_INFO(logger, "Event #134 spread: {} | quantity: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Event #134 spread: {} | quantity: {}", args[0].letter, args[1].letter);
       break;
     case 135:
-      LOG_INFO(logger, "Market data #135 fill: {} spread: {}", iteration, iteration);
+      LOG_INFO(logger, "Market data #135 fill: {} spread: {}", args[0].unsigned_integer, args[1].unsigned_integer);
       break;
     case 136:
       LOG_INFO(logger, "Session #136 connection: {} venue: {} risk: {} quantity: {} sequence: {}",
-               symbols[iteration & 7], static_cast<double>(iteration) / 8,
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               static_cast<char>('A' + (iteration % 26)));
+               args[0].text.c_str(), args[1].number, args[2].letter, args[3].number, args[4].letter);
       break;
     case 137:
-      LOG_INFO(logger, "Event #137 limit: {}", symbols[iteration & 7]);
+      LOG_INFO(logger, "Event #137 limit: {}", args[0].text.c_str());
       break;
     case 138:
       LOG_INFO(logger, "Order update #138 depth: {}, connection: {}, limit: {}, request: {}",
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+               args[0].signed_integer, args[1].signed_integer, args[2].small_integer, args[3].number);
       break;
     case 139:
       LOG_INFO(logger, "Order update #139 side: {} cancel: {} session: {} count: {} latency: {}",
-               static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3),
-               static_cast<double>(iteration) / 8);
+               args[0].number, args[1].signed_integer, args[2].small_integer, args[3].small_integer,
+               args[4].number);
       break;
     case 140:
-      LOG_INFO(logger, "Event #140 spread: {} depth: {} gap: {} price: {} ask: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + (iteration % 26)),
-               static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration), symbols[iteration & 7]);
+      LOG_INFO(logger, "Event #140 spread: {} depth: {} gap: {} price: {} ask: {}", args[0].small_integer,
+               args[1].letter, args[2].number, args[3].signed_integer, args[4].text.c_str());
       break;
     case 141:
       LOG_INFO(logger, "Order update #141 latency: {} count: {} request: {}",
-               -static_cast<int64_t>(iteration), symbols[iteration & 7], -static_cast<int64_t>(iteration));
+               args[0].signed_integer, args[1].text.c_str(), args[2].signed_integer);
       break;
     case 142:
-      LOG_INFO(logger, "Event #142 gap: {} | gap: {} | price: {} | depth: {}",
-               symbols[iteration & 7], static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration), symbols[iteration & 7]);
+      LOG_INFO(logger, "Event #142 gap: {} | gap: {} | price: {} | depth: {}", args[0].text.c_str(),
+               args[1].small_integer, args[2].signed_integer, args[3].text.c_str());
       break;
     case 143:
-      LOG_INFO(logger, "#143 request: {}", static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#143 request: {}", args[0].letter);
       break;
     case 144:
-      LOG_INFO(logger, "Event #144 spread: {}, gap: {}, session: {}, book: {}, depth: {}",
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration),
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Event #144 spread: {}, gap: {}, session: {}, book: {}, depth: {}", args[0].signed_integer,
+               args[1].signed_integer, args[2].letter, args[3].number, args[4].signed_integer);
       break;
     case 145:
       LOG_INFO(logger, "Session #145 level: {}, request: {}, connection: {}, risk: {}, fill: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<char>('A' + (iteration % 26)),
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8,
-               symbols[iteration & 7]);
+               args[0].small_integer, args[1].letter, args[2].small_integer, args[3].number,
+               args[4].text.c_str());
       break;
     case 146:
       LOG_INFO(logger, "Order update #146 count: {} gap: {} count: {} cancel: {} cancel: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3),
-               static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)));
+               args[0].letter, args[1].small_integer, args[2].number, args[3].small_integer, args[4].letter);
       break;
     case 147:
-      LOG_INFO(logger, "Risk check #147 ask: {} | session: {} | worker: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Risk check #147 ask: {} | session: {} | worker: {}", args[0].letter,
+               args[1].small_integer, args[2].signed_integer);
       break;
     case 148:
-      LOG_INFO(logger, "#148 latency: {} | retry: {} | side: {} | side: {} | position: {}",
-               -static_cast<int64_t>(iteration), iteration, -static_cast<int64_t>(iteration),
-               static_cast<double>(iteration) / 8, static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#148 latency: {} | retry: {} | side: {} | side: {} | position: {}", args[0].signed_integer,
+               args[1].unsigned_integer, args[2].signed_integer, args[3].number, args[4].letter);
       break;
     case 149:
-      LOG_INFO(logger, "Event #149 depth: {} | risk: {} | cancel: {}", static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Event #149 depth: {} | risk: {} | cancel: {}", args[0].small_integer,
+               args[1].signed_integer, args[2].number);
       break;
     case 150:
-      LOG_INFO(logger, "Session #150 symbol: {}", static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Session #150 symbol: {}", args[0].number);
       break;
     case 151:
       LOG_INFO(logger, "Market data #151 quantity: {} | cancel: {} | bytes: {} | price: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration));
+               args[0].signed_integer, args[1].number, args[2].number, args[3].signed_integer);
       break;
     case 152:
-      LOG_INFO(logger, "Order update #152 level: {} session: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Order update #152 level: {} session: {}", args[0].small_integer, args[1].small_integer);
       break;
     case 153:
-      LOG_INFO(logger, "Market data #153 risk: {}", static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Market data #153 risk: {}", args[0].number);
       break;
     case 154:
-      LOG_INFO(logger, "Session #154 latency: {}", iteration);
+      LOG_INFO(logger, "Session #154 latency: {}", args[0].unsigned_integer);
       break;
     case 155:
       LOG_INFO(logger, "Event #155 retry: {}, quantity: {}, ask: {}, level: {}, retry: {}",
-               iteration, static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+               args[0].unsigned_integer, args[1].small_integer, args[2].signed_integer,
+               args[3].small_integer, args[4].small_integer);
       break;
     case 156:
-      LOG_INFO(logger, "Order update #156 bytes: {}", -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Order update #156 bytes: {}", args[0].signed_integer);
       break;
     case 157:
-      LOG_INFO(logger, "Risk check #157 level: {}", -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Risk check #157 level: {}", args[0].signed_integer);
       break;
     case 158:
       LOG_INFO(logger, "Session #158 ask: {}, request: {}, ask: {}, level: {}, sequence: {}",
-               static_cast<double>(iteration) / 8, static_cast<char>('A' + (iteration % 26)),
-               static_cast<double>(iteration) / 8, iteration, symbols[iteration & 7]);
+               args[0].number, args[1].letter, args[2].number, args[3].unsigned_integer,
+               args[4].text.c_str());
       break;
     case 159:
-      LOG_INFO(logger, "Event #159 bid: {} | ask: {}", static_cast<uint32_t>(iteration * 3),
-               static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Event #159 bid: {} | ask: {}", args[0].small_integer, args[1].small_integer);
       break;
     case 160:
-      LOG_INFO(logger, "Order update #160 risk: {}, cancel: {}", iteration, static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Order update #160 risk: {}, cancel: {}", args[0].unsigned_integer, args[1].number);
       break;
     case 161:
-      LOG_INFO(logger, "Session #161 count: {}", symbols[iteration & 7]);
+      LOG_INFO(logger, "Session #161 count: {}", args[0].text.c_str());
       break;
     case 162:
-      LOG_INFO(logger, "Event #162 venue: {}", symbols[iteration & 7]);
+      LOG_INFO(logger, "Event #162 venue: {}", args[0].text.c_str());
       break;
     case 163:
-      LOG_INFO(logger, "#163 risk: {}, worker: {}, level: {}", static_cast<char>('A' + (iteration % 26)),
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#163 risk: {}, worker: {}, level: {}", args[0].letter, args[1].letter,
+               args[2].small_integer);
       break;
     case 164:
-      LOG_INFO(logger, "Session #164 count: {} spread: {}", symbols[iteration & 7],
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Session #164 count: {} spread: {}", args[0].text.c_str(), args[1].letter);
       break;
     case 165:
-      LOG_INFO(logger, "Session #165 fill: {} sequence: {} retry: {} bytes: {}", iteration,
-               symbols[iteration & 7], iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Session #165 fill: {} sequence: {} retry: {} bytes: {}", args[0].unsigned_integer,
+               args[1].text.c_str(), args[2].unsigned_integer, args[3].signed_integer);
       break;
     case 166:
-      LOG_INFO(logger, "Event #166 session: {}", iteration);
+      LOG_INFO(logger, "Event #166 session: {}", args[0].unsigned_integer);
       break;
     case 167:
-      LOG_INFO(logger, "Market data #167 bid: {}", static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Market data #167 bid: {}", args[0].number);
       break;
     case 168:
       LOG_INFO(logger, "Event #168 risk: {} limit: {} position: {} request: {} latency: {}",
-               -static_cast<int64_t>(iteration), iteration, iteration,
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration));
+               args[0].signed_integer, args[1].unsigned_integer, args[2].unsigned_integer,
+               args[3].signed_integer, args[4].signed_integer);
       break;
     case 169:
-      LOG_INFO(logger, "Market data #169 ask: {}", iteration);
+      LOG_INFO(logger, "Market data #169 ask: {}", args[0].unsigned_integer);
       break;
     case 170:
-      LOG_INFO(logger, "Risk check #170 bytes: {} sequence: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Risk check #170 bytes: {} sequence: {}", args[0].small_integer, args[1].small_integer);
       break;
     case 171:
       LOG_INFO(logger, "Event #171 retry: {}, latency: {}, latency: {}, count: {}",
-               static_cast<uint32_t>(iteration * 3), iteration,
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3));
+               args[0].small_integer, args[1].unsigned_integer, args[2].letter, args[3].small_integer);
       break;
     case 172:
-      LOG_INFO(logger, "Event #172 book: {}, cancel: {}", static_cast<char>('A' + (iteration % 26)),
-               symbols[iteration & 7]);
+      LOG_INFO(logger, "Event #172 book: {}, cancel: {}", args[0].letter, args[1].text.c_str());
       break;
     case 173:
-      LOG_INFO(logger, "Session #173 connection: {} | request: {}", symbols[iteration & 7],
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Session #173 connection: {} | request: {}", args[0].text.c_str(), args[1].letter);
       break;
     case 174:
-      LOG_INFO(logger, "Order update #174 worker: {}, retry: {}, venue: {}, order: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3),
-               iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Order update #174 worker: {}, retry: {}, venue: {}, order: {}", args[0].letter,
+               args[1].small_integer, args[2].unsigned_integer, args[3].signed_integer);
       break;
     case 175:
-      LOG_INFO(logger, "Order update #175 connection: {}, limit: {}, depth: {}, book: {}",
-               -static_cast<int64_t>(iteration), iteration, iteration, iteration);
+      LOG_INFO(logger, "Order update #175 connection: {}, limit: {}, depth: {}, book: {}", args[0].signed_integer,
+               args[1].unsigned_integer, args[2].unsigned_integer, args[3].unsigned_integer);
       break;
     case 176:
-      LOG_INFO(logger, "#176 latency: {} venue: {} count: {} connection: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#176 latency: {} venue: {} count: {} connection: {}", args[0].letter,
+               args[1].number, args[2].signed_integer, args[3].letter);
       break;
     case 177:
-      LOG_INFO(logger, "Session #177 session: {} count: {} latency: {} message: {}", iteration,
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration),
-               static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Session #177 session: {} count: {} latency: {} message: {}",
+               args[0].unsigned_integer, args[1].signed_integer, args[2].signed_integer, args[3].number);
       break;
     case 178:
-      LOG_INFO(logger, "Risk check #178 venue: {}", symbols[iteration & 7]);
+      LOG_INFO(logger, "Risk check #178 venue: {}", args[0].text.c_str());
       break;
     case 179:
-      LOG_INFO(logger, "Order update #179 cancel: {}", static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Order update #179 cancel: {}", args[0].small_integer);
       break;
     case 180:
-      LOG_INFO(logger, "Session #180 count: {}, message: {}, risk: {}",
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration),
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Session #180 count: {}, message: {}, risk: {}", args[0].letter,
+               args[1].signed_integer, args[2].signed_integer);
       break;
     case 181:
       LOG_INFO(logger,
                "Order update #181 retry: {}, quantity: {}, price: {}, spread: {}, sequence: {}",
-               -static_cast<int64_t>(iteration), static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration), iteration, static_cast<double>(iteration) / 8);
+               args[0].signed_integer, args[1].small_integer, args[2].signed_integer,
+               args[3].unsigned_integer, args[4].number);
       break;
     case 182:
       LOG_INFO(
         logger,
         "Market data #182 price: {} | symbol: {} | sequence: {} | session: {} | position: {}",
-        -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-        static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7],
-        static_cast<uint32_t>(iteration * 3));
+        args[0].signed_integer, args[1].number, args[2].letter, args[3].text.c_str(), args[4].small_integer);
       break;
     case 183:
       LOG_INFO(logger, "Order update #183 request: {} | order: {} | message: {} | bytes: {}",
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+               args[0].signed_integer, args[1].number, args[2].small_integer, args[3].small_integer);
       break;
     case 184:
-      LOG_INFO(logger, "Order update #184 session: {}", static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Order update #184 session: {}", args[0].letter);
       break;
     case 185:
-      LOG_INFO(logger, "#185 quantity: {}", static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "#185 quantity: {}", args[0].number);
       break;
     case 186:
-      LOG_INFO(logger, "Session #186 spread: {}, bid: {}, risk: {}", static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Session #186 spread: {}, bid: {}, risk: {}", args[0].small_integer,
+               args[1].letter, args[2].letter);
       break;
     case 187:
       LOG_INFO(logger, "Order update #187 connection: {} connection: {} session: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)),
-               static_cast<uint32_t>(iteration * 3));
+               args[0].letter, args[1].letter, args[2].small_integer);
       break;
     case 188:
-      LOG_INFO(logger, "#188 connection: {} side: {}", iteration, static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#188 connection: {} side: {}", args[0].unsigned_integer, args[1].small_integer);
       break;
     case 189:
-      LOG_INFO(logger, "Session #189 position: {}, order: {}, fill: {}", static_cast<uint32_t>(iteration * 3),
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Session #189 position: {}, order: {}, fill: {}", args[0].small_integer,
+               args[1].small_integer, args[2].number);
       break;
     case 190:
       LOG_INFO(logger, "#190 spread: {} | position: {} | session: {} | connection: {} | bytes: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3),
-               symbols[iteration & 7]);
+               args[0].small_integer, args[1].small_integer, args[2].letter, args[3].small_integer,
+               args[4].text.c_str());
       break;
     case 191:
-      LOG_INFO(logger, "#191 gap: {} limit: {} book: {} symbol: {}", static_cast<double>(iteration) / 8,
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7], symbols[iteration & 7]);
+      LOG_INFO(logger, "#191 gap: {} limit: {} book: {} symbol: {}", args[0].number, args[1].letter,
+               args[2].text.c_str(), args[3].text.c_str());
       break;
     case 192:
-      LOG_INFO(logger, "Market data #192 message: {} | symbol: {}", iteration,
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Market data #192 message: {} | symbol: {}", args[0].unsigned_integer,
+               args[1].letter);
       break;
     case 193:
-      LOG_INFO(logger, "Session #193 count: {} worker: {}", static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Session #193 count: {} worker: {}", args[0].small_integer, args[1].letter);
       break;
     case 194:
-      LOG_INFO(logger, "Event #194 ask: {} latency: {} level: {} message: {}",
-               symbols[iteration & 7], static_cast<uint32_t>(iteration * 3),
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Event #194 ask: {} latency: {} level: {} message: {}", args[0].text.c_str(),
+               args[1].small_integer, args[2].small_integer, args[3].number);
       break;
     case 195:
-      LOG_INFO(logger, "Risk check #195 bid: {}, price: {}", -static_cast<int64_t>(iteration), iteration);
+      LOG_INFO(logger, "Risk check #195 bid: {}, price: {}", args[0].signed_integer, args[1].unsigned_integer);
       break;
     case 196:
-      LOG_INFO(logger, "Market data #196 ask: {}, symbol: {}, latency: {}", -static_cast<int64_t>(iteration),
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Market data #196 ask: {}, symbol: {}, latency: {}", args[0].signed_integer,
+               args[1].letter, args[2].number);
       break;
     case 197:
-      LOG_INFO(logger, "#197 position: {}, order: {}, sequence: {}",
-               static_cast<double>(iteration) / 8, iteration, static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#197 position: {}, order: {}, sequence: {}", args[0].number,
+               args[1].unsigned_integer, args[2].small_integer);
       break;
     case 198:
-      LOG_INFO(logger, "Event #198 retry: {}, book: {}", -static_cast<int64_t>(iteration),
-               static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Event #198 retry: {}, book: {}", args[0].signed_integer, args[1].number);
       break;
     case 199:
-      LOG_INFO(logger, "#199 level: {}", static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#199 level: {}", args[0].letter);
       break;
     case 200:
-      LOG_INFO(logger, "Event #200 fill: {} symbol: {} order: {} venue: {}", symbols[iteration & 7],
-               symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), symbols[iteration & 7]);
+      LOG_INFO(logger, "Event #200 fill: {} symbol: {} order: {} venue: {}", args[0].text.c_str(),
+               args[1].text.c_str(), args[2].small_integer, args[3].text.c_str());
       break;
     case 201:
-      LOG_INFO(logger, "Session #201 fill: {}, price: {}, level: {}, ask: {}",
-               static_cast<double>(iteration) / 8, symbols[iteration & 7], iteration,
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Session #201 fill: {}, price: {}, level: {}, ask: {}", args[0].number,
+               args[1].text.c_str(), args[2].unsigned_integer, args[3].signed_integer);
       break;
     case 202:
-      LOG_INFO(logger, "#202 order: {} position: {}", static_cast<char>('A' + (iteration % 26)),
-               static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "#202 order: {} position: {}", args[0].letter, args[1].number);
       break;
     case 203:
-      LOG_INFO(logger, "Session #203 book: {}, position: {}, session: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3),
-               symbols[iteration & 7]);
+      LOG_INFO(logger, "Session #203 book: {}, position: {}, session: {}", args[0].small_integer,
+               args[1].small_integer, args[2].text.c_str());
       break;
     case 204:
-      LOG_INFO(logger, "Order update #204 quantity: {} count: {} session: {}",
-               static_cast<char>('A' + (iteration % 26)), symbols[iteration & 7],
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Order update #204 quantity: {} count: {} session: {}", args[0].letter,
+               args[1].text.c_str(), args[2].letter);
       break;
     case 205:
-      LOG_INFO(logger, "Session #205 level: {} | venue: {}", iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Session #205 level: {} | venue: {}", args[0].unsigned_integer, args[1].signed_integer);
       break;
     case 206:
-      LOG_INFO(logger, "Session #206 worker: {}, spread: {}, price: {}, price: {}",
-               static_cast<char>('A' + (iteration % 26)), -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Session #206 worker: {}, spread: {}, price: {}, price: {}", args[0].letter,
+               args[1].signed_integer, args[2].small_integer, args[3].signed_integer);
       break;
     case 207:
-      LOG_INFO(logger, "#207 position: {} | level: {} | position: {}", symbols[iteration & 7],
-               iteration, static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#207 position: {} | level: {} | position: {}", args[0].text.c_str(),
+               args[1].unsigned_integer, args[2].small_integer);
       break;
     case 208:
-      LOG_INFO(logger, "#208 session: {} | book: {} | worker: {} | symbol: {}",
-               static_cast<uint32_t>(iteration * 3), -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#208 session: {} | book: {} | worker: {} | symbol: {}", args[0].small_integer,
+               args[1].signed_integer, args[2].small_integer, args[3].small_integer);
       break;
     case 209:
       LOG_INFO(logger, "Risk check #209 worker: {}, fill: {}, session: {}, connection: {}",
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration),
-               symbols[iteration & 7], symbols[iteration & 7]);
+               args[0].signed_integer, args[1].signed_integer, args[2].text.c_str(), args[3].text.c_str());
       break;
     case 210:
-      LOG_INFO(logger, "Event #210 position: {}, venue: {}, price: {}", iteration,
-               -static_cast<int64_t>(iteration), symbols[iteration & 7]);
+      LOG_INFO(logger, "Event #210 position: {}, venue: {}, price: {}", args[0].unsigned_integer,
+               args[1].signed_integer, args[2].text.c_str());
       break;
     case 211:
       LOG_INFO(logger,
                "Risk check #211 level: {}, connection: {}, price: {}, session: {}, message: {}",
-               static_cast<double>(iteration) / 8, static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration));
+               args[0].number, args[1].small_integer, args[2].letter, args[3].small_integer,
+               args[4].signed_integer);
       break;
     case 212:
-      LOG_INFO(logger, "Event #212 venue: {}, venue: {}", iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Event #212 venue: {}, venue: {}", args[0].unsigned_integer, args[1].signed_integer);
       break;
     case 213:
-      LOG_INFO(logger, "Risk check #213 request: {}", iteration);
+      LOG_INFO(logger, "Risk check #213 request: {}", args[0].unsigned_integer);
       break;
     case 214:
-      LOG_INFO(logger, "Session #214 quantity: {} message: {} venue: {} risk: {}", symbols[iteration & 7],
-               symbols[iteration & 7], iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Session #214 quantity: {} message: {} venue: {} risk: {}", args[0].text.c_str(),
+               args[1].text.c_str(), args[2].unsigned_integer, args[3].signed_integer);
       break;
     case 215:
-      LOG_INFO(logger, "#215 risk: {}, count: {}, side: {}", static_cast<uint32_t>(iteration * 3),
-               symbols[iteration & 7], static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "#215 risk: {}, count: {}, side: {}", args[0].small_integer,
+               args[1].text.c_str(), args[2].number);
       break;
     case 216:
-      LOG_INFO(logger, "#216 bytes: {}", static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#216 bytes: {}", args[0].small_integer);
       break;
     case 217:
-      LOG_INFO(logger, "Event #217 connection: {} | book: {}", static_cast<double>(iteration) / 8,
-               static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Event #217 connection: {} | book: {}", args[0].number, args[1].small_integer);
       break;
     case 218:
       LOG_INFO(logger, "Event #218 retry: {}, sequence: {}, quantity: {}, order: {}",
-               -static_cast<int64_t>(iteration), symbols[iteration & 7],
-               -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8);
+               args[0].signed_integer, args[1].text.c_str(), args[2].signed_integer, args[3].number);
       break;
     case 219:
       LOG_INFO(logger, "Session #219 count: {} | sequence: {} | venue: {} | bid: {} | bid: {}",
-               symbols[iteration & 7], symbols[iteration & 7], static_cast<char>('A' + (iteration % 26)),
-               static_cast<char>('A' + (iteration % 26)), iteration);
+               args[0].text.c_str(), args[1].text.c_str(), args[2].letter, args[3].letter,
+               args[4].unsigned_integer);
       break;
     case 220:
-      LOG_INFO(logger, "Session #220 spread: {}, connection: {}, level: {}",
-               static_cast<double>(iteration) / 8, static_cast<char>('A' + (iteration % 26)),
-               static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Session #220 spread: {}, connection: {}, level: {}", args[0].number,
+               args[1].letter, args[2].small_integer);
       break;
     case 221:
-      LOG_INFO(logger, "Session #221 ask: {}", iteration);
+      LOG_INFO(logger, "Session #221 ask: {}", args[0].unsigned_integer);
       break;
     case 222:
       LOG_INFO(logger, "Order update #222 price: {}, level: {}, quantity: {}, venue: {}",
-               static_cast<double>(iteration) / 8, static_cast<char>('A' + (iteration % 26)),
-               static_cast<uint32_t>(iteration * 3), static_cast<double>(iteration) / 8);
+               args[0].number, args[1].letter, args[2].small_integer, args[3].number);
       break;
     case 223:
       LOG_INFO(logger, "#223 quantity: {} | session: {} | ask: {} | sequence: {} | side: {}",
-               iteration, static_cast<double>(iteration) / 8, iteration, symbols[iteration & 7],
-               static_cast<double>(iteration) / 8);
+               args[0].unsigned_integer, args[1].number, args[2].unsigned_integer,
+               args[3].text.c_str(), args[4].number);
       break;
     case 224:
       LOG_INFO(logger, "Order update #224 gap: {} | venue: {} | spread: {} | connection: {}",
-               iteration, symbols[iteration & 7], static_cast<uint32_t>(iteration * 3), iteration);
+               args[0].unsigned_integer, args[1].text.c_str(), args[2].small_integer, args[3].unsigned_integer);
       break;
     case 225:
-      LOG_INFO(logger, "Session #225 count: {} bytes: {}", symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Session #225 count: {} bytes: {}", args[0].text.c_str(), args[1].small_integer);
       break;
     case 226:
-      LOG_INFO(logger, "#226 quantity: {}, gap: {}, risk: {}", -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#226 quantity: {}, gap: {}, risk: {}", args[0].signed_integer,
+               args[1].small_integer, args[2].small_integer);
       break;
     case 227:
-      LOG_INFO(logger, "Event #227 request: {} count: {}", iteration,
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Event #227 request: {} count: {}", args[0].unsigned_integer, args[1].letter);
       break;
     case 228:
       LOG_INFO(logger, "Session #228 quantity: {} bid: {} limit: {} ask: {} message: {}",
-               symbols[iteration & 7], -static_cast<int64_t>(iteration), iteration,
-               static_cast<double>(iteration) / 8, symbols[iteration & 7]);
+               args[0].text.c_str(), args[1].signed_integer, args[2].unsigned_integer,
+               args[3].number, args[4].text.c_str());
       break;
     case 229:
-      LOG_INFO(logger, "Risk check #229 venue: {}", static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Risk check #229 venue: {}", args[0].number);
       break;
     case 230:
-      LOG_INFO(logger, "Market data #230 bytes: {} fill: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8);
+      LOG_INFO(logger, "Market data #230 bytes: {} fill: {}", args[0].letter, args[1].number);
       break;
     case 231:
-      LOG_INFO(logger, "Risk check #231 position: {}, fill: {}, fill: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)), iteration);
+      LOG_INFO(logger, "Risk check #231 position: {}, fill: {}, fill: {}", args[0].letter,
+               args[1].letter, args[2].unsigned_integer);
       break;
     case 232:
       LOG_INFO(logger, "Risk check #232 session: {} order: {} depth: {} request: {} gap: {}",
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3),
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3),
-               static_cast<double>(iteration) / 8);
+               args[0].small_integer, args[1].small_integer, args[2].letter, args[3].small_integer,
+               args[4].number);
       break;
     case 233:
-      LOG_INFO(logger, "Session #233 limit: {} | level: {} | retry: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Session #233 limit: {} | level: {} | retry: {}", args[0].letter,
+               args[1].number, args[2].letter);
       break;
     case 234:
-      LOG_INFO(logger, "Order update #234 worker: {} ask: {} quantity: {}", iteration,
-               -static_cast<int64_t>(iteration), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Order update #234 worker: {} ask: {} quantity: {}",
+               args[0].unsigned_integer, args[1].signed_integer, args[2].letter);
       break;
     case 235:
       LOG_INFO(logger, "Session #235 session: {} gap: {} worker: {} position: {} order: {}",
-               static_cast<double>(iteration) / 8, -static_cast<int64_t>(iteration),
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               static_cast<double>(iteration) / 8);
+               args[0].number, args[1].signed_integer, args[2].letter, args[3].number, args[4].number);
       break;
     case 236:
-      LOG_INFO(logger, "#236 bytes: {} worker: {} price: {} sequence: {} venue: {}",
-               static_cast<double>(iteration) / 8, static_cast<double>(iteration) / 8, symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#236 bytes: {} worker: {} price: {} sequence: {} venue: {}", args[0].number,
+               args[1].number, args[2].text.c_str(), args[3].small_integer, args[4].small_integer);
       break;
     case 237:
-      LOG_INFO(logger, "Risk check #237 limit: {}, side: {}, book: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<char>('A' + (iteration % 26)),
-               symbols[iteration & 7]);
+      LOG_INFO(logger, "Risk check #237 limit: {}, side: {}, book: {}", args[0].letter,
+               args[1].letter, args[2].text.c_str());
       break;
     case 238:
       LOG_INFO(logger, "#238 spread: {} order: {} session: {} side: {} symbol: {}",
-               symbols[iteration & 7], iteration, iteration, symbols[iteration & 7], iteration);
+               args[0].text.c_str(), args[1].unsigned_integer, args[2].unsigned_integer,
+               args[3].text.c_str(), args[4].unsigned_integer);
       break;
     case 239:
-      LOG_INFO(logger, "Session #239 spread: {} | level: {} | depth: {} | cancel: {}", symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3), iteration, symbols[iteration & 7]);
+      LOG_INFO(logger, "Session #239 spread: {} | level: {} | depth: {} | cancel: {}", args[0].text.c_str(),
+               args[1].small_integer, args[2].unsigned_integer, args[3].text.c_str());
       break;
     case 240:
-      LOG_INFO(logger, "Risk check #240 cancel: {}", static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Risk check #240 cancel: {}", args[0].small_integer);
       break;
     case 241:
-      LOG_INFO(logger, "Market data #241 request: {} | retry: {} | fill: {} | book: {}",
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "Market data #241 request: {} | retry: {} | fill: {} | book: {}", args[0].signed_integer,
+               args[1].signed_integer, args[2].small_integer, args[3].small_integer);
       break;
     case 242:
-      LOG_INFO(logger, "Market data #242 message: {} retry: {}", iteration, iteration);
+      LOG_INFO(logger, "Market data #242 message: {} retry: {}", args[0].unsigned_integer, args[1].unsigned_integer);
       break;
     case 243:
       LOG_INFO(logger, "Market data #243 worker: {} | retry: {} | level: {} | bid: {}",
-               symbols[iteration & 7], -static_cast<int64_t>(iteration),
-               static_cast<uint32_t>(iteration * 3), static_cast<uint32_t>(iteration * 3));
+               args[0].text.c_str(), args[1].signed_integer, args[2].small_integer, args[3].small_integer);
       break;
     case 244:
-      LOG_INFO(logger, "Market data #244 side: {}, venue: {}, retry: {}",
-               static_cast<char>('A' + (iteration % 26)), static_cast<double>(iteration) / 8,
-               symbols[iteration & 7]);
+      LOG_INFO(logger, "Market data #244 side: {}, venue: {}, retry: {}", args[0].letter,
+               args[1].number, args[2].text.c_str());
       break;
     case 245:
-      LOG_INFO(logger, "#245 depth: {} | level: {}", iteration, static_cast<uint32_t>(iteration * 3));
+      LOG_INFO(logger, "#245 depth: {} | level: {}", args[0].unsigned_integer, args[1].small_integer);
       break;
     case 246:
       LOG_INFO(logger, "#246 sequence: {} | cancel: {} | risk: {} | book: {} | request: {}",
-               symbols[iteration & 7], static_cast<char>('A' + (iteration % 26)), iteration,
-               iteration, static_cast<uint32_t>(iteration * 3));
+               args[0].text.c_str(), args[1].letter, args[2].unsigned_integer,
+               args[3].unsigned_integer, args[4].small_integer);
       break;
     case 247:
       LOG_INFO(logger, "Risk check #247 bytes: {}, venue: {}, request: {}, spread: {}, risk: {}",
-               symbols[iteration & 7], -static_cast<int64_t>(iteration),
-               -static_cast<int64_t>(iteration), -static_cast<int64_t>(iteration), iteration);
+               args[0].text.c_str(), args[1].signed_integer, args[2].signed_integer,
+               args[3].signed_integer, args[4].unsigned_integer);
       break;
     case 248:
-      LOG_INFO(logger, "Market data #248 quantity: {}, depth: {}", iteration, -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Market data #248 quantity: {}, depth: {}", args[0].unsigned_integer, args[1].signed_integer);
       break;
     case 249:
-      LOG_INFO(logger, "#249 bid: {}, sequence: {}, symbol: {}, session: {}, price: {}", iteration,
-               iteration, -static_cast<int64_t>(iteration), static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#249 bid: {}, sequence: {}, symbol: {}, session: {}, price: {}", args[0].unsigned_integer,
+               args[1].unsigned_integer, args[2].signed_integer, args[3].number, args[4].signed_integer);
       break;
     case 250:
       LOG_INFO(logger, "Session #250 symbol: {} sequence: {} quantity: {} price: {} depth: {}",
-               iteration, static_cast<uint32_t>(iteration * 3), iteration, symbols[iteration & 7],
-               static_cast<uint32_t>(iteration * 3));
+               args[0].unsigned_integer, args[1].small_integer, args[2].unsigned_integer,
+               args[3].text.c_str(), args[4].small_integer);
       break;
     case 251:
-      LOG_INFO(logger, "Market data #251 gap: {}", static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "Market data #251 gap: {}", args[0].letter);
       break;
     case 252:
-      LOG_INFO(logger, "#252 limit: {} | bid: {} | latency: {} | ask: {} | bytes: {}",
-               symbols[iteration & 7], iteration, static_cast<double>(iteration) / 8,
-               -static_cast<int64_t>(iteration), static_cast<char>('A' + (iteration % 26)));
+      LOG_INFO(logger, "#252 limit: {} | bid: {} | latency: {} | ask: {} | bytes: {}", args[0].text.c_str(),
+               args[1].unsigned_integer, args[2].number, args[3].signed_integer, args[4].letter);
       break;
     case 253:
-      LOG_INFO(logger, "#253 depth: {}, fill: {}", static_cast<char>('A' + (iteration % 26)),
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "#253 depth: {}, fill: {}", args[0].letter, args[1].signed_integer);
       break;
     case 254:
-      LOG_INFO(logger, "Event #254 risk: {}, request: {}", static_cast<uint32_t>(iteration * 3),
-               -static_cast<int64_t>(iteration));
+      LOG_INFO(logger, "Event #254 risk: {}, request: {}", args[0].small_integer, args[1].signed_integer);
       break;
     case 255:
       LOG_INFO(logger, "Session #255 count: {} order: {} sequence: {} limit: {}",
-               symbols[iteration & 7], static_cast<char>('A' + (iteration % 26)),
-               static_cast<char>('A' + (iteration % 26)), static_cast<uint32_t>(iteration * 3));
+               args[0].text.c_str(), args[1].letter, args[2].letter, args[3].small_integer);
       break;
     default:
       break;
