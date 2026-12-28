@@ -2,7 +2,7 @@
 
 .. meta::
    :google-site-verification: OdGHhtE4NLXZfqvQWdVxnV4z8MJeRUws09jAYCDjqhI
-   :description: Quill is a header-only C++17 logging library with low-latency asynchronous logging, a synchronous mode, {fmt} syntax, structured JSON logs and metrics.
+   :description: Quill is a header-only C++17 logging library with low-latency asynchronous logging, a synchronous mode, {fmt} syntax, structured JSON logs, compact binary logs and metrics.
 
 .. _index:
 
@@ -11,9 +11,9 @@
 
 .. rst-class:: quill-home-intro
 
-Quill is a logging library for **C++17 or later**. One call sets up a console or file logger. By default, a worker
-thread formats messages with {fmt} and writes them. :ref:`Build the example with CMake <quick_start:build with cmake>`
-or run it here.
+Quill is a header-only logging library for **C++17 or later**. One call sets up a console or file logger. By default, a
+worker thread formats messages with {fmt} and writes them. :ref:`Build the example with CMake
+<quick_start:build with cmake>` or run it here.
 
 .. container:: quill-example
 
@@ -92,8 +92,8 @@ Asynchronous logging features
    .. rubric:: :si-icon:`octicons/file-code-16` :doc:`Fast compilation <benchmarks_compile_time>`
       :heading-level: 3
 
-   Log sites need only ``Logger.h`` and ``LogMacros.h``. Calls with the same
-   argument types share their generated code.
+   Files that log include two light headers, without sinks, formatting code or
+   the backend, which you :ref:`compile once <faq:how can i reduce compile time?>`.
 
 .. container:: quill-card
    :name: extend-types-and-destinations
@@ -137,7 +137,8 @@ One backend thread for every output
 -----------------------------------
 
 A server can log its requests, publish request latencies, write results to CSV and capture network traffic
-on one worker.
+on one worker. Each output is a header of its own, and one that you do not include adds no code to your program.
+:doc:`All Features <features>` lists every output and option, and how to turn it on.
 
 .. container:: quill-card
    :name: emit-structured-data
@@ -148,6 +149,14 @@ on one worker.
    Send the same event to a rotating text file and a :doc:`JSON sink <json_logging>`
    with named fields, which :doc:`logging tools <logging_tools>` such as Grafana Loki and
    Elasticsearch read. Add a :doc:`custom sink <sinks>` for another destination.
+
+.. container:: quill-card
+
+   .. rubric:: :si-icon:`octicons/package-16` :doc:`Compact binary logs <compact_logging>`
+      :heading-level: 3
+
+   Write files several times smaller than text, e.g. on a device that uploads its logs, and
+   print, follow or filter them by time and level with ``quill-cat``, in any pattern.
 
 .. container:: quill-card
 
@@ -183,6 +192,7 @@ Start Here
 - :doc:`Compare Quill with spdlog <migrating_from_spdlog>`: when to use which, and how to migrate.
 - `Upgrade from v14 <https://github.com/odygrd/quill/blob/master/CHANGELOG.md#v1500>`__ with the breaking changes of
   v15 and their replacements.
+- :doc:`See all features <features>` and the class, option or macro that turns each one on.
 - :doc:`Browse the guides <guides>` for sinks, formatting, filters and backend options.
 - :doc:`Find a recipe <recipes>` for a complete solution to a common logging task.
 - :doc:`Read the FAQ <faq>` for answers to common questions.
@@ -195,6 +205,7 @@ Start Here
 
    Home <self>
    quick_start
+   Features <features>
    guides
    Benchmarks <benchmarks>
    API Reference <users-api>
