@@ -256,6 +256,9 @@ Changes what still compiles but works differently.
   `std::string`, a `std::string_view` or a container of strings, most of all in programs with many log statements.
 - On ARM64 with GCC and C++20, reduced the time that `quill::info()` and the other functions of `quill/LogFunctions.h`
   take on the calling thread, in programs with many log statements.
+- With GCC 14 at `-O2`, as in CMake's `RelWithDebInfo` build type, reduced the latency of log statements with the
+  unbounded queue types of `FrontendOptions::queue_type`, which include the default.
+- On Intel processors, reduced the latency of several log statements in a row with the bounded queue types.
 - On ARM64, improved backend throughput for logfmt sinks, and slightly for JSON sinks.
 
 ### Bug Fixes
