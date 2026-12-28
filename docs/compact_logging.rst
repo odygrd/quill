@@ -6,11 +6,12 @@
 Compact Logging
 ===============
 
-:cpp:class:`CompactFileSink` writes the arguments of a log statement in binary instead of the formatted message. In
-Quill's throughput benchmark, 256 log statements with random arguments, the file is 8 times smaller than a text log with
-the default pattern, and the backend writes 1.9 times as many messages per second. With a pattern of only the time,
-thread, source location and level these are 6 and 1.6 times. The log statements do not change, and neither does their
-cost on the thread that logs, unless the backend is :ref:`synchronous <backend_options:synchronous logging>`.
+:cpp:class:`CompactFileSink` writes the arguments of a log statement in binary instead of the formatted message. In the
+:doc:`throughput benchmark <benchmarks_throughput>`, 256 log statements with random arguments, the file is 5 times
+smaller than Quill's text log with the same fields, and the backend writes 1.9 times as many messages per second.
+Against the default pattern, which has longer lines, these are 8 and 2.3 times. The log statements do not change, and
+neither does their cost on the thread that logs, unless the backend is :ref:`synchronous <backend_options:synchronous
+logging>`.
 
 The file has the data and not its layout, so **you choose the format when you read it**. Print the same file with
 another pattern, time zone or time precision, as text today and as JSON tomorrow, without logging anything again.
@@ -64,9 +65,9 @@ desktop CPU:
      - 14.3 MB
      - 12.9 MB
    * - CPU time of the backend for each message
-     - 284 ns
-     - 351 ns
-     - 150 ns
+     - 292 ns
+     - 346 ns
+     - 140 ns
 
 So the files are about as small as compressed text, and the device does not have to compress them.
 

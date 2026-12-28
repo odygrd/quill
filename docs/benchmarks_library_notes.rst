@@ -49,7 +49,7 @@ The state of each library in December 2026.
      - Active
      - Linux · Windows · macOS
      - Sync or async
-     - Text, JSON, logfmt
+     - Text, JSON, logfmt, compact binary
      - Backend
      - Yes
      - Grows, then blocks; bounded or dropping options
@@ -217,6 +217,10 @@ call (:ref:`synchronous logging <backend_options:synchronous logging>`).
 - Macros or functions: with C++20, ``quill::info()`` and the other logging functions with a literal format string
   and no tags come close to the ``LOG_*`` macros in speed. A function evaluates its arguments even when its level
   is disabled, which the macros skip.
+- Compact binary logs from the same log statements, next to text or in its place: :doc:`CompactFileSink
+  <compact_logging>` writes files that ``quill-cat`` prints as text or JSON, with a pattern and time zone chosen
+  when you read them, without the program or a schema. MDC, tags and rotation work as in a text log. Containers and your
+  own types are stored as text.
 - Configurable throughout: :doc:`FrontendOptions <frontend_options>` chooses the queue (bounded or growing,
   blocking or dropping, its capacity, huge pages on Linux), :doc:`BackendOptions <backend_options>` the idle wait,
   CPU affinity, buffer limits, timestamp ordering, flushing, callbacks and character sanitization, and each logger
@@ -241,7 +245,8 @@ call (:ref:`synchronous logging <backend_options:synchronous logging>`).
   busy-waits with the CPU pause instruction for ``spin_wait_duration``, 10 µs by default, before reading them
   again, so it does not keep taking the queues' cache lines from the logging threads.
 - Latency: the default unbounded queue, and the bounded dropping queue at 512 KiB per thread.
-- Throughput: the default unbounded queue, which grows during the run.
+- Throughput: the default unbounded queue, which grows during the run. The compact log has the default settings of
+  its sink.
 
 spdlog
 ------
@@ -493,10 +498,11 @@ never wakes the processor, which sleeps 100 ns at a time when the queue is empty
 **The bad**
 
 - All threads share one queue: with four threads logging at once, a call takes about two to seven times as long as
-  with one on Linux, and the binary layout's throughput falls from 8.27 to 0.61 million messages per second on Intel
-  and from 14.0 to 1.25 on AMD. On Windows it does not fall.
-- The binary layout writes each format string with every message, so its files are no smaller: 418 MiB for the
-  throughput benchmark's messages against 376 MiB of text.
+  with one on Linux, and the binary layout's throughput falls from 8.23 to 0.91 million messages per second on Intel,
+  from 13.6 to 0.83 on AMD and from 10.5 to 1.01 on ARM64. On Windows it does not fall.
+- The binary layout writes each format string with every message, so its files are no smaller: 463 MB for the
+  :ref:`throughput benchmark's messages <benchmarks_throughput:log file size>` against 432 MB of text. The hash layout
+  takes 245 MB.
 - The level is a filter that runs after the call has read the clock and started its record, so a disabled statement
   costs much more than a comparison. Only debug statements are compiled out of release builds.
 - Its log calls are functions without a source location, so no line can show its file and line.
@@ -509,7 +515,7 @@ never wakes the processor, which sleeps 100 ns at a time when the queue is empty
 **As benchmarked**
 
 - ``AsyncWaitFreeProcessor`` with its default queue, blocking when it is full.
-- The text layout; throughput also has the binary layout, listed as binary output and left out of the chart.
+- The text layout, and for the :ref:`binary logs <benchmarks_throughput:binary logs>` the binary layout.
 - A file appender that does not call ``fsync``, as for every other library.
 - The disabled statement is an info statement under a warning level, as debug statements are compiled out.
 
@@ -625,7 +631,6 @@ buffer of its own and never wakes the backend. Asynchronous only.
 **As benchmarked**
 
 - It opens its log with ``O_DSYNC``, so every write waits for the disk.
-- Its throughput is listed as binary output and left out of the throughput chart.
 
 Iyengar NanoLog
 ---------------
@@ -684,7 +689,6 @@ channel of its own and never wakes the consumer.
 **As benchmarked**
 
 - The consume loop never sleeps, the setting every library's backend is given.
-- Its throughput is listed as binary output and left out of the throughput chart.
 
 Reckless
 --------
@@ -757,14 +761,16 @@ strong general-purpose choice here:
     the source location empty. Code that avoids macros therefore gives up little, though the macros still skip a
     disabled statement's arguments and can be compiled out with ``QUILL_COMPILE_ACTIVE_LOG_LEVEL``.
 
-- **Throughput:** its text throughput is near the top: on Linux Intel first with one producer thread and second with
-  four, a little behind :ref:`XTR <benchmarks_library_notes:xtr>`; on AMD third, a little behind XTR and :ref:`BqLog
-  <benchmarks_library_notes:bqlog>`; and on ARM64 and Windows second, behind BqLog. Both do less per message: their
-  line layouts are fixed, and neither sorts lines from different threads by time. Of the binary loggers, :ref:`MS
-  BinLog <benchmarks_library_notes:ms binlog>` has the highest throughput with several producer threads. At these
-  rates more throughput rarely matters: at 7.5 to 9.7 million messages a second on Linux, Quill writes more than 2.5
-  TB an hour of the benchmark's lines, about 100 bytes each, so an application that logs anywhere near that rate runs
-  out of disk space long before it reaches the logger's limit.
+- **Throughput:** its text throughput is first on Linux Intel, second on ARM64 and Windows, behind :ref:`BqLog
+  <benchmarks_library_notes:bqlog>`, and third on AMD, within 4% of BqLog and :ref:`XTR <benchmarks_library_notes:xtr>`.
+  Both do less per message: their line layouts are fixed, and neither sorts lines from different threads by time. At
+  these rates more throughput rarely matters: at 5.8 to 7.4 million messages a second on Linux, Quill writes 2.4 to 3 TB
+  an hour of the benchmark's lines, about 115 bytes each, so an application that logs anywhere near that rate runs out
+  of disk space long before it reaches the logger's limit.
+- **Compact logs:** the same log statements can write a :doc:`compact binary log <compact_logging>`, 1.6 to 1.9 times
+  as many messages a second as text, still sorted by time. For the 4 million messages of the throughput benchmark its
+  file is :ref:`the smallest of all <benchmarks_throughput:log file size>` with one producer, 87 MB against about 460 MB
+  of text, and with four it is level with PlatformLab NanoLog's, at 94 to 95 MB.
 - **Control:** nearly every part is the application's to tune or replace, from the queues and the backend thread to
   sinks, filters, patterns, clocks and how each of your own types is queued and formatted.
 - **Scope:** it runs on Linux, Windows and macOS, on x86 and ARM64, with nothing to set up first, and the same backend
@@ -772,19 +778,18 @@ strong general-purpose choice here:
 
 Another library fits better when:
 
-- **You need compact logs**, for a device with little storage or upload bandwidth:
-  :ref:`MS BinLog <benchmarks_library_notes:ms binlog>`,
-  :ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>` or
-  :ref:`BqLog <benchmarks_library_notes:bqlog>`'s compressed log write files about two to six and a half times
-  smaller, decoded to text later. For the 4 million messages of the throughput benchmark, most text loggers wrote
-  about 400 MiB, MS BinLog 186 MiB and PlatformLab NanoLog 62 MiB; BqLog's compressed file was 81 MiB against
-  509 MiB of its own text.
+- **You need the highest throughput of a binary log**: :ref:`MS BinLog <benchmarks_library_notes:ms binlog>`,
+  :ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>` and :ref:`BqLog
+  <benchmarks_library_notes:bqlog>`'s compressed log write more messages a second than Quill's compact log on every
+  platform they run on, except MS BinLog with one producer on ARM64. With several producers MS BinLog is far ahead: it
+  copies what each thread logged to the file, and ``bread`` sorts it later. Its files are 1.9 to 3.5 times the size of
+  Quill's.
 - **One logging setup must span several languages and platforms**, mobile included:
   :ref:`BqLog <benchmarks_library_notes:bqlog>`.
 - **Your code is plain C**: :ref:`haclog <benchmarks_library_notes:haclog>`, the only C library here. In the bursts
   of one thread its calls take 29 to 51 ns at p90 on Linux Intel, 30 to 45 ns on AMD and 45 to 68 ns on ARM64, against
   7 to 16 ns, 8 to 9 ns and 12 to 22 ns for Quill, but it writes less than a million messages a second on Intel and
-  ARM64 and 1.64 million on AMD.
+  ARM64 and 1.58 million on AMD.
 
 **On ARM64** the choice is smaller. :ref:`XTR <benchmarks_library_notes:xtr>`,
 :ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>` and
@@ -793,7 +798,7 @@ Another library fits better when:
 closest to Quill on the calling thread for numbers and strings, and ahead of it in text throughput.
 
 :ref:`CppLogging <benchmarks_library_notes:cpplogging>` does much less work on the calling thread than :ref:`spdlog
-<benchmarks_library_notes:spdlog>`, with a comparable text throughput for one producer: 2.57 against 2.38 million
-messages a second on Linux Intel, 4.05 against 4.94 on AMD, 2.60 against 2.34 on ARM64 and 1.41 against 2.01 on
+<benchmarks_library_notes:spdlog>`, with a comparable text throughput for one producer: 2.31 against 1.95 million
+messages a second on Linux Intel, 3.43 against 3.70 on AMD, 2.31 against 2.10 on ARM64 and 1.34 against 2.36 on
 Windows. It is well behind the fastest libraries in both. Do not use the asynchronous logger of :ref:`lwlog
 <benchmarks_library_notes:lwlog>` until it stops writing wrong values.

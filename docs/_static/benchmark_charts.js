@@ -2,14 +2,14 @@
  * Interactive benchmark charts for the benchmark pages of the documentation.
  *
  * The tables on the page are the only source of numbers: every <div class="bench-chart"> is drawn
- * from the table right after it. Chart settings (view, percentile, scale, binary logs, the
- * highlighted library) are shared by every chart on the page and remembered between visits.
+ * from the table right after it. Chart settings (view, percentile, scale, the highlighted library)
+ * are shared by every chart on the page and remembered between visits.
  *
  * How a chart reads:
  *  - Latency is a dot. A latency axis is usually logarithmic, where the length of a bar would mean
  *    nothing, so the value is carried by the position of the dot alone. Its stem starts at the
  *    timer floor: what it spans is the part of the number that is the library, not the measurement.
- *  - Throughput is a bar from zero on a linear axis, where length is the value.
+ *  - Throughput and file size are bars from zero on a linear axis, where length is the value.
  *  - The distribution view keeps the dot at the chosen percentile and adds a band for every step
  *    from the 50th to the 99th percentile and a thin line out to the 99.9th.
  *  - "Timer only (no logging)" is the measurement floor: a dashed line, never a library.
@@ -49,7 +49,21 @@
   const STORAGE_KEY = "quill-benchmark-charts";
   const SVG_NS = "http://www.w3.org/2000/svg";
 
-  const defaults = { view: "ranking", percentile: "90th", scale: "auto", binary: false, pinned: null };
+  // The texts of the bar charts. The first column of a table after the library tells which one it is.
+  const BARS = {
+    "million msg/second": {
+      kind: "throughput", icon: "higher", badge: "Higher is better",
+      subtitle: "Million messages per second written to the log file",
+      units: ["million messages / second", "million msg/s", "M msg/s"], spoken: "million messages per second", by: "by throughput",
+    },
+    "file size": {
+      kind: "size", icon: "lower", badge: "Lower is better",
+      subtitle: "Size of the log file with the same messages, in megabytes",
+      units: ["megabytes", "MB"], spoken: "megabytes", by: "by file size",
+    },
+  };
+
+  const defaults = { view: "ranking", percentile: "90th", scale: "auto", pinned: null };
   // Auto switches to a log scale when the largest value is this many times the smallest
   const AUTO_LOG_RATIO = 30;
   // Below this chart width a library's name sits above its mark instead of beside it
@@ -69,7 +83,6 @@
       if (saved.view === "ranking" || saved.view === "distribution") clean.view = saved.view;
       if (PERCENTILES.includes(saved.percentile)) clean.percentile = saved.percentile;
       if (["auto", "linear", "log"].includes(saved.scale)) clean.scale = saved.scale;
-      if (typeof saved.binary === "boolean") clean.binary = saved.binary;
       if (typeof saved.pinned === "string" && saved.pinned) clean.pinned = saved.pinned;
       return clean;
     } catch (e) {
@@ -118,22 +131,17 @@
         // "Argument only" is a reference row: the cost of the argument alone, drawn but marked as no library
         return { name, tr, values, floor: /^timer only/i.test(name), reference: /^argument only/i.test(name), quill: isQuill(name) };
       }
-      return {
-        name,
-        tr,
-        throughput: parseFloat((cells[1] || "").replace(/,/g, "")),
-        elapsed: cells[2] || "",
-        producers: cells[3] || "",
-        binary: /binary log/i.test(name),
-        quill: isQuill(name),
-      };
+      // Next to the binary logs, a text log is there for reference
+      const reference = isTextLog(name);
+      return { name, tr, cells, value: parseFloat((cells[1] || "").replace(/,/g, "")), reference, quill: isQuill(name) };
     }).filter((row) => row.name && (isLatency
       ? PERCENTILES.every((label) => Number.isFinite(row.values[label]))
-      : Number.isFinite(row.throughput)));
+      : Number.isFinite(row.value)));
     // The table's own precision, so the chart shows values the way the table does
     const decimals = Math.max(0, ...bodyRows.flatMap((tr) => Array.from(tr.children).slice(1, isLatency ? 7 : 2)
       .map((td) => decimalsOf(cellText(td)))));
-    return { kind: isLatency ? "latency" : "throughput", rows, decimals };
+    const bars = isLatency ? null : BARS[header[1]];
+    return { kind: isLatency ? "latency" : bars.kind, bars, header, rows, decimals };
   }
 
   /* ---------- small helpers ---------- */
@@ -163,17 +171,16 @@
     close: ["M4.5 4.5l7 7", "M11.5 4.5l-7 7"],
   };
 
-  function isQuill(name) {
-    return /^Quill\b/.test(name);
+  function isTextLog(name) {
+    return /\(text log\)$/.test(name);
   }
 
-  // A library keeps its highlight between its text and its binary mode
-  function pinKey(name) {
-    return name ? name.replace(/\s*\(binary log\)\s*$/i, "") : name;
+  function isQuill(name) {
+    return /^Quill\b/.test(name) && !isTextLog(name);
   }
 
   function isPinned(name) {
-    return Boolean(state.pinned) && pinKey(name) === pinKey(state.pinned);
+    return Boolean(state.pinned) && name === state.pinned;
   }
 
   function clamp(value, min, max) {
@@ -369,7 +376,7 @@
     }
     this.root = root;
 
-    container.classList.add(`bench-chart--${this.kind}`, "is-ready");
+    container.classList.add(this.data.bars ? "bench-chart--bars" : "bench-chart--latency", "is-ready");
     container.setAttribute("role", "figure");
     container.setAttribute("aria-label", this.title);
 
@@ -379,24 +386,13 @@
     el("div", { class: "bench-chart__title-rest", text: parts.slice(1).join(" · ") }, header);
     this.subtitle = el("div", { class: "bench-chart__subtitle" }, header);
     const badge = el("div", { class: "bench-chart__badge" }, header);
-    icon(this.kind === "latency" ? ICONS.lower : ICONS.higher, badge);
-    el("span", { text: this.kind === "latency" ? "Lower is better" : "Higher is better" }, badge);
+    icon(this.kind === "latency" ? ICONS.lower : ICONS[this.data.bars.icon], badge);
+    el("span", { text: this.kind === "latency" ? "Lower is better" : this.data.bars.badge }, badge);
 
-    this.controls = el("div", { class: "bench-chart__controls" }, container);
-    this.buildControls();
+    if (this.kind === "latency") this.buildControls(el("div", { class: "bench-chart__controls" }, container));
 
     this.plot = el("div", { class: "bench-chart__plot" }, container);
     this.svg = el("svg:svg", { class: "bench-chart__svg", role: "group", width: "100%", height: 0 }, this.plot);
-    const defs = el("svg:defs", {}, this.svg);
-    ["other", "quill", "pinned"].forEach((series) => {
-      // Binary logs are hatched, so they never read as comparable with text output
-      const pattern = el("svg:pattern", {
-        id: `${this.uid}-hatch-${series}`, class: `bench-chart__hatch bench-chart__hatch--${series}`,
-        patternUnits: "userSpaceOnUse", width: 6, height: 6, patternTransform: "rotate(45)",
-      }, defs);
-      el("svg:rect", { class: "bench-chart__hatch-ground", width: 6, height: 6 }, pattern);
-      el("svg:rect", { class: "bench-chart__hatch-line", width: 2.4, height: 6 }, pattern);
-    });
     this.axisLayer = el("svg:g", { class: "bench-chart__axis-layer", "aria-hidden": "true" }, this.svg);
     this.floorLayer = el("svg:g", { class: "bench-chart__floor", "aria-hidden": "true" }, this.svg);
     this.floorBand = el("svg:path", { class: "bench-chart__floor-band" }, this.floorLayer);
@@ -419,35 +415,25 @@
     this.tooltip = el("div", { class: "bench-chart__tooltip", "aria-hidden": "true" }, container);
   }
 
-  Chart.prototype.buildControls = function () {
-    if (this.kind === "latency") {
-      this.viewControl = segmented(this.controls, "view", [
-        ["ranking", "Ranking", "One mark per library at the chosen percentile", "ranking"],
-        ["distribution", "Distribution", "Every percentile from the 50th to the 99.9th", "distribution"],
-      ], (view) => setState({ view }));
-      this.percentileControl = segmented(this.controls, "percentile",
-        PERCENTILES.map((p) => [p, p, `${p} percentile`]), (percentile) => setState({ percentile }));
-      this.scaleControl = segmented(this.controls, "scale", [
-        ["auto", "Auto", "Log scale when the libraries differ by more than 30 times, linear otherwise"],
-        ["linear", "Linear", "Linear scale from zero"],
-        ["log", "Log", "Logarithmic scale, to compare libraries that differ by orders of magnitude"],
-      ], (scale) => setState({ scale }));
-    } else {
-      this.binaryControl = segmented(this.controls, "binary", [
-        [false, "Text logs", "Human-readable output only"],
-        [true, "Include binary logs", "Add binary-output modes, which are not directly comparable"],
-      ], (binary) => setState({ binary }));
-    }
+  Chart.prototype.buildControls = function (controls) {
+    this.viewControl = segmented(controls, "view", [
+      ["ranking", "Ranking", "One mark per library at the chosen percentile", "ranking"],
+      ["distribution", "Distribution", "Every percentile from the 50th to the 99.9th", "distribution"],
+    ], (view) => setState({ view }));
+    this.percentileControl = segmented(controls, "percentile",
+      PERCENTILES.map((p) => [p, p, `${p} percentile`]), (percentile) => setState({ percentile }));
+    this.scaleControl = segmented(controls, "scale", [
+      ["auto", "Auto", "Log scale when the libraries differ by more than 30 times, linear otherwise"],
+      ["linear", "Linear", "Linear scale from zero"],
+      ["log", "Log", "Logarithmic scale, to compare libraries that differ by orders of magnitude"],
+    ], (scale) => setState({ scale }));
   };
 
   Chart.prototype.syncControls = function () {
-    if (this.kind === "latency") {
-      this.viewControl.sync(state.view, "View");
-      this.percentileControl.sync(state.percentile, state.view === "ranking" ? "Percentile" : "Sort by");
-      this.scaleControl.sync(state.scale, "Scale");
-    } else {
-      this.binaryControl.sync(state.binary, "Show");
-    }
+    if (this.kind !== "latency") return;
+    this.viewControl.sync(state.view, "View");
+    this.percentileControl.sync(state.percentile, state.view === "ranking" ? "Percentile" : "Sort by");
+    this.scaleControl.sync(state.scale, "Scale");
   };
 
   Chart.prototype.measure = function (text, cls) {
@@ -527,9 +513,8 @@
           a.name.localeCompare(b.name));
       valueOf = (r) => r.values[p];
     } else {
-      rows = data.rows.filter((r) => state.binary || !r.binary)
-        .sort((a, b) => b.throughput - a.throughput || a.name.localeCompare(b.name));
-      valueOf = (r) => r.throughput;
+      rows = data.rows;
+      valueOf = (r) => r.value;
     }
     const textOf = (r) => formatNumber(valueOf(r), data.decimals);
 
@@ -549,7 +534,7 @@
     }
 
     // The scale covers what the view shows: one percentile, or all of them
-    const shown = rows.flatMap((r) => (latency ? (distribution ? PERCENTILES.map((q) => r.values[q]) : [r.values[p]]) : [r.throughput]));
+    const shown = rows.flatMap((r) => (latency ? (distribution ? PERCENTILES.map((q) => r.values[q]) : [r.values[p]]) : [r.value]));
     if (floor) shown.push(floor.values[p], ...(distribution ? [floor.values["50th"]] : []));
     const positive = shown.filter((v) => v > 0);
     const lo = positive.length ? Math.min(...positive) : 1;
@@ -569,7 +554,7 @@
       const text = textOf(row);
       const textWidth = this.measure(text, "bench-chart__value");
       const xv = x(valueOf(row));
-      // A latency stem starts at the timer floor, a throughput bar at zero
+      // A latency stem starts at the timer floor, a bar at zero
       const g = { y: head + index * m.row, a: 1, x0: latency && floor ? x(floor.values[p]) : plotLeft, xv, d: distribution ? 1 : 0, b: latency ? 0 : 1 };
       g.lx = columnValues ? width - textWidth : xv + (latency ? m.dot : 0) + px(8);
       PERCENTILES.forEach((q, i) => (g[`p${i}`] = latency ? x(row.values[q]) : xv));
@@ -615,9 +600,9 @@
       ? (L.distribution
         ? `Latency from the 50th to the 99.9th percentile, in nanoseconds, sorted by the ${L.p}`
         : `${L.p} percentile latency, in nanoseconds`)
-      : "Million messages per second written to the log file";
+      : this.data.bars.subtitle;
     this.svg.setAttribute("aria-label",
-      `${this.title}. ${L.rows.length} libraries in the order of the table, ${L.latency ? `by the ${L.p} percentile` : "by throughput"}. ` +
+      `${this.title}. ${L.rows.length} libraries in the order of the table, ${L.latency ? `by the ${L.p} percentile` : this.data.bars.by}. ` +
       (L.floor ? `Timer only, with no logging: ${formatNumber(L.floor.values[L.p], this.data.decimals)} nanoseconds. ` : "") +
       "Use the arrow keys to move between libraries and Enter to highlight one in every chart. The table below lists every value.");
 
@@ -697,7 +682,7 @@
 
     const unitNames = L.latency
       ? (scale.kind === "log" ? ["nanoseconds · log scale", "ns · log scale", "ns · log"] : ["nanoseconds", "ns"])
-      : ["million messages / second", "million msg/s", "M msg/s"];
+      : this.data.bars.units;
     if (m.narrow) {
       el("svg:text", { class: "bench-chart__axis-title", x: plotLeft, y: bottom + px(37), text: unitNames[0] }, g);
     } else {
@@ -719,7 +704,7 @@
     }
     this.floorLayer.style.display = L.floor ? "" : "none";
     this.floorLabel.style.display = L.floor ? "" : "none";
-    const caption = !L.columnValues ? "" : L.latency ? `${L.p} · ns` : "M msg/s";
+    const caption = !L.columnValues ? "" : L.latency ? `${L.p} · ns` : this.data.bars.units[this.data.bars.units.length - 1];
     this.caption.textContent = caption;
     this.captionWidth = caption ? this.measure(caption, "bench-chart__caption") : 0;
     this.caption.setAttribute("x", L.width);
@@ -743,7 +728,6 @@
     const latency = this.kind === "latency";
     const g = el("svg:g", { class: "bench-chart__row", role: "button", tabindex: -1, "data-library": row.name }, this.rowLayer);
     if (row.quill) g.classList.add("is-quill");
-    if (row.binary) g.classList.add("is-binary");
     if (row.reference) g.classList.add("is-reference");
     const hit = el("svg:rect", { class: "bench-chart__hit" }, g);
     const body = el("svg:g", { class: "bench-chart__body" }, g);
@@ -779,15 +763,7 @@
         label.setAttribute("x", L.narrow ? 0 : L.labelWidth);
         label.setAttribute("text-anchor", L.narrow ? "start" : "end");
         label.setAttribute("y", m.labelY);
-        label.textContent = "";
-        // "(binary log)" stays in the name, in a lighter voice
-        const suffix = /^(.*?)(\s*\(binary log\))$/i.exec(detail.label);
-        if (suffix) {
-          el("svg:tspan", { text: suffix[1] }, label);
-          el("svg:tspan", { class: "bench-chart__label-note", text: suffix[2] }, label);
-        } else {
-          label.textContent = detail.label;
-        }
+        label.textContent = detail.label;
         value.textContent = detail.text;
         value.setAttribute("y", L.columnValues ? m.labelY : m.markY);
         g.setAttribute("aria-label", chart.describe(detail, L));
@@ -884,14 +860,15 @@
     return view;
   };
 
-  // What a screen reader says for a row: its value and, for latency, every percentile
+  // What a screen reader says for a row: its value, then every percentile or the other columns of the table
   Chart.prototype.describe = function (detail, L) {
     const row = detail.row;
     if (L.latency) {
       const all = PERCENTILES.map((q) => `${q} ${formatNumber(row.values[q], this.data.decimals)}`).join(", ");
       return `${row.name}. ${detail.text} nanoseconds at the ${L.p} percentile. All percentiles: ${all}.`;
     }
-    return `${row.name}. ${detail.text} million messages per second, elapsed ${row.elapsed}, producers done ${row.producers}.`;
+    const others = row.cells.slice(2).map((cell, i) => `, ${this.data.header[i + 2]} ${cell}`).join("");
+    return `${row.name}. ${detail.text} ${this.data.bars.spoken}${others}.`;
   };
 
   // One tab stop per chart: the arrow keys move between its rows
@@ -908,10 +885,6 @@
       view.g.classList.toggle("is-pinned", pinned);
       view.g.classList.toggle("is-dimmed", present && !pinned);
       view.g.setAttribute("aria-pressed", String(pinned));
-      if (view.row.binary) {
-        const series = pinned ? "pinned" : view.row.quill ? "quill" : "other";
-        view.body.querySelector(".bench-chart__bar").style.fill = `url(#${this.uid}-hatch-${series})`;
-      }
     });
     this.container.classList.toggle("has-pinned", present);
     this.syncTabStops();
@@ -945,17 +918,16 @@
       el("span", { text: "percentile" }, node);
     }
     if (L.floor) item("bench-chart__key--floor", "Timer only, the measurement floor");
-    if (!L.latency && state.binary && L.rows.some((r) => r.binary)) item("bench-chart__key--binary", "Binary log, not directly comparable");
 
     const hint = this.hint;
     hint.textContent = "";
     if (state.pinned) {
       const chip = el("button", {
         type: "button", class: `bench-chart__pin${present ? "" : " is-absent"}`,
-        title: "Clear the highlight", "aria-label": `Clear the highlight of ${pinKey(state.pinned)}`,
+        title: "Clear the highlight", "aria-label": `Clear the highlight of ${state.pinned}`,
       }, hint);
       el("span", { class: "bench-chart__pin-dot" }, chip);
-      el("span", { class: "bench-chart__pin-name", text: present ? pinKey(state.pinned) : `${pinKey(state.pinned)} is not in this chart` }, chip);
+      el("span", { class: "bench-chart__pin-name", text: present ? state.pinned : `${state.pinned} is not in this chart` }, chip);
       icon(ICONS.close, chip);
       chip.addEventListener("click", () => setState({ pinned: null }));
     } else {
@@ -1118,11 +1090,10 @@
     const decimals = this.data.decimals;
     tip.textContent = "";
     tip.setAttribute("class", `bench-chart__tooltip${tip.classList.contains("is-visible") ? " is-visible" : ""}` +
-      `${row.quill ? " is-quill" : ""}${row.binary ? " is-binary" : ""}${isPinned(row.name) ? " is-pinned" : ""}`);
+      `${row.quill ? " is-quill" : ""}${isPinned(row.name) ? " is-pinned" : ""}`);
     const head = el("div", { class: "bench-chart__tooltip-head" }, tip);
     el("span", { class: "bench-chart__tooltip-swatch" }, head);
     el("span", { class: "bench-chart__tooltip-title", text: row.name }, head);
-    if (row.binary) el("div", { class: "bench-chart__tooltip-note", text: "Binary log, not directly comparable with text output" }, tip);
     const list = el("div", { class: "bench-chart__tooltip-list" }, tip);
     const add = (label, value, unitText, share, current) => {
       const line = el("div", { class: `bench-chart__tooltip-row${current ? " is-current" : ""}` }, list);
@@ -1145,18 +1116,16 @@
         }, tip);
       }
     } else {
-      add("Throughput", formatNumber(row.throughput, decimals), "M msg/s", null, true);
-      add("Elapsed time", row.elapsed, "", null, false);
-      add("Producers done", row.producers, "", null, false);
+      const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+      row.cells.slice(1).forEach((cell, i) => add(sentence(this.data.header[i + 1]), cell, "", null, i === 0));
+    }
+    if (this.kind === "throughput") {
       // The gap between the two times of the table: how long the backend still wrote
-      const elapsed = parseFloat(row.elapsed.replace(/,/g, ""));
-      const producers = parseFloat(row.producers.replace(/,/g, ""));
-      const unitOf = (text) => text.replace(/[\d.,\s]/g, "");
-      if (Number.isFinite(elapsed) && Number.isFinite(producers) && unitOf(row.elapsed) === unitOf(row.producers) && elapsed > producers) {
+      const [elapsed, producers] = row.cells.slice(2).map((cell) => parseFloat(cell));
+      if (elapsed > producers) {
         el("div", {
           class: "bench-chart__tooltip-foot",
-          text: `The backend wrote for ${formatNumber(elapsed - producers, Math.max(decimalsOf(row.elapsed), decimalsOf(row.producers)))} ` +
-            `${unitOf(row.elapsed)} after the producers were done`,
+          text: `The backend wrote for ${formatNumber(elapsed - producers, 0)} ms after the producers were done`,
         }, tip);
       }
     }

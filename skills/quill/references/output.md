@@ -218,8 +218,8 @@ argument of `create_or_get_logger`. It is an aggregate: C++20 code can name any 
   `time=2026-12-02T09:30:15.123456789Z level=INFO logger=app caller=main.cpp:25 thread=546036 msg="POST returned 200" method=POST status=200`.
   They ignore the pattern too. `quill::RotatingSink<quill::LogfmtFileSink>`, from
   `quill/sinks/RotatingSink.h`, takes a `RotatingFileSinkConfig` and rotates the file.
-- `CompactFileSink` (v15) writes the arguments in binary, about 8 times smaller than text in Quill's
-  benchmark, for large logs that are seldom read and for devices with little CPU time, disk or
+- `CompactFileSink` (v15) writes the arguments in binary, 5 to 8 times smaller than text in Quill's
+  benchmarks, for large logs that are seldom read and for devices with little CPU time, disk or
   bandwidth, whose files are read on another computer. `grep`, `tail` and log collectors cannot read the
   file: print it with `quill-cat app.qlog` (`--json`, `--follow`, `--level`, `--lines`, `--pattern`,
   `--since` and `--until` with e.g. `"2026-12-28 09:30"` or `10m`, `--raw` for control characters as
