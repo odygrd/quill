@@ -807,6 +807,14 @@ private:
       return result;
     }
 
+    // After a power cut the last bytes of a file can be zeros, and so the end of this record. No
+    // entry starts with two of them
+    if (input.end - input.position >= 2 &&
+        std::string_view{input.position - 1, 3} == std::string_view{"\0\0\0", 3})
+    {
+      return Result::Damaged;
+    }
+
     _timestamp = time_goes_back ? (_timestamp - elapsed) : (_timestamp + elapsed);
     _message.clear();
     _record.named_args = site.metadata.has_named_args() ? &_named_args : nullptr;
