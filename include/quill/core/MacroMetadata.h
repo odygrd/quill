@@ -13,6 +13,7 @@
 #ifndef QUILL_MODULE
   #include <cstddef>
   #include <cstdint>
+  #include <string>
   #include <string_view>
 #endif
 
@@ -94,6 +95,16 @@ public:
     MdcPop
   };
 
+  /**
+   * The Event::Log of the logging macros. A type of its own, so that only a macro with a std::string
+   * format string gets the compile error below, and code that builds a MacroMetadata from one does not
+   */
+  enum MacroEvent : uint8_t
+  {
+    MacroLog,
+    RateLimitedMacroLog
+  };
+
   constexpr MacroMetadata() = default;
 
   constexpr MacroMetadata(char const* source_location, char const* caller_function,
@@ -102,6 +113,47 @@ public:
     : MacroMetadata(detail::c_string_view(source_location), caller_function,
                     detail::c_string_view(message_format), tags, log_level, event, is_rate_limited)
   {
+  }
+
+  /** Constructs the metadata of a logging macro */
+  constexpr MacroMetadata(char const* source_location, char const* caller_function, char const* message_format,
+                          char const* tags, LogLevel log_level, MacroEvent event) noexcept
+    : MacroMetadata{detail::c_string_view(source_location),
+                    caller_function,
+                    detail::c_string_view(message_format),
+                    tags,
+                    log_level,
+                    Event::Log,
+                    event == RateLimitedMacroLog}
+  {
+  }
+
+  /**
+   * For a logging macro whose format string is a constexpr std::string_view. A template, as the
+   * compiler would otherwise look for a conversion of each format string that is a literal
+   */
+  template <typename TTraits>
+  constexpr MacroMetadata(char const* source_location, char const* caller_function,
+                          std::basic_string_view<char, TTraits> message_format, char const* tags,
+                          LogLevel log_level, MacroEvent event) noexcept
+    : MacroMetadata{detail::c_string_view(source_location), caller_function, message_format, tags, log_level, Event::Log, event == RateLimitedMacroLog}
+  {
+  }
+
+  /**
+   * For a logging macro whose format string is a std::string, to say what to write instead
+   */
+  template <typename TTraits, typename TAllocator>
+  constexpr MacroMetadata(char const*, char const*, std::basic_string<char, TTraits, TAllocator> const&,
+                          char const*, LogLevel, MacroEvent) noexcept
+  {
+    static_assert(
+      sizeof(TAllocator) == 0,
+      "\n\n"
+      "The format string of a log statement must be a string literal, not a std::string.\n"
+      "To log a std::string, write LOG_INFO(logger, \"{}\", text).\n"
+      "For a format string that is known only at run time, use QUILL_LOG_RUNTIME_METADATA with "
+      "format.c_str().\n");
   }
 
   QUILL_NODISCARD char const* source_location() const noexcept { return _source_location; }

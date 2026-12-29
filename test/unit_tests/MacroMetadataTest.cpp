@@ -673,4 +673,30 @@ TEST_CASE("literal_format_string_is_copied_when_its_call_site_does_not_fit")
   REQUIRE_EQ(last_line.metadata.copied_line(), UINT32_MAX);
 }
 
+TEST_CASE("std_string_format_string")
+{
+  // At run time it is accepted
+  std::string const format{"value {}"};
+  MacroMetadata const macro_metadata{"parse.cpp:12", "parse",        format,
+                                     nullptr,        LogLevel::Info, MacroMetadata::Event::Log};
+
+  REQUIRE_STREQ(macro_metadata.message_format(), "value {}");
+
+  // A macro accepts a constexpr std::string_view
+  static constexpr std::string_view view{"value {}"};
+  static constexpr MacroMetadata view_metadata{
+    "parse.cpp:12", "parse", view, nullptr, LogLevel::Info, MacroMetadata::RateLimitedMacroLog};
+
+  REQUIRE_STREQ(view_metadata.message_format(), "value {}");
+  REQUIRE_STREQ(view_metadata.line(), "12");
+  REQUIRE(view_metadata.is_rate_limited());
+  REQUIRE_EQ(macro_metadata.event(), MacroMetadata::Event::Log);
+
+  // The one of a logging macro does not compile, so check only that it finds the constructor that
+  // says what to write instead
+  bool const has_explanation =
+    std::is_constructible_v<MacroMetadata, char const*, char const*, std::string const&, char const*, LogLevel, MacroMetadata::MacroEvent>;
+  REQUIRE(has_explanation);
+}
+
 TEST_SUITE_END();

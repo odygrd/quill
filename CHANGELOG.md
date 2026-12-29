@@ -246,6 +246,8 @@ Changes what still compiles but works differently.
   `TimestampType::TscTicks`.
 - Logging an enum without `format_as()`, a pointer or another type that Quill cannot print gives a compile error that
   says what to add, or what to log instead.
+- `LOG_INFO(logger, text)` with a `std::string` gives a compile error that says to write `LOG_INFO(logger, "{}", text)`,
+  or to use `QUILL_LOG_RUNTIME_METADATA` when the format string is known only at run time.
 - Quill compiles to WebAssembly with Emscripten, with the backend thread when built with `-pthread`, or without threads
   when `BackendOptions::synchronous` is set.
 - Quill compiles with GCC's and Clang's `-fno-exceptions` without defining `QUILL_NO_EXCEPTIONS`.
