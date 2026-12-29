@@ -73,7 +73,7 @@ TEST_CASE("signal_handler_wait_preserves_errno_when_interrupted")
   // An application can resume after a signal. A second signal during the wait must not replace
   // the error from the interrupted application with EINTR.
   quill::detail::SignalHandlerRestoreEntry previous{};
-  REQUIRE(quill::detail::install_signal_handler(SIGUSR1, [](int) {}, previous));
+  REQUIRE(quill::detail::install_signal_handler(SIGUSR1, [](int, siginfo_t*, void*) {}, previous));
 
   pthread_t const caller = pthread_self();
   int result{-1};

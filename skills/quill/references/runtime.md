@@ -148,7 +148,8 @@ A `LOG_*` call checks the level, copies each argument into the queue and reads t
 
 ```cpp
 // POSIX: SIGTERM, SIGINT, SIGABRT, SIGFPE, SIGILL, SIGSEGV, SIGBUS: logs the signal, flushes, re-raises it.
-// It replaces the application's handlers for these signals.
+// It replaces the application's handlers for these signals. On a crash, e.g. SIGSEGV or SIGABRT, it then
+// runs the one installed before Backend::start() (v15), such as that of a sanitizer or a crash reporter.
 quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
 ```
 

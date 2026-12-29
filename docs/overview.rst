@@ -154,14 +154,14 @@ that does not exist is reported through ``error_notifier``, and the first valid 
 logger qualifies, the handler still flushes the sinks without writing a message.
 
 On POSIX the backend thread blocks the signals of ``BackendOptions::blocked_signals``. The default is every signal
-except ``SIGSEGV``, ``SIGBUS``, ``SIGFPE``, ``SIGILL``, ``SIGTRAP`` and ``SIGSYS``, whose handlers run on the
-thread that causes them, ``SIGPIPE`` and ``SIGXFSZ``, which a sink writing to a closed pipe or past the file size
-limit raises, and ``SIGPROF``, with which profilers sample it. A signal sent to the process, such as ``SIGTERM``,
-then runs its handler on another thread, which can wait for the backend. A fault on the backend thread, such as a
-crash in a custom sink, runs its handler there, where nothing more can be written: the built-in handler takes the
-default action of the signal at once. Processes started from the backend thread, such as by a ``FileEventNotifier``
-callback, inherit the blocked signals. An empty list leaves the backend thread with the signals blocked on the
-thread that starts it.
+except ``SIGSEGV``, ``SIGBUS``, ``SIGFPE``, ``SIGILL``, ``SIGTRAP`` and ``SIGSYS``, whose handlers run on the thread
+that causes them, ``SIGPIPE`` and ``SIGXFSZ``, which a sink writing to a closed pipe or past the file size limit
+raises, and ``SIGPROF``, with which profilers sample it. A signal sent to the process, such as ``SIGTERM``, then runs
+its handler on another thread, which can wait for the backend. A fault on the backend thread, such as a crash in a
+custom sink, runs its handler there, where nothing more can be written: the built-in handler only runs the handler
+that was installed before it and takes the default action of the signal. Processes started from the backend thread,
+such as by a ``FileEventNotifier`` callback, inherit the blocked signals. An empty list leaves the backend thread
+with the signals blocked on the thread that starts it.
 
 Configure the handler with these :cpp:struct:`SignalHandlerOptions` fields.
 
@@ -169,7 +169,11 @@ Configure the handler with these :cpp:struct:`SignalHandlerOptions` fields.
   ``SIGSEGV`` and, where available, ``SIGBUS``. After flushing, the handler re-raises the signal with its
   default disposition.
   ``Backend::stop()`` restores the previous signal handlers.
-- ``timeout_seconds`` limits time in the POSIX handler. The default is 20 seconds. Zero disables the alarm.
+- After a crash, such as ``SIGSEGV`` or ``SIGABRT``, the handler that was installed before ``Backend::start()`` runs
+  too, once the records are written, so AddressSanitizer and crash reporters still write their report. Install them
+  before ``Backend::start()``.
+- ``timeout_seconds`` limits time in the POSIX handler, including the one it runs. The default is 20 seconds. Zero
+  disables the alarm.
 
 **Windows.** With ``SignalHandlerOptions``, ``Backend::start()`` installs structured exception handling, a
 process-wide console control handler and, unless ``catchable_signals`` lacks it, a handler for ``SIGABRT``, which

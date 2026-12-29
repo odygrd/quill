@@ -438,6 +438,10 @@ activity distorts latency and throughput results.
 - If the behavior is user-visible or easy to regress, prefer an end-to-end test in addition to a narrow unit test.
 - New features and tests should compile and run across supported platforms and toolchains, including Linux, macOS, and
   Windows, and major compilers such as GCC, Clang, and Intel LLVM.
+- CI does not run the tests or the parts of tests guarded by `QUILL_ENABLE_EXTENSIVE_TESTS`, which need more than its
+  runners offer. When a change touches what they cover, such as signal handlers, the exit of the process, huge messages
+  or time zones, run the related ones locally before pushing, configured with `-DQUILL_ENABLE_EXTENSIVE_TESTS=ON`. Find
+  them with `grep -rl QUILL_ENABLE_EXTENSIVE_TESTS test`. Leave a new test unguarded when it can run in CI.
 - Never attempt a full build of all targets unless the user explicitly asks for one. Full builds are slow on this
   project, so only build the specific target(s) touched by the change (e.g. a single snippet, unit test, or integration
   test) and let the user drive any broader build.

@@ -65,9 +65,11 @@ let the sanitizer write them first:
     // After Backend::start(), in builds with a sanitizer
     __sanitizer_set_death_callback([]() { quill::Backend::flush_from_signal_handler(); });
 
-Two cases differ:
+Set the callback also when you use Quill's :ref:`signal handler <overview:handling application crashes>`. The handler
+runs for a crash such as a null pointer access, but may not run for an error that the sanitizer finds itself, such as a
+use after free.
 
-- With Quill's :ref:`signal handler <overview:handling application crashes>`, AddressSanitizer does not report a crash
-  such as a null pointer access. Run the program with ``ASAN_OPTIONS=handle_segv=2`` to get its report.
-- ThreadSanitizer does not need the callback, because the program continues after a report. Do not set it there: with
-  ``halt_on_error=1`` the program then hangs.
+**Do not set the callback with ThreadSanitizer.** The program continues after a report, so it does not need it. With
+``halt_on_error=1`` it ends after the first report, but blocks the other threads during the callback, also the backend
+thread, so the program would hang. To see the last lines there, log in synchronous mode, although its lock can hide a
+race between two threads that log.

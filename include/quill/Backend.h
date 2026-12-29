@@ -97,8 +97,9 @@ public:
    * @param backend_options Backend options to configure the backend behavior.
    * @param signal_handler_options SignalHandler options to configure the signal handler behavior.
    *
-   * @note On POSIX, the built-in handler replaces the process handlers for the listed signals. The
-   *       backend thread blocks signals as with start(BackendOptions).
+   * @note On POSIX, the built-in handler replaces the process handlers for the listed signals. On a
+   *       crash, e.g. SIGSEGV or SIGABRT, it runs the one it replaced after the flush. The backend
+   *       thread blocks signals as with start(BackendOptions).
    * @note Concurrent calls to start() and stop() from different threads are not supported.
    *
    * @note The signal handler does not log on the thread that receives the signal. It asks the

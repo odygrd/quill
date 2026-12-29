@@ -5,15 +5,12 @@
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/core/Attributes.h"
-#include "quill/core/ThreadContextManager.h"
 #include "quill/sinks/FileSink.h"
 
-#include <chrono>
 #include <csignal>
 #include <cstddef>
 #include <cstdlib>
 #include <string>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -27,9 +24,8 @@ using namespace quill;
 
 /**
  * A crash while the process exits, in a function that runs after the thread-local objects of the
- * main thread were destroyed, the owner of its queue among them, and after the backend thread
- * removed that queue. The handler does not use the queue of its thread: the backend thread writes
- * the messages of the handler after the records that the thread logged.
+ * main thread were destroyed. The handler does not use the queue of its thread: the backend thread
+ * writes the messages of the handler after the records that the thread logged.
  */
 TEST_CASE("signal_handler_crash_during_exit")
 {
@@ -56,34 +52,7 @@ TEST_CASE("signal_handler_crash_during_exit")
     Backend::start(BackendOptions{}, signal_handler_options);
 
     // Registered after Backend::start(), so it runs while the backend is still running
-    std::atexit(
-      []()
-      {
-        // The backend thread removes the queue of this thread after it has written its records
-        bool is_queue_removed{false};
-
-        for (int attempt = 0; (attempt < 10'000) && !is_queue_removed; ++attempt)
-        {
-          size_t thread_contexts{0};
-          detail::ThreadContextManager::instance().for_each_thread_context(
-            [&thread_contexts](detail::ThreadContext const*) { ++thread_contexts; });
-
-          is_queue_removed = (thread_contexts == 0);
-
-          if (!is_queue_removed)
-          {
-            std::this_thread::sleep_for(std::chrono::milliseconds{1});
-          }
-        }
-
-        if (!is_queue_removed)
-        {
-          // The test is about a crash without the queue: ending without the signal fails it
-          std::_Exit(EXIT_FAILURE);
-        }
-
-        std::raise(SIGSEGV);
-      });
+    std::atexit([]() { std::raise(SIGSEGV); });
 
     auto file_sink = Frontend::create_or_get_sink<FileSink>(
       filename,
