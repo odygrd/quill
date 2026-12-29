@@ -360,8 +360,20 @@ preferred for zero-cost logging.
 Runtime Metadata Logging Macro
 ------------------------------
 
-Ordinary macros store call-site metadata at compile time. To supply it at runtime, choose a variant based
-on which values can stay valid until the worker consumes the record.
+Ordinary macros store call-site metadata at compile time. To supply it at runtime, e.g. a format string that is not a
+literal or the file and line of another library, use:
+
+.. code-block:: cpp
+
+   std::string const format = load_translation("items_loaded"); // "{} items loaded"
+   QUILL_LOG_RUNTIME_METADATA(logger, quill::LogLevel::Info, __FILE__, __LINE__, __func__, format.c_str(), count);
+
+The :doc:`functions <macro_free_mode>` also take a format string that is not a literal, as
+``quill::info(logger, format.c_str(), count)``, and copy it. To give a file and a line, write
+``quill::info(logger, {format.c_str(), quill::SourceLocation{file, function, line}}, count)``.
+
+To log the text of a ``std::string`` as it is, write ``LOG_INFO(logger, "{}", text)`` instead: a ``{`` in the text is
+then not a placeholder. Choose a variant based on which values can stay valid until the worker consumes the record:
 
 - ``QUILL_LOG_RUNTIME_METADATA_DEEP`` copies format string, file, function and tags. Use it to
   forward logs from another library. ``QUILL_LOG_RUNTIME_METADATA`` is the same operation without tags.

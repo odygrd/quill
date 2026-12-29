@@ -390,11 +390,11 @@
 // would split a log statement given to a macro that passes it on, such as GoogleTest's EXPECT_DEATH
 #define QUILL_DEFINE_MACRO_METADATA(caller_function, fmt, tags, log_level)                         \
   static constexpr quill::MacroMetadata quill_macro_metadata_(                                     \
-    QUILL_FILE_INFO, caller_function, fmt, tags, log_level, quill::MacroMetadata::Event::Log)
+    QUILL_FILE_INFO, caller_function, fmt, tags, log_level, quill::MacroMetadata::MacroLog)
 
 #define QUILL_DEFINE_RATE_LIMIT_MACRO_METADATA(caller_function, fmt, tags, log_level)              \
   static constexpr quill::MacroMetadata quill_macro_metadata_(                                     \
-    QUILL_FILE_INFO, caller_function, fmt, tags, log_level, quill::MacroMetadata::Event::Log, true)
+    QUILL_FILE_INFO, caller_function, fmt, tags, log_level, quill::MacroMetadata::RateLimitedMacroLog)
 
 /**
  * The macros from here to the end of the file pass their arguments on with `, ##__VA_ARGS__`, which
