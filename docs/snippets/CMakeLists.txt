@@ -72,6 +72,13 @@ if (QUILL_HAS_STD_FORMAT)
     list(APPEND EXAMPLE_TARGETS quill_docs_std_formatter)
 endif ()
 
+# Contracts need C++26 and -fcontracts, from GCC 16
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16 AND
+    CMAKE_CXX_STANDARD GREATER_EQUAL 26)
+    list(APPEND EXAMPLE_TARGETS quill_docs_contracts)
+    set_source_files_properties(quill_docs_contracts.cpp PROPERTIES COMPILE_OPTIONS -fcontracts)
+endif ()
+
 # Add example executables
 foreach (example_target ${EXAMPLE_TARGETS})
     # Determine the source file from the target name

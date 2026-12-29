@@ -1017,6 +1017,24 @@ and line of the callback. Leave them out with a pattern for that logger if you d
 - Call ``flush_log()`` after a message that ends the program, such as ``LOG(FATAL)`` of Abseil and ``qFatal()``.
 - Keep the backend running until the library has stopped logging.
 
+Logging Contract Violations
+---------------------------
+With the contracts of C++26, a program can replace the function that is called for a violation. Log it from there, with
+the file and line of the contract:
+
+.. literalinclude:: snippets/quill_docs_contracts.cpp
+   :language: cpp
+   :linenos:
+
+Output, with GCC 16, ``-std=c++26`` and ``-fcontracts``:
+
+.. code-block:: text
+
+   20:57:20.369900986 [115] quill_docs_contracts.cpp:37  LOG_INFO      root         Average: 2.5
+   20:57:20.369901568 [115] quill_docs_contracts.cpp:28  LOG_CRITICAL  root         Contract violated: count > 0
+
+The program then ends. With ``-fcontract-evaluation-semantic=observe`` it continues after the message.
+
 Logging From a Real-Time Thread
 -------------------------------
 An audio callback or a control loop must not allocate, lock or wait, and it can still log.

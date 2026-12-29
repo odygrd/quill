@@ -1,7 +1,7 @@
 .. title:: Integrating with Logging Tools
 
 .. meta::
-   :description: Send C++ logs from Quill to Grafana Loki, Elasticsearch, Vector, Fluent Bit, OpenTelemetry, Splunk, Datadog and other logging tools: tested collector configurations for its JSON files.
+   :description: Send C++ logs from Quill to Grafana Loki, Elasticsearch, Vector, Fluent Bit, OpenTelemetry, Splunk, Datadog and other logging tools: tested collector configurations for its JSON files, and SQL queries with DuckDB.
 
 Integrating with Logging Tools
 ==============================
@@ -209,6 +209,25 @@ OpenTelemetry Collector skip what a file has when they start.
                exporters: [debug]
 
       Replace the ``debug`` exporter with the one of your tool. ``file_log`` is in the ``contrib`` distribution.
+
+Querying a File With SQL
+------------------------
+
+`DuckDB <https://duckdb.org>`__ reads a JSON file as a table with a column for each field, without a collector or a
+server. This counts the failed requests of the example above by path:
+
+.. code-block:: sql
+
+   SELECT path, count(*) AS errors, avg(duration_ms) AS average_ms
+   FROM 'app.json'
+   WHERE status >= 500
+   GROUP BY path
+   ORDER BY errors DESC;
+
+- Read the files of a rotating sink together with ``FROM 'app*.json'``.
+- DuckDB finds the columns in the first records of a file. For a field that appears only later, read all of them:
+  ``FROM read_json('app.json', sample_size = -1)``.
+- For dates and times, convert the text with ``timestamp::TIMESTAMP_NS``.
 
 Linking Logs to Traces
 ----------------------
