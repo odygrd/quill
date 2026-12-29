@@ -17,7 +17,7 @@
      - 87.4 MB
      - 21.9
      - 19%
-     - 94.2 MB
+     - 94.1 MB
    * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
      - 94.1 MB
      - 23.5
@@ -32,7 +32,7 @@
      - 219.5 MB
      - 54.9
      - 47%
-     - 188.3 MB
+     - 189.3 MB
    * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
      - 463.3 MB
      - 115.8

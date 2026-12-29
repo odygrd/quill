@@ -4,10 +4,10 @@ Writes the result tables of the benchmark pages, docs/benchmark_tables/*.inc, fr
 logger_benchmarks.
 
 Each platform's results are one JSON file, written in logger_benchmarks with
-`python3 tools/generate_tables.py --stat best --format json`, and kept in docs/benchmark_results/ under
-the names in PLATFORMS. Every table is written inside tabs, platforms, then thread counts, after the
-chart that docs/_static/benchmark_charts.js draws from it. The benchmark pages include these files, so
-updating the results is:
+`python3 tools/generate_tables.py --stat best --throughput-stat median --format json`, and kept in
+docs/benchmark_results/ under the names in PLATFORMS. Every table is written inside tabs, platforms, then
+thread counts, after the chart that docs/_static/benchmark_charts.js draws from it. The benchmark pages
+include these files, so updating the results is:
 
     python3 scripts/generate_benchmark_tables.py
 """

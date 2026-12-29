@@ -76,9 +76,10 @@ How the Benchmarks Are Run
 - **Pinned threads**: the calling threads and the backend thread each run on their own CPU core.
 - **Warm-up**: every thread logs before timing starts, and the first samples of each run are discarded, so
   creating queues and first-time costs are not measured.
-- **Three runs**: the whole suite runs three times, each time in a random order, and every table shows each
-  library's best run: the lowest 90th, then 95th, 99th and 99.9th percentile for latency, the highest throughput.
-  The same rule applies to every library.
+- **Three runs**: the whole suite runs three times, each time in a random order. The latency tables show each
+  library's best run, the one with the lowest 90th, then 95th, 99th and 99.9th percentile. The throughput tables show
+  the median of its runs, as a few :ref:`binary logs <benchmarks_throughput:binary logs>` vary a lot from run to run.
+  The same rules apply to every library.
 - **Every message checked**: after each run the lines of every text log file are counted, and a run that lost a
   message is not published. The count does not cover the text of a line: :ref:`lwlog <benchmarks_library_notes:lwlog>`
   writes the right number of lines with wrong values in them, and on ARM64
@@ -167,12 +168,12 @@ System Configuration
         Linux; they run at high priority, with every benchmark thread pinned to its own P-core (no SMT siblings, no
         E-cores).
       - **Extra Runs:** the results that varied most between the three runs ran three more times, and their
-        tables show the best of six: for every library except CppLogging, haclog and lwlog, Quill included, the
+        latency tables show the best of six: for every library except CppLogging, haclog and lwlog, Quill included, the
         hot and cold disabled statement, the mixed arguments and the cold cache tables of numbers and large
         strings; and one latency table each of g3log, spdlog and MS BinLog, and two of fmtlog. CppLogging, haclog and
         lwlog ran later under the same rule, with six runs for most of CppLogging's cold cache and single call results
         and its disabled statement, and for haclog's bursts of large strings and mixed arguments. In the throughput
         tables, the text logs of BqLog and spdlog and the binary log of CppLogging with one producer, and MS BinLog
-        with four, have six runs.
+        with four, are the median of six.
       - **Not Built on Windows:** XTR (Linux and FreeBSD only), PlatformLab NanoLog (Linux only), Iyengar NanoLog
         (does not compile with MSVC) and Reckless (conflicts with the current Windows SDK headers).

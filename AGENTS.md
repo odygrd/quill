@@ -252,14 +252,17 @@ activity distorts latency and throughput results.
   - Every latency table has a `Timer only (no logging)` row from the `timer_only` benchmark: the cost of timing a
     sample, drawn as the dashed floor line in the charts. Keep it in every run. The disabled expensive argument
     table has an `Argument only (no logging)` row instead, from the same binary: the cost of the argument alone.
-  - Write the results with `python3 tools/generate_tables.py --stat best --format json > linux.json`: each
-    library's best of the three runs (lowest 90th, then 95th, 99th and 99.9th percentile; highest throughput). It
-    applies the same rule to every library; never select runs for Quill alone.
+  - Write the results with
+    `python3 tools/generate_tables.py --stat best --throughput-stat median --format json > linux.json`: each library's
+    best of the three runs for latency (lowest 90th, then 95th, 99th and 99.9th percentile), and the median of its
+    runs for throughput, where MS BinLog and CppLogging with 4 producers can be twice as fast in one run as in the
+    others. It applies the same rules to every library; never select runs for Quill alone.
 - Windows runtime benchmarks: follow the Windows section of the logger_benchmarks README (MSVC, Ninja, Release with
-  `/arch:AVX2`), with the same `run_all.py --passes 3` and `generate_tables.py --stat best --format json >
-  windows.json`. Configure and run from PowerShell in a
-  Visual Studio x64 developer environment; under Git Bash, g3log's CMake configure can pick up Git's `find.exe` and
-  hang. Write the JSON with Python's own redirection or a file argument, not PowerShell's `>`, which writes UTF-16.
+  `/arch:AVX2`), with the same `run_all.py --passes 3` and
+  `generate_tables.py --stat best --throughput-stat median --format json > windows.json`. Configure and run from
+  PowerShell in a Visual Studio x64 developer environment; under Git Bash, g3log's CMake configure can pick up Git's
+  `find.exe` and hang. Write the JSON with Python's own redirection or a file argument, not PowerShell's `>`, which
+  writes UTF-16.
   To bring the results to the docs machine, commit `windows.json`, the raw `bench_results_run*.txt` files and the
   MSVC traces, converted and with their local paths replaced (see Compile time), to a branch of logger_benchmarks,
   such as `windows-results-<commit>`, and fetch it; the branch is not merged.
@@ -358,7 +361,7 @@ activity distorts latency and throughput results.
   cmake --build cmake-build-release                 # never while a benchmark runs
   python3 tools/run_all.py --passes 3               # latency and throughput, about 5 hours on Linux
   grep -l FAIL bench_results_*.txt                  # must print nothing
-  python3 tools/generate_tables.py --stat best --format json > linux.json
+  python3 tools/generate_tables.py --stat best --throughput-stat median --format json > linux.json
 
   # Quill
   cp linux.json linux_amd.json linux_arm64.json windows.json <quill>/docs/benchmark_results/
