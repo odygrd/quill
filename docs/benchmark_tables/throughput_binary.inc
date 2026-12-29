@@ -22,25 +22,25 @@
                  - elapsed time
                  - producers done
                * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
-                 - 19.66
+                 - 19.61
                  - 203 ms
-                 - 192 ms
+                 - 193 ms
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 18.03
-                 - 221 ms
-                 - 221 ms
+                 - 17.97
+                 - 222 ms
+                 - 222 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 13.60
+                 - 13.59
                  - 294 ms
                  - 294 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 11.47
-                 - 348 ms
-                 - 166 ms
+                 - 11.36
+                 - 352 ms
+                 - 170 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 8.23
-                 - 486 ms
-                 - 485 ms
+                 - 8.19
+                 - 488 ms
+                 - 487 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -58,25 +58,25 @@
                  - elapsed time
                  - producers done
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 44.23
-                 - 90 ms
-                 - 90 ms
+                 - 41.94
+                 - 95 ms
+                 - 95 ms
                * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
-                 - 20.45
+                 - 20.41
                  - 195 ms
                  - 187 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 13.70
-                 - 292 ms
-                 - 292 ms
+                 - 13.59
+                 - 294 ms
+                 - 294 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 10.02
+                 - 10.01
                  - 399 ms
-                 - 43 ms
+                 - 44 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 0.91
-                 - 4412 ms
-                 - 4411 ms
+                 - 0.69
+                 - 5821 ms
+                 - 5820 ms
 
 
 
@@ -99,25 +99,25 @@
                  - elapsed time
                  - producers done
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 24.86
-                 - 160 ms
-                 - 160 ms
+                 - 24.83
+                 - 161 ms
+                 - 161 ms
                * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
-                 - 22.78
+                 - 22.75
                  - 175 ms
                  - 174 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 16.09
+                 - 16.08
                  - 248 ms
                  - 248 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 14.27
+                 - 14.25
                  - 280 ms
                  - 116 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 13.58
-                 - 294 ms
-                 - 294 ms
+                 - 13.44
+                 - 297 ms
+                 - 297 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -135,25 +135,25 @@
                  - elapsed time
                  - producers done
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 131.76
-                 - 30 ms
-                 - 30 ms
+                 - 62.60
+                 - 63 ms
+                 - 63 ms
                * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
-                 - 22.64
-                 - 176 ms
+                 - 22.58
+                 - 177 ms
                  - 175 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 16.39
+                 - 16.33
                  - 244 ms
-                 - 243 ms
+                 - 244 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 12.37
+                 - 12.36
                  - 323 ms
                  - 30 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 0.83
-                 - 4816 ms
-                 - 4816 ms
+                 - 0.75
+                 - 5313 ms
+                 - 5313 ms
 
 
 
@@ -176,21 +176,21 @@
                  - elapsed time
                  - producers done
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 16.27
-                 - 245 ms
-                 - 245 ms
+                 - 16.25
+                 - 246 ms
+                 - 246 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 11.60
-                 - 344 ms
+                 - 11.49
+                 - 348 ms
                  - 122 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 10.53
-                 - 379 ms
-                 - 379 ms
+                 - 10.48
+                 - 381 ms
+                 - 381 ms
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 9.82
-                 - 407 ms
-                 - 407 ms
+                 - 9.70
+                 - 412 ms
+                 - 412 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -208,21 +208,21 @@
                  - elapsed time
                  - producers done
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 49.81
-                 - 80 ms
-                 - 80 ms
+                 - 48.69
+                 - 82 ms
+                 - 82 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 16.22
-                 - 246 ms
-                 - 246 ms
+                 - 16.15
+                 - 247 ms
+                 - 247 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 9.95
-                 - 401 ms
+                 - 9.92
+                 - 403 ms
                  - 32 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 1.01
-                 - 3960 ms
-                 - 3960 ms
+                 - 0.55
+                 - 7249 ms
+                 - 7249 ms
 
 
 
@@ -245,21 +245,21 @@
                  - elapsed time
                  - producers done
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 11.95
-                 - 334 ms
-                 - 334 ms
+                 - 11.80
+                 - 339 ms
+                 - 339 ms
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 11.70
-                 - 341 ms
-                 - 333 ms
+                 - 11.65
+                 - 343 ms
+                 - 339 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 8.65
-                 - 462 ms
-                 - 190 ms
+                 - 8.58
+                 - 465 ms
+                 - 187 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 6.31
-                 - 634 ms
-                 - 633 ms
+                 - 5.92
+                 - 674 ms
+                 - 674 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -277,18 +277,18 @@
                  - elapsed time
                  - producers done
                * - `MS BinLog <https://github.com/Morgan-Stanley/binlog>`__
-                 - 50.34
-                 - 79 ms
-                 - 79 ms
+                 - 24.81
+                 - 161 ms
+                 - 160 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 11.77
-                 - 339 ms
-                 - 339 ms
+                 - 11.73
+                 - 340 ms
+                 - 340 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 7.58
-                 - 527 ms
-                 - 50 ms
+                 - 7.28
+                 - 549 ms
+                 - 51 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 6.22
-                 - 643 ms
-                 - 642 ms
+                 - 6.08
+                 - 658 ms
+                 - 657 ms

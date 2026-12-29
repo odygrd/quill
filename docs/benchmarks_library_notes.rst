@@ -498,8 +498,8 @@ never wakes the processor, which sleeps 100 ns at a time when the queue is empty
 **The bad**
 
 - All threads share one queue: with four threads logging at once, a call takes about two to seven times as long as
-  with one on Linux, and the binary layout's throughput falls from 8.23 to 0.91 million messages per second on Intel,
-  from 13.6 to 0.83 on AMD and from 10.5 to 1.01 on ARM64. On Windows it does not fall.
+  with one on Linux, and the binary layout's throughput falls from 8.19 to 0.69 million messages per second on Intel,
+  from 13.4 to 0.75 on AMD and from 10.5 to 0.55 on ARM64. On Windows it does not fall.
 - The binary layout writes each format string with every message, so its files are no smaller: 463 MB for the
   :ref:`throughput benchmark's messages <benchmarks_throughput:log file size>` against 432 MB of text. The hash layout
   takes 245 MB.
@@ -762,9 +762,9 @@ strong general-purpose choice here:
     disabled statement's arguments and can be compiled out with ``QUILL_COMPILE_ACTIVE_LOG_LEVEL``.
 
 - **Throughput:** its text throughput is first on Linux Intel, second on ARM64 and Windows, behind :ref:`BqLog
-  <benchmarks_library_notes:bqlog>`, and third on AMD, within 4% of BqLog and :ref:`XTR <benchmarks_library_notes:xtr>`.
+  <benchmarks_library_notes:bqlog>`, and on AMD within 4% of BqLog and :ref:`XTR <benchmarks_library_notes:xtr>`.
   Both do less per message: their line layouts are fixed, and neither sorts lines from different threads by time. At
-  these rates more throughput rarely matters: at 5.9 to 7.4 million messages a second on Linux, Quill writes 2.4 to 3 TB
+  these rates more throughput rarely matters: at 5.8 to 7.4 million messages a second on Linux, Quill writes 2.4 to 3 TB
   an hour of the benchmark's lines, about 115 bytes each, so an application that logs anywhere near that rate runs out
   of disk space long before it reaches the logger's limit.
 - **Compact logs:** the same log statements can write a :doc:`compact binary log <compact_logging>`, 1.6 to 2 times
@@ -782,7 +782,7 @@ Another library fits better when:
   :ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>` and :ref:`BqLog
   <benchmarks_library_notes:bqlog>`'s compressed log write more messages a second than Quill's compact log on every
   platform they run on, except MS BinLog with one producer on ARM64. With several producers MS BinLog is far ahead: it
-  copies what each thread logged to the file, and ``bread`` sorts it later. Its files are 1.9 to 3.5 times the size of
+  copies what each thread logged to the file, and ``bread`` sorts it later. Its files are 2 to 3.5 times the size of
   Quill's.
 - **One logging setup must span several languages and platforms**, mobile included:
   :ref:`BqLog <benchmarks_library_notes:bqlog>`.
@@ -798,7 +798,7 @@ Another library fits better when:
 closest to Quill on the calling thread for numbers and strings, and ahead of it in text throughput.
 
 :ref:`CppLogging <benchmarks_library_notes:cpplogging>` does much less work on the calling thread than :ref:`spdlog
-<benchmarks_library_notes:spdlog>`, with a comparable text throughput for one producer: 2.31 against 1.95 million
-messages a second on Linux Intel, 3.43 against 3.70 on AMD, 2.31 against 2.10 on ARM64 and 1.34 against 2.36 on
+<benchmarks_library_notes:spdlog>`, with a comparable text throughput for one producer: 2.31 against 1.89 million
+messages a second on Linux Intel, 3.39 against 3.69 on AMD, 2.30 against 2.08 on ARM64 and 1.31 against 2.02 on
 Windows. It is well behind the fastest libraries in both. Do not use the asynchronous logger of :ref:`lwlog
 <benchmarks_library_notes:lwlog>` until it stops writing wrong values.

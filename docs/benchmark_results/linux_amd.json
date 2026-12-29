@@ -1,5 +1,6 @@
 {
  "stat": "best",
+ "throughput_stat": "median",
  "percentiles": [
   "p50",
   "p75",
@@ -5551,28 +5552,28 @@
     {
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
-     "throughput": 7.59,
-     "elapsed_ms": 526.0,
-     "producers_ms": 526.0,
-     "file_bytes": 561456797,
-     "runs": 3
-    },
-    {
-     "name": "XTR",
-     "url": "https://github.com/choll/xtr",
      "throughput": 7.51,
      "elapsed_ms": 532.0,
      "producers_ms": 532.0,
-     "file_bytes": 467699978,
+     "file_bytes": 561456797,
      "runs": 3
     },
     {
      "name": "Quill",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 7.44,
-     "elapsed_ms": 537.0,
-     "producers_ms": 115.0,
+     "throughput": 7.43,
+     "elapsed_ms": 538.0,
+     "producers_ms": 117.0,
      "file_bytes": 455699976,
+     "runs": 3
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "throughput": 7.43,
+     "elapsed_ms": 538.0,
+     "producers_ms": 538.0,
+     "file_bytes": 467699978,
      "runs": 3
     },
     {
@@ -5587,9 +5588,9 @@
     {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
-     "throughput": 3.7,
-     "elapsed_ms": 1081.0,
-     "producers_ms": 1081.0,
+     "throughput": 3.69,
+     "elapsed_ms": 1085.0,
+     "producers_ms": 1085.0,
      "file_bytes": 455699981,
      "runs": 3
     },
@@ -5605,9 +5606,9 @@
     {
      "name": "CppLogging",
      "url": "https://github.com/chronoxor/CppLogging",
-     "throughput": 3.43,
-     "elapsed_ms": 1165.0,
-     "producers_ms": 1162.0,
+     "throughput": 3.39,
+     "elapsed_ms": 1179.0,
+     "producers_ms": 1177.0,
      "file_bytes": 432206305,
      "runs": 3
     },
@@ -5615,8 +5616,8 @@
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
      "throughput": 3.31,
-     "elapsed_ms": 1207.0,
-     "producers_ms": 1206.0,
+     "elapsed_ms": 1209.0,
+     "producers_ms": 1208.0,
      "file_bytes": 382343638,
      "runs": 3
     },
@@ -5624,8 +5625,8 @@
      "name": "haclog",
      "url": "https://github.com/MuggleWei/haclog",
      "throughput": 1.58,
-     "elapsed_ms": 2536.0,
-     "producers_ms": 2531.0,
+     "elapsed_ms": 2528.0,
+     "producers_ms": 2523.0,
      "file_bytes": 465837348,
      "runs": 3
     },
@@ -5633,17 +5634,17 @@
      "name": "lwlog",
      "url": "https://github.com/ChristianPanov/lwlog",
      "throughput": 1.23,
-     "elapsed_ms": 3249.0,
-     "producers_ms": 3249.0,
+     "elapsed_ms": 3248.0,
+     "producers_ms": 3248.0,
      "file_bytes": 457955699,
      "runs": 3
     },
     {
      "name": "Boost.Log",
      "url": "https://www.boost.org",
-     "throughput": 1.12,
-     "elapsed_ms": 3581.0,
-     "producers_ms": 3581.0,
+     "throughput": 1.11,
+     "elapsed_ms": 3603.0,
+     "producers_ms": 3603.0,
      "file_bytes": 488624301,
      "runs": 3
     }
@@ -5656,25 +5657,25 @@
     {
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
-     "throughput": 7.47,
-     "elapsed_ms": 535.0,
-     "producers_ms": 535.0,
+     "throughput": 7.45,
+     "elapsed_ms": 537.0,
+     "producers_ms": 536.0,
      "file_bytes": 561457019,
      "runs": 3
     },
     {
      "name": "XTR",
      "url": "https://github.com/choll/xtr",
-     "throughput": 7.45,
-     "elapsed_ms": 536.0,
-     "producers_ms": 536.0,
+     "throughput": 7.39,
+     "elapsed_ms": 541.0,
+     "producers_ms": 541.0,
      "file_bytes": 467700197,
      "runs": 3
     },
     {
      "name": "Quill",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 7.23,
+     "throughput": 7.22,
      "elapsed_ms": 553.0,
      "producers_ms": 30.0,
      "file_bytes": 455700192,
@@ -5683,7 +5684,7 @@
     {
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 6.84,
+     "throughput": 6.83,
      "elapsed_ms": 585.0,
      "producers_ms": 38.0,
      "file_bytes": 455700282,
@@ -5701,27 +5702,27 @@
     {
      "name": "Reckless",
      "url": "https://github.com/mattiasflodin/reckless",
-     "throughput": 3.29,
-     "elapsed_ms": 1216.0,
-     "producers_ms": 1216.0,
+     "throughput": 3.28,
+     "elapsed_ms": 1217.0,
+     "producers_ms": 1217.0,
      "file_bytes": 382343740,
      "runs": 3
     },
     {
      "name": "CppLogging",
      "url": "https://github.com/chronoxor/CppLogging",
-     "throughput": 3.2,
-     "elapsed_ms": 1249.0,
-     "producers_ms": 1247.0,
+     "throughput": 3.18,
+     "elapsed_ms": 1256.0,
+     "producers_ms": 1254.0,
      "file_bytes": 432206443,
      "runs": 3
     },
     {
      "name": "spdlog",
      "url": "https://github.com/gabime/spdlog",
-     "throughput": 1.84,
-     "elapsed_ms": 2168.0,
-     "producers_ms": 2168.0,
+     "throughput": 1.78,
+     "elapsed_ms": 2240.0,
+     "producers_ms": 2240.0,
      "file_bytes": 455700203,
      "runs": 3
     },
@@ -5729,8 +5730,8 @@
      "name": "haclog",
      "url": "https://github.com/MuggleWei/haclog",
      "throughput": 1.5,
-     "elapsed_ms": 2660.0,
-     "producers_ms": 2649.0,
+     "elapsed_ms": 2663.0,
+     "producers_ms": 2652.0,
      "file_bytes": 465837567,
      "runs": 3
     },
@@ -5738,8 +5739,8 @@
      "name": "Boost.Log",
      "url": "https://www.boost.org",
      "throughput": 1.24,
-     "elapsed_ms": 3218.0,
-     "producers_ms": 1203.0,
+     "elapsed_ms": 3233.0,
+     "producers_ms": 1207.0,
      "file_bytes": 488624490,
      "runs": 3
     },
@@ -5761,16 +5762,16 @@
     {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
-     "throughput": 24.86,
-     "elapsed_ms": 160.0,
-     "producers_ms": 160.0,
-     "file_bytes": 237506048,
+     "throughput": 24.83,
+     "elapsed_ms": 161.0,
+     "producers_ms": 161.0,
+     "file_bytes": 236392430,
      "runs": 3
     },
     {
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
-     "throughput": 22.78,
+     "throughput": 22.75,
      "elapsed_ms": 175.0,
      "producers_ms": 174.0,
      "file_bytes": 94054669,
@@ -5779,7 +5780,7 @@
     {
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
-     "throughput": 16.09,
+     "throughput": 16.08,
      "elapsed_ms": 248.0,
      "producers_ms": 248.0,
      "file_bytes": 113446589,
@@ -5788,18 +5789,18 @@
     {
      "name": "Quill - Compact Log",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 14.27,
+     "throughput": 14.25,
      "elapsed_ms": 280.0,
      "producers_ms": 116.0,
-     "file_bytes": 87349306,
+     "file_bytes": 87349464,
      "runs": 3
     },
     {
      "name": "CppLogging",
      "url": "https://github.com/chronoxor/CppLogging",
-     "throughput": 13.58,
-     "elapsed_ms": 294.0,
-     "producers_ms": 294.0,
+     "throughput": 13.44,
+     "elapsed_ms": 297.0,
+     "producers_ms": 297.0,
      "file_bytes": 463315404,
      "runs": 3
     }
@@ -5812,17 +5813,17 @@
     {
      "name": "MS BinLog",
      "url": "https://github.com/Morgan-Stanley/binlog",
-     "throughput": 131.76,
-     "elapsed_ms": 30.0,
-     "producers_ms": 30.0,
-     "file_bytes": 180191600,
+     "throughput": 62.6,
+     "elapsed_ms": 63.0,
+     "producers_ms": 63.0,
+     "file_bytes": 192331969,
      "runs": 3
     },
     {
      "name": "PlatformLab NanoLog",
      "url": "https://github.com/PlatformLab/NanoLog",
-     "throughput": 22.64,
-     "elapsed_ms": 176.0,
+     "throughput": 22.58,
+     "elapsed_ms": 177.0,
      "producers_ms": 175.0,
      "file_bytes": 94059002,
      "runs": 3
@@ -5830,27 +5831,27 @@
     {
      "name": "BqLog",
      "url": "https://github.com/Tencent/BqLog",
-     "throughput": 16.39,
+     "throughput": 16.33,
      "elapsed_ms": 244.0,
-     "producers_ms": 243.0,
-     "file_bytes": 113435225,
+     "producers_ms": 244.0,
+     "file_bytes": 113434684,
      "runs": 3
     },
     {
      "name": "Quill - Compact Log",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 12.37,
+     "throughput": 12.36,
      "elapsed_ms": 323.0,
      "producers_ms": 30.0,
-     "file_bytes": 93962896,
+     "file_bytes": 93962358,
      "runs": 3
     },
     {
      "name": "CppLogging",
      "url": "https://github.com/chronoxor/CppLogging",
-     "throughput": 0.83,
-     "elapsed_ms": 4816.0,
-     "producers_ms": 4816.0,
+     "throughput": 0.75,
+     "elapsed_ms": 5313.0,
+     "producers_ms": 5313.0,
      "file_bytes": 463315566,
      "runs": 3
     }
