@@ -60,9 +60,9 @@ which compiles ``2000`` auto-generated log statements with varied argument types
            - ``16.67 MB``
 
 **Shared code between log statements:** Quill's macros pass the call-site metadata (file, line, format string and
-tags) as a ``MacroMetadata`` argument rather than as part of a template, so log statements with the same argument
-types share one ``log_statement`` instantiation. This is one of the ways Quill keeps the compile time of files that
-log low.
+tags) as a ``MacroMetadata`` argument rather than as part of a template, so log statements with the same number of
+fields and the same argument types share one ``log_statement`` instantiation. This is one of the ways Quill keeps
+the compile time of files that log low.
 
 Compile-Time Profiles
 ---------------------

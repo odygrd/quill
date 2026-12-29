@@ -15,8 +15,7 @@ Performance Trade-offs
 
 **Close to the macros in speed:** with C++20, a call whose format string is a string literal and that has no
 tags. The format string and the source location of the call are measured and scanned at compile time, and the
-record refers to them instead of copying them. As with the macros, the format string is not validated at compile
-time, see :doc:`FAQ <faq>`.
+record refers to them instead of copying them.
 
 **Slower:** the calls that copy the format string and the tags into the queue each time instead, which costs
 more on the calling thread and on the backend:
@@ -46,6 +45,8 @@ The functions also differ from the macros in these ways:
    ``check_runtime_log_level = false``, which the functions ignore. See :doc:`log_levels`.
 3. **Null-logger check:** a null logger makes the call a no-op, useful when a logger may be uninitialized. (Macros
    become no-ops in other ways, e.g. with the log level set to ``None``.)
+4. **Missing arguments:** the macros do not compile with more ``{}`` fields than arguments, while the functions
+   report it at run time, see :ref:`the FAQ <faq:what happens if my format string is invalid?>`.
 
 For performance-critical logging paths, the macros are recommended.
 

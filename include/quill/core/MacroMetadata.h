@@ -51,6 +51,22 @@ QUILL_NODISCARD constexpr std::string_view c_string_view(char const* str) noexce
 }
 
 /**
+ * @return true if a JSON string escapes a '"' or '\\' of `str`, which ends with a null character. In a
+ * constant evaluation a loop over the characters costs far more than the builtin, see c_string_view()
+ */
+QUILL_NODISCARD constexpr bool needs_json_escape(char const* str, size_t size) noexcept
+{
+#if defined(__GNUC__) || defined(__clang__)
+  if (__builtin_constant_p(__builtin_strchr(str, '"') == nullptr))
+  {
+    return (__builtin_strchr(str, '"') != nullptr) || (__builtin_strchr(str, '\\') != nullptr);
+  }
+#endif
+  return (std::char_traits<char>::find(str, size, '"') != nullptr) ||
+    (std::char_traits<char>::find(str, size, '\\') != nullptr);
+}
+
+/**
  * @return true in a constant evaluation, e.g. the one of the metadata of a logging macro, and
  * false at run time, also where the compiler cannot tell: a scan can then find a fact only at
  * compile time without costing the metadata that is constructed at run time
@@ -265,6 +281,13 @@ public:
     _format_flags = static_cast<uint8_t>(_format_flags | _temporary_flag);
   }
 
+  /**
+   * @return the number of fields of message_format() that take the next argument, e.g. "{}",
+   * "{:.2f}" or "{name}". It is found only for metadata constructed at compile time, and leaves out
+   * the fields with an index and the ones inside a field, e.g. the width in "{:{}}"
+   */
+  QUILL_NODISCARD constexpr uint8_t num_fields() const noexcept { return _num_fields; }
+
   QUILL_NODISCARD Event event() const noexcept { return _event; }
 
   QUILL_NODISCARD bool is_rate_limited() const noexcept { return _is_rate_limited; }
@@ -316,7 +339,7 @@ public:
       _log_level(log_level),
       _event(event),
       _is_rate_limited(is_rate_limited),
-      _format_flags(_scan_format(message_format))
+      _format_flags(_scan_format(message_format, _num_fields))
   {
   }
 
@@ -331,21 +354,23 @@ private:
 
   /**
    * Detect named arguments, formats with only "{}" fields and formats without braces in one
-   * pass. For positional formats, also check for printable ASCII. Check JSON safety only at
-   * compile time, as the macro-free functions can construct metadata for every record.
+   * pass. For positional formats, also check for printable ASCII. Check JSON safety and count the
+   * fields only at compile time, as the macro-free functions can construct metadata for every record.
    */
-  QUILL_NODISCARD static constexpr uint8_t _scan_format(std::string_view fmt) noexcept
+  QUILL_NODISCARD static constexpr uint8_t _scan_format(std::string_view fmt, uint8_t& num_fields) noexcept
   {
     // Index the characters through a pointer: a constant evaluation calls each std::string_view
     // member as a function, for every character of every log statement
     char const* const data = fmt.data();
     size_t const size = fmt.size();
     // Not const: the initializer of a const bool is itself a constant evaluation, where
-    // is_constant_evaluated() is always true. It starts false at run time, which never looks for it
-    bool is_json_safe{detail::is_constant_evaluated()};
+    // is_constant_evaluated() is always true
+    bool is_compile_time{detail::is_constant_evaluated()};
+    bool const is_json_safe = is_compile_time && !detail::needs_json_escape(data, size);
     bool has_named_args{false};
     uint8_t field_flags{_only_empty_fields_flag | _no_braces_flag};
     bool is_printable_ascii{true};
+    size_t depth{0};
     size_t pos{0};
 
     while (pos < size)
@@ -357,11 +382,6 @@ private:
       // costs much more in a constant evaluation, which runs for every log statement
       if ((c >= ' ') && (c < '{'))
       {
-        // The JSON sinks escape these two
-        if (is_json_safe && ((c == '"') || (c == '\\')))
-        {
-          is_json_safe = false;
-        }
         continue;
       }
 
@@ -369,6 +389,11 @@ private:
       {
         // A '}' that does not close a "{}" field, escaped or not
         field_flags = 0;
+
+        if (depth != 0)
+        {
+          --depth;
+        }
         continue;
       }
 
@@ -390,6 +415,11 @@ private:
       {
         field_flags &= _only_empty_fields_flag;
         ++pos;
+
+        if (is_compile_time && (depth == 0))
+        {
+          ++num_fields;
+        }
         continue;
       }
 
@@ -397,9 +427,24 @@ private:
 
       if (fc == '{')
       {
-        // this means first '{' was escaped, so we ignore both of them
+        // this means first '{' was escaped, so we ignore both of them. Inside a field their meaning
+        // depends on its formatter: expect a '}' for each, to count too few fields and never too many
         ++pos;
+
+        if (depth != 0)
+        {
+          depth += 2;
+        }
         continue;
+      }
+
+      if (is_compile_time)
+      {
+        if ((depth == 0) && ((fc < '0') || (fc > '9')))
+        {
+          ++num_fields;
+        }
+        ++depth;
       }
 
       // Scan on from the first character instead of skipping to the closing '}', so a nested field
@@ -407,13 +452,14 @@ private:
       if ((fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z') || (fc == '_') ||
           (static_cast<unsigned char>(fc) >= 0x80))
       {
-        // At run time, or after a '"' or '\\'
-        if (!is_json_safe)
+        // The first one is enough at run time
+        if (!is_compile_time)
         {
           return _named_args_flag;
         }
 
-        // Scan on for the JSON sinks, which write the format string of a named args message
+        // Scan on for the number of fields, and for the JSON sinks, which write the format string
+        // of a named args message
         has_named_args = true;
       }
     }
@@ -486,6 +532,7 @@ private:
   LogLevel _log_level{LogLevel::None};
   Event _event{Event::None};
   bool _is_rate_limited{false};
+  uint8_t _num_fields{0};
   uint8_t _format_flags{0};
 };
 

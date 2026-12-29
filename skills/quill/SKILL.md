@@ -173,8 +173,9 @@ Details: the first five in [references/runtime.md](references/runtime.md), the l
    clock never change: `Frontend::remove_logger_blocking(logger)` while the backend runs, then
    create it again.
 4. The macros do not check the logger: a null or removed `Logger*` crashes.
-5. Format strings are literals with `{}`. `%d` is printed as it is. They are checked on the backend,
-   not by the compiler: a mismatch prints `[Could not format log statement ...]` at run time.
+5. Format strings are literals with `{}`. `%d` is printed as it is. In the macros, more `{}` than
+   arguments is a compile error. The rest, e.g. a wrong format spec, and any mistake in a macro-free
+   or `LOG_DYNAMIC` call prints `[Could not format log statement ...]` at run time.
 6. `Missing Codec for Type` means the argument needs a row of the Arguments table;
    `Missing Formatter for Type` means its formatter or `format_as` is missing.
 7. Never log inside a formatter, a codec, a copy constructor used by a codec, or a user clock. A
