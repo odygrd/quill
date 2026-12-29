@@ -345,8 +345,9 @@ TEST_CASE("bytes_of_a_segment_are_escaped_anywhere_in_a_record")
     }
 
     // The time since the last record is the first byte, and the types of the arguments the second
+    uint32_t const value_bits{0x40510D0Eu};
     float value;
-    std::memcpy(&value, "\x0E\x0D\x51\x40", sizeof(value));
+    std::memcpy(&value, &value_bits, sizeof(value));
 
     Record const record{two_fields, 7u, value};
     sink.write_log(record.record);

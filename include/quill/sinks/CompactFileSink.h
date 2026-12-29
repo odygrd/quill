@@ -661,8 +661,9 @@ private:
 
   static void _append_fixed(std::string& out, uint64_t value)
   {
-    char buffer[sizeof(value)];
-    std::memcpy(buffer, &value, sizeof(value));
+    uint64_t const file_value = detail::to_little_endian(value);
+    char buffer[sizeof(file_value)];
+    std::memcpy(buffer, &file_value, sizeof(file_value));
     out.append(buffer, sizeof(buffer));
   }
 

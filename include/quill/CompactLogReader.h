@@ -329,7 +329,7 @@ private:
       {
         std::memcpy(&value, text.data(), text.size());
       }
-      return value;
+      return detail::to_little_endian(value);
     }
 
     QUILL_NODISCARD std::string_view string() noexcept { return bytes(varint()); }

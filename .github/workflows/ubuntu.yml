@@ -223,3 +223,32 @@ jobs:
           ctest --build-config ${{matrix.build_type}} ${{matrix.ctest_options}} --parallel $threads --output-on-failure
         env:
           CTEST_OUTPUT_ON_FAILURE: True
+
+  # The compact log files are little endian on every machine
+  big-endian:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install the s390x compiler and emulator
+        run: sudo apt-get update && sudo apt-get install -y g++-s390x-linux-gnu qemu-user
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17 -DQUILL_BUILD_TESTS=ON \
+            -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=s390x -DCMAKE_CXX_COMPILER=s390x-linux-gnu-g++ \
+            -DCMAKE_CROSSCOMPILING_EMULATOR="qemu-s390x;-L;/usr/s390x-linux-gnu"
+
+      - name: Build
+        run: |
+          cmake --build build --parallel --target TEST_CompactFileSink TEST_CompactFileSinkFilters \
+            TEST_CompactFileSinkLogging TEST_RotatingCompactFileSink
+
+      - name: Test
+        working-directory: build/build/test
+        run: |
+          for test in TEST_*; do
+            qemu-s390x -L /usr/s390x-linux-gnu ./"$test"
+          done
