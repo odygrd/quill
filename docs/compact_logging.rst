@@ -298,7 +298,8 @@ Good to Know
 - **Rotation.** ``RotatingCompactFileSink``, from ``quill/sinks/RotatingCompactFileSink.h``, takes a
   ``RotatingFileSinkConfig``. Each file can be read without the others.
 - **After a crash.** Every record that reached the file is read. A record that was cut short is skipped, and a file
-  opened again with mode ``a`` continues after it.
+  opened again with mode ``a`` continues after it. When a power cut left zeros at the end of the file, the last record
+  before them can be skipped too, as it may have lost its end.
 - **Not written.** The sink ignores the pattern of the logger, :ref:`LOG_BINARY <binary_protocols:binary protocols>`
   records and metrics. A file header, a write buffer size of 0 and ``FileEventNotifier::before_write`` throw a
   ``QuillError``.

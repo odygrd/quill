@@ -449,6 +449,27 @@ TEST_CASE("record_fields_round_trip")
 }
 
 /***/
+TEST_CASE("record_without_a_thread_id_and_a_logger_name")
+{
+  // As a sink of the user can write it, e.g. a summary of other records
+  static constexpr char const* filename = "compact_file_sink_no_thread.qlog";
+
+  {
+    CompactFileSink sink{filename, make_config()};
+    Record record{one_field, 1};
+    record.record.thread_id = std::string_view{};
+    record.record.logger_name = std::string_view{};
+    sink.write_log(record.record);
+    write_value(sink, 2);
+    sink.flush_sink(SinkFlushReason::Final);
+  }
+
+  REQUIRE_EQ(read_messages(filename), numbered_messages(1, 2));
+
+  testing::remove_file(filename);
+}
+
+/***/
 TEST_CASE("mdc_fields_with_the_same_text_are_different")
 {
   static constexpr char const* filename = "compact_file_sink_mdc.qlog";
@@ -838,6 +859,51 @@ TEST_CASE("read_a_file_that_is_cut_short")
 
   testing::remove_file(filename);
   testing::remove_file(cut_filename);
+}
+
+/***/
+TEST_CASE("read_a_file_that_ends_with_zeros")
+{
+  // As some file systems leave a file after a power cut
+  static constexpr char const* filename = "compact_file_sink_zeros.qlog";
+
+  {
+    CompactFileSink sink{filename, make_config()};
+
+    for (int i = 1; i <= 3; ++i)
+    {
+      write_value(sink, i * 1000);
+      write_value(sink, std::string(20, 'x'));
+      write_value(sink, 1.0 / i);
+    }
+    sink.flush_sink(SinkFlushReason::Final);
+  }
+
+  std::string const content = read_file(filename);
+  std::vector<std::string> const messages = read_messages(filename);
+  REQUIRE_EQ(messages.size(), 9);
+
+  for (size_t size = detail::compact_segment_header_size; size <= content.size(); ++size)
+  {
+    write_file(filename, content.substr(0, size));
+    std::vector<std::string> expected_messages = read_messages(filename);
+
+    write_file(filename, content.substr(0, size) + std::string(500, '\0'));
+    REQUIRE_EQ(read_messages(filename), expected_messages);
+
+    // The application starts again
+    {
+      CompactFileSink sink{filename, make_config('a')};
+      write_value(sink, 1);
+      write_value(sink, 2);
+      sink.flush_sink(SinkFlushReason::Final);
+    }
+
+    expected_messages.insert(expected_messages.end(), {"value 1", "value 2"});
+    REQUIRE_EQ(read_messages(filename), expected_messages);
+  }
+
+  testing::remove_file(filename);
 }
 
 /***/

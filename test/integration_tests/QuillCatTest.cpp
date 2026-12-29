@@ -12,6 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -37,6 +39,7 @@ TEST_CASE("quill_cat")
 #else
   static constexpr char const* filename = "quill_cat.qlog";
   static constexpr char const* large_filename = "quill_cat_large.qlog";
+  static constexpr char const* cut_filename = "quill_cat_cut.qlog";
   static constexpr char const* output_filename = "quill_cat_output.log";
   static constexpr int message_count{1000};
 
@@ -127,6 +130,21 @@ TEST_CASE("quill_cat")
   // From the standard input
   REQUIRE_EQ(run("--raw -p \"%(message)\" - <"), raw_lines);
 
+  // Two runs, the first one without the last byte of its last record, as after a power cut. The
+  // first 64 KiB that quill-cat reads end after one byte of the header of the second run
+  {
+    std::ifstream file{filename, std::ios::binary};
+    std::string const bytes{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
+    REQUIRE_LT(bytes.size(), 65536);
+
+    std::ofstream cut_file{cut_filename, std::ios::binary};
+    cut_file << std::string(65536 - bytes.size(), 'x') << bytes.substr(0, bytes.size() - 1) << bytes;
+  }
+
+  std::vector<std::string> two_runs{raw_lines.begin(), raw_lines.end() - 1};
+  two_runs.insert(two_runs.end(), raw_lines.begin(), raw_lines.end());
+  REQUIRE_EQ(run_with_file("--raw -p \"%(message)\" - <", cut_filename), two_runs);
+
   // The default pattern has the time, the thread and the source location too
   REQUIRE(testing::file_contains(run(""), std::string{"QuillCatTest.cpp:"}));
 
@@ -176,6 +194,7 @@ TEST_CASE("quill_cat")
 
   testing::remove_file(filename);
   testing::remove_file(large_filename);
+  testing::remove_file(cut_filename);
   testing::remove_file(output_filename);
 #endif
 }

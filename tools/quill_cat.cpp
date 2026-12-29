@@ -7,6 +7,7 @@
  */
 #include "quill/CompactLogReader.h"
 #include "quill/backend/BackendOptions.h"
+#include "quill/backend/CompactLogFormat.h"
 #include "quill/backend/PatternFormatter.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/Common.h"
@@ -540,6 +541,20 @@ bool print_file(std::string const& filename, Options const& options, Printer& pr
   return report_unread_bytes(reader, filename.c_str(), progress);
 }
 
+/** @return how many bytes at the end can be the first ones of the header of the next segment */
+size_t header_start_size(std::string_view bytes)
+{
+  std::string_view const magic{quill::detail::compact_log_magic};
+  size_t size = (std::min)(bytes.size(), magic.size() - 1);
+
+  while (bytes.substr(bytes.size() - size) != magic.substr(0, size))
+  {
+    --size;
+  }
+
+  return size;
+}
+
 bool print_standard_input(Options const& options, Printer& printer)
 {
 #if defined(_WIN32)
@@ -548,6 +563,7 @@ bool print_standard_input(Options const& options, Printer& printer)
 
   quill::CompactLogReader reader{options.check_printable_char};
   std::array<char, 65536> buffer;
+  std::string bytes;
   Progress progress;
 
   while (!progress.is_past_until)
@@ -569,9 +585,19 @@ bool print_standard_input(Options const& options, Printer& printer)
       break;
     }
 
-    reader.append(std::string_view{buffer.data(), static_cast<size_t>(size)});
+    bytes.append(buffer.data(), static_cast<size_t>(size));
+
+    // A record that a crash cut short must not be completed with the first bytes of the next
+    // header. Only after a full read, which has more after it: a record can end in the same bytes
+    bool const is_full = static_cast<size_t>(size) == buffer.size();
+    size_t const complete_size = bytes.size() - (is_full ? header_start_size(bytes) : 0);
+    reader.append(std::string_view{bytes}.substr(0, complete_size));
+    bytes.erase(0, complete_size);
     print_records(reader, options, printer, progress);
   }
+
+  reader.append(bytes);
+  print_records(reader, options, printer, progress);
 
   return report_unread_bytes(reader, "the standard input", progress);
 }

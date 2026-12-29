@@ -267,14 +267,6 @@ private:
     uint32_t flush_count{0};
   };
 
-  /** The last context found for the thread and the logger at these addresses */
-  struct ContextSlot
-  {
-    char const* thread_id{nullptr};
-    char const* logger_name{nullptr};
-    Context const* context{nullptr};
-  };
-
   static constexpr size_t site_slot_count{4096};
   static constexpr size_t context_slot_count{64};
   static constexpr size_t max_known_contexts{1024}; /**< Then they are forgotten, and defined again when needed */
@@ -561,17 +553,16 @@ private:
   /** Makes the context of the record the current one, which the following records are of */
   void _use_context(LogRecord const& record)
   {
-    ContextSlot& slot =
+    Context const*& context =
       _context_slots[(_hash(record.thread_id.data()) ^ _hash(record.logger_name.data())) % context_slot_count];
 
     bool is_new{false};
-    if (slot.thread_id != record.thread_id.data() ||
-        slot.logger_name != record.logger_name.data() || !slot.context->matches(record))
+    if (!context || !context->matches(record))
     {
-      slot = ContextSlot{record.thread_id.data(), record.logger_name.data(), &_find_context(record, is_new)};
+      context = &_find_context(record, is_new);
     }
 
-    _context = slot.context;
+    _context = context;
 
     if (!is_new)
     {
@@ -694,7 +685,7 @@ private:
   Context const* _context{nullptr}; /**< The context of the last record */
   std::string _definitions;         /**< Written before the next record */
   std::unique_ptr<SiteSlot[]> _site_slots;
-  std::array<ContextSlot, context_slot_count> _context_slots{};
+  std::array<Context const*, context_slot_count> _context_slots{}; /**< The last one of a thread and a logger */
   std::unordered_map<std::string, Site> _sites;
   std::unordered_map<std::string, Context> _contexts;
   std::string _key;
