@@ -253,6 +253,8 @@ Changes what still compiles but works differently.
 - Quill compiles with GCC's and Clang's `-fno-exceptions` without defining `QUILL_NO_EXCEPTIONS`.
 - clang-tidy's `misc-include-cleaner` and include-what-you-use accept code that includes only Quill's public headers,
   e.g. `quill/Backend.h` for `quill::BackendOptions`. ([#1063](https://github.com/odygrd/quill/issues/1063))
+- `LOG_INFO` and the other macros no longer trigger `cppcoreguidelines-pro-bounds-array-to-pointer-decay` of clang-tidy
+  17 and older.
 
 ### Performance
 

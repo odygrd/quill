@@ -407,6 +407,19 @@ Compile error when logging an STL container
 Include the matching codec header, e.g. ``quill/std/Map.h`` for ``std::map``. Nested containers need headers
 for every layer. See the :ref:`vector-of-pairs example <recipes:logging nested stl library types>`.
 
+Clang-Tidy warns about my log statements
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Each log statement adds to the count of ``readability-function-cognitive-complexity``, and
+``bugprone-lambda-function-name`` reports each one inside a lambda, where ``%(caller_function)`` is ``operator()``.
+With Clang-Tidy 18 or later, both checks can ignore macros:
+
+.. code-block:: yaml
+
+    CheckOptions:
+      readability-function-cognitive-complexity.IgnoreMacros: true
+      bugprone-lambda-function-name.IgnoreMacros: true
+
 Application hangs on shutdown
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
