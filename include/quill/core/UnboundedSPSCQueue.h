@@ -213,11 +213,13 @@ public:
    */
   QUILL_NODISCARD QUILL_ATTRIBUTE_HOT ReadResult prepare_read()
   {
-    ReadResult read_result{_consumer->bounded_queue.prepare_read()};
+    // Each return creates the result in place. A local that only some of them return is copied
+    // by MSVC, and the copy stalls on store forwarding
+    std::byte* const read_pos = _consumer->bounded_queue.prepare_read();
 
-    if (read_result.read_pos != nullptr)
+    if (read_pos != nullptr)
     {
-      return read_result;
+      return ReadResult{read_pos};
     }
 
     // the buffer is empty check if another buffer exists
@@ -229,7 +231,7 @@ public:
     }
 
     // Queue is empty and no new queue exists
-    return read_result;
+    return ReadResult{nullptr};
   }
 
   /**

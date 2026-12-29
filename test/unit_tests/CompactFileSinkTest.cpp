@@ -597,6 +597,43 @@ TEST_CASE("metadata_at_a_reused_address")
 }
 
 /***/
+TEST_CASE("more_statements_than_the_sink_remembers")
+{
+  static constexpr char const* filename = "compact_file_sink_many_statements.qlog";
+  static constexpr size_t statement_count{5000};
+
+  std::vector<std::string> formats;
+  std::vector<MacroMetadata> statements;
+  formats.reserve(statement_count);
+  statements.reserve(statement_count);
+
+  for (size_t i = 0; i < statement_count; ++i)
+  {
+    formats.push_back("statement " + std::to_string(i) + " value {}");
+    statements.emplace_back("reader.cpp:4", "read", formats.back().c_str(), nullptr, LogLevel::Info,
+                            MacroMetadata::Event::Log);
+  }
+
+  std::vector<std::string> expected_messages;
+
+  {
+    CompactFileSink sink{filename, make_config()};
+
+    // Each statement logs again after others with the same place in the table of the sink
+    for (size_t i = 0; i < 4 * statement_count; ++i)
+    {
+      size_t const statement = (i * 7) % statement_count;
+      sink.write_log(Record{statements[statement], i}.record);
+      expected_messages.push_back("statement " + std::to_string(statement) + " value " + std::to_string(i));
+    }
+    sink.flush_sink(SinkFlushReason::Final);
+  }
+
+  REQUIRE_EQ(read_messages(filename), expected_messages);
+  testing::remove_file(filename);
+}
+
+/***/
 TEST_CASE("log_level_names_of_a_backend_that_starts_again")
 {
   static constexpr char const* filename = "compact_file_sink_level_names.qlog";

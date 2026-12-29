@@ -254,7 +254,10 @@ private:
     uint32_t id{0};
   };
 
-  /** The last site found for a log statement. The site of a macro is only compared after a flush */
+  /**
+   * The last site found for a log statement. The site of a macro is only compared after a flush.
+   * A statement is in the slot of its hash, or in the one next to it when another one has that
+   */
   struct SiteSlot
   {
     MacroMetadata const* metadata{nullptr}; /**< null for MacroMetadata::is_temporary() */
@@ -391,17 +394,23 @@ private:
 
     if (QUILL_LIKELY(has_segment))
     {
-      SiteSlot const& slot = _site_slots[_hash(record.log_metadata) % site_slot_count];
+      size_t const index = _hash(record.log_metadata) % site_slot_count;
+      SiteSlot const* slot = &_site_slots[index];
 
-      if (QUILL_LIKELY(slot.metadata == record.log_metadata &&
-                       slot.signature == payload.signature && slot.flush_count == _flush_count))
+      if (QUILL_UNLIKELY(slot->metadata != record.log_metadata))
+      {
+        slot = &_site_slots[index ^ 1u];
+      }
+
+      if (QUILL_LIKELY(slot->metadata == record.log_metadata &&
+                       slot->signature == payload.signature && slot->flush_count == _flush_count))
       {
         if (!_context->matches(record))
         {
           _change_context(record);
         }
 
-        return slot.site_id;
+        return slot->site_id;
       }
     }
 
@@ -419,8 +428,16 @@ private:
     _segment_file_state = 0;
 
     MacroMetadata const* const metadata = record.log_metadata;
-    size_t const hash = metadata->is_temporary() ? _hash_strings(*metadata) : _hash(metadata);
-    SiteSlot& slot = _site_slots[hash % site_slot_count];
+    MacroMetadata const* const slot_metadata = metadata->is_temporary() ? nullptr : metadata;
+    size_t index = (metadata->is_temporary() ? _hash_strings(*metadata) : _hash(metadata)) % site_slot_count;
+
+    // Two statements that share a slot would replace each other for every record
+    if (_site_slots[index].site && _site_slots[index].metadata != slot_metadata)
+    {
+      index ^= 1u;
+    }
+
+    SiteSlot& slot = _site_slots[index];
 
     if (!slot.site || slot.signature != payload.signature || !slot.site->matches(record))
     {
@@ -428,7 +445,7 @@ private:
       slot.site_id = slot.site->id;
       slot.signature = payload.signature;
     }
-    slot.metadata = metadata->is_temporary() ? nullptr : metadata;
+    slot.metadata = slot_metadata;
     slot.flush_count = _flush_count;
 
     if (!_context || !_context->matches(record))
@@ -474,7 +491,7 @@ private:
     MacroMetadata const& metadata = *record.log_metadata;
     bool const has_message = signature == message_signature;
 
-    unsigned flags{0};
+    uint32_t flags{0};
 
     if (metadata.is_rate_limited())
     {
