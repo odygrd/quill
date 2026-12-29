@@ -47,66 +47,49 @@
  * the share of warm-up unchanged.
  */
 #if defined(BENCH_SCENARIO_SINGLE)
-  #define THREAD_LIST_COUNT                                                                        \
-    std::vector<int32_t> { 1, 4 }
+  #define THREAD_LIST_COUNT std::vector<int32_t>{1, 4}
   #define ITERATIONS                                                                               \
     std::size_t { 100'000 / QUILL_BENCH_DIVISOR }
-  #define MESSAGES_PER_ITERATION                                                                   \
-    std::size_t { 1 }
+  #define MESSAGES_PER_ITERATION std::size_t{1}
   #define WARMUP_ITERATIONS                                                                        \
     std::size_t { 1'000 / QUILL_BENCH_DIVISOR }
-  #define MIN_WAIT_DURATION                                                                        \
-    std::chrono::microseconds { 100 }
-  #define MAX_WAIT_DURATION                                                                        \
-    std::chrono::microseconds { 300 }
+  #define MIN_WAIT_DURATION std::chrono::microseconds{100}
+  #define MAX_WAIT_DURATION std::chrono::microseconds{300}
 #elif defined(BENCH_SCENARIO_COLD)
-  #define THREAD_LIST_COUNT                                                                        \
-    std::vector<int32_t> { 1 }
+  #define THREAD_LIST_COUNT std::vector<int32_t>{1}
   #define ITERATIONS                                                                               \
     std::size_t { 20'000 / QUILL_BENCH_DIVISOR }
-  #define MESSAGES_PER_ITERATION                                                                   \
-    std::size_t { 1 }
+  #define MESSAGES_PER_ITERATION std::size_t{1}
   #define WARMUP_ITERATIONS                                                                        \
     std::size_t { 500 / QUILL_BENCH_DIVISOR }
   // The cache sweep before every sample already takes longer than this
-  #define MIN_WAIT_DURATION                                                                        \
-    std::chrono::microseconds { 100 }
-  #define MAX_WAIT_DURATION                                                                        \
-    std::chrono::microseconds { 100 }
+  #define MIN_WAIT_DURATION std::chrono::microseconds{100}
+  #define MAX_WAIT_DURATION std::chrono::microseconds{100}
   #define BENCH_COLD_CACHE
 #elif defined(BENCH_SCENARIO_DISABLED)
-  #define THREAD_LIST_COUNT                                                                        \
-    std::vector<int32_t> { 1 }
+  #define THREAD_LIST_COUNT std::vector<int32_t>{1}
   #define ITERATIONS                                                                               \
     std::size_t { 20'000 / QUILL_BENCH_DIVISOR }
-  #define MESSAGES_PER_ITERATION                                                                   \
-    std::size_t { 1 }
+  #define MESSAGES_PER_ITERATION std::size_t{1}
   #define WARMUP_ITERATIONS                                                                        \
     std::size_t { 500 / QUILL_BENCH_DIVISOR }
-  #define MIN_WAIT_DURATION                                                                        \
-    std::chrono::microseconds { 100 }
-  #define MAX_WAIT_DURATION                                                                        \
-    std::chrono::microseconds { 100 }
+  #define MIN_WAIT_DURATION std::chrono::microseconds{100}
+  #define MAX_WAIT_DURATION std::chrono::microseconds{100}
   // Calls per sample of the hot measurement, the disabled check is too short to time one call
-  #define DISABLED_HOT_CALLS                                                                       \
-    std::size_t { 1'000 }
+  #define DISABLED_HOT_CALLS std::size_t{1'000}
 #else
   #define BENCH_SCENARIO_BURST
-  #define THREAD_LIST_COUNT                                                                        \
-    std::vector<int32_t> { 1, 4 }
+  #define THREAD_LIST_COUNT std::vector<int32_t>{1, 4}
   #define ITERATIONS                                                                               \
     std::size_t { 10'000 / QUILL_BENCH_DIVISOR }
   // Messages per sample, per thread
-  #define MESSAGES_PER_ITERATION                                                                   \
-    std::size_t { 20 }
+  #define MESSAGES_PER_ITERATION std::size_t{20}
   #define WARMUP_ITERATIONS                                                                        \
     std::size_t { 100 / QUILL_BENCH_DIVISOR }
   // Give the backend time to catch up between bursts. Sustained throughput is measured by the
   // backend_throughput benchmarks.
-  #define MIN_WAIT_DURATION                                                                        \
-    std::chrono::microseconds { 2000 }
-  #define MAX_WAIT_DURATION                                                                        \
-    std::chrono::microseconds { 2200 }
+  #define MIN_WAIT_DURATION std::chrono::microseconds{2000}
+  #define MAX_WAIT_DURATION std::chrono::microseconds{2200}
 #endif
 
 inline char const* bench_scenario_name() noexcept

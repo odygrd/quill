@@ -4130,8 +4130,7 @@ TEST_CASE("rotating_file_sink_invalid_params")
 {
   fs::path const filename = "rotating_file_sink_invalid_params.log";
 #if !defined(QUILL_NO_EXCEPTIONS)
-  REQUIRE_THROWS(RotatingFileSink{filename,
-                                  []()
+  REQUIRE_THROWS(RotatingFileSink{filename, []()
                                   {
                                     RotatingFileSinkConfig cfg;
                                     cfg.set_rotation_max_file_size(128);
@@ -4143,8 +4142,7 @@ TEST_CASE("rotating_file_sink_invalid_params")
   REQUIRE_FALSE(fs::exists(filename));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-  REQUIRE_THROWS(RotatingFileSink{filename,
-                                  []()
+  REQUIRE_THROWS(RotatingFileSink{filename, []()
                                   {
                                     RotatingFileSinkConfig cfg;
                                     cfg.set_rotation_frequency_and_interval('Z', 123);
@@ -4156,8 +4154,7 @@ TEST_CASE("rotating_file_sink_invalid_params")
   REQUIRE_FALSE(fs::exists(filename));
 
 #if !defined(QUILL_NO_EXCEPTIONS)
-  REQUIRE_THROWS(RotatingFileSink{filename,
-                                  []()
+  REQUIRE_THROWS(RotatingFileSink{filename, []()
                                   {
                                     RotatingFileSinkConfig cfg;
                                     cfg.set_rotation_frequency_and_interval('M', 0);

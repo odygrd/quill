@@ -1005,9 +1005,8 @@ private:
       if (record.named_args)
       {
         _append_json_named_args(
-          json_message, *record.named_args,
-          [this](std::string_view key) { return _is_field_key(key); },
-          _typed_values ? record.unquoted_named_args : 0);
+          json_message, *record.named_args, [this](std::string_view key)
+          { return _is_field_key(key); }, _typed_values ? record.unquoted_named_args : 0);
       }
     }
 

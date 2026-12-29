@@ -77,8 +77,7 @@ TEST_CASE("full_dropping_queue_backend_stop")
   stop_backend_during(manual_backend_worker, logger, [logger]() { logger->flush_log(); });
 
   // The removal is only requested: the logger stays registered until a backend removes it
-  stop_backend_during(manual_backend_worker, logger,
-                      [removed_logger]()
+  stop_backend_during(manual_backend_worker, logger, [removed_logger]()
                       { DroppingFrontend::remove_logger_blocking(removed_logger); });
   REQUIRE_EQ(DroppingFrontend::get_logger("full_dropping_queue_backend_stop_removed_logger"), nullptr);
   REQUIRE_EQ(DroppingFrontend::get_number_of_loggers(), 2);

@@ -194,9 +194,7 @@
  */
 #ifndef QUILL_BEGIN_EXPORT
   #if defined(QUILL_MODULE)
-    #define QUILL_BEGIN_EXPORT                                                                     \
-      export                                                                                       \
-      {
+    #define QUILL_BEGIN_EXPORT export {
     #define QUILL_END_EXPORT }
   #else
     #define QUILL_BEGIN_EXPORT

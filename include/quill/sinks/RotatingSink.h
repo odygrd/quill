@@ -1668,10 +1668,9 @@ private:
 
       // The list follows rotation order, which is not date_time order once local time repeats at
       // the end of daylight saving time or the clock steps back, so look for the entry everywhere
-      bool const already_tracked =
-        std::any_of(_created_files.begin(), _created_files.end(),
-                    [&date_time, index](FileInfo const& file_info)
-                    { return (file_info.date_time == date_time) && (file_info.index == index); });
+      bool const already_tracked = std::any_of(
+        _created_files.begin(), _created_files.end(), [&date_time, index](FileInfo const& file_info)
+        { return (file_info.date_time == date_time) && (file_info.index == index); });
 
       if (already_tracked || _is_pending_removal(filename))
       {

@@ -214,12 +214,10 @@ constexpr Option known_options[]{
    [](Options& options, std::string const& value) { options.pattern.format_pattern = value; }},
   {"-t", "--time-pattern", true,
    [](Options& options, std::string const& value) { options.pattern.timestamp_pattern = value; }},
-  {"", "--gmt", false,
-   [](Options& options, std::string const&)
+  {"", "--gmt", false, [](Options& options, std::string const&)
    { options.pattern.timestamp_timezone = quill::Timezone::GmtTime; }},
   {"-j", "--json", false, [](Options& options, std::string const&) { options.is_json = true; }},
-  {"-l", "--level", true,
-   [](Options& options, std::string const& value)
+  {"-l", "--level", true, [](Options& options, std::string const& value)
    { options.log_level = quill::log_level_from_string(value); }},
   {"", "--since", true,
    [](Options& options, std::string const& value) { options.since_text = value; }},

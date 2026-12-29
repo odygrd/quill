@@ -1923,8 +1923,8 @@ private:
 
     write_signal_handler_messages(
       messages,
-      [this, logger_base, request_time](MacroMetadata const& macro_metadata, uint32_t thread_id,
-                                        auto const&... args) {
+      [this, logger_base, request_time](MacroMetadata const& macro_metadata, uint32_t thread_id, auto const&... args)
+      {
         _write_signal_handler_message(*logger_base, macro_metadata, thread_id, request_time, args...);
       });
 

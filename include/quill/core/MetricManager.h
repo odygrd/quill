@@ -152,8 +152,7 @@ private:
     MetricLabel* const labels_begin = labels.data();
     MetricLabel* const labels_end = labels_begin + label_count;
 
-    std::sort(labels_begin, labels_end,
-              [](MetricLabel const& lhs, MetricLabel const& rhs)
+    std::sort(labels_begin, labels_end, [](MetricLabel const& lhs, MetricLabel const& rhs)
               { return lhs.key < rhs.key || (lhs.key == rhs.key && lhs.value < rhs.value); });
 
     // Reuse the lookup buffer; length prefixes keep names/labels unambiguous.

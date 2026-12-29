@@ -124,7 +124,7 @@ struct FormatString
     requires((!requires(T& value) {
                sizeof(value);
                static_cast<char const(&)[]>(value);
-             }) || requires(T& value) { static_cast<char(&)[]>(value); }) &&
+             }) || requires(T& value) { static_cast<char (&)[]>(value); }) &&
     std::is_convertible_v<T, char const*>
 #else
   template <typename T, typename = decltype(std::declval<char const*&>() = std::declval<T>())>

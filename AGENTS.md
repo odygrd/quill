@@ -450,9 +450,12 @@ activity distorts latency and throughput results.
   layout, such as pointer tagging or borrowing unused bits of an address or a function pointer. When a design seems to
   need one, carry the information explicitly instead, e.g. in a template parameter, a type, or a field of the data that
   already holds it.
-- Format Quill's C++ sources under `include/quill/`, `test/`, `examples/`, `docs/snippets/`, `benchmarks/` and `fuzz/`
-  with clang-format and the repository's `.clang-format`. Exclude vendored sources, including
-  `include/quill/bundled/` and `test/bundled/`, and the generated codecs in `examples/sbe_binary_data/sample/`.
+- Format Quill's C++ sources (`.h`, `.cpp` and `.cc`) under `include/quill/`, `src/`, `test/`, `examples/`,
+  `docs/snippets/`, `benchmarks/`, `fuzz/` and `tools/` with the repository's `.clang-format` and clang-format 23 or
+  later (`pip install "clang-format>=23"`): older versions format some code differently. Exclude vendored sources,
+  including `include/quill/bundled/` and `test/bundled/`, and the generated codecs in
+  `examples/sbe_binary_data/sample/`. Do not format `.inc` files: those in `docs/benchmark_tables/` are
+  reStructuredText, which clang-format breaks.
 - Keep target lists and header lists in `CMakeLists.txt` files (`CMakeLists.txt`, `test/unit_tests/`,
   `test/integration_tests/`, `examples/`, `docs/snippets/`, `fuzz/`, and `benchmarks/`) sorted alphabetically within
   each unconditional list and each conditional `if (...)` block; keep conditional blocks grouped after the

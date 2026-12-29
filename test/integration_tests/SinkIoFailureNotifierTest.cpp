@@ -345,8 +345,7 @@ TEST_CASE("sink_io_failure_notifier")
     std::vector<std::string> close_errors;
     detail::ErrorReceiver const receiver{
       [](void* context, char const* message)
-      { static_cast<std::vector<std::string>*>(context)->emplace_back(message); },
-      &close_errors};
+      { static_cast<std::vector<std::string>*>(context)->emplace_back(message); }, &close_errors};
 
     disturbed_writes = 1;
     detail::error_receiver() = &receiver;

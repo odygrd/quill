@@ -52,9 +52,7 @@ TEST_CASE("signal_handler_on_the_backend_thread_takes_the_default_action_without
 
   std::raise(SIGWINCH);
 
-  struct sigaction action_after_signal
-  {
-  };
+  struct sigaction action_after_signal{};
   sigaction(SIGWINCH, nullptr, &action_after_signal);
 
   quill::detail::restore_signal_handler_entries({previous});
@@ -75,8 +73,7 @@ TEST_CASE("signal_handler_wait_preserves_errno_when_interrupted")
   // An application can resume after a signal. A second signal during the wait must not replace
   // the error from the interrupted application with EINTR.
   quill::detail::SignalHandlerRestoreEntry previous{};
-  REQUIRE(quill::detail::install_signal_handler(
-    SIGUSR1, [](int) {}, previous));
+  REQUIRE(quill::detail::install_signal_handler(SIGUSR1, [](int) {}, previous));
 
   pthread_t const caller = pthread_self();
   int result{-1};

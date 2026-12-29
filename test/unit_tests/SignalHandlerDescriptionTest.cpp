@@ -14,12 +14,8 @@ TEST_CASE("signal_description_names_each_signal")
   };
 
   SignalName const signal_names[] = {
-    {SIGABRT, "SIGABRT"},
-    {SIGFPE, "SIGFPE"},
-    {SIGILL, "SIGILL"},
-    {SIGINT, "SIGINT"},
-    {SIGSEGV, "SIGSEGV"},
-    {SIGTERM, "SIGTERM"},
+    {SIGABRT, "SIGABRT"},     {SIGFPE, "SIGFPE"},   {SIGILL, "SIGILL"},
+    {SIGINT, "SIGINT"},       {SIGSEGV, "SIGSEGV"}, {SIGTERM, "SIGTERM"},
 #if defined(SIGBUS)
     {SIGBUS, "SIGBUS"},
 #endif
