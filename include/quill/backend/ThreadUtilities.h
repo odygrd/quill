@@ -156,7 +156,9 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED inline std::string get_thread_
   // Linux limits thread names to 15 characters, but macOS keeps up to 63 bytes, so size the
   // buffer for the longest name instead of truncating it
   char thread_name[64] = {'\0'};
-  #if defined(__OpenBSD__) || defined(__FreeBSD__)
+  #if defined(__EMSCRIPTEN__)
+  // WebAssembly threads have no names
+  #elif defined(__OpenBSD__) || defined(__FreeBSD__)
   pthread_get_name_np(pthread_self(), &thread_name[0], sizeof(thread_name));
   #else
   auto res = pthread_getname_np(pthread_self(), &thread_name[0], sizeof(thread_name));

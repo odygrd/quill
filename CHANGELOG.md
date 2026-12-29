@@ -244,6 +244,8 @@ Changes what still compiles but works differently.
   `TimestampType::TscTicks`.
 - Logging an enum without `format_as()`, a pointer or another type that Quill cannot print gives a compile error that
   says what to add, or what to log instead.
+- Quill compiles to WebAssembly with Emscripten, with the backend thread when built with `-pthread`, or without threads
+  when `BackendOptions::synchronous` is set.
 - Quill compiles with GCC's and Clang's `-fno-exceptions` without defining `QUILL_NO_EXCEPTIONS`.
 - clang-tidy's `misc-include-cleaner` and include-what-you-use accept code that includes only Quill's public headers,
   e.g. `quill/Backend.h` for `quill::BackendOptions`. ([#1063](https://github.com/odygrd/quill/issues/1063))

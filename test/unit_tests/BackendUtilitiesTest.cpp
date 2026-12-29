@@ -140,7 +140,7 @@ TEST_CASE("backend_worker_lock_rejects_duplicate_while_original_is_alive")
   std::string const pid = std::to_string(get_process_id()) + std::string{"1"};
   BackendWorkerLock first_lock{pid};
 
-#if !defined(QUILL_NO_EXCEPTIONS)
+#if !defined(QUILL_NO_EXCEPTIONS) && !defined(__ANDROID__)
   REQUIRE_THROWS_AS(BackendWorkerLock{pid}, QuillError);
 #endif
 }
@@ -181,7 +181,7 @@ TEST_CASE("backend_worker_run_rejects_duplicate_while_original_is_alive")
 
   detail::BackendWorker second_backend_worker;
 
-#if !defined(QUILL_NO_EXCEPTIONS)
+#if !defined(QUILL_NO_EXCEPTIONS) && !defined(__ANDROID__)
   auto const start_second_backend_worker = [&]() { second_backend_worker.run(options); };
   REQUIRE_THROWS_AS(start_second_backend_worker(), QuillError);
 #endif

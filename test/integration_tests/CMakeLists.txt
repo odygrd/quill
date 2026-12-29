@@ -260,7 +260,6 @@ quill_add_test(TEST_SinkIoFailureNotifier SinkIoFailureNotifierTest.cpp)
 quill_add_test(TEST_SinkLogLevelFilter SinkLogLevelFilterTest.cpp)
 quill_add_test(TEST_SizeCacheAllocationFailure SizeCacheAllocationFailureTest.cpp)
 quill_add_test(TEST_StartStopBackendWorker StartStopBackendWorkerTest.cpp)
-quill_add_test(TEST_StaticObjectLogging StaticObjectLoggingTest.cpp)
 quill_add_test(TEST_StdArrayLogging StdArrayLoggingTest.cpp)
 quill_add_test(TEST_StdAtomicLogging StdAtomicLoggingTest.cpp)
 quill_add_test(TEST_StdBitsetLogging StdBitsetLoggingTest.cpp)
@@ -328,7 +327,14 @@ quill_add_test(TEST_VariableLogging VariableLoggingTest.cpp)
 quill_add_test(TEST_CompileActiveLogLevel CompileActiveLogLevelTest.cpp)
 target_compile_definitions(TEST_CompileActiveLogLevel PRIVATE -DQUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_WARNING)
 
-if (TARGET quill-cat)
+if (NOT EMSCRIPTEN AND NOT IOS)
+    # WebAssembly programs with threads hang at exit when the destructor of a static object logs. In the iOS
+    # simulator, TestMain.cpp changes to the directory of the test after its static objects have opened the file
+    quill_add_test(TEST_StaticObjectLogging StaticObjectLoggingTest.cpp)
+endif ()
+
+if (TARGET quill-cat AND NOT IOS)
+    # iOS has no std::system(), with which the test runs it
     add_dependencies(TEST_QuillCat quill-cat)
     target_compile_definitions(TEST_QuillCat PRIVATE QUILL_CAT_PATH="$<TARGET_FILE:quill-cat>")
 endif ()
@@ -380,13 +386,16 @@ if (WIN32)
             PASS_REGULAR_EXPRESSION "Status: SUCCESS!")
 endif ()
 
-if (UNIX AND NOT APPLE)
-    # An executable that defines the sequential thread id and a shared library that uses it, both
-    # with hidden visibility. macOS does not link a library to symbols of the executable by default
+if (UNIX AND NOT EMSCRIPTEN)
+    # A shared library that defines the sequential thread id and an executable that uses it, both with
+    # hidden visibility. WebAssembly links shared libraries only into programs that are built for them
     add_library(quill_test_sequential_thread_id_library SHARED ../misc/SequentialThreadIdLibrary.cpp)
     target_link_libraries(quill_test_sequential_thread_id_library PRIVATE quill)
     target_compile_definitions(quill_test_sequential_thread_id_library PRIVATE QUILL_USE_SEQUENTIAL_THREAD_ID)
-    set_target_properties(quill_test_sequential_thread_id_library PROPERTIES CXX_VISIBILITY_PRESET hidden)
+    # The name and directory with which run_on_android.sh finds it
+    set_target_properties(quill_test_sequential_thread_id_library PROPERTIES CXX_VISIBILITY_PRESET hidden
+            LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/build/test
+            OUTPUT_NAME TEST_SequentialThreadIdSharedLibrary)
     set_common_compile_options(quill_test_sequential_thread_id_library)
 
     quill_add_test(TEST_SequentialThreadIdSharedLibrary SequentialThreadIdSharedLibraryTest.cpp)

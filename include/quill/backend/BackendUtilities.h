@@ -216,8 +216,8 @@ QUILL_ATTRIBUTE_COLD inline void set_cpu_affinity(QUILL_MAYBE_UNUSED std::vector
     CPU_SET(cpu_id, &cpuset);
   }
   auto const err = pthread_setaffinity_np(pthread_self(), sizeof(cpuset_t), &cpuset);
-  #elif defined(__OpenBSD__)
-  // OpenBSD doesn't support CPU affinity, so we'll use a placeholder
+  #elif defined(__OpenBSD__) || defined(__EMSCRIPTEN__)
+  // OpenBSD and WebAssembly don't support CPU affinity, so we'll use a placeholder
   auto const err = 0; // Assume success
   #else
   cpu_set_t cpuset;
@@ -307,7 +307,9 @@ QUILL_ATTRIBUTE_COLD inline void set_thread_name(char const* name)
   std::strncpy(truncated_name, name, 15);
   truncated_name[15] = '\0';
 
-  #if defined(__OpenBSD__) || defined(__FreeBSD__)
+  #if defined(__EMSCRIPTEN__)
+  // WebAssembly threads have no names
+  #elif defined(__OpenBSD__) || defined(__FreeBSD__)
   pthread_set_name_np(pthread_self(), truncated_name);
   #elif defined(__NetBSD__)
   // NetBSD takes a printf format and its argument

@@ -8,6 +8,7 @@
 #include "quill/std/SystemError.h"
 #include "quill/std/UnorderedSet.h"
 
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -173,10 +174,16 @@ TEST_CASE("std_unordered_set_logging")
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       ci {-123}"}));
 
-  REQUIRE((quill::testing::file_contains(
-             file_contents, std::string{"LOG_INFO      " + logger_name + "       ecs {\"generic:22\", \"generic:2\"}"}) ||
-           quill::testing::file_contains(
-             file_contents, std::string{"LOG_INFO      " + logger_name + "       ecs {\"generic:2\", \"generic:22\"}"})));
+  // The values of the errors differ in WebAssembly
+  std::string const invalid_argument = "\"generic:" + std::to_string(EINVAL) + "\"";
+  std::string const no_such_file = "\"generic:" + std::to_string(ENOENT) + "\"";
+
+  REQUIRE((quill::testing::file_contains(file_contents,
+                                         "LOG_INFO      " + logger_name + "       ecs {" +
+                                           invalid_argument + ", " + no_such_file + "}") ||
+           quill::testing::file_contains(file_contents,
+                                         "LOG_INFO      " + logger_name + "       ecs {" +
+                                           no_such_file + ", " + invalid_argument + "}")));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       sa {\"test\"}"}));
