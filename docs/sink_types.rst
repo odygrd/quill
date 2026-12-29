@@ -157,6 +157,9 @@ JsonFileSink/JsonConsoleSink
    :language: cpp
    :linenos:
 
+``JsonConsoleSink`` writes to ``stdout``. Pass ``"stderr"`` to its constructor, after the ``JsonSinkConfig`` if there is
+one, for a program that writes its results to ``stdout``.
+
 RotatingJsonFileSink
 ~~~~~~~~~~~~~~~~~~~~
 
@@ -169,8 +172,8 @@ RotatingJsonFileSink
 LogfmtFileSink/LogfmtConsoleSink
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:class:`LogfmtFileSink` and :cpp:class:`LogfmtConsoleSink` write each record as one logfmt line, space-separated
-``key=value`` pairs:
+:cpp:class:`LogfmtFileSink` and :cpp:class:`LogfmtConsoleSink`, which writes to ``stdout`` or, when it is constructed
+with ``"stderr"``, to ``stderr``, write each record as one logfmt line, space-separated ``key=value`` pairs:
 
 .. code-block:: text
 

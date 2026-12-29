@@ -2,6 +2,8 @@
 
 #include "quill/core/Filesystem.h"
 #include "quill/sinks/ConsoleSink.h"
+#include "quill/sinks/JsonSink.h"
+#include "quill/sinks/LogfmtSink.h"
 
 #include <string>
 #include <system_error>
@@ -26,6 +28,8 @@ TEST_CASE("console_sink_invalid_stream_throws")
 
   config.set_stream((directory / "stream").string());
   REQUIRE_THROWS_AS(ConsoleSink{config}, QuillError);
+  REQUIRE_THROWS_AS(JsonConsoleSink{config.stream()}, QuillError);
+  REQUIRE_THROWS_AS(LogfmtConsoleSink{config.stream()}, QuillError);
   REQUIRE_FALSE(fs::exists(directory));
 #endif
 }

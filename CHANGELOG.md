@@ -229,6 +229,8 @@ Changes what still compiles but works differently.
 - `QUILL_FMT_EXTERNAL` makes Quill use your application's {fmt} 12 with any build system, so a type that already has an
   `fmt::formatter` needs only a `quill::Codec`. The bundled {fmt} stays the default and the recommended one.
 - `ConsoleSinkConfig::set_colour_log_level_only(true)` colours only the log level on the console, not the whole line.
+- `JsonConsoleSink` and `LogfmtConsoleSink` can write to `stderr`, e.g. in a program whose `stdout` another program
+  reads: pass `"stderr"` to `create_or_get_sink()` after the name of the sink.
 - Call `Backend::flush_from_signal_handler()` in your own signal handler, or on Windows `flush_from_exception_filter()`
   or `flush_from_console_handler()` in your own exception filter or console handler, to wait until the backend has
   written and flushed the records logged so far.

@@ -356,12 +356,23 @@ protected:
 };
 
 /**
- * Writes each record to stdout as one logfmt line, as LogfmtFileSink does
+ * Writes each record to stdout or stderr as one logfmt line, as LogfmtFileSink does
  */
 class LogfmtConsoleSink : public detail::LogfmtSink<StreamSink>
 {
 public:
-  LogfmtConsoleSink() : detail::LogfmtSink<StreamSink>("stdout", nullptr) {}
+  /** Writes the records to stdout */
+  LogfmtConsoleSink() : LogfmtConsoleSink("stdout") {}
+
+  /**
+   * @param stream "stdout" or "stderr", e.g. for a program that writes its results to stdout
+   * @throws QuillError if the stream has another name
+   */
+  explicit LogfmtConsoleSink(std::string const& stream)
+    : detail::LogfmtSink<StreamSink>(detail::validated_console_stream(stream), nullptr)
+  {
+  }
+
   ~LogfmtConsoleSink() override = default;
 };
 
