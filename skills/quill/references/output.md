@@ -23,9 +23,9 @@ The backend thread writes and flushes; a file sink opens its file on the thread 
 | `FileSink` | `FileSink.h` | `FileSinkConfig` (optional) |
 | `RotatingFileSink` | `RotatingFileSink.h` | `RotatingFileSinkConfig` |
 | `CompactFileSink`, `RotatingCompactFileSink` | `CompactFileSink.h`, `RotatingCompactFileSink.h` | `FileSinkConfig` (optional), `RotatingFileSinkConfig` (v15) |
-| `JsonConsoleSink`, `JsonFileSink` | `JsonSink.h` | `JsonSinkConfig` (optional); `FileSinkConfig`, then `JsonSinkConfig` (optional) |
+| `JsonConsoleSink`, `JsonFileSink` | `JsonSink.h` | `JsonSinkConfig` (optional), then `"stdout"` or `"stderr"` (optional, v15); `FileSinkConfig`, then `JsonSinkConfig` (optional) |
 | `RotatingJsonFileSink` | `RotatingJsonFileSink.h` | `RotatingFileSinkConfig`, then `JsonSinkConfig` (optional) |
-| `LogfmtConsoleSink`, `LogfmtFileSink` | `LogfmtSink.h` | none, `FileSinkConfig` (optional) |
+| `LogfmtConsoleSink`, `LogfmtFileSink` | `LogfmtSink.h` | `"stdout"` or `"stderr"` (optional, v15), `FileSinkConfig` (optional) |
 | `SyslogSink`, `SystemdSink` | `SyslogSink.h`, `SystemdSink.h` | their config (optional); not on Windows, and `SystemdSink` on Linux only, without libsystemd. `<syslog.h>`, which both include, defines `LOG_INFO` and others as numbers: include these headers only in a setup `.cpp` that defines `QUILL_DISABLE_NON_PREFIXED_MACROS` before any include and logs with `QUILL_LOG_*` |
 | `AndroidSink`, `NullSink` | `AndroidSink.h`, `NullSink.h` | config (optional; link the NDK `log` library), none |
 | `QtSink` | `QtSink.h` | a `QPlainTextEdit*` or `QTextEdit*`, or a `QObject*` and a `std::function<void(std::vector<quill::QtLogLine> const&)>` called on the thread that the object has when the sink is created; then `QtSinkConfig` (optional). Qt 5.10 or later, link Qt Widgets. The event loop shows the lines, so `flush_log()` does not wait for them. Limit the lines with `setMaximumBlockCount()` on the `document()` of the widget |

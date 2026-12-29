@@ -1137,15 +1137,25 @@ protected:
 class JsonConsoleSink : public detail::JsonSink<StreamSink>
 {
 public:
-  JsonConsoleSink() : detail::JsonSink<StreamSink>("stdout", nullptr) {}
+  /** Writes the records to stdout */
+  JsonConsoleSink() : JsonConsoleSink("stdout") {}
 
   /**
-   * Writes the records to stdout with the keys, the log level names and the timestamp of
-   * `json_config`
-   * @throws QuillError if two fields that the sink writes have the same key, or if the message key
-   * is empty
+   * @param stream "stdout" or "stderr", e.g. for a program that writes its results to stdout
+   * @throws QuillError if the stream has another name
    */
-  explicit JsonConsoleSink(JsonSinkConfig const& json_config) : JsonConsoleSink()
+  explicit JsonConsoleSink(std::string const& stream)
+    : detail::JsonSink<StreamSink>(detail::validated_console_stream(stream), nullptr)
+  {
+  }
+
+  /**
+   * Writes the records with the keys, the log level names and the timestamp of `json_config`
+   * @throws QuillError if two fields that the sink writes have the same key, if the message key is
+   * empty, or if the stream is not "stdout" or "stderr"
+   */
+  explicit JsonConsoleSink(JsonSinkConfig const& json_config, std::string const& stream = "stdout")
+    : JsonConsoleSink(stream)
   {
     _set_json_sink_config(json_config);
   }

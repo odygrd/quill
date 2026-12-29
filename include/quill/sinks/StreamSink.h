@@ -50,6 +50,23 @@ QUILL_BEGIN_NAMESPACE
   #pragma warning(disable : 4996)
 #endif
 
+namespace detail
+{
+/**
+ * Checks the stream of a console sink before its StreamSink is constructed, which takes any other
+ * name for the path of a file and creates its directories
+ */
+QUILL_NODISCARD inline std::string const& validated_console_stream(std::string const& stream)
+{
+  if (QUILL_UNLIKELY(stream != "stdout" && stream != "stderr"))
+  {
+    QUILL_THROW(QuillError{"Invalid stream of a console sink, must be 'stdout' or 'stderr'"});
+  }
+
+  return stream;
+}
+} // namespace detail
+
 QUILL_BEGIN_EXPORT
 
 #if defined(_WIN32)

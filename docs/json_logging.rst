@@ -40,6 +40,8 @@ Logging Json to Console
    :language: cpp
    :linenos:
 
+``create_or_get_sink<JsonConsoleSink>("json", "stderr")`` writes to ``stderr`` instead of ``stdout``.
+
 Logging Json to File
 --------------------
 
