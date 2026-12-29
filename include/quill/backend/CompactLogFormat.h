@@ -236,6 +236,18 @@ QUILL_ATTRIBUTE_HOT inline char* put_varint(char* out, uint64_t value) noexcept
 }
 
 /**
+ * Converts a number to its bytes in the file, and back: they are little endian on every machine
+ */
+QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t to_little_endian(uint64_t value) noexcept
+{
+#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+  return __builtin_bswap64(value);
+#else
+  return value;
+#endif
+}
+
+/**
  * The zero bytes after the encoded arguments of a record, which are not in the file. Writing an
  * argument also uses some of this room past its end
  */
@@ -363,7 +375,8 @@ struct CompactArgWriter
     }
 
     uint32_t const size = count_low_bytes(value);
-    std::memcpy(out, &value, sizeof(value));
+    uint64_t const file_value = to_little_endian(value);
+    std::memcpy(out, &file_value, sizeof(file_value));
     out += size;
     return size;
   }
@@ -427,7 +440,7 @@ struct CompactArgWriter
       }
     }
 
-    uint64_t const highest_bytes = (size == 0) ? 0u : (bits >> (64u - (8u * size)));
+    uint64_t const highest_bytes = to_little_endian((size == 0) ? 0u : (bits >> (64u - (8u * size))));
     std::memcpy(out, &highest_bytes, sizeof(highest_bytes));
     out += size;
     return size;
@@ -472,7 +485,8 @@ struct CompactArgWriter
       return 0;
     }
 
-    std::memcpy(out, &encoded, sizeof(encoded));
+    uint64_t const file_value = to_little_endian(encoded);
+    std::memcpy(out, &file_value, sizeof(file_value));
     out += decimal_size;
     return 9u + index + (decimal_size - min_size);
   }
@@ -502,8 +516,12 @@ struct CompactArgWriter
 
   uint32_t operator()(float value) noexcept
   {
-    std::memcpy(out, &value, sizeof(value));
-    out += sizeof(value);
+    uint32_t bits;
+    std::memcpy(&bits, &value, sizeof(bits));
+
+    uint64_t const file_value = to_little_endian(bits);
+    std::memcpy(out, &file_value, sizeof(bits));
+    out += sizeof(bits);
     return 0;
   }
 
