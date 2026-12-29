@@ -258,6 +258,8 @@ void log_statements(Logger* logger)
     // Stored and written later
     LOG_BACKTRACE(logger, "backtrace {} {}", i, Request{"stored", i, {}});
     LOG_BACKTRACE(logger, "backtrace without arguments");
+    backtrace(logger, "function backtrace {}", i);
+    backtrace(logger, "function backtrace without arguments");
     logger->flush_backtrace();
   }
 

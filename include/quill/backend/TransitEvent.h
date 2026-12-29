@@ -205,16 +205,21 @@ struct TransitEvent
       macro_metadata.set_temporary();
     }
 
-    /** Owns copies of the strings of `source`, see TransitEvent::copy_to() */
+    /**
+     * Owns copies of the strings of `source`, see TransitEvent::copy_to(). Keeps its format flags:
+     * they decided how the message was stored, and a scan can find more, see StaticRuntimeMetadata
+     */
     explicit RuntimeMetadata(MacroMetadata const& source)
       : fmt(_safe_string(source.message_format()), source.message_format_size()),
         source_location(_safe_string(source.source_location())),
         function_name(_safe_string(source.caller_function())),
         tags(_safe_string(source.tags())),
-        macro_metadata(std::string_view{source_location}, function_name.data(), std::string_view{fmt},
-                       tags.empty() ? nullptr : tags.data(), source.log_level(), MacroMetadata::Event::Log)
+        macro_metadata(source_location.data(), static_cast<uint16_t>(source.full_path().size()),
+                       static_cast<uint16_t>(source.full_path().size() - source.file_name().size()),
+                       function_name.data(), fmt.data(), static_cast<uint32_t>(fmt.size()),
+                       source.format_flags(), tags.empty() ? nullptr : tags.data(),
+                       source.log_level(), MacroMetadata::Event::Log)
     {
-      macro_metadata.set_temporary();
     }
 
     RuntimeMetadata(RuntimeMetadata const& other) = delete;
