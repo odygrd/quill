@@ -56,6 +56,7 @@ See :doc:`features` for a list of everything Quill can do, and the :doc:`recipes
 
 - :si-icon:`octicons/file-binary-16` :doc:`Binary Protocols <binary_protocols>` *Decode protocol fields, record raw bytes or write pcap captures.*
 - :si-icon:`octicons/history-16` :doc:`Backtrace Logging <backtrace_logging>` *Keep recent events for an error or on-demand dump.*
+- :si-icon:`octicons/bug-16` :doc:`Debugging <debugging>` *See each line in a debugger, and keep the last ones with sanitizers.*
 - :si-icon:`octicons/tools-16` :doc:`Manual Backend Worker <manual_backend_worker>` *Drive the worker from your own thread or event loop.*
 - :si-icon:`octicons/file-code-16` :doc:`Macro-Free Mode <macro_free_mode>` *Use function-call syntax and check its costs.*
 
@@ -69,6 +70,7 @@ See :doc:`features` for a list of everything Quill can do, and the :doc:`recipes
    binary_protocols
    compact_logging
    csv_writing
+   debugging
    filters
    formatters
    frontend_options

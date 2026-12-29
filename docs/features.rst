@@ -188,6 +188,8 @@ Reliability
      - ``logger->flush_log()``, or ``sink->set_flush_level()`` for errors only
    * - :ref:`Keep the last messages of a crash <overview:handling application crashes>`
      - ``SignalHandlerOptions``, off by default, or ``Backend::flush_from_signal_handler()`` in your own handler
+   * - :doc:`Debug a program that logs <debugging>`, in GDB, LLDB or with sanitizers
+     - ``BackendOptions::synchronous``, or a callback of the sanitizer
    * - Write files to the disk, not only to the system
      - ``FileSinkConfig::set_fsync_enabled()``
    * - Hear about dropped messages, full queues and failed writes
