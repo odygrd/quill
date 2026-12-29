@@ -187,6 +187,8 @@ Changes what still compiles but works differently.
 - On Windows, `SignalHandlerOptions` now also flushes the records and writes the crash message when the program calls
   `abort()` or an exception leaves a thread, unless `catchable_signals` lacks `SIGABRT`. The program then ends as
   without Quill: its own `SIGABRT` handler runs and Windows reports the crash.
+- On POSIX, `SignalHandlerOptions` now also runs the crash handler that was installed before `Backend::start()`, as on
+  Windows. AddressSanitizer and crash reporters did not report a crash such as a null pointer access before.
 - On POSIX, the backend thread now blocks the signals of `BackendOptions::blocked_signals`, by default all except crash
   signals, `SIGPIPE`, `SIGXFSZ` and `SIGPROF`, so that an application's own `SIGTERM` handler runs on a thread that can
   wait for the backend. With `SignalHandlerOptions`, a sink writing to a closed pipe or past the file size limit now

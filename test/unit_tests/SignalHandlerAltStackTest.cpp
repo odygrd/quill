@@ -12,7 +12,7 @@ namespace
 {
 sig_atomic_t volatile handler_ran_on_alternate_stack{0};
 
-void record_alternate_stack(int)
+void record_alternate_stack(int, siginfo_t*, void*)
 {
   stack_t current{};
   sigaltstack(nullptr, &current);

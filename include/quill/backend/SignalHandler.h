@@ -68,7 +68,8 @@ struct SignalHandlerOptions
    * disables the alarm and leaves the process SIGALRM handler untouched.
    * The signal handler sets up an alarm to ensure that the process will terminate if it does not
    * complete within the specified time frame. This is particularly useful to prevent the
-   * process from hanging indefinitely in case the signal handler encounters an issue.
+   * process from hanging indefinitely in case the signal handler encounters an issue. It also
+   * limits a crash handler that was installed before Backend::start(), which runs after the flush.
    */
   uint32_t timeout_seconds = 20u;
 };
@@ -77,7 +78,11 @@ QUILL_END_EXPORT
 
 namespace detail
 {
+#if defined(_WIN32)
 using signal_handler_t = void (*)(int);
+#else
+using signal_handler_t = void (*)(int, siginfo_t*, void*);
+#endif
 
 /** The handler a signal had before Quill installed its own */
 struct SignalHandlerRestoreEntry
@@ -108,9 +113,9 @@ inline bool install_signal_handler(int signal_number, signal_handler_t handler,
   // SA_ONSTACK runs it on the alternate stack the application set with sigaltstack(), if any, so
   // that a stack overflow can be logged
   struct sigaction action{};
-  action.sa_handler = handler;
+  action.sa_sigaction = handler;
   sigemptyset(&action.sa_mask);
-  action.sa_flags = SA_RESTART | SA_ONSTACK;
+  action.sa_flags = SA_RESTART | SA_ONSTACK | SA_SIGINFO;
   return ::sigaction(signal_number, &action, &previous.previous_action) == 0;
 #endif
 }
@@ -241,6 +246,66 @@ inline bool defer_signal(int32_t signal_number, uint32_t thread_id) noexcept
   start_signal_handler_alarm(signal_number);
   return true;
 }
+
+/**
+ * @return what a crash signal did before Quill installed its handler, e.g. ran the handler of a
+ * sanitizer or of a crash reporter. The default action for any other signal, and while start() or
+ * stop() changes the handlers on another thread
+ */
+QUILL_NODISCARD inline struct sigaction get_previous_crash_action(int32_t signal_number) noexcept
+{
+  struct sigaction default_action{};
+  default_action.sa_handler = SIG_DFL;
+
+  if (!is_synchronous_fault_signal(signal_number) && (signal_number != SIGABRT))
+  {
+    return default_action;
+  }
+
+  auto& ctx = SignalHandlerContext::instance();
+  std::unique_lock<std::mutex> const lock{ctx.signal_handlers_mutex, std::try_to_lock};
+
+  if (lock.owns_lock())
+  {
+    for (auto const& previous : ctx.previous_signal_handlers)
+    {
+      if (previous.signal_number == signal_number)
+      {
+        return previous.previous_action;
+      }
+    }
+  }
+
+  return default_action;
+}
+
+/** @return true if the action runs a handler. Without one it can still have any flags */
+QUILL_NODISCARD inline bool has_handler(struct sigaction const& action) noexcept
+{
+  return (action.sa_handler != SIG_DFL) && (action.sa_handler != SIG_IGN);
+}
+
+/**
+ * Runs the handler of `action`, if it has one, with the arguments of the signal, so that it can
+ * report the address and the stack of the crash. It can end the process or return
+ */
+inline void run_previous_handler(struct sigaction const& action, int32_t signal_number,
+                                 siginfo_t* info, void* context)
+{
+  if (!has_handler(action))
+  {
+    return;
+  }
+
+  if ((action.sa_flags & SA_SIGINFO) != 0)
+  {
+    action.sa_sigaction(signal_number, info, context);
+  }
+  else
+  {
+    action.sa_handler(signal_number);
+  }
+}
 #endif
 
 /**
@@ -287,7 +352,11 @@ inline void release_signal_handler() noexcept
 }
 
 /***/
+#if defined(_WIN32)
 inline void on_signal(int32_t signal_number)
+#else
+inline void on_signal(int32_t signal_number, siginfo_t* info = nullptr, void* context = nullptr)
+#endif
 {
   // This handler can be entered by multiple threads. Only one runs it at a time: the others wait
   // until it terminates the process, or until it returns and lets the next one in, e.g. after a
@@ -307,13 +376,17 @@ inline void on_signal(int32_t signal_number)
   {
     return;
   }
+
+  // Read before waiting for the backend thread, as Backend::stop() on another thread forgets it
+  struct sigaction const previous_action = get_previous_crash_action(signal_number);
 #endif
 
   if (is_backend_thread)
   {
     // A fault on the backend thread, e.g. in a formatter or a sink, or abort(). Nothing can be
     // written: this is the thread that writes, and a thread already in the handler can be waiting
-    // for it. Take the default action of the signal without waiting for the handler
+    // for it. Take the default action of the signal without waiting for the handler, on POSIX
+    // after a crash reporter has reported it
 #if defined(_WIN32)
   #if defined(_MSC_VER)
     // When Windows reports the crash, abort() does not exit through the C runtime, see below
@@ -329,6 +402,13 @@ inline void on_signal(int32_t signal_number)
     // shutdown, as on another thread
     TerminateProcess(GetCurrentProcess(), ((signal_number == SIGINT) || (signal_number == SIGTERM)) ? 0u : 3u);
 #else
+    if (has_handler(previous_action))
+    {
+      // Nothing else limits its time here
+      start_signal_handler_alarm(signal_number);
+      run_previous_handler(previous_action, signal_number, info, context);
+    }
+
     std::signal(signal_number, SIG_DFL);
     std::raise(signal_number);
 #endif
@@ -379,6 +459,10 @@ inline void on_signal(int32_t signal_number)
     {
       resume_abort();
     }
+#else
+    // As on_exception() does on Windows, let a sanitizer or a crash reporter report the crash. The
+    // alarm also limits its time
+    run_previous_handler(previous_action, signal_number, info, context);
 #endif
 
     // Reset to the default signal handler and re-raise the signal, even when no valid logger
@@ -622,7 +706,7 @@ QUILL_END_EXPORT
 namespace detail
 {
 /***/
-inline void on_alarm(int32_t signal_number)
+inline void on_alarm(int32_t signal_number, siginfo_t* = nullptr, void* = nullptr)
 {
   // The alarm can interrupt the original handler, which still blocks its own signal.
   // A returning handler can clear its number concurrently. Take one snapshot and use the
@@ -647,8 +731,36 @@ inline void init_signal_handler(std::vector<int> const& catchable_signals)
   auto& ctx = SignalHandlerContext::instance();
   std::lock_guard<std::mutex> const lock{ctx.signal_handlers_mutex};
 
+  // A child process of fork() has the handlers of its parent when it starts its own backend. Put
+  // back what was there before them, except for a signal the child has set itself
+  for (auto it = ctx.previous_signal_handlers.rbegin(); it != ctx.previous_signal_handlers.rend(); ++it)
+  {
+    struct sigaction current{};
+    ::sigaction(it->signal_number, nullptr, &current);
+
+    if (((current.sa_flags & SA_SIGINFO) != 0) &&
+        ((current.sa_sigaction == on_signal) || (current.sa_sigaction == on_alarm)))
+    {
+      ::sigaction(it->signal_number, &it->previous_action, nullptr);
+    }
+  }
+
+  ctx.previous_signal_handlers.clear();
+
   std::vector<SignalHandlerRestoreEntry> previous_signal_handlers;
   previous_signal_handlers.reserve(catchable_signals.size() + 1);
+
+  auto install = [&previous_signal_handlers](int signal_number, signal_handler_t handler)
+  {
+    SignalHandlerRestoreEntry previous{};
+    if (!install_signal_handler(signal_number, handler, previous))
+    {
+      restore_signal_handler_entries(previous_signal_handlers);
+      QUILL_THROW(QuillError{"Failed to setup signal handler for signal: " + std::to_string(signal_number)});
+    }
+
+    previous_signal_handlers.push_back(previous);
+  };
 
   for (auto const& catchable_signal : catchable_signals)
   {
@@ -658,29 +770,14 @@ inline void init_signal_handler(std::vector<int> const& catchable_signals)
       QUILL_THROW(QuillError{"SIGALRM can not be part of catchable_signals."});
     }
 
-    // set up a signal handler per signal in the array
-    SignalHandlerRestoreEntry previous{};
-    if (!install_signal_handler(catchable_signal, on_signal, previous))
-    {
-      restore_signal_handler_entries(previous_signal_handlers);
-      QUILL_THROW(QuillError{"Failed to setup signal handler for signal: " + std::to_string(catchable_signal)});
-    }
-
-    previous_signal_handlers.push_back(previous);
+    install(catchable_signal, on_signal);
   }
 
   // The alarm only bounds a handler that hangs; with no timeout, keep the application's SIGALRM
   // handler
   if (ctx.signal_handler_timeout_seconds.load() != 0)
   {
-    SignalHandlerRestoreEntry previous_alarm{};
-    if (!install_signal_handler(SIGALRM, on_alarm, previous_alarm))
-    {
-      restore_signal_handler_entries(previous_signal_handlers);
-      QUILL_THROW(QuillError{"Failed to setup signal handler for signal: SIGALRM"});
-    }
-
-    previous_signal_handlers.push_back(previous_alarm);
+    install(SIGALRM, on_alarm);
   }
 
   ctx.previous_signal_handlers.swap(previous_signal_handlers);

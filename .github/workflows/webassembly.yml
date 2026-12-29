@@ -82,6 +82,7 @@ jobs:
             rejects_duplicate_while_original_is_alive
             rotating_sink_reopened_by_a_write
             rotating_sink_retries_only_the_original
+            signal_handler_previous_handler
             signal_handler_runs_on_alternate_stack
             when_pipe_write_is_interrupted
           )
