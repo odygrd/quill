@@ -445,11 +445,11 @@ activity distorts latency and throughput results.
 ## Code Style
 
 - The repo is C++17 only.
-- Quill is cross-platform: Linux, macOS, Windows, Android and the BSDs, on 64-bit x86 and ARM, with GCC, Clang, MSVC,
-  Intel LLVM and nvcc. Prefer standard, portable C++ over tricks that depend on the platform, the ABI or the address
-  layout, such as pointer tagging or borrowing unused bits of an address or a function pointer. When a design seems to
-  need one, carry the information explicitly instead, e.g. in a template parameter, a type, or a field of the data that
-  already holds it.
+- Quill is cross-platform: Linux, macOS, Windows, iOS, Android and the BSDs, on 64-bit x86 and ARM, with GCC, Clang, MSVC,
+  Intel LLVM and nvcc, and WebAssembly with Emscripten. Prefer standard, portable C++ over tricks that depend on the
+  platform, the ABI or the address layout, such as pointer tagging or borrowing unused bits of an address or a function
+  pointer. When a design seems to need one, carry the information explicitly instead, e.g. in a template parameter, a
+  type, or a field of the data that already holds it.
 - Format Quill's C++ sources (`.h`, `.cpp` and `.cc`) under `include/quill/`, `src/`, `test/`, `examples/`,
   `docs/snippets/`, `benchmarks/`, `fuzz/` and `tools/` with the repository's `.clang-format` and clang-format 23 or
   later (`pip install "clang-format>=23"`): older versions format some code differently. Exclude vendored sources,

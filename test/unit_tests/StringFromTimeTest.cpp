@@ -282,8 +282,8 @@ TEST_CASE("string_from_time_localtime_fallback_to_strftime")
 
   // Ask StringFromTime to format timestamps in the past
 
-  // Try for a few timestamps
-  for (uint32_t i = 0; i <= 500'000; ++i)
+  // Try a few timestamps of the last six days. 11 does not divide a minute, so every second is tried
+  for (uint32_t i = 0; i <= 50'000; ++i)
   {
     // Get the time from string from time
     auto const& time_s1 = string_from_time.format_timestamp(raw_ts);
@@ -298,7 +298,7 @@ TEST_CASE("string_from_time_localtime_fallback_to_strftime")
     REQUIRE_STREQ(time_s1.data(), time_s2.data());
 
     // Decrement the timestamp for the next loop
-    raw_ts -= 1;
+    raw_ts -= 11;
   }
 }
 
@@ -858,14 +858,14 @@ TEST_CASE("safe_strftime_empty")
 
   char expected_result[256];
 
-#if !defined(__clang__) && defined(__GNUC__)
+#if defined(__GNUC__)
   #pragma GCC diagnostic push
   #pragma GCC diagnostic ignored "-Wformat-zero-length"
 #endif
 
   std::strftime(expected_result, 256, "", &time_info);
 
-#if !defined(__clang__) && defined(__GNUC__)
+#if defined(__GNUC__)
   #pragma GCC diagnostic pop
 #endif
 

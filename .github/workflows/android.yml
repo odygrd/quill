@@ -49,3 +49,49 @@ jobs:
 
       - name: Build
         run: cmake --build build/android-${{ matrix.abi }} --parallel
+
+  test:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Start the emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-36;aosp_atd;x86_64"
+          yes | "$tools/sdkmanager" emulator platform-tools "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name quill --package "$image"
+          "$ANDROID_HOME/emulator/emulator" -avd quill -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+            -gpu off > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          # As root, for the tests that write to /dev/full or create a pipe
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 300 bash -c 'until "$0" shell true && "$0" root && "$0" wait-for-device; do sleep 2; done' "$adb" ||
+            { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=x86_64 \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_STANDARD=17 \
+            -DQUILL_BUILD_TESTS=ON \
+            -DCMAKE_CROSSCOMPILING_EMULATOR="$PWD/.github/scripts/run_on_android.sh"
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # Without quill_cat, which runs a program of this machine, and two tests that close the file descriptor of an
+      # open FILE, for which Android ends the program
+      - name: Test
+        working-directory: build
+        run: |
+          ctest --parallel $(nproc) --timeout 300 --output-on-failure \
+            -E "quill_cat|fsync_reports_os_failure|close_file_reports_fclose_failure"

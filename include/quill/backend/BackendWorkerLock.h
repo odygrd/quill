@@ -61,6 +61,8 @@ public:
   /***/
   explicit BackendWorkerLock(std::string const& pid)
   {
+    (void)pid; // GCC 8 does not accept QUILL_MAYBE_UNUSED on the parameter of a constructor
+
 #if defined(_WIN32)
     std::string name = "Local\\QuillBackendLock" + pid;
 

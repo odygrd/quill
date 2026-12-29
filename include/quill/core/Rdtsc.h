@@ -11,8 +11,9 @@
   #include <cstdint>
 #endif
 
-#if defined(__ARM_ARCH) || defined(_M_ARM) || defined(_M_ARM64) || defined(__PPC64__) || defined(__PPC__)
-  // ARM or PowerPC — use ChronoTimeUtils for timestamping
+#if defined(__ARM_ARCH) || defined(_M_ARM) || defined(_M_ARM64) || defined(__PPC64__) ||           \
+  defined(__PPC__) || defined(__wasm__)
+  // ARM, PowerPC or WebAssembly — use ChronoTimeUtils for timestamping
   #include "quill/core/ChronoTimeUtils.h"
   #if defined(_MSC_VER) && defined(_M_ARM64) && !defined(__aarch64__)
     // _ReadStatusReg and ARM64_SYSREG
@@ -106,7 +107,7 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t rdtsc() noexcept
   __asm__ volatile("stck %0" : "=Q"(tsc) : : "cc");
   return tsc;
 }
-#elif (defined(_M_ARM) || defined(__PPC64__) || defined(__PPC__))
+#elif (defined(_M_ARM) || defined(__PPC64__) || defined(__PPC__) || defined(__wasm__))
 QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t rdtsc() noexcept
 {
   // soft failover

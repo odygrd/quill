@@ -1,0 +1,88 @@
+name: WebAssembly
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+env:
+  EMSCRIPTEN_VERSION: 7.0.5
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: wasm32
+          - name: wasm64
+            flags: -m64
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Emscripten
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSCRIPTEN_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSCRIPTEN_VERSION"
+
+      # The terminal colours of doctest would end up in the names of the tests that CMake lists
+      - name: Configure
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17 \
+            -DQUILL_BUILD_TESTS=ON \
+            -DCMAKE_CXX_FLAGS="-pthread -fexceptions -DDOCTEST_CONFIG_COLORS_NONE ${{ matrix.flags }}" \
+            -DCMAKE_EXE_LINKER_FLAGS="-sPROXY_TO_PTHREAD -sEXIT_RUNTIME -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1MB"
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # Without the tests that need fork(), signals, file locks, time zones or another part of an operating system
+      # that WebAssembly does not have, and one that makes a certain allocation of the C++ library fail
+      - name: Test
+        working-directory: build
+        run: |
+          excluded=(
+            automatic_reopen_rechecks_the_file
+            backend_decode_failure_drops_the_record
+            backend_flush_from_signal_handler_grace_period
+            backend_fork
+            backend_thread_signal_mask
+            duplicate_lock_throws
+            external_rotation_keeps_the_open_file
+            file_sink_reopens_during_later_writes
+            'leaves?_stdout_and_stderr_open'
+            local_time_repeated_hour
+            lock_file_not_removed_by_forked_child
+            quill_cat
+            rejects_duplicate_while_original_is_alive
+            rotating_sink_reopened_by_a_write
+            rotating_sink_retries_only_the_original
+            signal_handler_runs_on_alternate_stack
+            when_pipe_write_is_interrupted
+          )
+          ctest --parallel $(nproc) --timeout 300 --output-on-failure -E "$(IFS='|'; echo "${excluded[*]}")"

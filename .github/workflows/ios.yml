@@ -1,0 +1,73 @@
+name: iOS
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  # For a device, whose programs do not run here
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DCMAKE_MACOSX_BUNDLE=OFF -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_STANDARD=17 -DQUILL_BUILD_EXAMPLES=ON
+
+      - name: Build
+        run: |
+          cmake --build build --parallel $(sysctl -n hw.logicalcpu) \
+            --target quill_example_recommended_usage quill_docs_compact_logging quill_docs_example_file
+
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Start the simulator
+        run: |
+          device=$(xcrun simctl list devices available --json |
+            jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[]][-1].udid')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DCMAKE_MACOSX_BUNDLE=OFF \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 -DQUILL_BUILD_TESTS=ON \
+            -DCMAKE_CROSSCOMPILING_EMULATOR="$PWD/.github/scripts/run_on_ios_simulator.sh"
+
+      - name: Build
+        run: cmake --build build --parallel $(sysctl -n hw.logicalcpu)
+
+      - name: Test
+        working-directory: build
+        run: ctest --parallel $(sysctl -n hw.logicalcpu) --timeout 300 --output-on-failure

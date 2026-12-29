@@ -9,6 +9,7 @@
 #include "quill/std/SystemError.h"
 #include "quill/std/UnorderedMap.h"
 
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <functional>
@@ -145,10 +146,16 @@ TEST_CASE("std_unordered_map_logging")
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       cim {\"4\": 4}"}));
 
-  REQUIRE((quill::testing::file_contains(
-             file_contents, std::string{"LOG_INFO      " + logger_name + "       ecm {\"generic:22\": 1, \"generic:2\": 2}"}) ||
-           quill::testing::file_contains(
-             file_contents, std::string{"LOG_INFO      " + logger_name + "       ecm {\"generic:2\": 2, \"generic:22\": 1}"})));
+  // The values of the errors differ in WebAssembly
+  std::string const invalid_argument = "\"generic:" + std::to_string(EINVAL) + "\"";
+  std::string const no_such_file = "\"generic:" + std::to_string(ENOENT) + "\"";
+
+  REQUIRE((quill::testing::file_contains(file_contents,
+                                         "LOG_INFO      " + logger_name + "       ecm {" +
+                                           invalid_argument + ": 1, " + no_such_file + ": 2}") ||
+           quill::testing::file_contains(file_contents,
+                                         "LOG_INFO      " + logger_name + "       ecm {" +
+                                           no_such_file + ": 2, " + invalid_argument + ": 1}")));
 
   REQUIRE(quill::testing::file_contains(
     file_contents, std::string{"LOG_INFO      " + logger_name + "       rvalue_unordered_map {"}));

@@ -1,7 +1,7 @@
 .. title:: Frequently Asked Questions
 
 .. meta::
-   :description: Answers to common questions about Quill, the C++ logging library: setup, performance, shared libraries, fork(), CUDA, crashes, missing output and shutdown hangs.
+   :description: Answers to common questions about Quill, the C++ logging library: setup, performance, shared libraries, fork(), CUDA, WebAssembly, crashes, missing output and shutdown hangs.
 
 Frequently Asked Questions (FAQ)
 ================================
@@ -348,6 +348,18 @@ CUDA 12 and 13.
 In a ``.cu`` file that uses the function API (``quill/LogFunctions.h``), do not put ``using namespace quill;``
 at global scope. nvcc compiles CUDA's math header after your code, and its unqualified ``log()`` calls then
 become ambiguous with ``quill::log``. Write ``quill::info(...)``, or put the using-directive inside a function.
+
+Can I use Quill in WebAssembly?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Yes, with Emscripten, in the browser and in Node.js. ``ConsoleSink`` prints to the JavaScript console, and
+``FileSink`` writes to Emscripten's file system, which is in memory unless you mount another one.
+
+Without threads, set ``BackendOptions::synchronous``: each log call then writes its record itself. To keep the backend
+thread, compile and link with ``-pthread``, and add ``-sPROXY_TO_PTHREAD`` so that ``flush_log()`` does not block the
+page. Browsers run threads only on a page that is served with the ``Cross-Origin-Opener-Policy: same-origin`` and
+``Cross-Origin-Embedder-Policy: require-corp`` headers. A command-line program with threads ends only when it is linked
+with ``-sEXIT_RUNTIME`` and calls ``Backend::stop()`` before ``main()`` returns.
 
 Troubleshooting
 ----------------
