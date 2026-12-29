@@ -60,12 +60,8 @@ struct SignalStateRestorer
     ctx.previous_signal_handlers.clear();
   }
 
-  struct sigaction original_sigterm_action
-  {
-  };
-  struct sigaction original_sigalrm_action
-  {
-  };
+  struct sigaction original_sigterm_action{};
+  struct sigaction original_sigalrm_action{};
 };
   #endif // !defined(_WIN32)
 #endif   // !defined(QUILL_NO_EXCEPTIONS)

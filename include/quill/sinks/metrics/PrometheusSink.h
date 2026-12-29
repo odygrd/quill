@@ -250,9 +250,8 @@ public:
   {
     _register_metric<counter_family_t>(
       metric_metadata, prometheus::MetricType::Counter, std::move(help), std::move(constant_labels),
-      [](counter_family_t* family, Labels const& metric_labels, FamilyKey const& family_key) {
-        return RegisteredCounter{family_key, &family->Add(metric_labels)};
-      });
+      [](counter_family_t* family, Labels const& metric_labels, FamilyKey const& family_key)
+      { return RegisteredCounter{family_key, &family->Add(metric_labels)}; });
   }
 
   void register_gauge(MetricMetadata const* metric_metadata, std::string help,
@@ -260,9 +259,8 @@ public:
   {
     _register_metric<gauge_family_t>(
       metric_metadata, prometheus::MetricType::Gauge, std::move(help), std::move(constant_labels),
-      [update_mode](gauge_family_t* family, Labels const& metric_labels, FamilyKey const& family_key) {
-        return RegisteredGauge{family_key, &family->Add(metric_labels), update_mode};
-      });
+      [update_mode](gauge_family_t* family, Labels const& metric_labels, FamilyKey const& family_key)
+      { return RegisteredGauge{family_key, &family->Add(metric_labels), update_mode}; });
   }
 
   void register_histogram(MetricMetadata const* metric_metadata, std::string help,
@@ -275,9 +273,8 @@ public:
     _register_metric<histogram_family_t>(
       metric_metadata, prometheus::MetricType::Histogram, std::move(help), std::move(constant_labels),
       [buckets = std::move(bucket_boundaries)](
-        histogram_family_t* family, Labels const& metric_labels, FamilyKey const& family_key) {
-        return RegisteredHistogram{family_key, &family->Add(metric_labels, buckets)};
-      });
+        histogram_family_t* family, Labels const& metric_labels, FamilyKey const& family_key)
+      { return RegisteredHistogram{family_key, &family->Add(metric_labels, buckets)}; });
   }
 
   void register_summary(MetricMetadata const* metric_metadata, std::string help, SummaryQuantiles quantiles,
@@ -300,9 +297,8 @@ public:
   {
     _register_metric_family<counter_family_t>(
       metric_name, prometheus::MetricType::Counter, std::move(help), std::move(constant_labels),
-      [](counter_family_t* family, Labels const& labels, FamilyKey const& key) {
-        return RegisteredCounter{key, &family->Add(labels)};
-      });
+      [](counter_family_t* family, Labels const& labels, FamilyKey const& key)
+      { return RegisteredCounter{key, &family->Add(labels)}; });
   }
 
   /**
@@ -314,9 +310,8 @@ public:
   {
     _register_metric_family<gauge_family_t>(
       metric_name, prometheus::MetricType::Gauge, std::move(help), std::move(constant_labels),
-      [update_mode](gauge_family_t* family, Labels const& labels, FamilyKey const& key) {
-        return RegisteredGauge{key, &family->Add(labels), update_mode};
-      });
+      [update_mode](gauge_family_t* family, Labels const& labels, FamilyKey const& key)
+      { return RegisteredGauge{key, &family->Add(labels), update_mode}; });
   }
 
   /**
@@ -333,10 +328,8 @@ public:
 
     _register_metric_family<histogram_family_t>(
       metric_name, prometheus::MetricType::Histogram, std::move(help), std::move(constant_labels),
-      [buckets = std::move(bucket_boundaries)](histogram_family_t* family, Labels const& labels,
-                                               FamilyKey const& key) {
-        return RegisteredHistogram{key, &family->Add(labels, buckets)};
-      });
+      [buckets = std::move(bucket_boundaries)](histogram_family_t* family, Labels const& labels, FamilyKey const& key)
+      { return RegisteredHistogram{key, &family->Add(labels, buckets)}; });
   }
 
   /**
@@ -353,9 +346,8 @@ public:
     _register_metric_family<summary_family_t>(
       metric_name, prometheus::MetricType::Summary, std::move(help), std::move(constant_labels),
       [quantiles = _to_prometheus_quantiles(quantiles), max_age, age_buckets](
-        summary_family_t* family, Labels const& labels, FamilyKey const& key) {
-        return RegisteredSummary{key, &family->Add(labels, quantiles, max_age, age_buckets)};
-      });
+        summary_family_t* family, Labels const& labels, FamilyKey const& key)
+      { return RegisteredSummary{key, &family->Add(labels, quantiles, max_age, age_buckets)}; });
   }
 
   /**
@@ -438,8 +430,7 @@ public:
     }
 
     std::visit([value = record.value](auto& registered_metric)
-               { _apply_sample(registered_metric, value); },
-               **metric_it->second);
+               { _apply_sample(registered_metric, value); }, **metric_it->second);
   }
 
   void flush_sink(SinkFlushReason) noexcept override {}
@@ -628,8 +619,7 @@ private:
     QUILL_ASSERT(family_it != _families.end(), "PrometheusSink family handle is missing");
 
     std::visit([&family_handle = family_it->second](auto const& registered_metric)
-               { _remove_metric_from_family(family_handle, registered_metric); },
-               **series);
+               { _remove_metric_from_family(family_handle, registered_metric); }, **series);
     series->reset();
 
     // Both publishing APIs may have cached pointers to the same Prometheus series.

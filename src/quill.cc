@@ -78,6 +78,7 @@ module;
   #endif
 #else
   // import std does not provide C macros or global C declarations.
+  #include <cerrno>
   #include <ctype.h>
   #include <math.h>
   #include <signal.h>
@@ -88,7 +89,6 @@ module;
   #include <string.h>
   #include <time.h>
   #include <wchar.h>
-  #include <cerrno>
 #endif
 
 #include <climits>
@@ -142,9 +142,12 @@ module;
   #include <sys/select.h>
   #include <sys/stat.h>
   #include <unistd.h>
+  // clang-format adds spaces to the path in the check, which then never finds the header
+  // clang-format off
   #if QUILL_HAS_INCLUDE(<sys/syscall.h>)
     #include <sys/syscall.h>
   #endif
+// clang-format on
 #endif
 // The headers of BackendUtilities.h and ThreadUtilities.h for each platform
 #if defined(__APPLE__)
@@ -217,7 +220,7 @@ export namespace fmt
 {
 using fmt::formatter;
 using fmt::ostream_formatter;
-}
+} // namespace fmt
 #else
   #include "quill/bundled/fmt/ostream.h"
   #include "quill/bundled/fmt/ranges.h"
@@ -243,8 +246,8 @@ using ostream_formatter = basic_ostream_formatter<char>;
 #include "quill/MemberwiseCodec.h"
 #include "quill/PcapWriter.h"
 #include "quill/SimpleSetup.h"
-#include "quill/StringRef.h"
 #include "quill/StopWatch.h"
+#include "quill/StringRef.h"
 #include "quill/UserClockSource.h"
 #include "quill/Utility.h"
 #include "quill/filters/Filter.h"

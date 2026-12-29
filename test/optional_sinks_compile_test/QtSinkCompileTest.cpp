@@ -188,8 +188,7 @@ void test_object()
 
   logger = create_logger("destroyed_object",
                          quill::Frontend::create_or_get_sink<quill::QtSink>(
-                           "destroyed_object", object.get(),
-                           [](std::vector<quill::QtLogLine> const&)
+                           "destroyed_object", object.get(), [](std::vector<quill::QtLogLine> const&)
                            { require(false, "A destroyed object gets no lines"); }));
 
   LOG_WARNING(logger, "before the object is destroyed");

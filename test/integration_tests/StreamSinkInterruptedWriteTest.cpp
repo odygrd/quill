@@ -35,12 +35,8 @@ TEST_CASE("stream_sink_preserves_log_when_pipe_write_is_interrupted")
   using namespace quill;
   using TestFrontend = FrontendImpl<InterruptedWriteFrontendOptions>;
 
-  struct sigaction previous_action
-  {
-  };
-  struct sigaction action
-  {
-  };
+  struct sigaction previous_action{};
+  struct sigaction action{};
   action.sa_handler = interrupt_stream_write;
   sigemptyset(&action.sa_mask);
   REQUIRE_EQ(sigaction(SIGUSR1, &action, &previous_action), 0);

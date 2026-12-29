@@ -129,9 +129,7 @@ JournalEntry receive_entry(int journal_socket)
     REQUIRE_EQ(seals & required_seals, required_seals);
   #endif
 
-    struct stat memfd_stat
-    {
-    };
+    struct stat memfd_stat{};
     REQUIRE_EQ(::fstat(memfd, &memfd_stat), 0);
 
     entry.payload.resize(static_cast<size_t>(memfd_stat.st_size));

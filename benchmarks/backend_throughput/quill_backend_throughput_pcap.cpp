@@ -42,8 +42,7 @@ int main()
   // Start the logging backend thread
   quill::Backend::start(backend_options);
 
-  quill::PcapWriter<quill::FrontendOptions> pcap_writer{"quill_backend_throughput_pcap.pcap",
-                                                        []()
+  quill::PcapWriter<quill::FrontendOptions> pcap_writer{"quill_backend_throughput_pcap.pcap", []()
                                                         {
                                                           quill::FileSinkConfig cfg;
                                                           cfg.set_open_mode('w');

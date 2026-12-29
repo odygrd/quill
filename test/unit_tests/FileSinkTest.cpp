@@ -427,9 +427,7 @@ TEST_CASE("created_file_permissions_follow_umask")
   }
   ::umask(previous_umask);
 
-  struct stat file_stat
-  {
-  };
+  struct stat file_stat{};
   REQUIRE_EQ(::stat(filename.string().data(), &file_stat), 0);
   REQUIRE_EQ(file_stat.st_mode & 0777, 0664);
 
@@ -1170,9 +1168,7 @@ TEST_CASE("external_rotation_keeps_the_open_file_when_the_replacement_cannot_rec
     REQUIRE_NE(reader, -1);
     write_log_statement(sink, "fifo\n");
     sink.flush_sink(SinkFlushReason::Explicit);
-    struct stat open_status
-    {
-    };
+    struct stat open_status{};
     FILE* const open_file = sink.file_handle();
     int const stat_result = open_file ? ::fstat(fileno(open_file), &open_status) : -1;
     CHECK_EQ(::close(reader), 0);

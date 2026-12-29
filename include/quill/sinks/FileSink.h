@@ -2031,18 +2031,14 @@ protected:
   /** @return true if nothing was written to the open file yet. A pipe or a device has no size */
   QUILL_NODISCARD static bool _is_empty_file(FILE* file) noexcept
   {
-    struct stat file_stat
-    {
-    };
+    struct stat file_stat{};
     return (::fstat(fileno(file), &file_stat) == 0) && (file_stat.st_size == 0);
   }
 
   /** @return the size of the open file, without what is in its write buffer */
   QUILL_NODISCARD static uint64_t _opened_file_size(FILE* file) noexcept
   {
-    struct stat file_stat
-    {
-    };
+    struct stat file_stat{};
     return (::fstat(fileno(file), &file_stat) == 0) ? static_cast<uint64_t>(file_stat.st_size) : 0;
   }
 
@@ -2071,9 +2067,7 @@ protected:
    */
   QUILL_NODISCARD bool _is_file_removed() const
   {
-    struct stat path_status
-    {
-    };
+    struct stat path_status{};
     if (::stat(_filename.c_str(), &path_status) != 0)
     {
       // Another error, e.g. a directory that cannot be searched, does not cause a reopen
@@ -2081,9 +2075,7 @@ protected:
         (_is_open_file_unlinked() || _can_reopen_replacement());
     }
 
-    struct stat file_status
-    {
-    };
+    struct stat file_status{};
     return (::fstat(fileno(_file), &file_status) == 0) &&
       ((file_status.st_dev != path_status.st_dev) || (file_status.st_ino != path_status.st_ino)) &&
       ((file_status.st_nlink == 0) || _can_reopen_replacement());
@@ -2091,9 +2083,7 @@ protected:
 
   QUILL_NODISCARD bool _is_open_file_unlinked() const noexcept
   {
-    struct stat file_status
-    {
-    };
+    struct stat file_status{};
     return (::fstat(fileno(_file), &file_status) == 0) && (file_status.st_nlink == 0);
   }
 

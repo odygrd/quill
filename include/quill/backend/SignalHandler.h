@@ -56,11 +56,9 @@ struct SignalHandlerOptions
    * On Windows, Backend::start() handles only SIGABRT of this list, which abort() raises, e.g.
    * when an exception leaves a thread. Pass other CRT signals to init_signal_handler().
    */
-  std::vector<int> catchable_signals
-  {
-    SIGTERM, SIGINT, SIGABRT, SIGFPE, SIGILL, SIGSEGV,
+  std::vector<int> catchable_signals{SIGTERM, SIGINT, SIGABRT, SIGFPE, SIGILL, SIGSEGV,
 #if defined(SIGBUS)
-      SIGBUS
+                                     SIGBUS
 #endif
   };
 
@@ -109,9 +107,7 @@ inline bool install_signal_handler(int signal_number, signal_handler_t handler,
   // Same semantics as glibc's signal(): restart interrupted calls, keep the handler installed.
   // SA_ONSTACK runs it on the alternate stack the application set with sigaltstack(), if any, so
   // that a stack overflow can be logged
-  struct sigaction action
-  {
-  };
+  struct sigaction action{};
   action.sa_handler = handler;
   sigemptyset(&action.sa_mask);
   action.sa_flags = SA_RESTART | SA_ONSTACK;

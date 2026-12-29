@@ -176,8 +176,7 @@ inline size_t bench_cpu(size_t cpu)
       }
     }
 
-    std::stable_sort(cores.begin(), cores.end(),
-                     [](Core const& lhs, Core const& rhs)
+    std::stable_sort(cores.begin(), cores.end(), [](Core const& lhs, Core const& rhs)
                      { return lhs.efficiency_class > rhs.efficiency_class; });
 
     std::vector<size_t> result;
@@ -532,8 +531,9 @@ public:
       uint64_t const begin = bench_clock();
       bench_counted_spin(calibration_iterations);
       uint64_t const elapsed = (std::max)(uint64_t{1}, bench_clock() - begin);
-      _iterations_per_tick = (std::max)(
-        _iterations_per_tick, static_cast<double>(calibration_iterations) / static_cast<double>(elapsed));
+      _iterations_per_tick =
+        (std::max)(_iterations_per_tick,
+                   static_cast<double>(calibration_iterations) / static_cast<double>(elapsed));
     }
     _min_iterations_per_tick = _iterations_per_tick / 8;
   }
@@ -565,9 +565,10 @@ public:
       {
         // Follow the speed of the core. The floor keeps one interrupted loop from shrinking the
         // loops that follow it to nothing.
-        _iterations_per_tick = (std::max)(
-          _min_iterations_per_tick,
-          static_cast<double>(iterations) / static_cast<double>((std::max)(uint64_t{1}, bench_clock() - now)));
+        _iterations_per_tick =
+          (std::max)(_min_iterations_per_tick,
+                     static_cast<double>(iterations) /
+                       static_cast<double>((std::max)(uint64_t{1}, bench_clock() - now)));
       }
     }
 
