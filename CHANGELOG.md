@@ -201,7 +201,7 @@ Changes what still compiles but works differently.
 
 - `CompactFileSink` and `RotatingCompactFileSink` write the arguments of each log statement in binary, for large logs and
   for devices that upload their logs: in our throughput benchmarks the file is 5 to 8 times smaller than text and
-  written 1.6 to 1.9 times faster. The new program `quill-cat` prints, filters and follows it, as text with any pattern
+  written 1.6 to 2 times faster. The new program `quill-cat` prints, filters and follows it, as text with any pattern
   or as JSON, and `CompactLogReader` reads it from C++, both without your application or its types.
 - Set `BackendOptions::synchronous` to log without a backend thread, e.g. in a small tool, a test or a debugger: each
   log call writes its record and flushes the sinks before it returns, unless `FrontendOptions::enable_immediate_flush`

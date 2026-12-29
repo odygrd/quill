@@ -17,7 +17,7 @@
      - 87.4 MB
      - 21.9
      - 19%
-     - 94.1 MB
+     - 94.2 MB
    * - `PlatformLab NanoLog <https://github.com/PlatformLab/NanoLog>`__
      - 94.1 MB
      - 23.5

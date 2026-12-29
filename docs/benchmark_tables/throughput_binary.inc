@@ -34,9 +34,9 @@
                  - 294 ms
                  - 294 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 11.20
-                 - 357 ms
-                 - 170 ms
+                 - 11.47
+                 - 348 ms
+                 - 166 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
                  - 8.23
                  - 486 ms
@@ -70,9 +70,9 @@
                  - 292 ms
                  - 292 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 9.78
-                 - 408 ms
-                 - 44 ms
+                 - 10.02
+                 - 399 ms
+                 - 43 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
                  - 0.91
                  - 4412 ms
@@ -253,9 +253,9 @@
                  - 341 ms
                  - 333 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 7.24
-                 - 552 ms
-                 - 189 ms
+                 - 8.65
+                 - 462 ms
+                 - 190 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
                  - 6.31
                  - 634 ms
@@ -285,9 +285,9 @@
                  - 339 ms
                  - 339 ms
                * - `Quill - Compact Log <https://github.com/odygrd/quill>`__
-                 - 6.44
-                 - 621 ms
-                 - 51 ms
+                 - 7.58
+                 - 527 ms
+                 - 50 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
                  - 6.22
                  - 643 ms
