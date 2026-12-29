@@ -21,6 +21,7 @@ Conan 2                      ``conan install --requires=quill/x.y.z``
 Homebrew                     ``brew install quill``
 Meson WrapDB                 ``meson wrap install quill``
 Conda                        ``conda install -c conda-forge quill``
+pixi                         ``pixi add quill``
 Bzlmod                       ``bazel_dep(name = "quill", version = "x.y.z")``
 xmake                        ``xrepo install quill``
 nix                          ``nix-shell -p quill-log``
