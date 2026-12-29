@@ -61,6 +61,15 @@ Asynchronous logging features
    Each thread can queue common arguments in a few nanoseconds using its own lock-free queue.
 
 .. container:: quill-card
+   :name: safe-for-real-time-threads
+
+   .. rubric:: :si-icon:`octicons/stopwatch-16` :ref:`Safe for real-time threads <recipes:logging from a real-time thread>`
+      :heading-level: 3
+
+   Log common types from an audio callback or a control loop without allocating, locking or waiting, once its queue is
+   allocated and large enough. Clang's RealtimeSanitizer checks it in CI.
+
+.. container:: quill-card
    :name: millions-of-messages-per-second
 
    .. rubric:: :si-icon:`octicons/pulse-16` :doc:`Backend throughput <benchmarks_throughput>`
