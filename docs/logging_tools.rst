@@ -24,8 +24,8 @@ left out:
 
 .. code-block:: text
 
-   2026-12-27 14:58:25.137922624 [4088878] main.cpp:30 LOG_INFO      app          GET /users returned 200 in 12.5 ms
-   2026-12-27 14:58:25.137923278 [4088878] main.cpp:31 LOG_WARNING   app          Cache miss for session:42
+   2026-12-27 14:58:25.137922624 [4088878] main.cpp:30                  LOG_INFO      app          GET /users returned 200 in 12.5 ms
+   2026-12-27 14:58:25.137923278 [4088878] main.cpp:31                  LOG_WARNING   app          Cache miss for session:42
 
 ``app.json``:
 

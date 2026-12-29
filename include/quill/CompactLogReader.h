@@ -151,8 +151,9 @@ public:
   CompactLogReader& operator=(CompactLogReader const&) = delete;
 
   /**
-   * Adds the next bytes to a reader without a file. They can end anywhere, also inside a record.
-   * Call next() after it until it returns nullptr
+   * Adds the next bytes to a reader without a file. Call next() after it until it returns nullptr.
+   * They can end anywhere, also inside a record, except inside the header that follows a record
+   * that was cut short, as the first bytes of the header would complete that record
    */
   void append(std::string_view bytes) { _appended.append(bytes.data(), bytes.size()); }
 

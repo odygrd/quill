@@ -66,7 +66,7 @@ int main()
 
   for (uint32_t i = 0; i < 20; ++i)
   {
-    // Will only log the message once per N occurrences second
+    // Will only log the message once per N occurrences
     LOG_INFO_LIMIT_EVERY_N(10, logger, "Another {} message with occurrence {}", l, i);
     LOGV_INFO_LIMIT_EVERY_N(10, logger, "Another message with two variables", a, i);
   }

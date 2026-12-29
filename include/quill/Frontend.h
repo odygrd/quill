@@ -75,8 +75,7 @@ public:
    *       if the BoundedQueue is enabled.
    * @note The function will only shrink the queue if the provided target capacity is smaller than the current
    *       queue capacity. If the target capacity is greater than or equal to the current capacity, no change is made.
-   * @warning The Logger object may maintain multiple thread-local queues. This function will only shrink the queue
-   *          associated with the calling thread, so it is important that the appropriate thread invokes it.
+   * @warning Each thread has its own queue. This function only shrinks the queue of the thread that calls it.
    *
    * @param capacity The desired new capacity for the thread-local SPSC queue.
    * @throws QuillError for an UnboundedQueue, if this thread's queue was created with other
@@ -101,9 +100,7 @@ public:
    *
    * @note When using an UnboundedQueue, the function returns the capacity as determined by the producer,
    *       reflecting the dynamic growth of the queue. For a BoundedQueue, the returned capacity is fixed.
-   * @note Since the Logger object can maintain multiple thread-local queues, this function always returns
-   *       the capacity of the queue associated with the thread that calls it. Ensure that the correct thread
-   *       is invoking this function to check its own queue.
+   * @note Each thread has its own queue. This function returns the capacity of the queue of the thread that calls it.
    *
    * @return The current capacity of the thread-local SPSC queue.
    * @throws QuillError if this thread's queue was created with other FrontendOptions values
@@ -425,7 +422,8 @@ public:
    *
    * This function allows you to create or obtain a logger identified by `logger_name`. If a logger with the
    * same name already exists, its configuration options will be used. If it does not exist, a new logger
-   * will be created with the same options as the provided `source_logger`.
+   * will be created with the same options as the provided `source_logger`. What was set on that logger after
+   * its creation, e.g. its log level, is not copied.
    *
    * @param logger_name The name of the logger to create or retrieve.
    * @param source_logger The logger from which to copy the configuration options.
@@ -455,8 +453,8 @@ public:
   /**
    * @brief Asynchronously removes the specified logger.
    *
-   * When a logger is removed, if its underlying sinks are not shared by any other logger,
-   * they are destructed, and any associated files are also closed.
+   * When a logger is removed, its sinks are destructed and any associated files are also closed,
+   * unless another logger or the application still has the sink.
    *
    * A common use case for this function is when you want to close the underlying files that the logger is using.
    *
@@ -482,7 +480,8 @@ public:
   /**
    * @brief Asynchronously removes the specified logger and blocks until removal is complete.
    *
-   * When a logger is removed, any files associated with its sinks are also closed.
+   * When a logger is removed, any files associated with its sinks are also closed, unless another
+   * logger or the application still has the sink.
    *
    * A use case for this function is when you want to change the sinks of a logger.
    * You can call this function to remove the logger and then recreate it with new sinks and the same name.

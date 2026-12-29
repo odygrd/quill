@@ -145,7 +145,7 @@ Changes what still compiles but works differently.
 
 ### API and Behaviour Changes
 
-- Each line of the default pattern and of `simple_logger()` now starts with the date,
+- `%(time)` now has the date by default, so each line of the default pattern and of `simple_logger()` starts with it,
   `2027-01-12 20:07:18.423476231 [48917] ...`. To write only the time, set `PatternFormatterOptions::timestamp_pattern`
   to `"%H:%M:%S.%Qns"`.
 - UTF-8 text in string arguments is now written as it is, not as `\xNN`: the default

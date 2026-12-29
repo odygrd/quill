@@ -13,8 +13,8 @@
  * Quill is header-only. When multiple shared libraries (DSOs) include Quill headers, each DSO
  * gets its own copy of all inline code and static data unless the linker deduplicates them.
  * The recommended pattern is the "single owner" approach demonstrated here: exactly one shared
- * library includes Quill headers and owns the backend, singletons, and loggers. All other
- * DSOs interact with Quill only through exported wrapper functions (setup_quill(), get_logger(), etc.).
+ * library owns the backend, singletons, and loggers. The executable and all other DSOs get a
+ * logger from its exported functions (setup_quill(), get_logger(), etc.) and only log with it.
  *
  * This pattern works correctly on all platforms (Linux, macOS, Windows) without requiring
  * special linker flags.

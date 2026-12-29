@@ -160,7 +160,8 @@ public:
   /**
    * @brief Sets whether the named arguments that are numbers or bools are written without quotes,
    * e.g. "status":200 rather than "status":"200". True by default.
-   * @note Only a precision and the types d, e, f and g keep a value a number, e.g. "{ratio:.2f}".
+   * @note Only a precision and the types d, e, f, g, E, F and G keep a value a number, e.g.
+   * "{ratio:.2f}".
    * With any other format, e.g. "{status:x}" or "{status:04}", it stays a string, and so do "nan"
    * and "inf", and the named arguments after the first 64 of a statement.
    * @param typed_values False to write every value as a string.

@@ -26,7 +26,7 @@ public:
   SimulatedClock() = default;
 
   /**
-   * Required by TimestampClock
+   * Required by UserClockSource
    * @return current time now, in nanoseconds since epoch
    */
   uint64_t now() const noexcept override { return _timestamp_ns.load(std::memory_order_relaxed); }
@@ -52,7 +52,7 @@ int main()
   quill::BackendOptions backend_options;
   quill::Backend::start(backend_options);
 
-  // Create a simulated timestamp class. Quill takes a pointer to this class,
+  // Create a simulated timestamp class. Quill takes a reference to this class,
   // and the user is responsible for its lifetime.
   // Ensure that the instance of this class remains alive for as long as the logger
   // object exists, until the logger is removed.

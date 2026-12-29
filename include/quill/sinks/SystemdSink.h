@@ -50,7 +50,7 @@ QUILL_BEGIN_EXPORT
  *    syslog.h is only included in that specific translation unit, avoiding collisions in other
  *    files where you want to use the unprefixed Quill LOG_ macros.
  *
- * 2. **Define the preprocessor flag `QUILL_DISABLE_NON_PREFIXED_MACROS`:**
+ * 2. **Define a preprocessor flag:** `QUILL_DISABLE_NON_PREFIXED_MACROS`.
  *    When this flag is defined, Quill will disable its unprefixed LOG_ macros. Instead, you must
  *    use the longer QUILL_LOG_ macros. This approach allows Quill and syslog.h to coexist in the
  *    same translation unit.

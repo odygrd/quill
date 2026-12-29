@@ -125,7 +125,7 @@ definitions or link dependencies.
 
    .. md-tab-item:: Meson
 
-      Use the installed ``fmtquill`` pkg-config dependency or fall back to a Quill subproject.
+      Use the ``fmtquill`` dependency of a Quill that Meson installed, or fall back to a Quill subproject.
 
       .. code:: meson
 
@@ -145,8 +145,8 @@ Using Your Own fmt Library
 
 Quill can use your {fmt} instead of the bundled one, for example to log your types with the ``fmt::formatter`` that
 they already have. **We recommend the bundled {fmt}.** Every release is tested with it on all supported compilers, and
-it has Quill's own changes: no compiler warnings, shorter compile times than the header-only {fmt} and slightly faster
-formatting. Its namespace is ``fmtquill``, so your application can use any version of {fmt} next to it.
+it has Quill's own changes: no compiler warnings and shorter compile times than the header-only {fmt}. Its namespace is
+``fmtquill``, so your application can use any version of {fmt} next to it.
 
 Each Quill release supports one major version of your {fmt}. This release needs {fmt} 12, and any other version stops
 the build with an error. Use the bundled {fmt} in that case.

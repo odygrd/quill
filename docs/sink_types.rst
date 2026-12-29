@@ -174,7 +174,7 @@ LogfmtFileSink/LogfmtConsoleSink
 
 .. code-block:: text
 
-   time=2026-12-02T09:30:15.123456789Z level=INFO logger=app caller=main.cpp:24 thread=4127 msg="Request 7 from alice done" request_id=7 user=alice
+   time=2026-12-02T09:30:15.123456789Z level=INFO logger=app caller=main.cpp:25 thread=4127 msg="Request 7 from alice done" request_id=7 user=alice
 
 - ``time`` is the time of the record in UTC, in RFC 3339 with nanoseconds, ``level`` its name in
   ``BackendOptions::log_level_descriptions``, ``caller`` the file and line of the log statement and ``thread`` the

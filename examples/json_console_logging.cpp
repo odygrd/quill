@@ -51,7 +51,7 @@ int main()
 
   for (uint32_t i = 0; i < 20; ++i)
   {
-    // Will only log the message once per N occurrences second
+    // Will only log the message once per N occurrences
     LOG_INFO_LIMIT_EVERY_N(10, logger, "A json message with {var_1} and {occurrence}", var_a, i);
     LOGJ_INFO_LIMIT_EVERY_N(10, logger, "A json message", var_a, i);
   }

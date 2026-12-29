@@ -83,11 +83,7 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint64_t get_system_time_ns() noexcep
  * Mirrors std::chrono::duration_cast<std::chrono::nanoseconds>(
  *   std::chrono::steady_clock::now().time_since_epoch()).count().
  *
- * POSIX: clock_gettime(CLOCK_MONOTONIC, &tp) — same as libstdc++ chrono.cc.
- * (libc++ on Linux uses CLOCK_MONOTONIC_RAW when available, but that is
- * unadjusted and rarely what callers expect; libstdc++'s CLOCK_MONOTONIC
- * choice is the standard portable behavior and what most apps assume for
- * std::chrono::steady_clock.)
+ * POSIX: clock_gettime(CLOCK_MONOTONIC, &tp) — same as libstdc++ and libc++.
  *
  * Windows: QueryPerformanceCounter() + QueryPerformanceFrequency() — same
  * as MSVC STL _Query_perf_counter() / _Query_perf_frequency(). The frequency

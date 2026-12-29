@@ -31,6 +31,7 @@ int main()
     LOG_INFO(logger, "After 500ms, elapsed: {}s", swt);
     LOG_INFO(logger, "elapsed: {}", swt.elapsed_as<std::chrono::nanoseconds>());
     LOG_INFO(logger, "elapsed: {}", swt.elapsed_as<std::chrono::seconds>());
+    swt.reset();
     LOG_INFO(logger, "Reset");
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
     LOG_INFO(logger, "After 500ms, elapsed: {}", swt);
@@ -45,6 +46,7 @@ int main()
     LOG_INFO(logger, "After 500ms, elapsed: {}s", swt);
     LOG_INFO(logger, "elapsed: {}", swt.elapsed_as<std::chrono::nanoseconds>());
     LOG_INFO(logger, "elapsed: {}", swt.elapsed_as<std::chrono::seconds>());
+    swt.reset();
     LOG_INFO(logger, "Reset");
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
     LOG_INFO(logger, "After 500ms, elapsed: {}", swt);

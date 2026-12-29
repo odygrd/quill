@@ -788,7 +788,7 @@ Another library fits better when:
   :ref:`BqLog <benchmarks_library_notes:bqlog>`.
 - **Your code is plain C**: :ref:`haclog <benchmarks_library_notes:haclog>`, the only C library here. In the bursts
   of one thread its calls take 29 to 51 ns at p90 on Linux Intel, 30 to 45 ns on AMD and 45 to 68 ns on ARM64, against
-  7 to 16 ns, 8 to 9 ns and 12 to 22 ns for Quill, but it writes less than a million messages a second on Intel and
+  7 to 16 ns, 8 to 9 ns and 12 to 21 ns for Quill, but it writes less than a million messages a second on Intel and
   ARM64 and 1.58 million on AMD.
 
 **On ARM64** the choice is smaller. :ref:`XTR <benchmarks_library_notes:xtr>`,

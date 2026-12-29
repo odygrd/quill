@@ -10,8 +10,8 @@ static constexpr size_t total_iterations = 4'000'000 / QUILL_BENCH_DIVISOR;
 
 /**
  * Measures total backend throughput of a JSON sink for records without named arguments, whose
- * message is their format string, without the values. quill_backend_throughput_json_named_args.cpp
- * measures records whose values are fields.
+ * values are only in the message. quill_backend_throughput_json_named_args.cpp measures records
+ * whose values are also fields.
  */
 int main()
 {
