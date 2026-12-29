@@ -53,14 +53,14 @@
     #define QUILL_FUNCTION_NAME ""
   #elif defined(QUILL_DETAILED_FUNCTION_NAME)
     #if defined(_MSC_VER)
-      #define QUILL_FUNCTION_NAME __FUNCSIG__
+      #define QUILL_FUNCTION_NAME static_cast<char const*>(__FUNCSIG__)
     #elif defined(__clang__) || defined(__GNUC__) || defined(__INTEL_COMPILER)
-      #define QUILL_FUNCTION_NAME __PRETTY_FUNCTION__
+      #define QUILL_FUNCTION_NAME static_cast<char const*>(__PRETTY_FUNCTION__)
     #else
-      #define QUILL_FUNCTION_NAME __FUNCTION__
+      #define QUILL_FUNCTION_NAME static_cast<char const*>(__FUNCTION__)
     #endif
   #else
-    #define QUILL_FUNCTION_NAME __FUNCTION__
+    #define QUILL_FUNCTION_NAME static_cast<char const*>(__FUNCTION__)
   #endif
 #endif
 
