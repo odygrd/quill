@@ -34,6 +34,7 @@ set(EXAMPLE_TARGETS
         quill_docs_log_functions
         quill_docs_logfmt_logging
         quill_docs_logging_tools
+        quill_docs_other_libraries
         quill_docs_quick_start
         quill_docs_simulation_time
         quill_docs_small_footprint

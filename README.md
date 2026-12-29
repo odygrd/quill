@@ -204,6 +204,16 @@ the console and custom sinks. See the [throughput benchmarks](https://quillcpp.r
 </td>
 </tr>
 <tr>
+<td colspan="2" valign="top">
+
+**Safe for Real-Time Threads**<br>
+Log from an audio callback or a control loop: once its queue is allocated and large enough, a thread logs common types
+without allocating, locking or waiting. CI checks this with Clang's RealtimeSanitizer. See
+[how to log from a real-time thread](https://quillcpp.readthedocs.io/en/latest/recipes.html#logging-from-a-real-time-thread).
+
+</td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 
 **Fast to Compile**<br>

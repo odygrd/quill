@@ -37,7 +37,8 @@ left out:
 - Name the arguments, ``{status}`` instead of ``{}``, or use :ref:`LOGJ_ <logging_macros:json logging macros (logj)>`:
   only named arguments become fields that a tool can filter.
 - For files that rotate use ``RotatingFileSink`` and ``RotatingJsonFileSink``, see :doc:`sink_types`.
-- In a container give ``JsonConsoleSink`` to the logger, whose lines the log collector of the platform reads.
+- In a container give ``JsonConsoleSink`` to the logger, whose lines the log collector of the platform reads. It writes to
+  ``stdout``, or to ``stderr`` with ``create_or_get_sink<JsonConsoleSink>("json", "stderr")``.
 
 Collectors
 ----------
@@ -208,6 +209,37 @@ OpenTelemetry Collector skip what a file has when they start.
                exporters: [debug]
 
       Replace the ``debug`` exporter with the one of your tool. ``file_log`` is in the ``contrib`` distribution.
+
+Linking Logs to Traces
+----------------------
+
+If a service is traced, e.g. with OpenTelemetry, add the ids of the current span to its records, to go from a slow trace
+to its log. Set them as :doc:`MDC fields <mdc>` on the thread that handles the request, as the hexadecimal text that your
+tracing library gives:
+
+.. code-block:: cpp
+
+   auto const trace_scope = logger->scoped_mdc("trace_id", trace_id, "span_id", span_id);
+
+Until the end of the scope each JSON record of the thread has both, also for records that are written after the request
+has ended:
+
+.. code-block:: text
+
+   "mdc":{"span_id":"00f067aa0ba902b7","trace_id":"4bf92f3577b34da6a3ce929d0e0e4736"}
+
+The OpenTelemetry Collector makes them the trace of the log record with these lines in the ``json_parser`` above:
+
+.. code-block:: yaml
+
+   trace:
+     trace_id:
+       parse_from: attributes.mdc.trace_id
+     span_id:
+       parse_from: attributes.mdc.span_id
+
+MDC fields belong to a thread: set them on each thread that works on the request. End the scope before a coroutine
+suspends, as the thread then runs other requests, and start a new one after it resumes.
 
 Advice
 ------

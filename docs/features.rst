@@ -160,6 +160,9 @@ Speed and Resources
      - ``initial_queue_capacity``, ``unbounded_queue_max_capacity`` and ``huge_pages_policy`` of ``FrontendOptions``
    * - :ref:`A faster first message <overview:latency of the first log message>` of a thread
      - ``Frontend::preallocate()``
+   * - :ref:`Logging from a real-time thread <recipes:logging from a real-time thread>`, without allocating, locking or
+       waiting
+     - ``Frontend::preallocate()`` and a queue that is large enough
    * - :ref:`The CPUs of the backend <backend_options:cpu affinity>`
      - ``BackendOptions::cpu_affinity``
    * - :ref:`What an idle backend does <backend_options:idle waits>`: sleep, yield or spin

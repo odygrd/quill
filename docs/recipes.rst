@@ -958,3 +958,87 @@ timestamp is then in milliseconds with all its digits: 2.5 ns is ``0.000002500``
 - Simulation time is smaller than wall time, so its records are written before waiting records of other threads that
   use wall time. Give the two kinds of loggers different files, or call ``flush_log()`` between the phases of the
   program.
+
+Logging the Messages of Other Libraries
+---------------------------------------
+Many libraries hand their messages to a callback instead of printing them. Log them from it to have one log for the
+whole program, in order and with one format. ``QUILL_LOG_RUNTIME_METADATA`` takes the file and line of the message at
+run time, so the log shows the source of the library and not your callback:
+
+.. literalinclude:: snippets/quill_docs_other_libraries.cpp
+   :language: cpp
+   :linenos:
+
+Output:
+
+.. code-block:: text
+
+   15:43:57.548365710 [1805772] quill_docs_other_libraries.cpp:73 LOG_INFO      app          Starting the engine
+   15:43:57.548366819 [1805772] model.cpp:112                LOG_DEBUG     engine       loading model {base}
+   15:43:57.548367102 [1805772] device.cpp:48                LOG_WARNING   engine       no GPU found, using the CPU
+   15:43:57.548367281 [1805772] quill_docs_other_libraries.cpp:75 LOG_INFO      app          The engine has stopped
+
+The macro copies the file, the function and the text, so the library can free them after the call. See
+:ref:`logging_macros:runtime metadata logging macro` for the variants, e.g. with tags.
+
+When the library gives only a level and a text, use ``LOG_DYNAMIC(logger, level, "{}", message)``, which writes the file
+and line of the callback. Leave them out with a pattern for that logger if you do not want them.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 42 28
+
+   * - Library
+     - Where to connect Quill
+     - File and line
+   * - Abseil, also for gRPC and Protobuf
+     - ``absl::LogSink`` and ``absl::AddLogSink()``
+     - Yes
+   * - glog
+     - ``google::LogSink`` and ``google::AddLogSink()``
+     - Yes
+   * - Qt
+     - ``qInstallMessageHandler()``
+     - In debug builds, or with ``QT_MESSAGELOGCONTEXT``
+   * - FFmpeg
+     - ``av_log_set_callback()``
+     - No
+   * - llama.cpp
+     - ``llama_log_set()``
+     - No
+   * - SDL
+     - ``SDL_SetLogOutputFunction()``
+     - No
+   * - TensorRT
+     - ``log()`` of a ``nvinfer1::ILogger``
+     - No
+
+- llama.cpp and FFmpeg can send a line in several parts: collect the text until the new line.
+- Call ``flush_log()`` after a message that ends the program, such as ``LOG(FATAL)`` of Abseil and ``qFatal()``.
+- Keep the backend running until the library has stopped logging.
+
+Logging From a Real-Time Thread
+-------------------------------
+An audio callback or a control loop must not allocate, lock or wait, and it can still log.
+
+**CI checks this** with Clang's `RealtimeSanitizer <https://clang.llvm.org/docs/RealtimeSanitizer.html>`__, which ends
+the program when a function marked ``[[clang::nonblocking]]`` allocates, locks or makes a system call that can block. The
+test covers text, JSON, tagged, rate limited, backtrace and macro-free log calls, and ``set_mdc()``.
+
+A log call is safe for a real-time thread when:
+
+- The thread has called ``Frontend::preallocate()``, before its real-time work. Its first log call allocates its queue
+  otherwise.
+- The queue does not get full. The default queue then allocates a larger one, and a blocking queue waits. Give it a
+  large enough ``initial_queue_capacity``, or use a ``BoundedDropping`` queue, which drops records instead, see
+  :doc:`frontend_options`.
+- A log statement has at most 12 C strings (``char const*`` or ``char`` arrays), e.g. in a ``std::vector``. The first
+  one of a thread with more allocates. ``std::string`` and the other types have no such limit.
+- Your own types do not allocate on the calling thread, where a ``DeferredFormatCodec`` copies them, e.g. with their
+  ``std::string`` members, and a ``DirectFormatCodec`` formats them.
+
+``flush_log()`` waits for the backend, and so do a logger with ``set_immediate_flush()`` and, when a dropping queue is
+full, ``set_mdc()``. Synchronous logging writes the record on the calling thread. Do not use them there.
+
+To check your own code in the same way, mark your callback ``[[clang::nonblocking]]`` and compile it with Clang 20 or
+later and ``-fsanitize=realtime``.
