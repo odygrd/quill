@@ -201,7 +201,7 @@ inline constexpr CompactDecimal compact_decimals[7]{{2, 2}, {2, 3}, {2, 4}, {3, 
                                                     {3, 4}, {5, 3}, {5, 4}};
 static_assert(compact_decimals[0].exponent == 2 && compact_decimals[3].exponent == 3 &&
                 compact_decimals[5].exponent == 5,
-              "CompactArgWriter::decimal() has these positions");
+              "CompactArgWriter::write_decimal() has these positions");
 
 /**
  * @return a power of ten. It is read as volatile, so that a build with -ffast-math cannot replace
@@ -219,7 +219,7 @@ QUILL_ATTRIBUTE_HOT inline char* put_varint(char* out, uint64_t value) noexcept
   if (QUILL_LIKELY(value < 0x4000u))
   {
     // Without a branch between one and two bytes, which is hard to predict for the site and the time
-    auto const has_second_byte = static_cast<unsigned>(value >= 0x80u);
+    auto const has_second_byte = static_cast<uint32_t>(value >= 0x80u);
     out[0] = static_cast<char>(static_cast<unsigned char>(value | (has_second_byte << 7u)));
     out[1] = static_cast<char>(static_cast<unsigned char>(value >> 7u));
     return out + 1 + has_second_byte;
@@ -321,30 +321,30 @@ QUILL_NODISCARD inline int64_t zigzag_decode(uint64_t value) noexcept
 }
 
 /** @return the number of bytes up to the highest one that is not zero */
-QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline unsigned count_low_bytes(uint64_t value) noexcept
+QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint32_t count_low_bytes(uint64_t value) noexcept
 {
   // The lowest bit does not change the result, except for 0
 #if defined(_MSC_VER) && !defined(__clang__)
   unsigned long highest_bit;
   _BitScanReverse64(&highest_bit, value | 1u);
-  unsigned const size = (static_cast<unsigned>(highest_bit) / 8u) + 1u;
+  uint32_t const size = (static_cast<uint32_t>(highest_bit) / 8u) + 1u;
 #else
-  unsigned const size = 8u - (static_cast<unsigned>(__builtin_clzll(value | 1u)) / 8u);
+  uint32_t const size = 8u - (static_cast<uint32_t>(__builtin_clzll(value | 1u)) / 8u);
 #endif
   return (value == 0) ? 0u : size;
 }
 
 /** @return the number of bytes down to the lowest one that is not zero */
-QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline unsigned count_high_bytes(uint64_t value) noexcept
+QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline uint32_t count_high_bytes(uint64_t value) noexcept
 {
   constexpr uint64_t highest_bit{uint64_t{1} << 63u};
 
 #if defined(_MSC_VER) && !defined(__clang__)
   unsigned long lowest_bit;
   _BitScanForward64(&lowest_bit, value | highest_bit);
-  unsigned const size = 8u - (static_cast<unsigned>(lowest_bit) / 8u);
+  uint32_t const size = 8u - (static_cast<uint32_t>(lowest_bit) / 8u);
 #else
-  unsigned const size = 8u - (static_cast<unsigned>(__builtin_ctzll(value | highest_bit)) / 8u);
+  uint32_t const size = 8u - (static_cast<uint32_t>(__builtin_ctzll(value | highest_bit)) / 8u);
 #endif
   return (value == 0) ? 0u : size;
 }
@@ -352,40 +352,39 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_HOT inline unsigned count_high_bytes(uint64_t va
 /** Writes the bytes of an argument, and returns its 4 bits */
 struct CompactArgWriter
 {
-  /** The most bytes of an argument that long_string() does not write */
+  /** The most bytes of an argument that write_long_string() does not write */
   static constexpr size_t max_size{14};
 
-  QUILL_NODISCARD unsigned integer(uint64_t value) noexcept
+  QUILL_NODISCARD uint32_t write_integer(uint64_t value) noexcept
   {
     if (value - 1u < 7u)
     {
-      return static_cast<unsigned>(value) + 8u;
+      return static_cast<uint32_t>(value) + 8u;
     }
 
-    unsigned const size = count_low_bytes(value);
+    uint32_t const size = count_low_bytes(value);
     std::memcpy(out, &value, sizeof(value));
     out += size;
     return size;
   }
 
-  QUILL_NODISCARD unsigned string(std::string_view text)
+  /** Not a string view: MSVC passes it in memory when it does not inline the function */
+  QUILL_NODISCARD uint32_t write_string(char const* text, size_t size)
   {
-    size_t const size = text.size();
-
     if (size > 14)
     {
-      return long_string(text);
+      return write_long_string({text, size});
     }
 
     if (size >= 8)
     {
-      std::memcpy(out, text.data(), 8);
-      std::memcpy(out + size - 8, text.data() + size - 8, 8);
+      std::memcpy(out, text, 8);
+      std::memcpy(out + size - 8, text + size - 8, 8);
     }
     else if (size >= 4)
     {
-      std::memcpy(out, text.data(), 4);
-      std::memcpy(out + size - 4, text.data() + size - 4, 4);
+      std::memcpy(out, text, 4);
+      std::memcpy(out + size - 4, text + size - 4, 4);
     }
     else
     {
@@ -396,10 +395,10 @@ struct CompactArgWriter
     }
 
     out += size;
-    return static_cast<unsigned>(size);
+    return static_cast<uint32_t>(size);
   }
 
-  QUILL_NODISCARD QUILL_NOINLINE unsigned long_string(std::string_view text)
+  QUILL_NODISCARD QUILL_NOINLINE uint32_t write_long_string(std::string_view text)
   {
     // The buffer was reserved for the other arguments only
     auto const used = static_cast<size_t>(out - buffer.data());
@@ -412,16 +411,16 @@ struct CompactArgWriter
     return 15u;
   }
 
-  QUILL_NODISCARD unsigned number(double value) noexcept
+  QUILL_NODISCARD uint32_t write_double(double value) noexcept
   {
     uint64_t bits;
     std::memcpy(&bits, &value, sizeof(bits));
-    unsigned const size = count_high_bytes(bits);
+    uint32_t const size = count_high_bytes(bits);
 
     // A value such as 101.37 has no short binary form, but a short decimal one
     if (size > 3 && std::fabs(value) < 2e7)
     {
-      unsigned const code = decimal(value, bits, size);
+      uint32_t const code = write_decimal(value, bits, size);
       if (code != 0)
       {
         return code;
@@ -435,7 +434,7 @@ struct CompactArgWriter
   }
 
   /** @return 0 if the value is not a decimal that is shorter than `size` bytes */
-  QUILL_NODISCARD unsigned decimal(double value, uint64_t bits, unsigned size) noexcept
+  QUILL_NODISCARD uint32_t write_decimal(double value, uint64_t bits, uint32_t size) noexcept
   {
     // A decimal with fewer than 5 digits after the point is one with zeros at the end
     double const scale = compact_decimal_scale(5);
@@ -451,7 +450,7 @@ struct CompactArgWriter
     }
 
     // The first one in compact_decimals with the lowest exponent
-    unsigned index{5};
+    uint32_t index{5};
 
     if (integer % 1000 == 0)
     {
@@ -465,8 +464,8 @@ struct CompactArgWriter
     }
 
     uint64_t const encoded = zigzag_encode(integer);
-    unsigned const min_size = compact_decimals[index].size;
-    unsigned const decimal_size = (std::max)(count_low_bytes(encoded), min_size);
+    uint32_t const min_size = compact_decimals[index].size;
+    uint32_t const decimal_size = (std::max)(count_low_bytes(encoded), min_size);
 
     if (decimal_size > 4 || decimal_size >= size)
     {
@@ -478,36 +477,44 @@ struct CompactArgWriter
     return 9u + index + (decimal_size - min_size);
   }
 
-  unsigned operator()(int value) noexcept { return integer(zigzag_encode(value)); }
-  unsigned operator()(long long value) noexcept { return integer(zigzag_encode(value)); }
-  unsigned operator()(unsigned value) noexcept { return integer(value); }
-  unsigned operator()(unsigned long long value) noexcept { return integer(value); }
-  unsigned operator()(bool value) noexcept { return static_cast<unsigned>(value); }
-  unsigned operator()(double value) noexcept { return number(value); }
-  unsigned operator()(fmtquill::string_view value) { return string({value.data(), value.size()}); }
-  unsigned operator()(char const* value) { return string(value); }
+  uint32_t operator()(int value) noexcept { return write_integer(zigzag_encode(value)); }
+  uint32_t operator()(long long value) noexcept { return write_integer(zigzag_encode(value)); }
+  uint32_t operator()(unsigned value) noexcept { return write_integer(value); }
+  uint32_t operator()(unsigned long long value) noexcept { return write_integer(value); }
+  uint32_t operator()(bool value) noexcept { return static_cast<uint32_t>(value); }
+  uint32_t operator()(double value) noexcept { return write_double(value); }
+  uint32_t operator()(fmtquill::string_view value)
+  {
+    return write_string(value.data(), value.size());
+  }
 
-  unsigned operator()(char value) noexcept
+  uint32_t operator()(char const* value)
+  {
+    std::string_view const text{value};
+    return write_string(text.data(), text.size());
+  }
+
+  uint32_t operator()(char value) noexcept
   {
     *out++ = value;
     return 0;
   }
 
-  unsigned operator()(float value) noexcept
+  uint32_t operator()(float value) noexcept
   {
     std::memcpy(out, &value, sizeof(value));
     out += sizeof(value);
     return 0;
   }
 
-  unsigned operator()(void const* value) noexcept
+  uint32_t operator()(void const* value) noexcept
   {
-    return integer(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(value)));
+    return write_integer(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(value)));
   }
 
   /** The other types are formatted first and written as a string */
   template <typename T>
-  unsigned operator()(T) noexcept
+  uint32_t operator()(T) noexcept
   {
     return 0;
   }
@@ -578,8 +585,8 @@ public:
     for (int i = 0; i < arg_count; ++i)
     {
       Text const& text = _texts[static_cast<size_t>(i)];
-      unsigned const code = (has_text && text.is_set)
-        ? writer.string({_text_buffer.data() + text.begin, text.size})
+      uint32_t const code = (has_text && text.is_set)
+        ? writer.write_string(_text_buffer.data() + text.begin, text.size)
         : args[i].visit([&writer](auto value) { return writer(value); });
       codes |= static_cast<uint64_t>(code) << (4 * i);
     }

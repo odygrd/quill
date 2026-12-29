@@ -303,7 +303,7 @@ private:
     {
       uint64_t value{0};
 
-      for (unsigned shift = 0; shift < 64u; shift += 7u)
+      for (uint32_t shift = 0; shift < 64u; shift += 7u)
       {
         auto const byte = static_cast<uint8_t>(fixed(1));
         value |= static_cast<uint64_t>(byte & 0x7Fu) << shift;
@@ -334,12 +334,12 @@ private:
     QUILL_NODISCARD std::string_view string() noexcept { return bytes(varint()); }
 
     /** The integer or the string of an argument with the 4 bits `code` */
-    QUILL_NODISCARD uint64_t integer(unsigned code) noexcept
+    QUILL_NODISCARD uint64_t integer(uint32_t code) noexcept
     {
       return (code > 8u) ? (code - 8u) : fixed(code);
     }
 
-    QUILL_NODISCARD std::string_view string(unsigned code) noexcept
+    QUILL_NODISCARD std::string_view string(uint32_t code) noexcept
     {
       return (code == 15u) ? string() : bytes(code);
     }
@@ -795,8 +795,8 @@ private:
 
       for (size_t i = 0; i < site.types.size() && input.is_complete; ++i)
       {
-        auto const pair = static_cast<unsigned>(static_cast<uint8_t>(codes[i / 2]));
-        unsigned const code = (i % 2 == 0) ? (pair & 0xFu) : (pair >> 4u);
+        auto const pair = static_cast<uint32_t>(static_cast<uint8_t>(codes[i / 2]));
+        uint32_t const code = (i % 2 == 0) ? (pair & 0xFu) : (pair >> 4u);
         _read_arg(input, static_cast<detail::CompactArgType>(site.types[i]), code);
       }
     }
@@ -855,7 +855,7 @@ private:
     }
   }
 
-  void _read_arg(Input& input, detail::CompactArgType type, unsigned code)
+  void _read_arg(Input& input, detail::CompactArgType type, uint32_t code)
   {
     switch (type)
     {
@@ -895,7 +895,7 @@ private:
     }
   }
 
-  QUILL_NODISCARD static double _read_double(Input& input, unsigned code) noexcept
+  QUILL_NODISCARD static double _read_double(Input& input, uint32_t code) noexcept
   {
     if (code > 8u)
     {
