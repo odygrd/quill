@@ -45,7 +45,9 @@ jobs:
         run: |
           wget -qO- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | sudo tee /etc/apt/trusted.gpg.d/GPG-PUB-KEY-INTEL-SW-PRODUCTS.asc
           echo "deb https://apt.repos.intel.com/oneapi all main" | sudo tee /etc/apt/sources.list.d/oneAPI.list
-          sudo apt-get update
+          # Intel's package list has extra blank lines between its entries, which apt can fail to parse
+          sudo apt-get update || true
+          sudo sed -i '/^$/N;/^\n$/D' /var/lib/apt/lists/apt.repos.intel.com_*_Packages
           sudo apt-get install -y intel-oneapi-compiler-dpcpp-cpp cmake make
 
       - name: Setup Intel oneAPI environment
