@@ -144,10 +144,9 @@ Using Your Own fmt Library
 --------------------------
 
 Quill can use your {fmt} instead of the bundled one, for example to log your types with the ``fmt::formatter`` that
-they already have. **We recommend the bundled {fmt} for everything else.** Every release is tested with it on all
-supported compilers, and it has Quill's own changes: no compiler warnings, shorter compile times than the header-only
-{fmt} and slightly faster formatting. Its namespace is ``fmtquill``, so your application can use any version of {fmt}
-next to it.
+they already have. **We recommend the bundled {fmt}.** Every release is tested with it on all supported compilers, and
+it has Quill's own changes: no compiler warnings, shorter compile times than the header-only {fmt} and slightly faster
+formatting. Its namespace is ``fmtquill``, so your application can use any version of {fmt} next to it.
 
 Each Quill release supports one major version of your {fmt}. This release needs {fmt} 12, and any other version stops
 the build with an error. Use the bundled {fmt} in that case.
@@ -171,9 +170,20 @@ be a static or shared library, or header-only when you define ``FMT_HEADER_ONLY`
 
       Both options are off by default. They define the macros, and link ``fmt::fmt`` or ``fmt::fmt-header-only``.
 
-      For ``find_package(quill)``, configure Quill with ``-DQUILL_FMT_EXTERNAL=ON`` before you install it. If your Quill
-      comes from a package manager, define ``QUILL_FMT_EXTERNAL`` and link ``fmt::fmt`` in your project instead. A
-      project that adds both libraries with ``add_subdirectory()`` and installs Quill also sets ``FMT_INSTALL=ON``.
+      If your Quill comes from a package manager, define the macro and link your {fmt} in your project:
+
+      .. code:: cmake
+
+         find_package(fmt 12 CONFIG REQUIRED)
+         find_package(quill REQUIRED)
+
+         add_executable(my_project main.cpp)
+         target_compile_definitions(my_project PRIVATE QUILL_FMT_EXTERNAL)
+         target_link_libraries(my_project PRIVATE quill::quill fmt::fmt)
+
+      If you install Quill yourself, configure it with ``-DQUILL_FMT_EXTERNAL=ON``: ``find_package(quill)`` then does
+      both. A project that adds both libraries with ``add_subdirectory()`` and installs Quill also sets
+      ``FMT_INSTALL=ON``.
 
    .. md-tab-item:: Meson
 
