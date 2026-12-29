@@ -28,7 +28,11 @@ TEST_CASE("rotating_compact_file_sink")
   static constexpr size_t thread_count{3};
   static constexpr int message_count{5000};
 
-  Backend::start();
+  // A thread can be preempted for longer than the grace period between reading the clock and
+  // committing its record. The backend has then already written newer records of other threads.
+  BackendOptions backend_options;
+  backend_options.ensure_monotonic_output_timestamps = true;
+  Backend::start(backend_options);
 
   RotatingFileSinkConfig config;
   config.set_open_mode('w');
