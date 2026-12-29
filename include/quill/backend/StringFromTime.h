@@ -46,7 +46,8 @@ namespace detail
  * in seconds between the current and the cache timestamp.
  * Then we add this value to the cached seconds and then convert the seconds
  * to hh::mm::ss and replace in our pre-formatted string using the stored indexes.
- * 6) We re-calculate the pre-formatted string every midnight and noon.
+ * 6) We re-calculate the pre-formatted string every midnight and noon in GMT, and every 15 minutes
+ * in local time.
  */
 class StringFromTime
 {

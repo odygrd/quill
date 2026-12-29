@@ -89,7 +89,7 @@ struct TypeProvider
 using BinaryTypeData = quill::BinaryData<TypeProvider>;
 
 //------------------------------------------------------------------------------
-// Step 4: Implement a formatter for your binary data type
+// Step 3: Implement a formatter for your binary data type
 // This formatter runs in the background logger thread
 //------------------------------------------------------------------------------
 

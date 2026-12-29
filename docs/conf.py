@@ -22,7 +22,7 @@ tagfile_path = Path(__file__).resolve().parent / "build" / "quill.tag"
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = 'Quill'
-copyright = '2024, Odysseas Georgoudis'
+copyright = '2020-present, Odysseas Georgoudis'
 author = 'Odysseas Georgoudis'
 release = 'v15.0.0'
 

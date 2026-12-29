@@ -198,9 +198,9 @@ public:
   }
 
   /**
-   * @return true for the metadata that the backend builds for a record of a macro-free call. Its
-   * address and strings are the ones of another record after that, while the metadata of a logging
-   * macro is the same until its library is unloaded
+   * @return true for the metadata built for one record, e.g. of a macro-free call, LOG_DYNAMIC, or
+   * CompactLogReader. Its address and strings are the ones of another record after that, while the
+   * metadata of the other logging macros is the same until their library is unloaded
    */
   QUILL_NODISCARD bool is_temporary() const noexcept
   {

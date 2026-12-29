@@ -57,8 +57,8 @@ public:
 
   ~Session()
   {
-    // Remove the logger when the session is done. That will also remove the associated file_handler
-    // and close the file as long as no other logger is using that file_handler
+    // Remove the logger when the session is done. That will also remove the associated file sink
+    // and close the file as long as no other logger is using that sink
     quill::Frontend::remove_logger(_logger);
   }
 

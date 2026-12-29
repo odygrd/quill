@@ -78,7 +78,7 @@ unbounded queue should release storage. This is useful between tasks in a thread
 
 .. code-block:: shell
 
-    Allocated a new SPSC queue with a capacity of 256 KiB (previously 128 KiB) from thread 3764
+    20:07:26 Quill INFO: Allocated a new SPSC queue with a capacity of 256 KiB (previously 128 KiB) from thread 3764
 
 Install a custom notifier to handle these messages differently.
 

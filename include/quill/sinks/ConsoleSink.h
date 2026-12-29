@@ -181,9 +181,10 @@ public:
   /**
    * @brief Colours only the log level instead of the whole statement.
    *
-   * The sink looks for the name of the log level in the statement, and skips the name of the
-   * logger. A statement that does not have it, e.g. as its pattern has %(log_level_short_code)
-   * instead of %(log_level), is coloured as a whole.
+   * The sink colours the first place in the statement that has the name of the log level, and
+   * skips the name of the logger, so put %(log_level) before %(message) in the pattern. A statement
+   * that does not have it, e.g. as its pattern has %(log_level_short_code) instead of %(log_level),
+   * is coloured as a whole.
    *
    * The default value is false.
    *

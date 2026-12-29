@@ -338,7 +338,8 @@ public:
    *
    * Alternatively, use BackendTscClock from quill/BackendTscClock.h.
    * @param rdtsc_value The RDTSC value to convert.
-   * @return The epoch time corresponding to the RDTSC value.
+   * @return The epoch time corresponding to the RDTSC value. Zero after the backend has stopped and,
+   * without BackendOptions::synchronous, before it has processed a record with ClockSource::tsc().
    * @throws QuillError if the backend TSC configuration is invalid.
    */
   QUILL_NODISCARD static uint64_t convert_rdtsc_to_epoch_time(uint64_t rdtsc_value)

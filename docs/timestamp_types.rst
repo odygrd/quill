@@ -37,7 +37,7 @@ suggest a larger grace period through :cpp:member:`BackendOptions::error_notifie
 
 .. code-block:: text
 
-   Quill WARNING: A record is 571 us out of timestamp order. For delayed publishers, consider increasing BackendOptions::log_timestamp_ordering_grace_period to at least 600 us.
+   20:07:26 Quill WARNING: A record is 571 us out of timestamp order. For delayed publishers, consider increasing BackendOptions::log_timestamp_ordering_grace_period to at least 600 us.
 
 The suggested period adds the observed difference in whole microseconds to the current period, rounded up
 to one significant digit. The worker reports only increases over its last suggestion. More time helps a

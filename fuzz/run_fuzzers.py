@@ -7,45 +7,45 @@ Usage Examples:
     # Step 1: Build
     mkdir cmake-build-debug && cd cmake-build-debug
     CC=clang CXX=clang++ cmake -DCMAKE_BUILD_TYPE=Debug \
-      -DQUILL_BUILD_TESTS=ON -DQUILL_FUZZING=ON ..
+      -DQUILL_BUILD_TESTS=ON -DQUILL_BUILD_FUZZING=ON ..
     cmake --build . -j4
 
     # Step 2: Run fuzzers (pass build directory)
     cd ..
-    python3 test/fuzzing/run_fuzzers.py --duration 60 --fuzzer-dir cmake-build-debug
+    python3 fuzz/run_fuzzers.py --duration 60 --fuzzer-dir cmake-build-debug
 
     # Run for 10 minutes with 16GB RAM
-    python3 test/fuzzing/run_fuzzers.py --duration 600 --rss-limit 16384 \
+    python3 fuzz/run_fuzzers.py --duration 600 --rss-limit 16384 \
         --fuzzer-dir cmake-build-release
 
     # Run a specific fuzzer only
-    python3 test/fuzzing/run_fuzzers.py --duration 300 --fuzzer FUZZ_BasicTypes
-    python3 test/fuzzing/run_fuzzers.py --duration 60 --fuzzer FUZZ_StlContainers
+    python3 fuzz/run_fuzzers.py --duration 300 --fuzzer FUZZ_BasicTypes
+    python3 fuzz/run_fuzzers.py --duration 60 --fuzzer FUZZ_StlContainers
 
     # Run all fuzzers for 100,000 iterations each (instead of time-based)
-    python3 test/fuzzing/run_fuzzers.py --runs 100000
+    python3 fuzz/run_fuzzers.py --runs 100000
 
     # Specify build directory (script finds fuzzers inside)
-    python3 test/fuzzing/run_fuzzers.py --duration 60 \
+    python3 fuzz/run_fuzzers.py --duration 60 \
         --fuzzer-dir cmake-build-debug
 
-    python3 test/fuzzing/run_fuzzers.py --duration 60 \
+    python3 fuzz/run_fuzzers.py --duration 60 \
         --fuzzer-dir cmake-build-release
 
     # Or specify exact fuzzer directory
-    python3 test/fuzzing/run_fuzzers.py --duration 60 \
+    python3 fuzz/run_fuzzers.py --duration 60 \
         --fuzzer-dir cmake-build-debug/build/test
 
     # From build directory (common in CI)
     cd build-fuzzing
-    python3 ../test/fuzzing/run_fuzzers.py --duration 600 \
+    python3 ../fuzz/run_fuzzers.py --duration 600 \
         --fuzzer-dir .
 
     # Run with leak detection enabled (slower, may have false positives)
-    python3 test/fuzzing/run_fuzzers.py --duration 60 --detect-leaks
+    python3 fuzz/run_fuzzers.py --duration 60 --detect-leaks
 
     # Verbose output (shows fuzzer progress)
-    python3 test/fuzzing/run_fuzzers.py --duration 60 --verbosity 2
+    python3 fuzz/run_fuzzers.py --duration 60 --verbosity 2
 
 Fuzzer Directory:
     The script auto-detects fuzzer binaries by searching common locations.
@@ -407,10 +407,10 @@ def main():
 
         # Try common locations
         candidates = [
-            script_dir / "../../build-fuzzing/build/test",
-            script_dir / "../../build-fuzzing/test",
-            script_dir / "../../build/test",
-            script_dir / "../../test",
+            script_dir / "../build-fuzzing/build/test",
+            script_dir / "../build-fuzzing/test",
+            script_dir / "../build/test",
+            script_dir / "../test",
             Path.cwd() / "build/test",
             Path.cwd() / "test",
             Path.cwd(),
@@ -457,7 +457,7 @@ def main():
 
     args.fuzzer_dir = args.fuzzer_dir.resolve()
 
-    # Auto-detect dictionary file in test/fuzzing directory
+    # Auto-detect dictionary file in the fuzz directory
     script_dir = Path(__file__).parent
     dictionary_path = script_dir / "fuzz.dict"
     if not dictionary_path.exists():

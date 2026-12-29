@@ -62,13 +62,12 @@ int main()
   // Create metrics logger to sink
   quill::Logger* metrics_logger = quill::Frontend::create_or_get_logger("metrics", std::move(prom_sink));
 
-  int32_t requests_total{0};
   while (true)
   {
     std::this_thread::sleep_for(std::chrono::seconds{20});
 
     // update metrics - macros for consistency
-    METRIC(metrics_logger, requests_total_metric, ++requests_total);
+    METRIC(metrics_logger, requests_total_metric, 1.0);
     METRIC(metrics_logger, in_flight_requests_metric, 1);
 
     // or the as function

@@ -9,10 +9,10 @@ Filters
 Attach one or more :cpp:class:`Filter` objects to a :cpp:class:`Sink` to route messages by level, content or
 custom criteria. By default, each sink receives all messages its logger accepts.
 
-The backend evaluates each filter before writing. A ``false`` result discards the record for that sink.
-All filters must return ``true`` for the sink to receive it. A filter that throws has the exception reported through
-``BackendOptions::error_notifier``, and that sink skips the record. An override declared ``noexcept`` still ends
-the program when it throws.
+The backend evaluates the filters before writing. The first one that returns ``false`` discards the record for that
+sink, so all of them must return ``true`` for the sink to receive it. A filter that throws has the exception reported
+through ``BackendOptions::error_notifier``, and that sink skips the record. An override declared ``noexcept`` still
+ends the program when it throws.
 
 Filtering Logs with the Built-In Filter
 ---------------------------------------

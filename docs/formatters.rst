@@ -103,10 +103,10 @@ logger's formatter, so the logger's records are not written; each reports the er
 ``BackendOptions::error_notifier``, which suppresses a repeat of its last error for five seconds unless a
 different error intervenes. ``QUILL_NO_EXCEPTIONS`` builds terminate on the first affected record.
 
-Use ``%%`` for a literal percent sign, including ``%%Qms`` or ``%%T``. Unsupported ``strftime()`` patterns
-produce a formatting error. Support depends on the platform's C runtime: MinGW builds that use ``msvcrt.dll``
-rather than the Universal C runtime have only the C89 directives, without ``%e``, ``%D``, ``%F`` and the ``E``
-and ``O`` modifiers.
+Use ``%%`` for a literal percent sign, including ``%%Qms`` or ``%%T``. An unsupported ``strftime()`` specifier
+produces a formatting error or is printed as it is. Support depends on the platform's C runtime: MinGW builds that
+use ``msvcrt.dll`` rather than the Universal C runtime have only the C89 directives, without ``%e``, ``%D``, ``%F``
+and the ``E`` and ``O`` modifiers.
 
 **Timestamp caching**
 
@@ -148,7 +148,8 @@ construction, as below, or in C++20 name them, e.g.
 ``%(short_source_location)`` always shows just the filename and line.
 
 **Function names.** ``%(caller_function)`` normally shows a simple function name. Define
-``QUILL_DETAILED_FUNCTION_NAME`` before including Quill headers or as a compiler flag for the full signature.
+``QUILL_DETAILED_FUNCTION_NAME`` before including Quill headers or as a compiler flag for the full signature in the
+logging macros.
 
 .. code-block:: cpp
 
@@ -204,8 +205,8 @@ See :doc:`log_tagging` for the tag APIs.
    // Customize timestamp format (same as strftime + fractional specifiers)
    options.timestamp_pattern = "%Y-%m-%d %H:%M:%S.%Qms";  // Milliseconds instead of nanoseconds
 
-**Multi-line messages.** Choose whether continuation lines repeat the metadata. A record with named arguments
-whose pattern has ``%(named_args)`` gets it on the first line only, so that the named arguments are printed once.
+**Multi-line messages.** Choose whether continuation lines repeat the metadata. The pattern is applied only once to a
+record with named arguments when it has ``%(named_args)``, so that they are printed once.
 With the default newline suffix, trailing metadata such as ``%(mdc)`` comes before the entire CRLF line ending.
 
 .. code-block:: cpp

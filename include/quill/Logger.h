@@ -196,7 +196,8 @@ QUILL_BEGIN_EXPORT
 /**
  * @brief Thread safe logger.
  *
- * Logger must be obtained from create_or_get_logger(), therefore, constructors are private
+ * Logger must be obtained from Frontend, e.g. with create_or_get_logger(), therefore, constructors
+ * are private
  */
 template <typename TFrontendOptions>
 class LoggerImpl : public detail::LoggerBase

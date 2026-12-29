@@ -41,7 +41,7 @@ public:
     // This function is not called for each LOG_* invocation like the write function.
 
     // Instead, it is called periodically, when there are no more LOG_* writes left to process,
-    // or when logger->flush() is invoked.
+    // or when logger->flush_log() is invoked.
 
     // In this example, we output all our cached log statements at this point.
 

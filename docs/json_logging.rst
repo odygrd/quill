@@ -28,10 +28,10 @@ The keys of the fields of a record, by default ``timestamp``, ``file_name``, ``l
 ``level``, ``message``, ``mdc`` and ``tags``, are reserved. A colliding argument name gets the first of ``_1``, ``_2``
 and so on that no other key of the record has.
 
-Named arguments that are numbers or bools are written without quotes, and everything else as JSON strings. Quotes,
-backslashes, control characters, U+2028 and U+2029 are escaped, and valid UTF-8 is written as it is. Each byte that is
-not part of valid UTF-8, e.g. of Latin-1 text, is replaced with U+FFFD so that each record stays valid JSON. Key
-collisions are resolved after this replacement.
+Named arguments that are numbers or bools, among the first 64 of a statement, are written without quotes, and
+everything else as JSON strings. Quotes, backslashes, control characters, U+2028 and U+2029 are escaped, and valid
+UTF-8 is written as it is. Each byte that is not part of valid UTF-8, e.g. of Latin-1 text, is replaced with U+FFFD so
+that each record stays valid JSON. Key collisions are resolved after this replacement.
 
 Logging Json to Console
 -----------------------
@@ -66,9 +66,9 @@ level names or timestamp:
 - ``set_tags_key("labels")`` renames the array of the :doc:`tags <log_tagging>` of a log statement, by default
   ``"tags":["net","tls"]``. An empty key leaves the array out, as does a statement without tags.
 - ``set_typed_values(false)`` writes every value as a string, e.g. ``"status":"200","cached":"true"`` rather than the
-  default ``"status":200,"cached":true``. By default only a precision and the types ``d``, ``e``, ``f`` and ``g`` keep a
-  value a number, e.g. ``{ratio:.2f}``. With any other format, e.g. ``{status:x}`` or ``{status:04}``, it is a string,
-  and so are ``nan`` and ``inf``. ``1.0`` is written as ``1``: use a format such as
+  default ``"status":200,"cached":true``. By default only a precision and the types ``d``, ``e``, ``f`` and ``g``, or
+  ``E``, ``F`` and ``G``, keep a value a number, e.g. ``{ratio:.2f}``. With any other format, e.g. ``{status:x}`` or
+  ``{status:04}``, it is a string, and so are ``nan`` and ``inf``. ``1.0`` is written as ``1``: use a format such as
   ``{ratio:.2f}`` if your log store takes the type of a field from its first value. ``{id:<}`` keeps an integer a string,
   for readers such as JavaScript that round integers above 2^53.
 - ``set_log_level_description()`` names a log level for the sink, e.g. ``WARN`` for ``LogLevel::Warning``. The other
@@ -87,7 +87,7 @@ Output:
 
 .. code-block:: text
 
-   {"ts":"2026-12-02T09:30:15.123456789Z","file_name":"main.cpp","line":"28","logger":"app","severity":"WARN","message":"Request 7 took 1250 ms","request_id":7,"duration_ms":1250}
+   {"ts":"2026-12-02T09:30:15.123456789Z","file_name":"main.cpp","line":"26","logger":"app","severity":"WARN","message":"Request 7 took 1250 ms","request_id":7,"duration_ms":1250}
 
 Customising Json Format
 -----------------------

@@ -11,11 +11,6 @@
   #error "FUZZER_LOG_FILENAME must be defined before including FuzzerHelper.h"
 #endif
 
-struct CustomFrontendOptions : quill::FrontendOptions
-{
-  static constexpr size_t initial_queue_capacity = 4096; // start low for extra testing
-};
-
 // Global logger instance
 static quill::Logger* g_logger = nullptr;
 static bool g_initialized = false;

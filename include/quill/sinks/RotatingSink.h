@@ -143,11 +143,11 @@ public:
   }
 
   /**
-   * @brief Sets the maximum number of log files to keep.
+   * @brief Sets the maximum number of rotated files to keep, without the current file.
    * When the sink starts in append mode, rotated files left behind by previous runs are also
    * counted towards this limit and the oldest ones are removed on startup, unless
    * set_overwrite_rolled_files() is set to false. A failed removal is retried on the next rotation.
-   * @param value The maximum number of log files
+   * @param value The maximum number of rotated files
    */
   QUILL_ATTRIBUTE_COLD void set_max_backup_files(uint32_t value) { _max_backup_files = value; }
 

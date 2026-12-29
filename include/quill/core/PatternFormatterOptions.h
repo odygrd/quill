@@ -87,8 +87,8 @@ struct PatternFormatterOptions
    *
    * If true, ensures that metadata (e.g., timestamp, log level) is added
    * to every line of multi-line log entries, maintaining consistency
-   * across all log outputs. A record with named arguments whose pattern has %(named_args) gets it
-   * on the first line only, so that the named arguments are printed once.
+   * across all log outputs. The pattern is applied only once to a record with named arguments
+   * when it has %(named_args), so that they are printed once.
    */
   bool add_metadata_to_multi_line_logs{true};
 
@@ -137,7 +137,8 @@ struct PatternFormatterOptions
    * The function takes one parameter:
    * - The raw function signature string from the compiler (e.g., from __PRETTY_FUNCTION__)
    *
-   * It should return a string_view representing the processed function name.
+   * It should return a string_view representing the processed function name, e.g. a part of the
+   * raw string. The text must stay valid after the function returns.
    *
    * If set to nullptr (default), the logger will use the unprocessed function name
    * as provided by the compiler.

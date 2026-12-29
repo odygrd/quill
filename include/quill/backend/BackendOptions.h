@@ -184,7 +184,8 @@ struct BackendOptions
    * of only MDC updates, a recheck can span several queue nodes to find the first event.
    *
    * @note This number represents a limit across the messages received from ALL frontend threads.
-   *       It does not need to be a power of two. A value of zero is normalized to one.
+   *       It does not need to be a power of two, and must not exceed transit_events_hard_limit. A
+   *       value of zero is normalized to one.
    */
   size_t transit_events_soft_limit = 8192;
 

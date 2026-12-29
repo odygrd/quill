@@ -1,6 +1,6 @@
 // QueueStressFuzzer - Stress tests queue under high load with variable message sizes and types
 //
-// This fuzzer differs from others by using a much higher flush limit (64KB vs 2KB),
+// This fuzzer differs from others by using a higher flush limit (4096 records vs 2048),
 // allowing more messages to queue up before the backend processes them. This stresses:
 // - Queue reallocation and growth
 // - Wraparound conditions with mixed message sizes
@@ -294,9 +294,8 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
 
   case 6:
   {
-    // Strategy 6: Near queue-capacity sized messages
-    // This stresses: messages that nearly fill the queue, wraparound edge cases
-    // Initial queue capacity is 4096 bytes, try messages near that size
+    // Strategy 6: Messages around powers of two, up to an eighth of the initial queue capacity
+    // This stresses: wraparound edge cases
     size_t sizes[] = {4090, 4092, 4094, 4095, 4096, 4097, 8192, 16384};
     uint8_t size_idx = extractor.get_byte() % (sizeof(sizes) / sizeof(sizes[0]));
     size_t target_size = sizes[size_idx];
@@ -455,15 +454,9 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
 
   case 13:
   {
-    // Strategy 13: Queue capacity edge cases
-    // Test exact multiples and near-misses of queue capacity
-    size_t edge_sizes[] = {
-      2047,  2048,  2049,  // Near initial capacity (2048)
-      4095,  4096,  4097,  // Power of 2 boundary
-      8191,  8192,  8193,  // Next doubling
-      16383, 16384, 16385, // Next doubling
-      32767, 32768, 32769  // Larger boundary
-    };
+    // Strategy 13: Message sizes around powers of 2
+    size_t edge_sizes[] = {2047, 2048,  2049,  4095,  4096,  4097,  8191, 8192,
+                           8193, 16383, 16384, 16385, 32767, 32768, 32769};
 
     uint8_t size_idx = extractor.get_byte() % (sizeof(edge_sizes) / sizeof(edge_sizes[0]));
     size_t target_size = edge_sizes[size_idx];
@@ -501,11 +494,8 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
 
   case 15:
   {
-    // Strategy 15: Messages at exact queue reallocation triggers
-    // Create messages sized to trigger queue growth at specific points
-    // Assuming queue doubles: 2KB -> 4KB -> 8KB -> 16KB -> 32KB -> 64KB...
-
-    // Generate a sequence of messages that accumulate to just over capacity
+    // Strategy 15: Several messages of the same size
+    // Generate a sequence of messages that accumulate in the queue
     uint32_t num_msgs = extractor.get_byte() % 10 + 5; // 5-15 messages
     size_t per_msg_size = 300;                         // Each ~300 bytes
 
