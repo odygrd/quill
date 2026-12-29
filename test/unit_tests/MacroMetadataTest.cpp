@@ -528,6 +528,43 @@ TEST_CASE("has_json_safe_format")
   REQUIRE_FALSE(runtime_metadata.has_json_safe_format());
 }
 
+namespace
+{
+constexpr uint8_t num_fields(char const* fmt)
+{
+  return MacroMetadata{"f.cpp:1", "", fmt, nullptr, LogLevel::Info, MacroMetadata::Event::Log}.num_fields();
+}
+} // namespace
+
+TEST_CASE("num_fields")
+{
+  // A compiler that cannot tell a constant evaluation finds 0, which accepts any log statement
+#if defined(QUILL_DETAIL_HAS_IS_CONSTANT_EVALUATED)
+  static_assert(num_fields("") == 0, "empty");
+  static_assert(num_fields("{} {:.2f} {:%H:%M} {name} {name:>8}") == 5, "each kind of field");
+  static_assert(num_fields("\"{}\" {name} \\ {}") == 3, "characters that JSON escapes");
+  static_assert(num_fields("caf\xC3\xA9 {} \n {\xC3\xA9}") == 2,
+                "characters that are not printable ASCII");
+
+  static_assert(num_fields("{{}} {{name}} }}") == 0, "escaped braces");
+  static_assert(num_fields("{{{}}} {{{name}}}") == 2, "fields in escaped braces");
+
+  // Each of these can need more arguments than counted, and never fewer
+  static_assert(num_fields("{0} {1} {0}") == 0, "indexes");
+  static_assert(num_fields("{:{}} {:>{}.{}f} {:{width}} {}") == 4, "dynamic width and precision");
+  static_assert(num_fields("{:{{}}} {:{a}-{b}} {:{{x}{}}} {}") == 4,
+                "braces in the specs of a user's formatter");
+  static_assert(num_fields("{:{{ {} {}") == 1, "unmatched braces in the specs");
+
+  static_assert(num_fields("{} {") == 1, "unmatched opening brace");
+  static_assert(num_fields("{} } {}") == 2, "unmatched closing brace");
+#endif
+
+  // Not found at run time
+  std::string const runtime_format{"{}"};
+  REQUIRE_EQ(num_fields(runtime_format.c_str()), 0);
+}
+
 TEST_CASE("static_runtime_metadata_packs_the_facts_of_a_call")
 {
   StaticRuntimeMetadata const largest{

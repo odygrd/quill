@@ -70,7 +70,7 @@ This table compares Quill v15 with spdlog v1.17, in December 2026:
      - Yes
      - No
    * - Format strings checked by the compiler
-     - No, at run time
+     - Missing arguments in the macros; the rest at run time
      - Literals, in C++20
 
 What Changes

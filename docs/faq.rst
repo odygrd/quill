@@ -78,7 +78,10 @@ C++20, runtime formats and tags.
 What happens if my format string is invalid?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-To limit template instantiations and compile time, the backend checks {fmt} strings when it formats them.
+The log macros do not compile with more ``{}`` fields than arguments. To limit template instantiations and compile time,
+the backend checks the rest, such as format specs and indexes, when it formats the message. For the macro-free
+functions, ``LOG_DYNAMIC`` and formats supplied at run time it also checks the number of arguments.
+
 In an exception-enabled build, a bad format produces a ``[Could not format log statement ...]`` sink entry
 and notifies :cpp:member:`BackendOptions::error_notifier`. The application and backend continue. An empty
 notifier (``{}``) suppresses the callback only.

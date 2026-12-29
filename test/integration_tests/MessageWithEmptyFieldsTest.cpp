@@ -112,7 +112,7 @@ TEST_CASE("message_with_empty_fields")
   // The macro-free functions do not check the arguments of a format string at compile time. The
   // error is reported without formatting the argument before the missing one again
   quill::info(logger, "Missing argument {} {}", EmptyFieldsCountedValue{1});
-  LOG_INFO(logger, "Missing field {}");
+  quill::info(logger, "Missing field {}");
   LOG_INFO(logger, "Unmatched } brace");
 #endif
 

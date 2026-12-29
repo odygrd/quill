@@ -65,7 +65,7 @@ TEST_CASE("error_notifier_throws")
 
   // Invalid format string — causes _populate_formatted_log_message to throw,
   // which calls _notify_error (which also throws). Must not cause an infinite loop.
-  LOG_INFO(logger, "{\nwtf\n}");
+  LOG_INFO(logger, "{\nwtf\n}", 1);
 
   // Valid messages that must still be processed despite all the earlier errors.
   LOG_INFO(logger, "{}", "valid_message_after_error");

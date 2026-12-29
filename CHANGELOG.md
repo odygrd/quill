@@ -130,6 +130,8 @@ Changes what still compiles but works differently.
 - `BinaryWriter` and `PcapWriter` take the `FrontendOptions` type as a template argument, as `CsvWriter` does. Write
   `quill::BinaryWriter<quill::FrontendOptions>` instead of `quill::BinaryWriter`, and
   `BinaryWriter<CustomFrontendOptions>` instead of `BinaryWriterImpl<CustomFrontendOptions>`.
+- A log statement with more `{}` fields than arguments, e.g. `LOG_INFO(logger, "{} {}", a)`, no longer compiles. It
+  printed `[Could not format log statement ...]` instead of its message.
 - `BackendOptions::mdc_format_pattern` is replaced by `BackendOptions::mdc_format`, whose `prefix`,
   `key_value_separator`, `field_separator` and `suffix` are written as they are: `mdc_format_pattern = " <{} = {} | >"`
   becomes `mdc_format = {" <", " = ", " | ", ">"}`.

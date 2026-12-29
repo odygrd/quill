@@ -421,7 +421,8 @@
     if (likelyhood(quill_macro_logger_->template is_statement_enabled<log_level>()))               \
     {                                                                                              \
       QUILL_DEFINE_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);                      \
-      quill_macro_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__);                   \
+      quill_macro_logger_->template log_statement<quill_macro_metadata_.num_fields()>(             \
+        &quill_macro_metadata_, ##__VA_ARGS__);                                                    \
     }                                                                                              \
   } while (0)
 
@@ -451,8 +452,8 @@
     }                                                                                                \
                                                                                                      \
     QUILL_DEFINE_RATE_LIMIT_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);               \
-    quill_macro_rate_limit_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__,             \
-                                                  quill_suppressed_log_count_ + 1);                  \
+    quill_macro_rate_limit_logger_->template log_statement<quill_macro_metadata_.num_fields() + 1u>( \
+      &quill_macro_metadata_, ##__VA_ARGS__, quill_suppressed_log_count_ + 1);                       \
                                                                                                      \
     quill_next_log_time_ = quill_now_ + static_cast<unsigned long long>(min_interval);               \
     quill_suppressed_log_count_ = 0;                                                                 \
@@ -472,7 +473,8 @@
     if (quill_call_count_ == quill_next_log_at_)                                                      \
     {                                                                                                 \
       QUILL_DEFINE_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);                         \
-      quill_macro_rate_limit_logger_->log_statement(&quill_macro_metadata_, ##__VA_ARGS__);           \
+      quill_macro_rate_limit_logger_->template log_statement<quill_macro_metadata_.num_fields()>(     \
+        &quill_macro_metadata_, ##__VA_ARGS__);                                                       \
       quill_next_log_at_ += n_occurrences;                                                            \
     }                                                                                                 \
     ++quill_call_count_;                                                                              \

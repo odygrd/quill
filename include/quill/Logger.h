@@ -263,15 +263,24 @@ public:
    * One spsc queue per caller thread.
    * This is the fastest way possible to log
    * @note This function is thread-safe.
+   * @tparam NumFields the least number of arguments that the format string needs. The logging
+   * macros pass MacroMetadata::num_fields()
    * @param macro_metadata metadata of the log message
    * @param fmt_args arguments
    *
    * @return true if the message is written to the queue, false if it is dropped
    */
-#if !defined(_MSC_VER) || defined(__clang__)
-  template <typename... Args>
+  template <size_t NumFields = 0, typename... Args>
   QUILL_ATTRIBUTE_HOT bool log_statement(MacroMetadata const* macro_metadata, Args&&... fmt_args)
   {
+    static_assert(
+      NumFields <= sizeof...(Args),
+      "\n\n"
+      "The format string of a log statement has more {} fields than the statement has arguments.\n"
+      "Add the missing arguments, or write {{ and }} for braces that are part of the text.\n");
+
+    // MSVC inlines small records only when the writer is in this function
+#if !defined(_MSC_VER) || defined(__clang__)
     if constexpr (!detail::framed_record_v<Args...>)
     {
       return _log_statement<typename detail::log_statement_arg<Args>::hot_type...>(
@@ -287,12 +296,9 @@ public:
 private:
   template <typename... Args>
   QUILL_ATTRIBUTE_HOT bool _log_statement(MacroMetadata const* macro_metadata, Args... fmt_args)
-#else
-  // Keep the writer in the public entry point so MSVC can inline small records.
-  template <typename... Args>
-  QUILL_ATTRIBUTE_HOT bool log_statement(MacroMetadata const* macro_metadata, Args&&... fmt_args)
-#endif
   {
+#endif
+
     QUILL_ASSERT(
       macro_metadata->event() != MacroMetadata::Event::LogWithRuntimeMetadataDeepCopy &&
         macro_metadata->event() != MacroMetadata::Event::LogWithRuntimeMetadataShallowCopy &&
