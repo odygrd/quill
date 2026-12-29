@@ -4387,18 +4387,18 @@
     {
      "name": "Quill",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 4.1,
-     "elapsed_ms": 975.0,
-     "producers_ms": 195.0,
+     "throughput": 4.29,
+     "elapsed_ms": 933.0,
+     "producers_ms": 189.0,
      "file_bytes": 455699976,
      "runs": 3
     },
     {
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 3.86,
-     "elapsed_ms": 1036.0,
-     "producers_ms": 215.0,
+     "throughput": 3.95,
+     "elapsed_ms": 1012.0,
+     "producers_ms": 207.0,
      "file_bytes": 455700021,
      "runs": 3
     },
@@ -4474,19 +4474,19 @@
     {
      "name": "Quill",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 4.06,
-     "elapsed_ms": 985.0,
+     "throughput": 4.2,
+     "elapsed_ms": 952.0,
      "producers_ms": 51.0,
-     "file_bytes": 455700192,
+     "file_bytes": 455700190,
      "runs": 3
     },
     {
      "name": "Quill - Macro Free Mode",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 3.69,
-     "elapsed_ms": 1085.0,
+     "throughput": 3.78,
+     "elapsed_ms": 1057.0,
      "producers_ms": 58.0,
-     "file_bytes": 455700282,
+     "file_bytes": 454700281,
      "runs": 3
     },
     {
@@ -4570,10 +4570,10 @@
     {
      "name": "Quill - Compact Log",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 7.24,
-     "elapsed_ms": 552.0,
-     "producers_ms": 189.0,
-     "file_bytes": 87514847,
+     "throughput": 8.65,
+     "elapsed_ms": 462.0,
+     "producers_ms": 190.0,
+     "file_bytes": 87514785,
      "runs": 3
     },
     {
@@ -4612,10 +4612,10 @@
     {
      "name": "Quill - Compact Log",
      "url": "https://github.com/odygrd/quill",
-     "throughput": 6.44,
-     "elapsed_ms": 621.0,
-     "producers_ms": 51.0,
-     "file_bytes": 94919551,
+     "throughput": 7.58,
+     "elapsed_ms": 527.0,
+     "producers_ms": 50.0,
+     "file_bytes": 94932311,
      "runs": 3
     },
     {

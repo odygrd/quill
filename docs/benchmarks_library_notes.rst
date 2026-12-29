@@ -764,10 +764,10 @@ strong general-purpose choice here:
 - **Throughput:** its text throughput is first on Linux Intel, second on ARM64 and Windows, behind :ref:`BqLog
   <benchmarks_library_notes:bqlog>`, and third on AMD, within 4% of BqLog and :ref:`XTR <benchmarks_library_notes:xtr>`.
   Both do less per message: their line layouts are fixed, and neither sorts lines from different threads by time. At
-  these rates more throughput rarely matters: at 5.8 to 7.4 million messages a second on Linux, Quill writes 2.4 to 3 TB
+  these rates more throughput rarely matters: at 5.9 to 7.4 million messages a second on Linux, Quill writes 2.4 to 3 TB
   an hour of the benchmark's lines, about 115 bytes each, so an application that logs anywhere near that rate runs out
   of disk space long before it reaches the logger's limit.
-- **Compact logs:** the same log statements can write a :doc:`compact binary log <compact_logging>`, 1.6 to 1.9 times
+- **Compact logs:** the same log statements can write a :doc:`compact binary log <compact_logging>`, 1.6 to 2 times
   as many messages a second as text, still sorted by time. For the 4 million messages of the throughput benchmark its
   file is :ref:`the smallest of all <benchmarks_throughput:log file size>` with one producer, 87 MB against about 460 MB
   of text, and with four it is level with PlatformLab NanoLog's, at 94 to 95 MB.

@@ -22,21 +22,21 @@
                  - elapsed time
                  - producers done
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 5.96
-                 - 671 ms
+                 - 6.02
+                 - 664 ms
                  - 166 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
                  - 5.77
                  - 693 ms
                  - 692 ms
+               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
+                 - 5.57
+                 - 718 ms
+                 - 216 ms
                * - `XTR <https://github.com/choll/xtr>`__
                  - 5.54
                  - 722 ms
                  - 722 ms
-               * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 5.48
-                 - 729 ms
-                 - 214 ms
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                  - 3.06
                  - 1308 ms
@@ -82,9 +82,9 @@
                  - elapsed time
                  - producers done
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 5.81
-                 - 688 ms
-                 - 44 ms
+                 - 5.89
+                 - 679 ms
+                 - 43 ms
                * - `BqLog <https://github.com/Tencent/BqLog>`__
                  - 5.67
                  - 705 ms
@@ -94,9 +94,9 @@
                  - 715 ms
                  - 714 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 5.26
-                 - 760 ms
-                 - 57 ms
+                 - 5.31
+                 - 752 ms
+                 - 58 ms
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
                  - 3.05
                  - 1310 ms
@@ -385,13 +385,13 @@
                  - 769 ms
                  - 769 ms
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 4.10
-                 - 975 ms
-                 - 195 ms
+                 - 4.29
+                 - 933 ms
+                 - 189 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 3.86
-                 - 1036 ms
-                 - 215 ms
+                 - 3.95
+                 - 1012 ms
+                 - 207 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
                  - 2.36
                  - 1691 ms
@@ -437,12 +437,12 @@
                  - 779 ms
                  - 779 ms
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 4.06
-                 - 985 ms
+                 - 4.20
+                 - 952 ms
                  - 51 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 3.69
-                 - 1085 ms
+                 - 3.78
+                 - 1057 ms
                  - 58 ms
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
                  - 1.30
