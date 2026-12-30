@@ -153,14 +153,7 @@ public:
       _resync_interval_ticks = static_cast<int64_t>(calc_value);
     }
 
-    _resync_interval_original = _resync_interval_ticks;
-
-    if (!resync(_ticks_of(resync_lag_ns)) && !resync(_ticks_of(resync_lag_ns * 2u)))
-    {
-      // The system clock is slow to read, e.g. on an emulated or overloaded machine. A base that is
-      // off by a part of that time is better than none, which would date every record 1970
-      try_resync((std::numeric_limits<uint32_t>::max)());
-    }
+    resync(_ticks_of(resync_lag_ns));
   }
 
   /***/
@@ -240,9 +233,8 @@ public:
 
     if ((ns > interval_ns) || (ns < -interval_ns))
     {
-      // A read that an interrupt stretches would set the time of the record back. If every read is
-      // slow, the last one is used. It is off by a part of the time that it took
-      (void)_read_system_time(static_cast<uint32_t>(accurate_lag_ns / ns_per_tick), base);
+      // A read that an interrupt stretches would set the time of the record back
+      base = _read_system_time(static_cast<uint32_t>(accurate_lag_ns / ns_per_tick));
       ns = ns_since_base();
     }
 
@@ -250,76 +242,53 @@ public:
   }
 
   /**
-   * Resyncs from the logging path. On failure the resync interval is doubled so that
-   * time_since_epoch() does not retry on every call.
+   * Resyncs while the backend is idle, when there is time for a more accurate base than the one
+   * from the logging path.
    */
-  bool resync(uint32_t lag) const noexcept
+  void resync_when_idle() const noexcept { resync(_ticks_of(accurate_lag_ns)); }
+
+  /** Publishes a new base. See _read_system_time() for `lag` */
+  void resync(uint32_t lag) const noexcept
   {
-    if (try_resync(lag))
-    {
-      _resync_interval_ticks = _resync_interval_original;
-      return true;
-    }
-
-    constexpr int64_t max_int64_half = (std::numeric_limits<int64_t>::max)() / 2;
-    if (_resync_interval_ticks <= max_int64_half)
-    {
-      _resync_interval_ticks = _resync_interval_ticks * 2;
-    }
-
-    return false;
-  }
-
-  /**
-   * Resyncs while the backend is idle. Prefers a tight lag for an accurate base, and falls back to
-   * the logging path's budget so a slow system clock cannot leave the clock unsynchronized. Unlike
-   * resync(), a failure here does not lengthen the logging path's resync interval.
-   */
-  bool resync_when_idle() const noexcept
-  {
-    return try_resync(_ticks_of(accurate_lag_ns)) || try_resync(_ticks_of(resync_lag_ns));
-  }
-
-  /**
-   * Publishes a new base if the system clock can be read within `lag` ticks.
-   * @return true on success. Leaves the resync interval unchanged.
-   */
-  bool try_resync(uint32_t lag) const noexcept
-  {
-    SystemTimeTsc now{};
-
-    if (!_read_system_time(lag, now))
-    {
-      return false;
-    }
-
+    SystemTimeTsc const now = _read_system_time(lag);
     BaseTimeTsc const& current = _base[_version.load(std::memory_order_relaxed) & (_base.size() - 1)];
     _publish(now.wall_time, now.tsc, _refined_ns_per_tick(current, now.wall_time, now.tsc));
-    return true;
   }
 
 protected:
-  /** @return true if the system clock could be read within `lag` ticks */
-  static bool _read_system_time(uint32_t lag, SystemTimeTsc& now) noexcept
+  /**
+   * Reads the system clock until a read takes at most `lag` ticks, up to 4 times, as an interrupt
+   * can stretch a read. If every read is slow, e.g. on an emulated machine, returns the shortest
+   * one: it is off by a part of the time that it took, while a clock without a resync drifts.
+   */
+  QUILL_NODISCARD static SystemTimeTsc _read_system_time(uint32_t lag) noexcept
   {
-    // Sometimes we might get an interrupt and might never resync, so we will try again up to max_attempts
     constexpr uint8_t max_attempts{4};
+
+    SystemTimeTsc shortest_read;
+    uint64_t shortest_ticks{(std::numeric_limits<uint64_t>::max)()};
 
     for (uint8_t attempt = 0; attempt < max_attempts; ++attempt)
     {
       uint64_t const beg = rdtsc();
       // we force convert to nanoseconds because the precision of system_clock::time-point is not portable across platforms.
-      now.wall_time = static_cast<int64_t>(detail::get_system_time_ns());
+      auto const wall_time = static_cast<int64_t>(detail::get_system_time_ns());
       uint64_t const end = rdtsc();
-      now.tsc = _fast_average(beg, end);
+      uint64_t const ticks = end - beg;
 
-      if (QUILL_LIKELY(end - beg <= lag))
+      if (ticks < shortest_ticks)
       {
-        return true;
+        shortest_ticks = ticks;
+        shortest_read = {wall_time, _fast_average(beg, end)};
+      }
+
+      if (ticks <= lag)
+      {
+        break;
       }
     }
 
-    return false;
+    return shortest_read;
   }
 
   struct BaseTimeTsc
@@ -408,12 +377,11 @@ protected:
   }
 
 protected:
-  /** The longest that reading the system clock may take for a resync from the logging path */
+  /** Reads of the system clock that take longer are repeated, for a resync from the logging path */
   static constexpr uint32_t resync_lag_ns{16'000};
-  /** The longest that it may take when the time has to be accurate */
+  /** The same, when the time has to be accurate */
   static constexpr uint32_t accurate_lag_ns{800};
-  mutable int64_t _resync_interval_ticks{0};
-  int64_t _resync_interval_original{0}; /**< stores the initial interval value as as if we fail to resync we increase the timer */
+  int64_t _resync_interval_ticks{0};
   double _ns_per_tick{0};
 
   alignas(QUILL_CACHE_LINE_ALIGNED) mutable std::atomic<uint32_t> _version{0};

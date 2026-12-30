@@ -284,8 +284,8 @@ Changes what still compiles but works differently.
 - Records of different threads could be written out of order after a large `Logger::set_mdc()`, after some calls of
   `Frontend::shrink_thread_local_queue()`, or with `BackendOptions::log_timestamp_ordering_grace_period` when the newer
   record reached its deadline first.
-- With the default TSC clock, log lines could be dated 1970-01-01 when the backend started on a machine where the system
-  clock is slow to read, such as an emulated or overloaded virtual machine.
+- With the default TSC clock, log lines could be dated 1970-01-01, or drift from the system clock by seconds per hour, on
+  a machine where the system clock is slow to read, such as an emulated or overloaded virtual machine.
 - When the system clock is set back by a second or more, `BackendOptions::error_notifier` no longer suggests a
   `log_timestamp_ordering_grace_period` of that length.
 - `BackendOptions::check_printable_char` now also applies to the values of `Logger::set_mdc()`, e.g. to a terminal
