@@ -653,6 +653,8 @@ public:
   /**
    * Sets key/value pairs as in set_mdc(). Keep the guard on this thread and destroy it
    * before removing the logger. Nested scopes restore the entire previous context.
+   * @note Not for sinks and other backend callbacks, where a full bounded queue loses the event
+   * that restores the context. Add the values to the message there.
    */
   template <typename... Args>
   QUILL_NODISCARD ScopedMdc scoped_mdc(Args&&... args)
@@ -1148,7 +1150,7 @@ public:
         return;
       }
 
-      detail::LoggerBase::wait_for_backend(attempt, sleep_duration_ns);
+      detail::LoggerBase::wait_for_queue_space(attempt, sleep_duration_ns);
     }
 
     // The caller thread keeps checking the flag until the backend thread flushes. The queued
@@ -1192,7 +1194,7 @@ private:
       }
 
       // The backend can be slow to make room, e.g. while a sink waits for its file or console
-      detail::LoggerBase::wait_for_backend(attempt, 100);
+      detail::LoggerBase::wait_for_queue_space(attempt, 100);
     }
     return true;
   }
@@ -1728,6 +1730,8 @@ private:
       (void)macro_metadata;
       thread_context->increment_failure_counter();
 
+      bool is_retry{false};
+
       do
       {
         if (detail::synchronous_backend().load(std::memory_order_acquire))
@@ -1739,7 +1743,8 @@ private:
           saved_size_cache.append_bytes(size_cache.data(),
                                         size_cache.size() * sizeof(SizeCacheVector::value_type));
 
-          detail::LoggerBase::run_synchronous_backend();
+          detail::LoggerBase::run_synchronous_backend(is_retry);
+          is_retry = true;
 
           size_cache.clear();
           size_cache.append_bytes(saved_size_cache.data(),

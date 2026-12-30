@@ -62,8 +62,11 @@ Leaving the scope restores all the thread's previous fields, including values re
 
 Destroy guards in reverse order on the same thread, before removing the logger. Entry and exit each
 queue one control event, with the same full-queue rules as ``set_mdc()``. Keep the backend running
-until the guard is destroyed. A full dropping queue cannot restore the fields if the backend has
-stopped or the guard is destroyed on the backend thread.
+until the guard is destroyed: without it, a full dropping queue cannot restore the fields.
+
+In a sink or another backend callback, add the values to the message instead. A full bounded queue cannot restore
+the fields there, and with :ref:`synchronous logging <backend_options:synchronous logging>` they are the fields of the
+thread that logs, so they would stay on its next messages.
 
 Hot-Path Cost
 -------------

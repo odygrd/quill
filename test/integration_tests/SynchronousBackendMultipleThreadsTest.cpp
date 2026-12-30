@@ -8,10 +8,12 @@
 #include "quill/core/ThreadContextManager.h"
 #include "quill/sinks/Sink.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
+#include <limits>
 #include <string>
 #include <thread>
 #include <vector>
@@ -21,6 +23,7 @@ using namespace quill;
 namespace
 {
 constexpr size_t number_of_threads{4};
+constexpr size_t number_of_messages{5'000};
 
 /** Counts the messages of each thread. Any thread that logs can run it, one at a time */
 class SynchronousBackendThreadsSink final : public Sink
@@ -71,14 +74,45 @@ struct WithoutImmediateFlushOptions : FrontendOptions
   static constexpr size_t initial_queue_capacity = 1024;
   static constexpr bool enable_immediate_flush = false;
 };
+
+/** A thread that creates it before its first log destroys it after its queue has been given up */
+struct LogsInDestructor
+{
+  ~LogsInDestructor()
+  {
+    LOG_INFO(logger, "{} {}", 3, number_of_messages + 1);
+    LOG_INFO(logger, "{} {}", 3, number_of_messages + 2);
+  }
+
+  Logger* logger{nullptr};
+};
+
+size_t count_thread_contexts()
+{
+  size_t count{0};
+  detail::ThreadContextManager::instance().for_each_thread_context([&count](detail::ThreadContext const*)
+                                                                   { ++count; });
+  return count;
+}
+
+/** @return the capacity of the smallest queue that the backend reads */
+size_t smallest_queue_capacity()
+{
+  size_t capacity{(std::numeric_limits<size_t>::max)()};
+  detail::ThreadContextManager::instance().for_each_thread_context(
+    [&capacity](detail::ThreadContext const* thread_context)
+    {
+      capacity =
+        (std::min)(capacity, thread_context->get_spsc_queue_union().unbounded_spsc_queue.capacity());
+    });
+  return capacity;
+}
 } // namespace
 
 // Each thread finds its own message written and flushed when its log call returns, and a thread
 // that logs without a pause does not keep another one waiting
 TEST_CASE("synchronous_backend_multiple_threads")
 {
-  static constexpr size_t number_of_messages = 5'000;
-
   BackendOptions backend_options;
   backend_options.synchronous = true;
   backend_options.error_notifier = {}; // reports that the full queue blocks
@@ -177,10 +211,63 @@ TEST_CASE("synchronous_backend_multiple_threads")
 
   LOG_INFO(logger, "{} {}", 3, number_of_messages);
 
-  size_t thread_contexts{0};
-  detail::ThreadContextManager::instance().for_each_thread_context(
-    [&thread_contexts](detail::ThreadContext const*) { ++thread_contexts; });
-  CHECK_EQ(thread_contexts, 1);
+  CHECK_EQ(count_thread_contexts(), 1);
+
+  // It also frees the large queue of a thread that has shrunk it and does not log again
+  std::atomic<bool> has_shrunk{false};
+  std::atomic<bool> has_checked{false};
+
+  std::thread idle_thread{[logger, &has_shrunk, &has_checked]()
+                          {
+                            LOG_INFO(logger, "{} {}", 2, number_of_messages + 1);
+                            Frontend::shrink_thread_local_queue(1024);
+                            has_shrunk.store(true);
+
+                            while (!has_checked.load())
+                            {
+                              std::this_thread::yield();
+                            }
+                          }};
+
+  while (!has_shrunk.load())
+  {
+    std::this_thread::yield();
+  }
+
+  logger->flush_log();
+  CHECK_EQ(smallest_queue_capacity(), 1024);
+  has_checked.store(true);
+  idle_thread.join();
+
+  // A thread can log while it finishes. Its own calls do not free its queue
+  std::thread finishing_thread{[logger]()
+                               {
+                                 thread_local LogsInDestructor logs_in_destructor;
+                                 logs_in_destructor.logger = logger;
+                                 LOG_INFO(logger, "{} {}", 2, number_of_messages + 2);
+                               }};
+  finishing_thread.join();
+  CHECK_EQ(test_sink->flushed[3].load(), number_of_messages + 3);
+
+  logger->flush_log();
+  CHECK_EQ(count_thread_contexts(), 1);
+
+  // A thread that never logs also frees the queues of the ones that have finished
+  auto* full_queue_logger = FrontendImpl<WithoutImmediateFlushOptions>::get_logger(
+    "synchronous_backend_multiple_threads_full_queue_logger");
+
+  std::thread logging_thread{
+    [full_queue_logger]()
+    { LOG_INFO(full_queue_logger, "{} {}", number_of_threads, number_of_messages); }};
+  logging_thread.join();
+  CHECK_EQ(count_thread_contexts(), 2);
+
+  std::thread removing_thread{
+    [full_queue_logger]()
+    { FrontendImpl<WithoutImmediateFlushOptions>::remove_logger(full_queue_logger); }};
+  removing_thread.join();
+  CHECK_EQ(test_sink->flushed[number_of_threads].load(), number_of_messages + 1);
+  CHECK_EQ(count_thread_contexts(), 1);
 
   for (auto* removed_logger : Frontend::get_all_loggers())
   {

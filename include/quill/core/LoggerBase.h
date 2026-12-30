@@ -222,15 +222,18 @@ public:
   /**
    * With BackendOptions::synchronous, writes the queued records of every thread and flushes the
    * sinks on the calling thread. Does nothing in a sink or a formatter, which already run there.
+   * @param is_retry true for a call that still waits for space in its queue: only writes the
+   * records of this thread. A sink that logs about each flush, or about each record of a busy
+   * thread, would fill the queue again each time
    * @return false when the backend has a thread, or does not run
    */
-  static bool run_synchronous_backend()
+  static bool run_synchronous_backend(bool is_retry = false)
   {
     auto* const run_backend = synchronous_backend().load(std::memory_order_acquire);
 
     if (run_backend)
     {
-      run_backend();
+      run_backend(is_retry);
     }
 
     return run_backend != nullptr;
@@ -240,6 +243,19 @@ public:
   static void wait_for_backend(uint32_t& attempt, uint64_t sleep_duration_ns)
   {
     if (!run_synchronous_backend())
+    {
+      backoff_wait(attempt, sleep_duration_ns);
+    }
+  }
+
+  /** As wait_for_backend(), for a loop that waits until a request fits in a full dropping queue */
+  static void wait_for_queue_space(uint32_t& attempt, uint64_t sleep_duration_ns)
+  {
+    if (run_synchronous_backend(attempt != 0))
+    {
+      ++attempt;
+    }
+    else
     {
       backoff_wait(attempt, sleep_duration_ns);
     }

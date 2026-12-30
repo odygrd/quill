@@ -10,7 +10,8 @@ Use :cpp:class:`CsvWriter` to write rows alongside ordinary logs. The caller sub
 formats and writes them.
 
 **Queue acceptance.** ``append_row()`` and ``write_header()`` return ``true`` when the queue accepts the record. A
-dropped record returns ``false``, as does a row skipped after ``disable()``. File I/O happens later.
+dropped record returns ``false``, as does a row skipped after ``disable()``. The file is written later, unless the
+backend is :ref:`synchronous <backend_options:synchronous logging>`.
 
 **Files and headers.** The default mode appends, preserving existing rows. A writer created by filename
 uses ``FileSinkConfig::set_file_header()`` so each new or rotated file gets one header and a non-empty file
@@ -25,8 +26,9 @@ previously disabled header throws ``QuillError``. Writers given a sink emit thei
 threads that use the writer: ``quill::FrontendOptions``, or your own type.
 
 **Closing.** Finish submitting rows before calling :cpp:func:`CsvWriter::close`. Call it while the backend
-runs for deterministic logger removal. The destructor requests best-effort asynchronous cleanup without
-blocking. A shared file closes when its last sink owner releases it.
+runs for deterministic logger removal. The destructor only requests the cleanup and does not wait for it, but
+with synchronous logging it can run the sinks on the calling thread. A shared file closes when its last sink
+owner releases it.
 
 CSV Writing To File
 -------------------

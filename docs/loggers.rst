@@ -44,10 +44,11 @@ removal of different loggers is supported. Removing the same logger from multipl
 Unique names per application thread can simplify ownership.
 
 :cpp:func:`FrontendImpl::remove_logger` requests asynchronous removal. The worker processes pending statements
-and flushes the logger's sinks before completing removal. :cpp:func:`FrontendImpl::remove_logger_blocking`
-waits for completion. Call it outside backend callbacks. Without a running backend it only requests the
-removal, as ``remove_logger()`` does, and returns. Once removal completes, you can reuse the name with
-different settings.
+and flushes the logger's sinks before completing removal. The call does not wait for it, but with
+:ref:`synchronous logging <backend_options:synchronous logging>` it can run the sinks on the calling thread.
+:cpp:func:`FrontendImpl::remove_logger_blocking` waits for completion. Call it outside backend callbacks.
+Without a running backend it only requests the removal, as ``remove_logger()`` does, and returns. Once
+removal completes, you can reuse the name with different settings.
 
 To use a different configuration, you can also create a logger with a new name. Remove an old logger when
 you need to release its sinks. For example, removing a TCP session's logger on disconnect closes its file
