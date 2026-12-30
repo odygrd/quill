@@ -236,6 +236,13 @@ public:
     return _failure_counter.exchange(0, std::memory_order_relaxed);
   }
 
+  /** @return true if a failure or an oversized event was counted since the last reset */
+  QUILL_NODISCARD bool has_failed_events() const noexcept
+  {
+    return (_failure_counter.load(std::memory_order_relaxed) != 0) ||
+      (_oversized_drop_counter.load(std::memory_order_relaxed) != 0);
+  }
+
   /**
    * Called by the frontend when an unbounded queue could not reserve `event_size` bytes.
    * A queue that cannot grow, e.g. when out of memory, keeps using its current node, and an event

@@ -858,8 +858,8 @@ TEST_CASE("synchronous_flush_reopens_a_file_replaced_at_its_path")
     fs::rename(filename, renamed_filename);
     testing::create_file(filename);
 
-    // The flushes after each record look for the file every 10 ms at most
-    std::this_thread::sleep_for(std::chrono::milliseconds{20});
+    // The flushes after each record look for the file every 200 ms at most
+    std::this_thread::sleep_for(std::chrono::milliseconds{250});
     write_log_statement(file_sink, "second\n");
     file_sink.flush_sink(SinkFlushReason::AfterRecord);
 
@@ -872,6 +872,48 @@ TEST_CASE("synchronous_flush_reopens_a_file_replaced_at_its_path")
 
   testing::remove_file(filename);
   testing::remove_file(renamed_filename);
+}
+
+/***/
+TEST_CASE("windows_file_is_identified_by_its_path")
+{
+#if defined(NTDDI_WIN8) && defined(_WIN32_WINNT) && (_WIN32_WINNT >= 0x0602)
+  fs::path const filename = "windows_file_is_identified_by_its_path.log";
+  fs::path const renamed_filename = "windows_file_is_identified_by_its_path.log.1";
+
+  testing::create_file(filename);
+
+  // Older versions of Windows do not have the function that finds a file without opening it
+  FILE_ID_INFO path_id{};
+  bool const is_supported = windows_file_id_at_path(filename, path_id);
+  bool const is_exported =
+    ::GetProcAddress(::GetModuleHandleW(L"KernelBase.dll"), "GetFileInformationByName") != nullptr;
+  CHECK_EQ(is_supported, is_exported);
+
+  if (is_supported)
+  {
+    OpenedHandleGuard const file{::CreateFileW(filename.c_str(), FILE_READ_ATTRIBUTES,
+                                               FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                               nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
+    REQUIRE_NE(file.handle, INVALID_HANDLE_VALUE);
+
+    FILE_ID_INFO open_id{};
+    REQUIRE(windows_file_id(file.handle, open_id));
+    CHECK(is_same_windows_file(path_id, open_id));
+
+    fs::rename(filename, renamed_filename);
+    CHECK_FALSE(windows_file_id_at_path(filename, path_id));
+
+    testing::create_file(filename);
+    REQUIRE(windows_file_id_at_path(filename, path_id));
+    CHECK_FALSE(is_same_windows_file(path_id, open_id));
+  }
+
+  testing::remove_file(filename);
+  testing::remove_file(renamed_filename);
+#else
+  return;
+#endif
 }
 
 /***/
@@ -1387,6 +1429,30 @@ TEST_CASE("after_open_throw_does_not_leak_file_descriptor_during_construction")
   testing::remove_file(filename);
 #else
   return;
+#endif
+}
+
+/***/
+TEST_CASE("flush_writes_what_a_callback_wrote_to_the_stream")
+{
+#if !defined(_WIN32)
+  fs::path const filename = "flush_writes_what_a_callback_wrote_to_the_stream.log";
+  FILE* stream{nullptr};
+
+  FileEventNotifier file_event_notifier;
+  file_event_notifier.after_open = [&stream](fs::path const&, FILE* file) { stream = file; };
+
+  FileSinkConfig file_sink_config;
+  file_sink_config.set_open_mode('w');
+  FileSinkTestHarness file_sink{filename, file_sink_config, file_event_notifier};
+
+  write_log_statement(file_sink, "record\n");
+  std::fputs("callback\n", stream);
+  file_sink.flush_sink(SinkFlushReason::AfterRecord);
+
+  CHECK_EQ(testing::file_contents(filename), (std::vector<std::string>{"record", "callback"}));
+
+  testing::remove_file(filename);
 #endif
 }
 
