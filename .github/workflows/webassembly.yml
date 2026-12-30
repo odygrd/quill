@@ -62,7 +62,9 @@ jobs:
         run: cmake --build build --parallel
 
       # Without the tests that need fork(), signals, file locks, time zones or another part of an operating system
-      # that WebAssembly does not have, and one that makes a certain allocation of the C++ library fail
+      # that WebAssembly does not have, and one that makes a certain allocation of the C++ library fail.
+      # invalid_thread_context_counter needs about 4 GB for its 300 threads. When memory is short, Node.js sometimes
+      # ends them with "memory access out of bounds", also in a program without Quill
       - name: Test
         working-directory: build
         run: |
@@ -75,6 +77,7 @@ jobs:
             duplicate_lock_throws
             external_rotation_keeps_the_open_file
             file_sink_reopens_during_later_writes
+            invalid_thread_context_counter
             'leaves?_stdout_and_stderr_open'
             local_time_repeated_hour
             lock_file_not_removed_by_forked_child
