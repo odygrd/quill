@@ -410,10 +410,13 @@ if (UNIX AND NOT EMSCRIPTEN)
     add_library(quill_test_sequential_thread_id_library SHARED ../misc/SequentialThreadIdLibrary.cpp)
     target_link_libraries(quill_test_sequential_thread_id_library PRIVATE quill)
     target_compile_definitions(quill_test_sequential_thread_id_library PRIVATE QUILL_USE_SEQUENTIAL_THREAD_ID)
-    # The name and directory with which run_on_android.sh finds it
     set_target_properties(quill_test_sequential_thread_id_library PROPERTIES CXX_VISIBILITY_PRESET hidden
-            LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/build/test
-            OUTPUT_NAME TEST_SequentialThreadIdSharedLibrary)
+            LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/build/test)
+    if (ANDROID)
+        # The name with which run_on_android.sh finds it. llvm_coverage.py needs the name of the target
+        set_target_properties(quill_test_sequential_thread_id_library PROPERTIES
+                OUTPUT_NAME TEST_SequentialThreadIdSharedLibrary)
+    endif ()
     set_common_compile_options(quill_test_sequential_thread_id_library)
 
     quill_add_test(TEST_SequentialThreadIdSharedLibrary SequentialThreadIdSharedLibraryTest.cpp)
