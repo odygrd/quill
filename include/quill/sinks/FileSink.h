@@ -494,6 +494,75 @@ struct OpenedHandleGuard
   HANDLE handle{INVALID_HANDLE_VALUE};
 };
 
+  #if defined(NTDDI_WIN8) && defined(_WIN32_WINNT) && (_WIN32_WINNT >= 0x0602)
+/**
+ * Gets the 128-bit identifier of an open file.
+ * @return false if the filesystem has no such identifiers. It can report that as an error or as zero
+ */
+QUILL_NODISCARD inline bool windows_file_id(HANDLE handle, FILE_ID_INFO& file_id) noexcept
+{
+  constexpr FILE_ID_128 no_identifier{};
+
+  return ::GetFileInformationByHandleEx(handle, FileIdInfo, &file_id, sizeof(file_id)) &&
+    (std::memcmp(&file_id.FileId, &no_identifier, sizeof(no_identifier)) != 0);
+}
+
+/** The layout of FILE_STAT_BASIC_INFORMATION, which older SDKs do not have */
+struct WindowsFileStatBasicInfo
+{
+  LARGE_INTEGER unused_times_and_sizes[7];
+  ULONG unused_attributes[6];
+  ULONGLONG volume_serial_number;
+  FILE_ID_128 file_id;
+};
+
+static_assert(sizeof(WindowsFileStatBasicInfo) == 104, "Windows writes 104 bytes");
+
+/**
+ * Gets the identifier of the file at a path without opening it, which takes much less time. Only
+ * Windows 11 24H2, Windows Server 2025 and later can do this. A symbolic link gives its own
+ * identifier and not the one of its target.
+ * @return false if there is no file at the path, or if Windows cannot tell its identifier
+ */
+QUILL_NODISCARD inline bool windows_file_id_at_path(fs::path const& path, FILE_ID_INFO& file_id) noexcept
+{
+  using GetFileInformationByNameSignature = BOOL(WINAPI*)(PCWSTR, int, PVOID, ULONG);
+
+  static GetFileInformationByNameSignature const get_file_information_by_name = []() noexcept
+  {
+    GetFileInformationByNameSignature function{nullptr};
+    HMODULE const kernel_base = ::GetModuleHandleW(L"KernelBase.dll");
+
+    if (kernel_base)
+    {
+      FARPROC const address = ::GetProcAddress(kernel_base, "GetFileInformationByName");
+      std::memcpy(&function, &address, sizeof(address));
+    }
+
+    return function;
+  }();
+
+  constexpr int file_stat_basic_by_name_info{3};
+  WindowsFileStatBasicInfo info{};
+
+  if (!get_file_information_by_name ||
+      !get_file_information_by_name(path.c_str(), file_stat_basic_by_name_info, &info, sizeof(info)))
+  {
+    return false;
+  }
+
+  file_id.VolumeSerialNumber = info.volume_serial_number;
+  file_id.FileId = info.file_id;
+  return true;
+}
+
+QUILL_NODISCARD inline bool is_same_windows_file(FILE_ID_INFO const& lhs, FILE_ID_INFO const& rhs) noexcept
+{
+  return (lhs.VolumeSerialNumber == rhs.VolumeSerialNumber) &&
+    (std::memcmp(lhs.FileId.Identifier, rhs.FileId.Identifier, sizeof(lhs.FileId.Identifier)) == 0);
+}
+  #endif
+
 /**
  * The path of an open file or directory in extended-length form, spelled as the filesystem stores
  * it, e.g. with the stored case of each name. Empty if the filesystem cannot report it.
@@ -639,7 +708,7 @@ struct DiscardedErrorsScope
  * was removed, or renamed and another regular file was created at its path, e.g. by logrotate
  * without copytruncate, the sink closes it and reopens the path with the configured open mode and
  * callbacks. Retargeting a symbolic link keeps the sink attached to its original file. When it is
- * flushed after each record, see SinkFlushReason::AfterRecord, it checks this every 10 ms at most.
+ * flushed after each record, see SinkFlushReason::AfterRecord, it checks this every 200 ms at most.
  *
  * The two platforms differ in the functions of the last section of the class only. They share
  * this class and not a base class: a previous attempt to share a base class across all platforms
@@ -1709,6 +1778,19 @@ protected:
       return false;
     }
 
+  #if defined(NTDDI_WIN8) && defined(_WIN32_WINNT) && (_WIN32_WINNT >= 0x0602)
+    // ReFS uses 128-bit file identifiers, available from Windows 8.
+    FILE_ID_INFO path_id{};
+    FILE_ID_INFO open_id{};
+    bool const has_open_id = detail::windows_file_id(_native_file_handle, open_id);
+
+    if (has_open_id && detail::windows_file_id_at_path(_filename, path_id) &&
+        detail::is_same_windows_file(path_id, open_id))
+    {
+      return false;
+    }
+  #endif
+
     detail::OpenedHandleGuard const path_file{::CreateFileW(
       _filename.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
       nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
@@ -1726,15 +1808,9 @@ protected:
     }
 
   #if defined(NTDDI_WIN8) && defined(_WIN32_WINNT) && (_WIN32_WINNT >= 0x0602)
-    // ReFS uses 128-bit file identifiers, available from Windows 8.
-    FILE_ID_INFO path_id{};
-    FILE_ID_INFO open_id{};
-    if (::GetFileInformationByHandleEx(path_file.handle, FileIdInfo, &path_id, sizeof(path_id)) &&
-        ::GetFileInformationByHandleEx(_native_file_handle, FileIdInfo, &open_id, sizeof(open_id)))
+    if (has_open_id && detail::windows_file_id(path_file.handle, path_id))
     {
-      return ((path_id.VolumeSerialNumber != open_id.VolumeSerialNumber) ||
-              (std::memcmp(path_id.FileId.Identifier, open_id.FileId.Identifier,
-                           sizeof(path_id.FileId.Identifier)) != 0)) &&
+      return !detail::is_same_windows_file(path_id, open_id) &&
         (_is_open_file_unlinked() || _can_reopen_replacement());
     }
   #endif
@@ -2203,7 +2279,7 @@ protected:
 
 private:
   static constexpr std::chrono::seconds replacement_retry_interval{1};
-  static constexpr std::chrono::milliseconds removal_check_interval{10};
+  static constexpr std::chrono::milliseconds removal_check_interval{200};
 
   fs::path _opened_target;
   std::chrono::steady_clock::time_point _next_replacement_attempt{};

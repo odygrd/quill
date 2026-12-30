@@ -180,6 +180,27 @@ TEST_CASE("system_time_at_subtracts_the_age_of_the_value")
   REQUIRE_LE(time, time_after + tolerance_ns);
 }
 
+TEST_CASE("system_time_at_reads_the_system_clock_again_after_a_while")
+{
+  quill::detail::RdtscClock::SystemTimeTsc base;
+
+  uint64_t const first = quill::detail::rdtsc();
+  uint64_t const first_time = quill::detail::RdtscClock::system_time_at(first, base);
+  uint64_t const first_base_tsc = base.tsc;
+  REQUIRE_NE(first_base_tsc, 0u);
+
+  // Values close to the last read use it, also when they are older
+  uint64_t const same_time = quill::detail::RdtscClock::system_time_at(first_base_tsc, base);
+  REQUIRE_EQ(base.tsc, first_base_tsc);
+  REQUIRE_EQ(same_time, static_cast<uint64_t>(base.wall_time));
+
+  std::this_thread::sleep_for(std::chrono::milliseconds{5});
+
+  uint64_t const second_time = quill::detail::RdtscClock::system_time_at(quill::detail::rdtsc(), base);
+  REQUIRE_NE(base.tsc, first_base_tsc);
+  REQUIRE_GT(second_time, first_time);
+}
+
 TEST_CASE("resync_refines_tick_rate_from_previous_base")
 {
   RdtscClockMock tsc_clock{std::chrono::milliseconds{500}};

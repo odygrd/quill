@@ -205,22 +205,48 @@ public:
     return wall_ts;
   }
 
-  /**
-   * Converts a value for BackendOptions::synchronous: reads the system clock and subtracts the age
-   * of the value. The ticks only measure this age, so their rate is measured in 100 us and not in
-   * 10 ms. Thread-safe
-   */
+  /** The system time and the counter at the same moment */
+  struct SystemTimeTsc
+  {
+    int64_t wall_time{0};
+    uint64_t tsc{0};
+  };
+
+  /** As below, but always reads the system clock. Thread-safe */
   QUILL_NODISCARD static uint64_t system_time_at(uint64_t rdtsc_value) noexcept
   {
-    static double const ns_per_tick{RdtscTicks::measure(100'000)};
+    SystemTimeTsc base;
+    return system_time_at(rdtsc_value, base);
+  }
 
-    // A read that an interrupt stretches would set the time of the record back. If every read is
-    // slow, the last one is used. It is off by a part of the time that it took
-    SystemTimeTsc now{};
-    (void)_read_system_time(static_cast<uint32_t>(accurate_lag_ns / ns_per_tick), now);
+  /**
+   * Converts a value for BackendOptions::synchronous: adds the ticks since the last read of the
+   * system clock, or subtracts the ones before it. The rate of the ticks is measured in 100 us and
+   * not in 10 ms, and is only good for as long, so the system clock is read again after 100 us.
+   * @param base the last read of the system clock, updated here
+   */
+  QUILL_NODISCARD static uint64_t system_time_at(uint64_t rdtsc_value, SystemTimeTsc& base) noexcept
+  {
+    constexpr int64_t interval_ns{100'000};
+    static double const ns_per_tick{RdtscTicks::measure(static_cast<uint64_t>(interval_ns))};
 
-    auto const age = static_cast<int64_t>(now.tsc - rdtsc_value);
-    return static_cast<uint64_t>(now.wall_time - static_cast<int64_t>(static_cast<double>(age) * ns_per_tick));
+    auto const ns_since_base = [rdtsc_value, &base]()
+    {
+      auto const ticks = static_cast<int64_t>(rdtsc_value - base.tsc);
+      return static_cast<int64_t>(static_cast<double>(ticks) * ns_per_tick);
+    };
+
+    int64_t ns = ns_since_base();
+
+    if ((ns > interval_ns) || (ns < -interval_ns))
+    {
+      // A read that an interrupt stretches would set the time of the record back. If every read is
+      // slow, the last one is used. It is off by a part of the time that it took
+      (void)_read_system_time(static_cast<uint32_t>(accurate_lag_ns / ns_per_tick), base);
+      ns = ns_since_base();
+    }
+
+    return static_cast<uint64_t>(base.wall_time + ns);
   }
 
   /**
@@ -273,13 +299,6 @@ public:
   }
 
 protected:
-  /** The system time and the counter at the same moment */
-  struct SystemTimeTsc
-  {
-    int64_t wall_time;
-    uint64_t tsc;
-  };
-
   /** @return true if the system clock could be read within `lag` ticks */
   static bool _read_system_time(uint32_t lag, SystemTimeTsc& now) noexcept
   {

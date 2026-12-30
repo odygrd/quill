@@ -1296,6 +1296,15 @@ private:
   {
     std::unique_lock<std::mutex> lock{_synchronous_mutex, std::defer_lock};
 
+    // A fork() goes first. It would wait too long for threads that log all the time
+    auto const try_lock = [this, &lock]()
+    { return (_fork_state.load() == ForkState::None) && lock.try_lock(); };
+
+    if (try_lock())
+    {
+      return lock;
+    }
+
     // The number of the next write to start, which includes the records of this thread. Read with
     // fetch_add(), as after a load that write could still miss them
     uint64_t const next_write = _started_writes.fetch_add(0) + 1;
@@ -1303,8 +1312,7 @@ private:
 
     while (_finished_write.load() < next_write)
     {
-      // A fork() goes first. It would wait too long for threads that log all the time
-      if ((_fork_state.load() == ForkState::None) && lock.try_lock())
+      if (try_lock())
       {
         break;
       }
@@ -1370,9 +1378,14 @@ private:
           bool const run_periodic_tasks{pass == 0};
           _flush_and_run_active_sinks(run_periodic_tasks, std::chrono::milliseconds{0},
                                       SinkFlushReason::AfterRecord, true);
-          _finished_write.store(write_number);
+          _finished_write.store(write_number, std::memory_order_release);
 
-          _check_failure_counter(nullptr, true);
+          if (_has_failed_events())
+          {
+            // Checked first, as the call reads the clock
+            _check_failure_counter(nullptr, true);
+          }
+
           _try_shrink_empty_transit_event_buffers();
 
           _cleanup_invalidated_loggers();
@@ -1786,6 +1799,9 @@ private:
    * starts, and it ends also while threads keep logging, e.g. with the clock of a replay, whose
    * records are older than every record of the system clock and would be written before it for
    * as long as they come.
+   *
+   * Cold, although each log call with BackendOptions::synchronous runs it: otherwise GCC inlines
+   * the processing of an event here too, and compiles the poll of the backend thread differently.
    */
   QUILL_ATTRIBUTE_COLD void _write_marked_records()
   {
@@ -1848,7 +1864,7 @@ private:
    * transit_events_hard_limit events. MDC events are applied on the way and add no event
    */
   template <typename TFrontendQueue>
-  QUILL_ATTRIBUTE_COLD void _read_marked_records(TFrontendQueue& frontend_queue, ThreadContext& thread_context)
+  void _read_marked_records(TFrontendQueue& frontend_queue, ThreadContext& thread_context)
   {
     bool has_read{false};
 
@@ -2349,7 +2365,7 @@ private:
    */
   QUILL_ATTRIBUTE_COLD QUILL_NOINLINE uint64_t _time_since_epoch_without_clock(uint64_t rdtsc_value)
   {
-    return _options.synchronous ? RdtscClock::system_time_at(rdtsc_value)
+    return _options.synchronous ? RdtscClock::system_time_at(rdtsc_value, _synchronous_clock_base)
                                 : _init_rdtsc_clock()->time_since_epoch(rdtsc_value);
   }
 
@@ -3711,6 +3727,14 @@ private:
     sink.flush_sink(SinkFlushReason::AfterRecord);
   }
 
+  /** @return true if a thread has dropped an event or waited for space since the last report */
+  QUILL_NODISCARD bool _has_failed_events() const noexcept
+  {
+    return std::any_of(_active_thread_contexts_cache.begin(), _active_thread_contexts_cache.end(),
+                       [](ThreadContext const* thread_context)
+                       { return thread_context->has_failed_events(); });
+  }
+
   /**
    * Check for dropped or blocked events
    * @param retiring_context check only this context before retirement, or all contexts when null
@@ -4191,7 +4215,7 @@ private:
    * meantime, which never leaves every queue empty at the same moment
    * @param only_thread marks only this thread, the others keep their marks. nullptr marks them all
    */
-  QUILL_ATTRIBUTE_COLD void _mark_logged_records(ThreadContext const* only_thread = nullptr)
+  void _mark_logged_records(ThreadContext const* only_thread = nullptr)
   {
     // For the queue of a thread that has just started
     _update_active_thread_contexts_cache();
@@ -5076,6 +5100,7 @@ private:
   // end of a program with Quill in a DLL, Windows first ends the other threads. It then also ends a
   // process that waits for the mutex of such a thread, while a Spinlock would stay locked
   std::mutex _synchronous_mutex;
+  RdtscClock::SystemTimeTsc _synchronous_clock_base; /** See RdtscClock::system_time_at() */
   std::atomic<uint64_t> _started_writes{0}; /** Of _write_logged_records(), which numbers them */
   std::atomic<uint64_t> _finished_write{0}; /** The last one that has written and flushed its records */
 };
