@@ -24,7 +24,8 @@ The state of each library in December 2026.
   MSVC. XTR, PlatformLab NanoLog and Reckless contain x86 assembly and do not build on ARM64; every other library
   here does, but :ref:`fmtlog <benchmarks_library_notes:fmtlog>` can write wrong messages there.
 - **Mode:** *sync* writes on the calling thread, *async* hands the message to another thread. Every benchmark uses
-  the async mode, and the other columns describe it.
+  the async mode, except those of :doc:`synchronous logging <benchmarks_synchronous>`, and the other columns
+  describe it.
 - **Output:** compact binary logs take less space than text, but need the library's own decoder to read.
 - **STL containers:** whether an STL container such as ``std::vector`` can be logged as one argument; *per element*
   means writing its elements one by one.
@@ -247,6 +248,7 @@ call (:ref:`synchronous logging <backend_options:synchronous logging>`).
 - Latency: the default unbounded queue, and the bounded dropping queue at 512 KiB per thread.
 - Throughput: the default unbounded queue, which grows during the run. The compact log has the default settings of
   its sink.
+- Synchronous: ``BackendOptions::synchronous``, which flushes the file after each message.
 
 spdlog
 ------
@@ -282,6 +284,7 @@ workers (``init_thread_pool(queue_size, n)``), which drain the same queue.
 - The default queue of 8,192 messages and one worker thread, blocking when the queue is full.
 - Throughput: a file sink that works like ``basic_file_sink`` and records each completed flush, so the clock stops
   when the worker has written the last message, without timing the thread pool's shutdown.
+- Synchronous: a ``basic_file_sink_mt`` with ``flush_on(spdlog::level::trace)``, as it is buffered by default.
 
 fmtlog
 ------
@@ -375,6 +378,7 @@ only wakes it early when a buffer passes half full.
   slower.
 - The worker never sleeps (``log.worker_interval_ms=0``; the default is 66 ms).
 - The default buffer size.
+- Synchronous: ``log.thread_mode=sync`` with the normal mode, ``log_obj.info()``, as fast mode needs a buffer.
 
 XTR
 ---
@@ -474,6 +478,7 @@ unbounded queue every record signals the sink's event.
 
 - An asynchronous sink with the default unbounded queue, fed by a thread pinned to the backend CPU, and the
   thread-safe ``severity_logger_mt`` shared by every logging thread.
+- Synchronous: a ``synchronous_sink`` with ``auto_flush(true)``, as it is buffered by default.
 
 CppLogging
 ----------
@@ -518,6 +523,8 @@ never wakes the processor, which sleeps 100 ns at a time when the queue is empty
 - The text layout, and for the :ref:`binary logs <benchmarks_throughput:binary logs>` the binary layout.
 - A file appender that does not call ``fsync``, as for every other library.
 - The disabled statement is an info statement under a warning level, as debug statements are compiled out.
+- Synchronous: ``SyncProcessor`` with a file appender that has no buffer. The library's own is buffered, and its flush
+  also calls ``fsync``.
 
 haclog
 ------
@@ -569,7 +576,8 @@ together.
    (``argument_buffers_pool::release_args_buffer()``). In the throughput benchmark at least 90% of the lines
    had the arguments of another message, on every platform. The number of lines is right, so its results are
    shown, but do not read them as the speed of a working logger. The synchronous logger wrote every message
-   correctly.
+   correctly with one thread, but crashed with four: they share its message buffer without a lock, although it is
+   the multi-threaded logger.
 
 **Threading:** Synchronous or asynchronous loggers. Each asynchronous logger has a background thread and one queue of
 1,024 messages that all threads share, guarded by a spinlock. The background thread never sleeps.
@@ -602,6 +610,7 @@ together.
 - The asynchronous multi-threaded file logger with its default queue, blocking when it is full.
 - Limits raised to six arguments of 128 characters and messages of 256, which the benchmark's messages need.
 - A patch that adds the missing ``inline``. The argument buffers are not patched.
+- Synchronous: the multi-threaded file logger with one thread. It flushes the file after each message by default.
 
 PlatformLab NanoLog
 -------------------

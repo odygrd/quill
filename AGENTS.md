@@ -190,6 +190,11 @@ activity distorts latency and throughput results.
     `benchmarks/call_site_latency` (`hot_path_bench.h` follows `call_site_latency_bench.h` and
     `call_site_latency_bench_common.h`). A change to either harness goes to both, so the in-repo numbers match the
     published ones.
+  - The benchmarks of synchronous logging are Quill's `benchmarks/hot_path_latency_sync` and `throughput_sync`, and
+    logger_benchmarks' `call_site_latency_sync` and `throughput_sync`. They reuse the harness and the log statements of
+    the asynchronous ones, with a setup of their own. Every library hands each message to the operating system before
+    the log call returns and none calls `fsync`; a library that buffers by default also gets a `(buffered)` row, which
+    the docs show only when the reader chooses `Include buffered`.
   - BqLog benchmarks use its C++ fast mode macros (`BQ_LOG_FAST_INFO`).
   - Keep the equal-settings rule for every library, Quill included: a backend that never sleeps where it can be set,
     each library's default queue type and size, blocking rather than dropping where the library offers it, and
@@ -257,6 +262,10 @@ activity distorts latency and throughput results.
     best of the three runs for latency (lowest 90th, then 95th, 99th and 99.9th percentile), and the median of its
     runs for throughput, where MS BinLog and CppLogging with 4 producers can be twice as fast in one run as in the
     others. It applies the same rules to every library; never select runs for Quill alone.
+  - Synchronous logging has a run of its own, about 2 hours: `run_all.py --sync --passes 3`, then the same
+    `generate_tables.py` command with `--sync > linux_sync.json`. Both tools keep its results apart from the
+    asynchronous ones. It has been run on Linux Intel and on Windows; a platform gets its tabs once its
+    `<platform>_sync.json` exists.
 - Windows runtime benchmarks: follow the Windows section of the logger_benchmarks README (MSVC, Ninja, Release with
   `/arch:AVX2`), with the same `run_all.py --passes 3` and
   `generate_tables.py --stat best --throughput-stat median --format json > windows.json`. Configure and run from
@@ -293,10 +302,10 @@ activity distorts latency and throughput results.
   - The delivery check only counts lines. Count the distinct messages of each library's `int_int_double_single` log
     too, each must appear five times: a queue without memory barriers, such as fmtlog's, passes on x86 only.
 - Tables and charts:
-  - Copy `linux.json`, `linux_amd.json`, `linux_arm64.json` and `windows.json` to `docs/benchmark_results/` and run
-    `python3 scripts/generate_benchmark_tables.py`. It rewrites `docs/benchmark_tables/*.inc`, which the latency and
-    throughput pages include: every table inside payload, platform and thread tabs, after its chart. Never edit the
-    `.inc` files by hand.
+  - Copy `linux.json`, `linux_amd.json`, `linux_arm64.json`, `windows.json`, `linux_sync.json` and
+    `windows_sync.json` to `docs/benchmark_results/` and run `python3 scripts/generate_benchmark_tables.py`. It
+    rewrites `docs/benchmark_tables/*.inc`, which the latency, throughput and synchronous logging pages include: every
+    table inside payload, platform and thread tabs, after its chart. Never edit the `.inc` files by hand.
   - The charts are drawn in the browser by `docs/_static/benchmark_charts.js`, each from the table right after its
     `<div class="bench-chart">`, so the tables are the only source of numbers. Check every page in a local docs
     build: the tabs switch together by label, and every chart draws.
@@ -363,8 +372,14 @@ activity distorts latency and throughput results.
   grep -l FAIL bench_results_*.txt                  # must print nothing
   python3 tools/generate_tables.py --stat best --throughput-stat median --format json > linux.json
 
+  # The same for synchronous logging
+  python3 tools/run_all.py --sync --passes 3        # about 2 hours
+  grep -l FAIL bench_results_*.txt                  # must print nothing
+  python3 tools/generate_tables.py --sync --stat best --throughput-stat median --format json > linux_sync.json
+
   # Quill
-  cp linux.json linux_amd.json linux_arm64.json windows.json <quill>/docs/benchmark_results/
+  cp linux.json linux_amd.json linux_arm64.json windows.json linux_sync.json windows_sync.json \
+    <quill>/docs/benchmark_results/
   python3 scripts/generate_benchmark_tables.py
 
   # Compile time, three clean builds per compiler, on the benchmark CPUs once nothing benchmarks

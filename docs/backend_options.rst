@@ -82,7 +82,7 @@ A small tool can start the backend and create the logger in one call:
    :linenos:
 
 - A log call takes microseconds instead of nanoseconds, more in a program with many threads, and threads that log at
-  the same time wait for each other.
+  the same time wait for each other. The :doc:`benchmarks <benchmarks_synchronous>` compare it with other libraries.
 - Loggers with the default clock get the time of the system clock, so the first log call does not wait 10 ms for the
   :ref:`TSC calibration <timestamp_types:timestamp methods>`.
 - Sinks, filters, formatters and ``error_notifier`` run on the threads that log, flush or remove a logger, one at a

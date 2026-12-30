@@ -17,10 +17,15 @@ Open-source C++ logging libraries compared on Linux with Intel, AMD and ARM64 CP
 .. toctree::
    :hidden:
 
-   benchmarks_latency
-   benchmarks_throughput
+   benchmarks_asynchronous
+   benchmarks_synchronous
    benchmarks_compile_time
    benchmarks_library_notes
+
+.. rubric:: :doc:`Asynchronous Logging <benchmarks_asynchronous>`
+
+The log call hands the message to a backend thread, which writes it to the file. This is the mode Quill is made for, and
+the one to use in an application.
 
 .. rst-class:: quill-doc-cards quill-doc-cards-wide
 
@@ -29,6 +34,23 @@ Open-source C++ logging libraries compared on Linux with Intel, AMD and ARM64 CP
   bursts, with a cold cache and for disabled statements.*
 - :si-icon:`octicons/pulse-16` :doc:`Throughput <benchmarks_throughput>` *How many messages per second each library
   writes to a text or binary log file, with one and four producer threads, and the size of each binary file.*
+
+.. rubric:: :doc:`Synchronous Logging <benchmarks_synchronous>`
+
+Quill is mainly an asynchronous library, but it also supports synchronous logging, for small tools and debugging: the
+log call writes the message to the file itself. Only some of the other libraries can do both.
+
+.. rst-class:: quill-doc-cards quill-doc-cards-wide
+
+- :si-icon:`octicons/zap-16` :ref:`Log Call Latency <benchmarks_synchronous:log call latency>` *How long a log call
+  takes when it also writes to the file: one call at a time and in bursts.*
+- :si-icon:`octicons/pulse-16` :ref:`Throughput <benchmarks_synchronous:throughput>` *How many messages per second each
+  library writes without a backend thread, with one and four threads.*
+
+.. rubric:: Compile Time and Library Notes
+
+.. rst-class:: quill-doc-cards quill-doc-cards-wide
+
 - :si-icon:`octicons/stopwatch-16` :doc:`Compile Time <benchmarks_compile_time>` *How long code full of log statements
   takes to build, with interactive compile-time profiles.*
 - :si-icon:`octicons/checklist-16` :doc:`Library Notes and Verdict <benchmarks_library_notes>` *How each library works
@@ -174,6 +196,7 @@ System Configuration
         lwlog ran later under the same rule, with six runs for most of CppLogging's cold cache and single call results
         and its disabled statement, and for haclog's bursts of large strings and mixed arguments. In the throughput
         tables, the text logs of BqLog and spdlog and the binary log of CppLogging with one producer, and MS BinLog
-        with four, are the median of six.
+        with four, are the median of six. In :doc:`synchronous logging <benchmarks_synchronous>`, the bursts and the
+        single calls with mixed arguments show the best of six, for every library.
       - **Not Built on Windows:** XTR (Linux and FreeBSD only), PlatformLab NanoLog (Linux only), Iyengar NanoLog
         (does not compile with MSVC) and Reckless (conflicts with the current Windows SDK headers).

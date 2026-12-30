@@ -18,7 +18,7 @@ set(QUILL_HOT_PATH_ALL_SCENARIOS burst single cold)
 #
 # add_hot_path_latency_target(<target> <sources> <definitions...>)
 function(add_hot_path_latency_target TARGET_NAME SOURCES)
-    add_executable(${TARGET_NAME} hot_path_bench_config.h hot_path_bench.h quill_hot_path_frontend_options.h ${SOURCES})
+    add_executable(${TARGET_NAME} ${SOURCES})
     set_common_compile_options(${TARGET_NAME})
     target_compile_definitions(${TARGET_NAME} PRIVATE QUILL_BENCH_DIVISOR=${QUILL_BENCHMARK_DIVISOR_HOT_PATH} ${ARGN}
             BENCH_LOG_FILENAME="${TARGET_NAME}.log")

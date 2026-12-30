@@ -1,0 +1,1591 @@
+{
+ "stat": "best",
+ "throughput_stat": "median",
+ "percentiles": [
+  "p50",
+  "p75",
+  "p90",
+  "p95",
+  "p99",
+  "p999"
+ ],
+ "latency": [
+  {
+   "scenario": "single",
+   "payload": "int_int_double",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      190.2,
+      202.3,
+      228.9,
+      250.1,
+      2465.0,
+      5048.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      247.7,
+      263.5,
+      283.4,
+      297.4,
+      447.0,
+      5478.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      857.6,
+      876.4,
+      898.8,
+      918.2,
+      3839.2,
+      6223.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      748.0,
+      1030.8,
+      1353.0,
+      1537.1,
+      2074.3,
+      3918.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      814.0,
+      853.4,
+      1425.1,
+      1548.0,
+      2116.1,
+      3868.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      825.5,
+      878.8,
+      1443.3,
+      1574.7,
+      2187.6,
+      3851.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      850.9,
+      890.9,
+      1469.3,
+      1577.1,
+      1823.0,
+      3787.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      1446.3,
+      1501.4,
+      2065.3,
+      2182.8,
+      2681.2,
+      4475.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1508.1,
+      1554.1,
+      2115.5,
+      2226.4,
+      2543.7,
+      4494.5
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "int_int_double",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      2773.9,
+      3158.4,
+      3812.5,
+      4054.2,
+      5126.8,
+      7592.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      3213.6,
+      4266.2,
+      4675.0,
+      5222.5,
+      5958.3,
+      8304.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      3571.5,
+      4334.6,
+      5123.8,
+      6032.2,
+      8525.1,
+      11118.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      3552.1,
+      4491.5,
+      5292.7,
+      6041.9,
+      8351.3,
+      11695.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      3088.2,
+      4162.0,
+      5326.0,
+      6305.4,
+      10858.0,
+      14422.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      5634.9,
+      7129.7,
+      8786.7,
+      9565.6,
+      11073.0,
+      13544.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      4952.4,
+      7198.7,
+      9107.1,
+      9459.0,
+      10208.2,
+      12171.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      7108.5,
+      8629.9,
+      9922.3,
+      10579.5,
+      11881.6,
+      14242.4
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "int_int_largestr",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      166.6,
+      188.4,
+      213.2,
+      241.7,
+      2446.2,
+      5020.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      222.3,
+      239.2,
+      258.6,
+      278.0,
+      2935.0,
+      5513.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      674.7,
+      685.0,
+      703.2,
+      724.4,
+      3813.8,
+      6765.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      718.9,
+      1004.8,
+      1416.0,
+      1547.4,
+      2055.0,
+      3858.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      829.1,
+      867.3,
+      1430.5,
+      1560.1,
+      1979.9,
+      3764.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      810.4,
+      854.0,
+      1431.8,
+      1572.9,
+      2197.3,
+      3891.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      822.5,
+      877.6,
+      1437.8,
+      1596.5,
+      2244.5,
+      3897.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1321.5,
+      1366.3,
+      1924.1,
+      2051.9,
+      2640.0,
+      4411.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      1437.2,
+      1492.3,
+      2053.1,
+      2196.1,
+      2825.9,
+      4581.7
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "int_int_largestr",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      2775.1,
+      3232.9,
+      3845.2,
+      4102.6,
+      5254.6,
+      8119.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      3122.1,
+      4157.2,
+      4673.2,
+      5097.1,
+      5885.1,
+      8585.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      2979.8,
+      4018.5,
+      5123.2,
+      6068.6,
+      9944.1,
+      12957.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      3460.7,
+      4366.1,
+      5232.2,
+      6023.2,
+      8846.7,
+      11737.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      3449.8,
+      4291.0,
+      5295.8,
+      6671.8,
+      8556.6,
+      11133.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      5446.6,
+      6964.9,
+      8649.8,
+      9526.2,
+      11244.4,
+      13743.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      5031.7,
+      7244.7,
+      9031.4,
+      9483.2,
+      10253.0,
+      12568.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      7124.2,
+      8674.7,
+      9998.0,
+      10658.8,
+      12022.7,
+      14566.4
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "multi_str",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      288.9,
+      308.3,
+      337.3,
+      2299.0,
+      2652.7,
+      5679.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      384.6,
+      402.8,
+      427.0,
+      451.8,
+      3208.7,
+      5833.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      923.0,
+      935.1,
+      956.9,
+      989.0,
+      4155.9,
+      5920.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      847.9,
+      1156.2,
+      1549.8,
+      1687.3,
+      2283.9,
+      4441.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      922.4,
+      984.8,
+      1577.1,
+      1731.5,
+      2396.5,
+      4276.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      973.3,
+      1049.0,
+      1632.8,
+      1777.0,
+      2480.1,
+      4690.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      1022.9,
+      1080.5,
+      1643.7,
+      1799.4,
+      2432.3,
+      4165.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1608.6,
+      1674.0,
+      2237.9,
+      2382.0,
+      3021.6,
+      5083.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      1592.8,
+      1678.2,
+      2259.7,
+      2394.1,
+      3058.5,
+      4811.9
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "single",
+   "payload": "multi_str",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      3234.8,
+      3730.2,
+      4355.8,
+      4777.9,
+      5788.2,
+      8817.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      3782.9,
+      4957.2,
+      5598.6,
+      6001.9,
+      6867.4,
+      9666.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      3199.0,
+      4325.5,
+      5657.3,
+      7302.3,
+      10993.1,
+      14779.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      3947.0,
+      4782.2,
+      5997.7,
+      7440.4,
+      9007.8,
+      11754.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      3860.4,
+      4972.4,
+      6435.0,
+      7112.1,
+      10121.0,
+      12969.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      5810.6,
+      7385.9,
+      9127.1,
+      10031.3,
+      11617.5,
+      14602.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      5699.7,
+      8237.4,
+      9875.7,
+      10428.6,
+      11328.0,
+      13719.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      7390.1,
+      8984.1,
+      10321.4,
+      11017.9,
+      12413.3,
+      14542.1
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "int_int_double",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      270.2,
+      280.5,
+      293.5,
+      325.0,
+      426.6,
+      577.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      211.9,
+      219.4,
+      357.1,
+      391.7,
+      505.5,
+      642.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      781.8,
+      790.0,
+      803.8,
+      836.3,
+      941.2,
+      1081.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      841.8,
+      852.7,
+      869.0,
+      898.8,
+      989.3,
+      1181.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      859.4,
+      870.5,
+      886.9,
+      917.6,
+      1020.5,
+      1181.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      846.9,
+      881.4,
+      894.4,
+      926.9,
+      1007.9,
+      1186.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      839.4,
+      852.8,
+      1004.9,
+      1035.0,
+      1144.6,
+      1261.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      1490.5,
+      1504.6,
+      1526.4,
+      1551.9,
+      1669.8,
+      1826.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1532.5,
+      1568.1,
+      1586.5,
+      1625.7,
+      1749.4,
+      1980.1
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "int_int_double",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      2079.5,
+      2262.3,
+      2435.9,
+      2582.1,
+      3098.0,
+      3498.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      2110.4,
+      2313.3,
+      2482.5,
+      2585.2,
+      2779.8,
+      3064.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      2321.9,
+      2436.2,
+      2543.3,
+      2717.7,
+      3431.8,
+      3833.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      2548.0,
+      2774.5,
+      2971.5,
+      3102.2,
+      3465.9,
+      3898.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      3749.8,
+      4201.1,
+      4354.3,
+      4420.5,
+      4559.9,
+      4861.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      5112.5,
+      5233.0,
+      5358.1,
+      5459.9,
+      5750.0,
+      6126.7
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      5482.3,
+      5827.3,
+      6107.4,
+      6281.1,
+      6638.3,
+      7098.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      6924.1,
+      8317.1,
+      8888.4,
+      9015.0,
+      9171.1,
+      9456.1
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "int_int_largestr",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      250.1,
+      255.9,
+      271.9,
+      303.5,
+      434.8,
+      505.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      202.6,
+      337.4,
+      355.8,
+      390.8,
+      517.3,
+      703.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      769.4,
+      777.0,
+      796.3,
+      822.6,
+      966.0,
+      1193.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      661.5,
+      814.8,
+      835.2,
+      870.3,
+      1024.5,
+      1180.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      849.5,
+      856.7,
+      877.5,
+      902.2,
+      974.8,
+      1035.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      850.7,
+      857.3,
+      881.0,
+      906.3,
+      1021.0,
+      1157.0
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      865.6,
+      874.2,
+      887.3,
+      920.1,
+      1008.8,
+      1128.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1364.2,
+      1373.1,
+      1390.3,
+      1421.2,
+      1535.5,
+      1695.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      1481.9,
+      1493.2,
+      1519.0,
+      1542.6,
+      1670.0,
+      1847.8
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "int_int_largestr",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      2069.9,
+      2270.9,
+      2436.0,
+      2539.4,
+      2753.8,
+      3000.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      2084.2,
+      2279.7,
+      2470.4,
+      2618.4,
+      3053.6,
+      3455.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      2354.6,
+      2465.0,
+      2565.0,
+      2694.0,
+      3409.0,
+      3643.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      2494.3,
+      2725.7,
+      2922.5,
+      3054.1,
+      3360.5,
+      3745.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      3563.7,
+      4072.1,
+      4240.6,
+      4305.6,
+      4437.8,
+      4780.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      5109.0,
+      5232.3,
+      5355.3,
+      5448.2,
+      5690.6,
+      5980.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      5505.5,
+      5843.9,
+      6114.2,
+      6281.7,
+      6637.1,
+      7047.9
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      4799.0,
+      6138.8,
+      7385.6,
+      7466.5,
+      7666.1,
+      8173.1
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "multi_str",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      353.4,
+      362.7,
+      415.1,
+      440.8,
+      618.4,
+      764.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      349.8,
+      486.2,
+      509.5,
+      538.6,
+      650.5,
+      816.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      878.3,
+      885.5,
+      918.4,
+      933.5,
+      1110.0,
+      1257.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      945.6,
+      955.8,
+      991.4,
+      1012.3,
+      1179.5,
+      1286.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      980.2,
+      989.9,
+      1025.5,
+      1037.7,
+      1113.7,
+      1202.5
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      1031.7,
+      1038.7,
+      1068.8,
+      1086.9,
+      1220.6,
+      1372.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      896.9,
+      1050.5,
+      1084.2,
+      1105.7,
+      1277.2,
+      1458.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "values": [
+      1610.3,
+      1625.4,
+      1656.5,
+      1681.1,
+      1827.5,
+      1956.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      1625.3,
+      1632.9,
+      1666.5,
+      1683.9,
+      1834.4,
+      1995.9
+     ],
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "scenario": "burst",
+   "payload": "multi_str",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "values": [
+      2403.1,
+      2602.0,
+      2791.5,
+      2943.8,
+      3455.6,
+      3832.2
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      2500.4,
+      2727.0,
+      2923.9,
+      3043.5,
+      3275.4,
+      3573.3
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "values": [
+      2974.0,
+      3111.0,
+      3239.3,
+      3386.8,
+      4200.9,
+      6676.1
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      3240.8,
+      3486.8,
+      3693.9,
+      3827.7,
+      4162.2,
+      4585.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "values": [
+      4536.5,
+      5066.9,
+      5269.4,
+      5359.3,
+      5541.7,
+      5892.4
+     ],
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "values": [
+      5695.8,
+      6093.6,
+      6395.4,
+      6581.4,
+      6954.9,
+      7442.6
+     ],
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "values": [
+      5829.9,
+      6271.0,
+      6530.4,
+      6670.6,
+      6919.3,
+      7212.8
+     ],
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "values": [
+      8844.5,
+      9187.0,
+      9330.2,
+      9411.0,
+      9646.1,
+      10153.9
+     ],
+     "runs": 3
+    }
+   ]
+  }
+ ],
+ "throughput": [
+  {
+   "output": "text",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "throughput": 3.15,
+     "elapsed_ms": 1271.0,
+     "producers_ms": 1271.0,
+     "file_bytes": 463699976,
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "throughput": 2.33,
+     "elapsed_ms": 1717.0,
+     "producers_ms": 1717.0,
+     "file_bytes": 432206305,
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "throughput": 1.18,
+     "elapsed_ms": 3385.0,
+     "producers_ms": 3385.0,
+     "file_bytes": 561456797,
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "throughput": 1.09,
+     "elapsed_ms": 3672.0,
+     "producers_ms": 3672.0,
+     "file_bytes": 463699973,
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "throughput": 1.07,
+     "elapsed_ms": 3745.0,
+     "producers_ms": 3745.0,
+     "file_bytes": 468624286,
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "throughput": 1.04,
+     "elapsed_ms": 3863.0,
+     "producers_ms": 3863.0,
+     "file_bytes": 463699976,
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "throughput": 0.96,
+     "elapsed_ms": 4148.0,
+     "producers_ms": 4148.0,
+     "file_bytes": 432206305,
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "throughput": 0.64,
+     "elapsed_ms": 6283.0,
+     "producers_ms": 6283.0,
+     "file_bytes": 468624286,
+     "runs": 3
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "throughput": 0.61,
+     "elapsed_ms": 6536.0,
+     "producers_ms": 6536.0,
+     "file_bytes": 465979869,
+     "runs": 3
+    }
+   ]
+  },
+  {
+   "output": "text",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Boost.Log (buffered)",
+     "url": "https://www.boost.org",
+     "throughput": 1.7,
+     "elapsed_ms": 2356.0,
+     "producers_ms": 2356.0,
+     "file_bytes": 468624460,
+     "runs": 3
+    },
+    {
+     "name": "spdlog (buffered)",
+     "url": "https://github.com/gabime/spdlog",
+     "throughput": 1.62,
+     "elapsed_ms": 2466.0,
+     "producers_ms": 2466.0,
+     "file_bytes": 463700192,
+     "runs": 3
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "throughput": 1.45,
+     "elapsed_ms": 2766.0,
+     "producers_ms": 2766.0,
+     "file_bytes": 463700186,
+     "runs": 3
+    },
+    {
+     "name": "CppLogging (buffered)",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "throughput": 1.15,
+     "elapsed_ms": 3473.0,
+     "producers_ms": 3473.0,
+     "file_bytes": 432206443,
+     "runs": 3
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "throughput": 0.94,
+     "elapsed_ms": 4267.0,
+     "producers_ms": 4267.0,
+     "file_bytes": 561457019,
+     "runs": 3
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "throughput": 0.63,
+     "elapsed_ms": 6382.0,
+     "producers_ms": 6382.0,
+     "file_bytes": 463700192,
+     "runs": 3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "throughput": 0.6,
+     "elapsed_ms": 6686.0,
+     "producers_ms": 6686.0,
+     "file_bytes": 432206443,
+     "runs": 3
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "throughput": 0.5,
+     "elapsed_ms": 7979.0,
+     "producers_ms": 7979.0,
+     "file_bytes": 468624460,
+     "runs": 3
+    }
+   ]
+  }
+ ]
+}
