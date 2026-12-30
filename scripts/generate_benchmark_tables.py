@@ -5,7 +5,8 @@ logger_benchmarks.
 
 Each platform's results are one JSON file, written in logger_benchmarks with
 `python3 tools/generate_tables.py --stat best --throughput-stat median --format json`, and kept in
-docs/benchmark_results/ under the names in PLATFORMS. Every table is written inside tabs, platforms, then
+docs/benchmark_results/ under the names in PLATFORMS. The results of synchronous logging, written with
+`--sync`, are in a second file, such as linux_sync.json. Every table is written inside tabs, platforms, then
 thread counts, after the chart that docs/_static/benchmark_charts.js draws from it. The benchmark pages
 include these files, so updating the results is:
 
@@ -141,14 +142,16 @@ def latency_table(rows: list[dict], title: str, decimals: int) -> list[str]:
     return lines + [""]
 
 
-def throughput_table(rows: list[dict], title: str) -> list[str]:
+def throughput_table(rows: list[dict], title: str, synchronous: bool = False) -> list[str]:
     lines = chart(title) + [".. list-table::", "   :header-rows: 1", "   :class: bench-table bench-center", ""]
-    columns = ("million msg/second", "elapsed time", "producers done")
+    # A synchronous logger has written everything when the producers are done
+    columns = ["million msg/second", "elapsed time"] + ([] if synchronous else ["producers done"])
     lines += ["   * - Library"] + [f"     - {column}" for column in columns]
     for row in rows:
-        producers = f"{row['producers_ms']:.0f} ms" if row.get("producers_ms") is not None else "-"
         lines.append(f"   * - {link(row)}")
-        lines += [f"     - {row['throughput']:.2f}", f"     - {row['elapsed_ms']:.0f} ms", f"     - {producers}"]
+        lines += [f"     - {row['throughput']:.2f}", f"     - {row['elapsed_ms']:.0f} ms"]
+        if not synchronous:
+            lines.append(f"     - {row['producers_ms']:.0f} ms" if row.get("producers_ms") is not None else "     - -")
     return lines + [""]
 
 
@@ -199,7 +202,11 @@ def not_run(platform: str, results: dict) -> list[str]:
     return [f"*Not run on {platform}.*", ""]
 
 
-def latency_fragment(platform_results: list[tuple[str, dict]], scenario: str) -> list[str]:
+def latency_fragment(platform_results: list[tuple[str, dict]], scenario: str, synchronous: bool = False) -> list[str]:
+    # A synchronous call takes about a microsecond, so tenths of a nanosecond and a coarse timer do not matter
+    decimals = 0 if synchronous else DECIMALS[scenario]
+    scenario_title = f"Synchronous {SCENARIOS[scenario]}" if synchronous else SCENARIOS[scenario]
+
     payload_items = []
     for payload, (payload_title, description, statement, note) in PAYLOADS.items():
         # A payload gets its tab once a platform has its results
@@ -213,20 +220,24 @@ def latency_fragment(platform_results: list[tuple[str, dict]], scenario: str) ->
                 platform_items.append((platform, not_run(platform, results)))
                 continue
 
-            chart = f"{SCENARIOS[scenario]} · {payload_title}"
+            chart = f"{scenario_title} · {payload_title}"
             if len(tables) == 1:
                 threads, rows = next(iter(tables.items()))
                 platform_items.append(
-                    (platform, with_note(platform, scenario, latency_table(rows, f"{chart} · {platform}", DECIMALS[scenario]))))
+                    (platform, with_note(platform, scenario, latency_table(rows, f"{chart} · {platform}", decimals))))
                 continue
 
             thread_items = []
             for threads, rows in sorted(tables.items()):
                 label = "1 Thread" if threads == 1 else f"{threads} Threads"
-                thread_items.append((label, latency_table(rows, f"{chart} · {label} · {platform}", DECIMALS[scenario])))
-            platform_items.append((platform, with_note(platform, scenario, tab_set(thread_items))))
+                thread_items.append((label, latency_table(rows, f"{chart} · {label} · {platform}", decimals)))
+            tabs = tab_set(thread_items)
+            platform_items.append((platform, tabs if synchronous else with_note(platform, scenario, tabs)))
 
-        intro = [description, "", ".. code-block:: cpp", "", f"   {statement}", ""] + ([note, ""] if note else [])
+        intro = [description, "", ".. code-block:: cpp", "", f"   {statement}", ""]
+        if note and not synchronous:
+            # The notes are about libraries that only log asynchronously
+            intro += [note, ""]
         payload_items.append((payload_title, intro + tab_set(platform_items)))
 
     if not payload_items:
@@ -264,6 +275,17 @@ def throughput_fragment(platform_results: list[tuple[str, dict]], output: str) -
     return tab_set(platform_items, "platform")
 
 
+def synchronous_throughput_fragment(platform_results: list[tuple[str, dict]]) -> list[str]:
+    platform_items = []
+    for platform, results in platform_results:
+        items = []
+        for (_, threads), rows in sorted(throughput_tables(results).items()):
+            label = "1 Thread" if threads == 1 else f"{threads} Threads"
+            items.append((label, throughput_table(rows, f"Synchronous Throughput · {label} · {platform}", synchronous=True)))
+        platform_items.append((platform, tab_set(items)))
+    return tab_set(platform_items, "platform")
+
+
 def file_size_fragment(platform_results: list[tuple[str, dict]]) -> list[str]:
     # The same messages give nearly the same size on every platform, so the first one stands for all
     platform, results = platform_results[0]
@@ -278,7 +300,12 @@ def write(name: str, lines: list[str]) -> None:
 
 def main() -> None:
     platform_results = []
+    synchronous_results = []
     for platform, file_name, required in PLATFORMS:
+        synchronous_path = RESULTS / file_name.replace(".json", "_sync.json")
+        if synchronous_path.exists():
+            synchronous_results.append((platform, json.loads(synchronous_path.read_text(encoding="utf-8"))))
+
         path = RESULTS / file_name
         if not required and not path.exists():
             continue
@@ -293,6 +320,10 @@ def main() -> None:
     for output in OUTPUTS:
         write(f"throughput_{output}.inc", throughput_fragment(platform_results, output))
     write("throughput_file_size.inc", file_size_fragment(platform_results))
+
+    for scenario in ("single", "burst"):
+        write(f"synchronous_latency_{scenario}.inc", latency_fragment(synchronous_results, scenario, synchronous=True))
+    write("synchronous_throughput.inc", synchronous_throughput_fragment(synchronous_results))
 
 
 if __name__ == "__main__":

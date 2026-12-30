@@ -538,6 +538,7 @@
 }
 
 .bench-chart__key--quill { --key: var(--bench-quill); }
+.bench-chart__key--reference { --key: var(--bench-floor); }
 .bench-chart__key--dot { width: 10px; height: 10px; border-radius: 50%; background: var(--key); }
 .bench-chart__key--bar { width: 14px; height: 9px; border-radius: 0 3px 3px 0; background: var(--key); }
 .bench-chart__key--floor { width: 0; height: 13px; border-left: 2px dashed var(--bench-floor); }
@@ -675,6 +676,7 @@
 }
 
 .bench-chart__tooltip.is-quill { --tip-mark: var(--bench-quill); }
+.bench-chart__tooltip.is-reference { --tip-mark: var(--bench-floor); }
 .bench-chart__tooltip.is-pinned { --tip-mark: var(--bench-pinned); }
 
 .bench-chart__tooltip.is-visible {
@@ -812,7 +814,8 @@
   order: 3;
 }
 
-.bench-chart.is-narrow .bench-chart__group--view {
+.bench-chart.is-narrow .bench-chart__group--view,
+.bench-chart.is-narrow .bench-chart__group--buffered {
   flex: 1 1 auto;
 }
 
@@ -1020,6 +1023,9 @@ table.bench-table.bench-right th:not(:first-child) { text-align: right; }
 /* The timer-only measurement floor, marked in the table as in the charts */
 .md-typeset table.bench-table tr.bench-row--floor td { font-style: italic; color: var(--md-default-fg-color--light); }
 .md-typeset table.bench-table tr.bench-row--floor td:first-child { box-shadow: inset 3px 0 0 #7048e8; }
+/* The table lists the same loggers as its chart */
+.md-typeset table.bench-table tr.bench-row--hidden { display: none; }
+
 /* The library highlighted in the charts is marked in the tables too */
 .md-typeset table.bench-table tr.bench-row--pinned td:first-child { box-shadow: inset 3px 0 0 #f47230; }
 .speedscope-frame.is-loaded { display: block; height: 560px; }

@@ -1,3 +1,5 @@
 add_subdirectory(backend_throughput)
 add_subdirectory(compile_time)
 add_subdirectory(hot_path_latency)
+add_subdirectory(hot_path_latency_sync)
+add_subdirectory(throughput_sync)

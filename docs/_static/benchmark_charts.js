@@ -2,8 +2,8 @@
  * Interactive benchmark charts for the benchmark pages of the documentation.
  *
  * The tables on the page are the only source of numbers: every <div class="bench-chart"> is drawn
- * from the table right after it. Chart settings (view, percentile, scale, the highlighted library)
- * are shared by every chart on the page and remembered between visits.
+ * from the table right after it. Chart settings (view, percentile, scale, buffered loggers, the
+ * highlighted library) are shared by every chart on the page and remembered between visits.
  *
  * How a chart reads:
  *  - Latency is a dot. A latency axis is usually logarithmic, where the length of a bar would mean
@@ -63,7 +63,7 @@
     },
   };
 
-  const defaults = { view: "ranking", percentile: "90th", scale: "auto", pinned: null };
+  const defaults = { view: "ranking", percentile: "90th", scale: "auto", buffered: false, pinned: null };
   // Auto switches to a log scale when the largest value is this many times the smallest
   const AUTO_LOG_RATIO = 30;
   // Below this chart width a library's name sits above its mark instead of beside it
@@ -83,6 +83,7 @@
       if (saved.view === "ranking" || saved.view === "distribution") clean.view = saved.view;
       if (PERCENTILES.includes(saved.percentile)) clean.percentile = saved.percentile;
       if (["auto", "linear", "log"].includes(saved.scale)) clean.scale = saved.scale;
+      if (typeof saved.buffered === "boolean") clean.buffered = saved.buffered;
       if (typeof saved.pinned === "string" && saved.pinned) clean.pinned = saved.pinned;
       return clean;
     } catch (e) {
@@ -128,12 +129,9 @@
       if (isLatency) {
         const values = {};
         PERCENTILES.forEach((label, i) => (values[label] = parseFloat((cells[i + 1] || "").replace(/,/g, ""))));
-        // "Argument only" is a reference row: the cost of the argument alone, drawn but marked as no library
-        return { name, tr, values, floor: /^timer only/i.test(name), reference: /^argument only/i.test(name), quill: isQuill(name) };
+        return { name, tr, values, floor: /^timer only/i.test(name), reference: isReference(name), quill: isQuill(name) };
       }
-      // Next to the binary logs, a text log is there for reference
-      const reference = isTextLog(name);
-      return { name, tr, cells, value: parseFloat((cells[1] || "").replace(/,/g, "")), reference, quill: isQuill(name) };
+      return { name, tr, cells, value: parseFloat((cells[1] || "").replace(/,/g, "")), reference: isReference(name), quill: isQuill(name) };
     }).filter((row) => row.name && (isLatency
       ? PERCENTILES.every((label) => Number.isFinite(row.values[label]))
       : Number.isFinite(row.value)));
@@ -171,12 +169,24 @@
     close: ["M4.5 4.5l7 7", "M11.5 4.5l-7 7"],
   };
 
-  function isTextLog(name) {
-    return /\(text log\)$/.test(name);
+  // The rows that do not do the same work as the others: the cost of an argument alone, a text log next to the
+  // binary ones, and a synchronous logger that keeps its messages in a buffer
+  function isReference(name) {
+    return /^argument only|\((text log|buffered)\)$/i.test(name);
+  }
+
+  // These give less than the others: a crash of the program loses the messages in the buffer. The chart and its
+  // table leave them out until the reader asks for them.
+  function isBuffered(name) {
+    return /\(buffered\)$/i.test(name);
+  }
+
+  function isShown(row) {
+    return state.buffered || !isBuffered(row.name);
   }
 
   function isQuill(name) {
-    return /^Quill\b/.test(name) && !isTextLog(name);
+    return /^Quill\b/.test(name) && !isReference(name);
   }
 
   function isPinned(name) {
@@ -389,7 +399,8 @@
     icon(this.kind === "latency" ? ICONS.lower : ICONS[this.data.bars.icon], badge);
     el("span", { text: this.kind === "latency" ? "Lower is better" : this.data.bars.badge }, badge);
 
-    if (this.kind === "latency") this.buildControls(el("div", { class: "bench-chart__controls" }, container));
+    this.hasBuffered = this.data.rows.some((row) => isBuffered(row.name));
+    if (this.kind === "latency" || this.hasBuffered) this.buildControls(el("div", { class: "bench-chart__controls" }, container));
 
     this.plot = el("div", { class: "bench-chart__plot" }, container);
     this.svg = el("svg:svg", { class: "bench-chart__svg", role: "group", width: "100%", height: 0 }, this.plot);
@@ -416,6 +427,16 @@
   }
 
   Chart.prototype.buildControls = function (controls) {
+    if (this.kind === "latency") this.buildLatencyControls(controls);
+    if (this.hasBuffered) {
+      this.bufferedControl = segmented(controls, "buffered", [
+        [false, "Every message written", "Only loggers that write each message to the file before the call returns"],
+        [true, "Include buffered", "Add loggers that keep messages in memory, where a crash of the program loses them"],
+      ], (buffered) => setState({ buffered }));
+    }
+  };
+
+  Chart.prototype.buildLatencyControls = function (controls) {
     this.viewControl = segmented(controls, "view", [
       ["ranking", "Ranking", "One mark per library at the chosen percentile", "ranking"],
       ["distribution", "Distribution", "Every percentile from the 50th to the 99.9th", "distribution"],
@@ -430,6 +451,7 @@
   };
 
   Chart.prototype.syncControls = function () {
+    if (this.hasBuffered) this.bufferedControl.sync(state.buffered, "Show");
     if (this.kind !== "latency") return;
     this.viewControl.sync(state.view, "View");
     this.percentileControl.sync(state.percentile, state.view === "ranking" ? "Percentile" : "Sort by");
@@ -474,7 +496,10 @@
   };
 
   Chart.prototype.markTable = function () {
-    this.data.rows.forEach((row) => row.tr.classList.toggle("bench-row--pinned", isPinned(row.name)));
+    this.data.rows.forEach((row) => {
+      row.tr.classList.toggle("bench-row--pinned", isPinned(row.name));
+      row.tr.classList.toggle("bench-row--hidden", !isShown(row));
+    });
   };
 
   /* ---------- layout: every number the drawing needs, for the current settings and width ---------- */
@@ -508,12 +533,12 @@
       floor = data.rows.find((r) => r.floor) || null;
       // Ties are broken by the higher percentiles, as in the tables, then by name
       const later = PERCENTILES.slice(pi + 1);
-      rows = data.rows.filter((r) => !r.floor)
+      rows = data.rows.filter((r) => !r.floor && isShown(r))
         .sort((a, b) => a.values[p] - b.values[p] || later.reduce((d, q) => d || a.values[q] - b.values[q], 0) ||
           a.name.localeCompare(b.name));
       valueOf = (r) => r.values[p];
     } else {
-      rows = data.rows;
+      rows = data.rows.filter(isShown);
       valueOf = (r) => r.value;
     }
     const textOf = (r) => formatNumber(valueOf(r), data.decimals);
@@ -918,6 +943,7 @@
       el("span", { text: "percentile" }, node);
     }
     if (L.floor) item("bench-chart__key--floor", "Timer only, the measurement floor");
+    if (L.rows.some((r) => isBuffered(r.name))) item(`bench-chart__key--${shape} bench-chart__key--reference`, "Buffered: a crash loses messages");
 
     const hint = this.hint;
     hint.textContent = "";
@@ -1090,7 +1116,7 @@
     const decimals = this.data.decimals;
     tip.textContent = "";
     tip.setAttribute("class", `bench-chart__tooltip${tip.classList.contains("is-visible") ? " is-visible" : ""}` +
-      `${row.quill ? " is-quill" : ""}${isPinned(row.name) ? " is-pinned" : ""}`);
+      `${row.quill ? " is-quill" : ""}${row.reference ? " is-reference" : ""}${isPinned(row.name) ? " is-pinned" : ""}`);
     const head = el("div", { class: "bench-chart__tooltip-head" }, tip);
     el("span", { class: "bench-chart__tooltip-swatch" }, head);
     el("span", { class: "bench-chart__tooltip-title", text: row.name }, head);
