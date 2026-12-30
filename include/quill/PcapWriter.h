@@ -130,7 +130,8 @@ QUILL_BEGIN_EXPORT
  * so that the rest of a packet that a failed write cuts short is written before the next one.
  *
  * Call close() before Backend::stop() when deterministic logger removal and file closure
- * are required. The destructor performs best-effort asynchronous cleanup and does not block.
+ * are required. The destructor only requests the cleanup and does not wait for it, but with
+ * BackendOptions::synchronous it can run the sinks on this thread.
  * A file whose sink is shared, e.g. by writers that are given the same file name, is closed when
  * the last owner of the sink releases it.
  *

@@ -13,7 +13,6 @@
 #include "quill/backend/ManualBackendWorker.h"
 #include "quill/core/Attributes.h"
 #include "quill/core/LoggerBase.h"
-#include "quill/core/LoggerManager.h"
 #include "quill/core/ThreadContextManager.h"
 
 #ifndef QUILL_MODULE
@@ -77,12 +76,7 @@ private:
   QUILL_ATTRIBUTE_COLD void start_backend_thread(BackendOptions const& options)
   {
     // Start the backend worker
-    _backend_worker.run(options);
-
-    if (options.synchronous)
-    {
-      _set_synchronous(true);
-    }
+    _backend_worker.run(options, &_run_on_calling_thread);
   }
 
   /** How the backend was started. A manual worker stays claimed: stop() does not release it */
@@ -124,7 +118,6 @@ private:
   /***/
   QUILL_ATTRIBUTE_COLD void stop_backend_thread() noexcept
   {
-    _set_synchronous(false);
     _backend_worker.stop();
 
     std::lock_guard<std::mutex> const start_lock{_start_mutex};
@@ -215,7 +208,6 @@ private:
       if (is_child)
       {
         _backend_worker.reset_in_forked_child();
-        _set_synchronous(false);
         _mode = Mode::Stopped;
       }
       else
@@ -254,15 +246,11 @@ private:
   }
 
 private:
-  /** Makes the log calls of every logger run the backend, see BackendOptions::synchronous */
-  QUILL_ATTRIBUTE_COLD static void _set_synchronous(bool value) noexcept
-  {
-    synchronous_backend().store(value ? &_run_on_calling_thread : nullptr);
-    LoggerManager::instance().set_synchronous(value);
-  }
-
   /***/
-  static void _run_on_calling_thread() { instance()._backend_worker.run_on_calling_thread(); }
+  static void _run_on_calling_thread(bool is_retry)
+  {
+    instance()._backend_worker.run_on_calling_thread(is_retry);
+  }
 
   /***/
   QUILL_NODISCARD bool is_atexit_registered() const noexcept { return _atexit_registered.load(); }

@@ -35,6 +35,16 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE ThreadCont
 }
 
 /**
+ * @return true once the calling thread has given up its context while it finishes. It still uses
+ * that context when it logs from the destructor of another thread-local object
+ */
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE bool& finishing_thread_flag() noexcept
+{
+  static QUILL_THREAD_LOCAL bool is_finishing{false};
+  return is_finishing;
+}
+
+/**
  * The thread that is expected to call exit(), which destroys the static objects: the one that
  * constructs them, normally the main thread, or in a child process the one that called fork().
  * Visible, as an executable and its shared libraries use the same variable
@@ -77,6 +87,7 @@ public:
     // the ThreadContextManager
     // Count retirement before publishing invalidity: the backend may remove it immediately.
     current_thread_context() = nullptr;
+    finishing_thread_flag() = true;
     ThreadContextManager::instance().add_invalid_thread_context();
     _thread_context->mark_invalid();
   }
@@ -136,9 +147,9 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE std::atomi
 }
 
 /** Declared in quill/core/ThreadContextManager.h */
-QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE std::atomic<void (*)()>& synchronous_backend() noexcept
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED QUILL_MODULE_INLINE std::atomic<RunBackendFunction>& synchronous_backend() noexcept
 {
-  static std::atomic<void (*)()> run_backend{nullptr};
+  static std::atomic<RunBackendFunction> run_backend{nullptr};
   return run_backend;
 }
 } // namespace detail

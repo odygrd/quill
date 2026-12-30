@@ -71,8 +71,11 @@ QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern ThreadContext* get_scop
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern bool& backend_thread_flag() noexcept;
 QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern std::atomic<bool>& backend_running_flag() noexcept;
 
-/** Defined once as the flags above. See LoggerBase::run_synchronous_backend() */
-QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern std::atomic<void (*)()>& synchronous_backend() noexcept;
+/** Runs the backend on the calling thread, see LoggerBase::run_synchronous_backend() */
+using RunBackendFunction = void (*)(bool is_retry);
+
+/** Defined once as the flags above. nullptr without BackendOptions::synchronous */
+QUILL_NODISCARD QUILL_EXPORT QUILL_ATTRIBUTE_USED extern std::atomic<RunBackendFunction>& synchronous_backend() noexcept;
 
 #if defined(__GNUC__) || defined(__clang__) || defined(__MINGW32__)
   #pragma GCC diagnostic pop

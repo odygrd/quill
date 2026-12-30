@@ -64,6 +64,7 @@ logger->clear_mdc();
   hands to a thread pool do not have them: pass the values and call `scoped_mdc()` there.
 - `auto request = logger->scoped_mdc("request_id", 42);` restores all previous fields on scope
   exit. Keep guards local, nested and on the same thread. End them before logger removal or backend stop.
+  Not in a sink or another backend callback: add the values to the message there.
 - The default pattern, `simple_logger()` and `simple_logger_with_signal_handler()` print the fields
   after the message. Include `%(mdc)` in custom patterns and use `BackendOptions::mdc_format` for the layout.
 

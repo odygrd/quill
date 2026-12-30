@@ -550,7 +550,7 @@ public:
         return;
       }
 
-      detail::LoggerBase::wait_for_backend(attempt, sleep_duration_ns);
+      detail::LoggerBase::wait_for_queue_space(attempt, sleep_duration_ns);
     }
 
     detail::LoggerManager::instance().remove_logger(logger_arg);

@@ -548,9 +548,11 @@ public:
 
   /**
    * Starts the backend worker thread
+   * @param options the options of the backend
+   * @param run_backend called by each log call with BackendOptions::synchronous
    * @throws std::runtime_error, std::system_error on failures
    */
-  QUILL_ATTRIBUTE_COLD void run(BackendOptions const& options)
+  QUILL_ATTRIBUTE_COLD void run(BackendOptions const& options, RunBackendFunction run_backend = nullptr)
   {
     _ensure_linker_retains_symbols();
 
@@ -580,8 +582,12 @@ public:
       // Initialization can invoke callbacks
       BackendThreadScope const scope;
       _init(synchronous_options, true);
-      _worker_thread_id.store(synchronous_backend_thread_id);
       _backend_worker_lock = std::move(backend_worker_lock);
+
+      // Published as running last: a thread that waits for Backend::is_running() then finds its
+      // first message written, and a signal handler on this thread does not wait for the start
+      _set_synchronous(run_backend);
+      _worker_thread_id.store(synchronous_backend_thread_id);
       _is_worker_running.store(true);
       return;
     }
@@ -727,6 +733,7 @@ public:
       // inside a DLL.
       // Drain any remaining log messages on this thread, in the latter case as a best-effort fallback
       BackendThreadScope const scope;
+      _set_synchronous(nullptr); // in the scope, or a signal handler on this thread waits forever
       std::lock_guard<std::mutex> const lock{_synchronous_mutex};
       _run_guarded([&]() { _exit(); });
       _clear_backend_running_flag();
@@ -752,8 +759,9 @@ public:
   /**
    * With BackendOptions::synchronous, writes the queued records of every thread and flushes the
    * sinks on the calling thread
+   * @param is_retry see LoggerBase::run_synchronous_backend()
    */
-  void run_on_calling_thread()
+  void run_on_calling_thread(bool is_retry)
   {
     if (LoggerBase::is_current_thread_backend_thread())
     {
@@ -769,7 +777,7 @@ public:
       // Another thread can have stopped the backend meanwhile, and started one with a thread
       if (lock && synchronous_backend().load())
       {
-        _write_logged_records();
+        _write_logged_records(is_retry);
       }
     }
 
@@ -885,6 +893,7 @@ public:
 
     _update_thread_id();
 
+    _set_synchronous(nullptr);
     LoggerBase::set_backend_running(false);
     _backend_worker_lock.reset();
 
@@ -1321,19 +1330,29 @@ private:
     return lock;
   }
 
+  /** Makes the log calls of every logger call `run_backend`, or ends that with nullptr */
+  void _set_synchronous(RunBackendFunction run_backend) noexcept
+  {
+    synchronous_backend().store(run_backend);
+    _logger_manager.set_synchronous(run_backend != nullptr);
+  }
+
   /**
    * The poll of BackendOptions::synchronous: writes the records that the threads have logged so far
    * and flushes the sinks. It does not wait for empty queues, as other threads can keep logging.
+   * @param is_retry see LoggerBase::run_synchronous_backend()
    */
-  void _write_logged_records()
+  void _write_logged_records(bool is_retry = false)
   {
 #if defined(QUILL_NO_EXCEPTIONS)
     ErrorReceiverScope const error_receiver_scope{*this};
 #endif
 
     // The second pass is for what the sinks logged in the first one, which is in the queue of this
-    // thread
-    for (uint32_t pass = 0; pass < 2; ++pass)
+    // thread. A retry does not flush the sinks again
+    uint32_t const number_of_passes{is_retry ? 0u : 2u};
+
+    for (uint32_t pass = 0; pass < number_of_passes; ++pass)
     {
       _run_guarded(
         [this, pass]()
@@ -1359,10 +1378,10 @@ private:
           _cleanup_invalidated_loggers();
           _new_thread_contexts.clear(); // Only a batch needs them
 
-          if (current_thread_context())
+          if (!finishing_thread_flag())
           {
-            // Not without a context: a thread that finishes has none, and can log again from the
-            // destructor of another thread-local object
+            // Not on a thread that finishes: when the destructor of another thread-local object
+            // logs, it still uses the context that it has given up
             _cleanup_invalidated_thread_contexts();
           }
         });
@@ -1376,11 +1395,16 @@ private:
 
     // What the sinks logged in the second one is only written, as a log call can wait for the space
     // in the queue, and the next call flushes it: a sink that logs about each flush, or fails each
-    // time with an error_notifier that logs, would never let this one return
+    // time with an error_notifier that logs, would never let this one return.
+    //
+    // A retry writes only the queue of this thread: a sink that logs about each record of a busy
+    // thread would never let it return. A thread that finishes has no context and writes them all
+    ThreadContext const* const only_thread{is_retry ? current_thread_context() : nullptr};
+
     _run_guarded(
-      [this]()
+      [this, only_thread]()
       {
-        _mark_logged_records();
+        _mark_logged_records(only_thread);
         _write_marked_records();
       });
   }
@@ -1874,12 +1898,9 @@ private:
 
     if constexpr (std::is_same_v<TFrontendQueue, UnboundedSPSCQueue>)
     {
-      if (!thread_context.is_valid())
-      {
-        // The queue of a thread that has finished is freed when it is empty. This skips an empty
-        // node at its end, see Frontend::shrink_thread_local_queue()
-        (void)_read_unbounded_frontend_queue(frontend_queue, &thread_context);
-      }
+      // Frees a node that Frontend::shrink_thread_local_queue() has replaced: the thread can have
+      // finished, or not log again for long
+      (void)_read_unbounded_frontend_queue(frontend_queue, &thread_context);
     }
   }
 
@@ -4168,15 +4189,19 @@ private:
    * _has_processed_marked_records(), and answering a signal handler writes them, see
    * _write_marked_records(). Neither waits for empty queues: the threads can keep logging in the
    * meantime, which never leaves every queue empty at the same moment
+   * @param only_thread marks only this thread, the others keep their marks. nullptr marks them all
    */
-  QUILL_ATTRIBUTE_COLD void _mark_logged_records()
+  QUILL_ATTRIBUTE_COLD void _mark_logged_records(ThreadContext const* only_thread = nullptr)
   {
     // For the queue of a thread that has just started
     _update_active_thread_contexts_cache();
 
     for (ThreadContext* thread_context : _active_thread_contexts_cache)
     {
-      thread_context->_marked_records_target = _queue_bytes_written(*thread_context);
+      if (!only_thread || (thread_context == only_thread))
+      {
+        thread_context->_marked_records_target = _queue_bytes_written(*thread_context);
+      }
     }
 
     _marked_records_in_queues = true;
