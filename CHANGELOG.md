@@ -1675,7 +1675,7 @@ record on the hot path.
   See:
     - [DeferredFormatCodec Usage](https://github.com/odygrd/quill/blob/master/examples/user_defined_types_logging_deferred_format.cpp)
     - [DirectFormatCodec Usage](https://github.com/odygrd/quill/blob/master/examples/user_defined_types_logging_direct_format.cpp)
-    - [Documentation](https://quillcpp.readthedocs.io/en/latest/cheat_sheet.html#logging-user-defined-types)
+    - [Documentation](https://quillcpp.readthedocs.io/en/latest/recipes.html#logging-user-defined-types)
 
 - Added codec support for C-style arrays of user-defined types in `std/Array.h`
 - Fixed warnings: `-Wimplicit-int-float-conversion`, `-Wfloat-equal`, and `-Wdocumentation`.
@@ -1970,7 +1970,7 @@ record on the hot path.
 
 ## v6.0.0
 
-- Added a [Cheat Sheet](https://quillcpp.readthedocs.io/en/latest/cheat_sheet.html) to help users get the most out of
+- Added a [Cheat Sheet](https://quillcpp.readthedocs.io/en/latest/recipes.html) to help users get the most out of
   the logging library
 
 - Removed `ArgSizeCalculator<>`, `Encoder<>`, and `Decoder<>` classes. These have been consolidated into a

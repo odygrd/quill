@@ -93,7 +93,7 @@
   </p>
 
   <p>
-    <img src="docs/quill_demo.gif" alt="Logging Demo" width="75%" />
+    <img src="docs/quill_demo.gif" alt="Logging Demo" width="100%" />
   </p>
 
   <p>
