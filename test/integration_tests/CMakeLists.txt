@@ -301,7 +301,9 @@ quill_add_test(TEST_StringRandomSmallLogging StringRandomSmallLoggingTest.cpp)
 quill_add_test(TEST_StringRef StringRefTest.cpp)
 quill_add_test(TEST_StructuredConsoleSinksStderr StructuredConsoleSinksStderrTest.cpp)
 quill_add_test(TEST_SynchronousBackend SynchronousBackendTest.cpp)
-quill_add_test(TEST_SynchronousBackendFork SynchronousBackendForkTest.cpp)
+# Resolves every function at the start: on NetBSD, a thread that calls one for the first time during fork() leaves the
+# child with a lock of the dynamic linker that is never unlocked
+quill_add_test(TEST_SynchronousBackendFork SynchronousBackendForkTest.cpp TIMEOUT 60 ENVIRONMENT LD_BIND_NOW=1)
 quill_add_test(TEST_SynchronousBackendMultipleThreads SynchronousBackendMultipleThreadsTest.cpp)
 quill_add_test(TEST_SynchronousBackendSignalHandler SynchronousBackendSignalHandlerTest.cpp)
 quill_add_test(TEST_SynchronousBackendStart SynchronousBackendStartTest.cpp)
