@@ -33,7 +33,8 @@ struct DroppingFrontendOptions : quill::FrontendOptions
 
 /** The log calls of an audio callback or a control loop, 10 of them written */
 template <typename TLogger>
-void log_from_callback(TLogger* logger, int frame, std::string const& device, std::vector<float> const& levels) REALTIME
+void log_from_callback(TLogger* logger, int frame, std::string const& device,
+                       std::vector<float> const& levels) noexcept REALTIME
 {
   LOG_INFO(logger, "Frame {} of {}", frame, device);
   LOG_WARNING(logger, "Frame {frame} took {duration_us} us", frame, 12.5);
