@@ -56,7 +56,6 @@ public:
 
   int64_t& resync_interval_ticks() { return _resync_interval_ticks; }
   uint32_t resync_lag_ticks() const { return _ticks_of(resync_lag_ns); }
-  int64_t& resync_interval_original() { return _resync_interval_original; }
   double& ns_per_tick() { return _ns_per_tick; }
   std::atomic<uint32_t>& version() { return _version; }
   std::array<BaseTimeTsc, 2>& base() { return _base; }
@@ -220,7 +219,7 @@ TEST_CASE("resync_refines_tick_rate_from_previous_base")
   tsc_clock.publish_snapshot(now_time - static_cast<int64_t>(interval_seconds * 1e9 * 1.0001),
                              now_tsc - static_cast<uint64_t>(interval_seconds * ticks_per_second));
 
-  REQUIRE(tsc_clock.try_resync(std::numeric_limits<uint32_t>::max()));
+  tsc_clock.resync(std::numeric_limits<uint32_t>::max());
   size_t const index = tsc_clock.version().load() & (tsc_clock.base().size() - 1);
   double const refined = tsc_clock.base()[index].ns_per_tick.load();
   REQUIRE_GT(refined / startup_rate - 1.0, 50e-6);
@@ -229,7 +228,7 @@ TEST_CASE("resync_refines_tick_rate_from_previous_base")
   // A wall clock step implies an implausible rate, which is ignored
   tsc_clock.publish_snapshot(static_cast<int64_t>(quill::detail::get_system_time_ns()) - 10'000'000'000,
                              quill::detail::rdtsc() - static_cast<uint64_t>(ticks_per_second));
-  REQUIRE(tsc_clock.try_resync(std::numeric_limits<uint32_t>::max()));
+  tsc_clock.resync(std::numeric_limits<uint32_t>::max());
   size_t const stepped_index = tsc_clock.version().load() & (tsc_clock.base().size() - 1);
   REQUIRE_EQ(tsc_clock.base()[stepped_index].ns_per_tick.load(), doctest::Approx(startup_rate));
 
@@ -240,7 +239,7 @@ TEST_CASE("resync_refines_tick_rate_from_previous_base")
   size_t const refined_index = tsc_clock.version().load() & (tsc_clock.base().size() - 1);
   tsc_clock.base()[refined_index].ns_per_tick = refined;
 
-  REQUIRE(tsc_clock.try_resync(std::numeric_limits<uint32_t>::max()));
+  tsc_clock.resync(std::numeric_limits<uint32_t>::max());
   size_t const backward_index = tsc_clock.version().load() & (tsc_clock.base().size() - 1);
   REQUIRE_EQ(tsc_clock.base()[backward_index].ns_per_tick.load(), doctest::Approx(refined));
 }
@@ -258,66 +257,39 @@ TEST_CASE("resync_lag_budget_is_the_same_time_for_every_counter")
   REQUIRE_EQ(tsc_clock.resync_lag_ticks(), 384u);
 }
 
-TEST_CASE("reconfigure_publishes_a_base_when_the_system_clock_is_slow")
+TEST_CASE("resync_publishes_a_base_when_the_system_clock_is_slow")
 {
-#if !defined(__x86_64__) && !defined(_M_X64) && !defined(__i386__) && !defined(_M_IX86)
-  // Only the x86 TSC is guaranteed to advance while the wall clock is read, as in the next test
-  return;
-#else
   RdtscClockMock tsc_clock{std::chrono::milliseconds{500}};
 
-  // At this rate both lag budgets are zero ticks, so every read of the system clock takes too long
+  // At this rate every lag budget is zero ticks, so every read of the system clock takes too long
   tsc_clock.ns_per_tick() = 1e6;
-  tsc_clock.publish_snapshot(0, 0);
 
-  uint64_t const time_before = quill::detail::get_system_time_ns();
+  auto const check_base = [&tsc_clock](uint64_t time_before)
+  {
+    uint64_t const time_after = quill::detail::get_system_time_ns();
+    size_t const index = tsc_clock.version().load() & (tsc_clock.base().size() - 1);
+    uint64_t const base_time = static_cast<uint64_t>(tsc_clock.base()[index].base_time.load());
+
+    REQUIRE_GE(base_time, time_before);
+    REQUIRE_LE(base_time, time_after);
+  };
+
+  uint64_t const reconfigure_time = quill::detail::get_system_time_ns();
   tsc_clock.reconfigure(std::chrono::milliseconds{500});
-  uint64_t const time_after = quill::detail::get_system_time_ns();
+  check_base(reconfigure_time);
 
-  size_t const index = tsc_clock.version().load() & (tsc_clock.base().size() - 1);
-  uint64_t const base_time = static_cast<uint64_t>(tsc_clock.base()[index].base_time.load());
-  REQUIRE_GE(base_time, time_before);
-  REQUIRE_LE(base_time, time_after);
-#endif
-}
+  uint64_t const idle_resync_time = quill::detail::get_system_time_ns();
+  tsc_clock.resync_when_idle();
+  check_base(idle_resync_time);
 
-TEST_CASE("failed_idle_resync_does_not_lengthen_resync_interval")
-{
-#if !defined(__x86_64__) && !defined(_M_X64) && !defined(__i386__) && !defined(_M_IX86)
-  // Only the x86 TSC is guaranteed to advance while the wall clock is read. Coarser counters, such
-  // as the 24 MHz ARM generic timer, can return the same value twice and meet a zero lag budget.
-  return;
-#else
-  RdtscClockMock tsc_clock{std::chrono::milliseconds{500}};
+  // The resync from the logging path, of a base that is older than the resync interval
+  uint64_t const rdtsc_value = quill::detail::rdtsc();
+  tsc_clock.resync_interval_ticks() = 0;
+  tsc_clock.publish_snapshot(0, rdtsc_value - 1);
 
-  // A busy VM can stall the resyncs of the constructor, and each failed one doubles the interval,
-  // so the test starts from the configured interval
-  int64_t const interval = tsc_clock.resync_interval_original();
-  tsc_clock.resync_interval_ticks() = interval;
-
-  // A zero lag budget can never be met, so every attempt fails
-  REQUIRE_FALSE(tsc_clock.try_resync(0));
-  REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval);
-
-  // The logging path backs off instead, so it does not retry on every call
-  REQUIRE_FALSE(tsc_clock.resync(0));
-  REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
-
-  // The idle resync never changes the logging path's interval, whether it fails or succeeds. At
-  // this rate both of its lag budgets are zero ticks, so the first call fails
-  double const ns_per_tick = tsc_clock.ns_per_tick();
-  tsc_clock.ns_per_tick() = 32'000.0;
-  REQUIRE_FALSE(tsc_clock.resync_when_idle());
-  REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
-
-  tsc_clock.ns_per_tick() = ns_per_tick;
-  (void)tsc_clock.resync_when_idle();
-  REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval * 2);
-
-  // A successful logging-path resync restores the configured interval
-  REQUIRE(tsc_clock.resync(std::numeric_limits<uint32_t>::max()));
-  REQUIRE_EQ(tsc_clock.resync_interval_ticks(), interval);
-#endif
+  uint64_t const logging_time = quill::detail::get_system_time_ns();
+  (void)tsc_clock.time_since_epoch(rdtsc_value);
+  check_base(logging_time);
 }
 
 TEST_CASE("time_since_epoch_uses_resynced_slot")
@@ -326,11 +298,6 @@ TEST_CASE("time_since_epoch_uses_resynced_slot")
 
   // Force the next call to trigger a resync so we can verify which slot is used afterwards.
   tsc_clock.resync_interval_ticks() = 0;
-  tsc_clock.resync_interval_original() = 0;
-
-  // At this rate the lag budget of the resync is 1.6e9 ticks, so a system clock read that a busy
-  // VM stalls cannot make the resync fail
-  tsc_clock.ns_per_tick() = 1e-5;
 
   uint32_t const version_before = tsc_clock.version().load(std::memory_order_relaxed);
   size_t const old_index = version_before & (tsc_clock.base().size() - 1);
