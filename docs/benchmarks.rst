@@ -93,8 +93,8 @@ How the Benchmarks Are Run
   :doc:`library notes <benchmarks_library_notes>` list what this changes from each library's defaults.
 - **Same work**: every library logs the same messages, with the log pattern closest to time, thread, file and
   line, level and message that it offers. Some cannot print every field: BqLog, Reckless and CppLogging, for
-  example, have no file and line. Quill's default pattern pads its fields to line them up, which the other
-  libraries do not offer, so it is not used here.
+  example, have no file and line. Where formatting is timed, Quill's pattern leaves out the padding of its default
+  one.
 - **Pinned threads**: the calling threads and the backend thread each run on their own CPU core.
 - **Warm-up**: every thread logs before timing starts, and the first samples of each run are discarded, so
   creating queues and first-time costs are not measured.
