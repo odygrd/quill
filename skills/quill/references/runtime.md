@@ -209,7 +209,7 @@ private:
 
 quill::Logger* create_simulation_logger(std::shared_ptr<quill::Sink> sink, SimulatedClock& clock)
 {
-  // The clock is borrowed: it must outlive the logger and the records still queued
+  // The clock is borrowed: it must outlive the last use of the logger
   return quill::Frontend::create_or_get_logger("sim", std::move(sink), quill::PatternFormatterOptions{},
                                                quill::ClockSource::custom(clock));
 }

@@ -290,6 +290,8 @@ Changes what still compiles but works differently.
   a machine where the system clock is slow to read, such as an emulated or overloaded virtual machine.
 - When the system clock is set back by a second or more, `BackendOptions::error_notifier` no longer suggests a
   `log_timestamp_ordering_grace_period` of that length.
+- A program could crash at exit and lose its last records when the `UserClockSource` of a logger, e.g. a local variable
+  of `main()`, was destroyed before the backend had written them.
 - `Backend::start()` threw "Duplicate backend worker thread detected" in the second of two applications that run as
   process 1 of their containers and share `/tmp`, e.g. in a Kubernetes pod.
 - An application that is process 1 of a container did not end on `SIGHUP` or `SIGQUIT` when
