@@ -144,15 +144,11 @@ public:
   {
   }
 
-  /**
-   * For a logging macro whose format string is a constexpr std::string_view. A template, as the
-   * compiler would otherwise look for a conversion of each format string that is a literal
-   */
-  template <typename TTraits>
-  constexpr MacroMetadata(char const* source_location, char const* caller_function,
-                          std::basic_string_view<char, TTraits> message_format, char const* tags,
-                          LogLevel log_level, MacroEvent event) noexcept
-    : MacroMetadata{detail::c_string_view(source_location), caller_function, message_format, tags, log_level, Event::Log, event == RateLimitedMacroLog}
+  /** For a logging macro whose format string is a constexpr std::string_view, or converts to one */
+  constexpr MacroMetadata(std::string_view source_location, char const* caller_function,
+                          std::string_view message_format, char const* tags, LogLevel log_level,
+                          MacroEvent event) noexcept
+    : MacroMetadata{source_location, caller_function, message_format, tags, log_level, Event::Log, event == RateLimitedMacroLog}
   {
   }
 

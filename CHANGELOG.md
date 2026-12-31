@@ -328,6 +328,8 @@ Changes what still compiles but works differently.
   thread. Thread names now work as with MSVC.
 - A log macro inside a GoogleTest death test, e.g. `EXPECT_DEATH({ LOG_INFO(logger, "Closing"); std::abort(); }, "")`,
   or in the argument of another macro that passes it on, failed to compile.
+- With MSVC in C++17 mode, several log statements in a lambda such as `std::thread worker([&] { ... })` could fail to
+  compile with "undeclared identifier" for a captured variable.
 - Logging a map with a const key type, such as `std::map<std::string const, int>`, or a copy-only object with a deleted
   move constructor through `MemberwiseCodec` or `DeferredFormatCodec`, failed to compile. `DeferredFormatCodec` no
   longer calls the overloaded `operator&` of a trivially copyable type, such as a handle wrapper.
