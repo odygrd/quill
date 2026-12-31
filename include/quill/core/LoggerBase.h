@@ -46,10 +46,11 @@ public:
   /***/
   LoggerBase(std::string logger_name, std::vector<std::shared_ptr<Sink>> sinks,
              PatternFormatterOptions pattern_formatter_options, ClockSourceType clock_source,
-             UserClockSource* clock)
+             UserClockSource* clock, TimestampType timestamp_type)
     : _logger_name(static_cast<std::string&&>(logger_name)),
       _user_clock(clock),
       _clock_source(clock_source),
+      _timestamp_type(timestamp_type),
       _pattern_formatter_options(static_cast<PatternFormatterOptions&&>(pattern_formatter_options))
   {
     for (auto const& sink : sinks)
@@ -83,8 +84,8 @@ public:
   QUILL_NODISCARD UserClockSource* get_user_clock_source() const noexcept { return _user_clock; }
 
   /**
-   * Returns the configured clock source. Supplied clock objects report User; their
-   * timestamp_type() reports the timestamp representation to the backend.
+   * Returns the configured clock source. Supplied clock objects report User, whatever their
+   * timestamp_type() is.
    */
   QUILL_NODISCARD ClockSourceType get_clock_source_type() const noexcept { return _clock_source; }
 
@@ -304,7 +305,7 @@ protected:
 
   // -- frontend access BEGIN --
   std::string _logger_name; /* Set by the frontend once, accessed by the frontend AND backend */
-  UserClockSource* _user_clock{nullptr}; /* Non-owned; read by both frontend and backend. */
+  UserClockSource* _user_clock{nullptr}; /* Non-owned; used by the frontend, the backend only compares the pointer */
   std::atomic<uint64_t> _flush_policy{0}; /* The messages of set_immediate_flush() and synchronous_flush */
   std::atomic<uint32_t> _messages_since_last_flush{0}; /* used by frontend only */
   ClockSourceType const _clock_source; /* Built-in clock selection or User for a supplied clock object. */
@@ -322,6 +323,7 @@ protected:
     Used
   };
   EncodedArgs _encoded_args{EncodedArgs::Unknown}; /* Whether a sink writes LogRecord::encoded_args. The backend thread sets this once */
+  TimestampType const _timestamp_type; /* What the timestamps of the records are */
   PatternFormatterOptions _pattern_formatter_options; /* Set by the frontend once and accessed by the backend to initialise PatternFormatter */
   std::vector<std::shared_ptr<Sink>> _sinks; /* Set by the frontend once and accessed by the backend */
   std::shared_ptr<PatternFormatter> _pattern_formatter; /* The backend thread will set this once, we never access it on the frontend */

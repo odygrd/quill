@@ -1275,14 +1275,29 @@ private:
                            std::to_string(max_binary_record_size) + " bytes"});
   }
 
+  /**
+   * Asks a custom clock here, once, so that the backend never uses it: the application can destroy
+   * the clock before the backend has written the last records
+   */
+  QUILL_NODISCARD static TimestampType _get_timestamp_type(ClockSourceType clock_source,
+                                                           UserClockSource const* clock) noexcept
+  {
+    if (clock)
+    {
+      return clock->timestamp_type();
+    }
+
+    return (clock_source == ClockSourceType::Tsc) ? TimestampType::TscTicks : TimestampType::EpochNanoseconds;
+  }
+
   /***/
   LoggerImpl(std::string logger_name, std::vector<std::shared_ptr<Sink>> sinks,
              PatternFormatterOptions pattern_formatter_options, ClockSourceType clock_source,
              clock_object_t* clock)
-    : detail::LoggerBase(static_cast<std::string&&>(logger_name),
-                         static_cast<std::vector<std::shared_ptr<Sink>>&&>(sinks),
-                         static_cast<PatternFormatterOptions&&>(pattern_formatter_options),
-                         clock ? ClockSourceType::User : clock_source, clock)
+    : detail::LoggerBase(
+        static_cast<std::string&&>(logger_name), static_cast<std::vector<std::shared_ptr<Sink>>&&>(sinks),
+        static_cast<PatternFormatterOptions&&>(pattern_formatter_options),
+        clock ? ClockSourceType::User : clock_source, clock, _get_timestamp_type(clock_source, clock))
   {
     if constexpr (!using_runtime_clock)
     {

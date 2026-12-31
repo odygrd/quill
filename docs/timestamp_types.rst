@@ -85,8 +85,8 @@ The option selects dispatch, and the argument supplies the instance and state.
 
 - The selected class may be abstract if it implements ``now()`` and the instance is derived. Virtual inheritance
   from ``UserClockSource`` prevents the frontend's ``static_cast`` and the first log call fails to compile.
-- Direct dispatch bypasses further overrides of ``now()``. The backend still calls ``timestamp_type()`` virtually.
-  Return a ``TimestampType`` matching the selected implementation.
+- Direct dispatch bypasses further overrides of ``now()``, but not of ``timestamp_type()``. Return a
+  ``TimestampType`` matching the selected implementation.
 
 **Custom timestamp representations**
 
@@ -108,10 +108,11 @@ The option selects dispatch, and the argument supplies the instance and state.
    :language: cpp
    :start-at: // A clock that follows real time
 
-``ClockSource::custom(clock)`` borrows the clock by reference. Keep it alive through the logger's lifetime and
-pending records. Both methods must be thread-safe and the timestamp representation must stay constant.
-Loggers may use different instances. Quill reads the clock once per enqueued record and skips it for dropped
-records. Zero is a valid nanosecond timestamp.
+``ClockSource::custom(clock)`` borrows the clock by reference. Keep it alive until the last use of the logger,
+``flush_log()`` and ``Frontend::remove_logger_blocking()`` included. ``now()`` must be thread-safe. Quill calls
+``timestamp_type()`` once, when it creates the logger, so it must not use Quill itself. Loggers may use different
+instances. Quill reads the clock once per enqueued record and skips it for dropped records. Zero is a valid nanosecond
+timestamp.
 
 Declare ``uint64_t now() const noexcept override``. It must return normally and must never log through Quill,
 even via another logger. Nested logging can overwrite the caller's encoded but uncommitted record.

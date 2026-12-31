@@ -2523,10 +2523,7 @@ private:
                  "Logger has an invalid ClockSourceType");
 
     // Runtime custom clocks use User for dispatch; their timestamp format is independent.
-    TimestampType const timestamp_type = (clock_source == ClockSourceType::Tsc)
-      ? TimestampType::TscTicks
-      : (transit_event->logger_base->_user_clock ? transit_event->logger_base->_user_clock->timestamp_type()
-                                                 : TimestampType::EpochNanoseconds);
+    TimestampType const timestamp_type = transit_event->logger_base->_timestamp_type;
 
     QUILL_ASSERT(timestamp_type == TimestampType::TscTicks || timestamp_type == TimestampType::EpochNanoseconds ||
                    timestamp_type == TimestampType::WallClockNanoseconds,
@@ -3426,8 +3423,9 @@ private:
   /***/
   QUILL_NODISCARD static bool _has_custom_epoch_clock(TransitEvent const& transit_event) noexcept
   {
-    UserClockSource const* const user_clock = transit_event.logger_base->_user_clock;
-    return user_clock && (user_clock->timestamp_type() == TimestampType::EpochNanoseconds);
+    LoggerBase const& logger_base = *transit_event.logger_base;
+    return (logger_base._clock_source == ClockSourceType::User) &&
+      (logger_base._timestamp_type == TimestampType::EpochNanoseconds);
   }
 
   /** Checks regular output records after selection, leaving the transit buffers in timestamp order. */

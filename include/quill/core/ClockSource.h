@@ -64,7 +64,7 @@ public:
     return ClockSource{ClockSourceType::System};
   }
 
-  /** Refer to an application-owned clock; it must outlive its loggers and queued records. */
+  /** Refer to an application-owned clock; it must outlive the last use of its loggers. */
   template <typename TClock>
   QUILL_NODISCARD static constexpr UserClockRef<TClock> custom(TClock& clock) noexcept
   {
