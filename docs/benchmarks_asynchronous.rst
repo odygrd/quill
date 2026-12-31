@@ -16,6 +16,7 @@ not wait for either. This is the mode Quill is made for, and the one to use in a
 
    benchmarks_latency
    benchmarks_throughput
+   benchmarks_backend_placement
 
 .. rst-class:: quill-doc-cards quill-doc-cards-wide
 
@@ -24,6 +25,9 @@ not wait for either. This is the mode Quill is made for, and the one to use in a
   bursts, with a cold cache and for disabled statements.*
 - :si-icon:`octicons/pulse-16` :doc:`Throughput <benchmarks_throughput>` *How many messages per second each library
   writes to a text or binary log file, with one and four producer threads, and the size of each binary file.*
+- :si-icon:`octicons/cpu-16` :doc:`Backend Placement and NUMA <benchmarks_backend_placement>` *What changes when the
+  backend runs on the other socket of a two-socket server, or on another CCX or die of an AMD CPU, than the threads that
+  log, and the option that makes these log calls faster on AMD CPUs.*
 
 Every library of the benchmarks can log this way. Some can also log without a backend thread:
 :doc:`Synchronous Logging <benchmarks_synchronous>` compares them.

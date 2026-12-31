@@ -244,6 +244,8 @@ Changes what still compiles but works differently.
 - Loggers of different `FrontendOptions` can now be used in one application, e.g. `LoggerImpl<CustomFrontendOptions>` on
   latency-critical threads and `quill::Logger` on the others. Each thread must use one of them: logging with the other
   one throws `QuillError`. ([#1067](https://github.com/odygrd/quill/issues/1067))
+- On AMD CPUs, set `BackendOptions::evict_queue_from_cpu_cache` when the backend runs on another CPU socket, CCX or die
+  than the threads that log: several log calls in a row, or a large record, then take much less time.
 - Set `FrontendOptions::check_runtime_log_level` to `false` to remove the logger's log level check from `LOG_INFO` and
   the other named macros, and from binary writes, when `QUILL_COMPILE_ACTIVE_LOG_LEVEL` alone decides which statements
   run.

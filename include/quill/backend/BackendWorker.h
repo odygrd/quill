@@ -578,6 +578,7 @@ public:
       BackendOptions synchronous_options{options};
       synchronous_options.log_timestamp_ordering_grace_period = std::chrono::microseconds{0};
       synchronous_options.sleep_duration = std::chrono::nanoseconds{0};
+      synchronous_options.evict_queue_from_cpu_cache = false;
 
       // Initialization can invoke callbacks
       BackendThreadScope const scope;
@@ -2203,6 +2204,7 @@ private:
       if (!read_pos)
       {
         // Exit loop nothing to read
+        _evict_queue_from_cpu_cache(frontend_queue);
         break;
       }
 
@@ -2211,6 +2213,7 @@ private:
       if (!_populate_transit_event_from_frontend_queue(read_pos, thread_context, ts_now, steady_ts_now, head_deferred))
       {
         // If _populate_transit_event_from_frontend_queue returns false, stop reading
+        _evict_queue_from_cpu_cache(frontend_queue);
         break;
       }
 
@@ -2252,6 +2255,16 @@ private:
     }
 
     return cached_transit_events_count;
+  }
+
+  /** See BackendOptions::evict_queue_from_cpu_cache */
+  template <typename TFrontendQueue>
+  void _evict_queue_from_cpu_cache(TFrontendQueue& frontend_queue) const noexcept
+  {
+    if (_options.evict_queue_from_cpu_cache)
+    {
+      frontend_queue.evict_read_lines();
+    }
   }
 
   /**

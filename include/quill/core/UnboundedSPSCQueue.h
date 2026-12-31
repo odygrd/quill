@@ -249,6 +249,12 @@ public:
   QUILL_ATTRIBUTE_HOT void commit_read() noexcept { _consumer->bounded_queue.commit_read(); }
 
   /**
+   * See BoundedSPSCQueueImpl::evict_read_lines()
+   * @note: consumer only
+   */
+  void evict_read_lines() noexcept { _consumer->bounded_queue.evict_read_lines(); }
+
+  /**
    * Return the current buffer's capacity
    * @note: consumer only
    * @return capacity

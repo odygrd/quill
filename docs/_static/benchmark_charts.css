@@ -456,6 +456,18 @@
   transition: fill 0.2s ease, stroke 0.2s ease, transform 0.16s ease;
 }
 
+/* With two sockets the ring is the same one, and the dot the other one */
+.bench-chart__row .bench-chart__dot.is-from {
+  fill: var(--bench-surface);
+  stroke: var(--mark);
+  stroke-width: 2.5;
+}
+
+.bench-chart__value.is-from {
+  fill: var(--bench-ink-2);
+  font-weight: 500;
+}
+
 /* The mark under the pointer answers */
 .bench-chart__row.is-hover .bench-chart__dot,
 .bench-chart__row:focus-visible .bench-chart__dot {
@@ -542,6 +554,14 @@
 .bench-chart__key--dot { width: 10px; height: 10px; border-radius: 50%; background: var(--key); }
 .bench-chart__key--bar { width: 14px; height: 9px; border-radius: 0 3px 3px 0; background: var(--key); }
 .bench-chart__key--floor { width: 0; height: 13px; border-left: 2px dashed var(--bench-floor); }
+.bench-chart__key--sockets {
+  width: 34px;
+  height: 10px;
+  background:
+    radial-gradient(circle at 5px 50%, var(--bench-surface) 2.5px, var(--key) 3px 4.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 5px) 50%, var(--key) 4.5px, transparent 5px),
+    linear-gradient(var(--key), var(--key)) center / calc(100% - 10px) 2px no-repeat;
+}
 
 /* The key of the distribution view: the mark itself, with a percentile under every step */
 .bench-chart__legend-item--strip {
@@ -860,6 +880,7 @@
   .bench-chart__row.is-quill .bench-chart__bar,
   .bench-chart__row.is-quill .bench-chart__dot,
   .bench-chart__row.is-quill .bench-chart__seg { fill: Highlight; }
+  .bench-chart__row .bench-chart__dot.is-from { fill: Canvas; stroke: CanvasText; }
   .bench-chart__row:focus-visible .bench-chart__hit { stroke: Highlight; }
   .bench-chart .bench-chart__toggle[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
@@ -969,6 +990,7 @@ table.bench-table.bench-right th:not(:first-child) { text-align: right; }
 }
 .md-typeset .tabbed-set.bench-tabs-payload::before { content: "Payload"; }
 .md-typeset .tabbed-set.bench-tabs-platform::before { content: "Platform"; }
+.md-typeset .tabbed-set.bench-tabs-benchmark::before { content: "Benchmark"; }
 .md-typeset .tabbed-set.bench-tabs > .tabbed-labels {
   display: flex;
   gap: 0.5rem;

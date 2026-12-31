@@ -22,6 +22,9 @@ Pin the worker with ``cpu_affinity``.
 CPU Affinity
 ------------
 
+- Log calls are fastest when the backend shares an L3 cache with the threads that log. On AMD CPUs, set
+  :cpp:member:`BackendOptions::evict_queue_from_cpu_cache` if it has to run on another socket, CCX or die:
+  :doc:`Backend Placement and NUMA <benchmarks_backend_placement>` shows the difference, also on Intel CPUs.
 - Intel macOS uses only the first entry because it lacks per-core affinity masks. Leave ``cpu_affinity``
   empty on Apple Silicon, which lacks this affinity policy.
 - Windows CPU IDs are relative to the current processor group. For group-aware placement on machines with
@@ -92,8 +95,8 @@ A small tool can start the backend and create the logger in one call:
 - Nothing runs between these calls: the periodic tasks of a sink and an ``fsync`` that ``minimum_fsync_interval``
   delays wait for the next one.
 - Records that threads log at the same moment can be written slightly out of timestamp order.
-- The options of the backend thread and of its idle waits, the poll hooks, ``rdtsc_resync_interval``,
-  ``sink_min_flush_interval`` and ``Logger::set_immediate_flush()`` have no effect.
+- The options of the backend thread and of its idle waits, the poll hooks, ``evict_queue_from_cpu_cache``,
+  ``rdtsc_resync_interval``, ``sink_min_flush_interval`` and ``Logger::set_immediate_flush()`` have no effect.
 - ``FrontendOptions`` with ``enable_immediate_flush = false`` remove this mode: their loggers write their records only
   when another call needs the backend, such as ``flush_log()``.
 

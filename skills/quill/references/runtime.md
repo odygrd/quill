@@ -87,7 +87,8 @@ quill::Backend::start(backend_options);
 |---|---|---|
 | `sleep_duration` | 500 us, 10 ms on Android. On Windows a sleep shorter than the timer tick, ~15.6 ms, lasts until the next tick, unless the process raises the timer resolution (`timeBeginPeriod`; with MinGW still ~11 ms) | `0` on a dedicated core for the shortest delay to the sinks; longer on battery or shared cores. `Backend::notify()` wakes a sleeping backend |
 | `spin_wait_duration` | 10 us | with `sleep_duration = 0`, the pause when every queue is empty: `0` reads them again at once, which takes their cache lines from the threads that log |
-| `cpu_affinity` | not pinned | the backend must stay off the cores of latency-critical threads; Windows ids are 0 to 63 of the backend's processor group |
+| `cpu_affinity` | not pinned | the backend must stay off the cores of latency-critical threads; choose a core that shares their L3 cache. Windows ids are 0 to 63 of the backend's processor group |
+| `evict_queue_from_cpu_cache` (v15) | `false` | on an AMD CPU, the backend runs on another socket (NUMA node), CCX or die than the threads that log: several log calls in a row and large records can then be several times faster on the calling thread. Leave it off when they share an L3 cache, where it makes log calls slower, and on Intel, where the other socket costs much less and the option changes little. x86-64 only |
 | `sink_min_flush_interval` | 200 ms | files must be current sooner; `0` flushes whenever the backend is idle |
 | `log_timestamp_ordering_grace_period` | 5 us | stderr shows `A record is N us out of timestamp order`; or set `ensure_monotonic_output_timestamps` |
 | `wait_for_queues_to_empty_before_exit` | `true` | `stop()` may return without writing what is queued |

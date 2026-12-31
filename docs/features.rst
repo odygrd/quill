@@ -166,6 +166,8 @@ Speed and Resources
      - ``Frontend::preallocate()`` and a queue that is large enough
    * - :ref:`The CPUs of the backend <backend_options:cpu affinity>`
      - ``BackendOptions::cpu_affinity``
+   * - :doc:`Faster log calls on AMD CPUs <benchmarks_backend_placement>` with the backend on another socket, CCX or die
+     - ``BackendOptions::evict_queue_from_cpu_cache``
    * - :ref:`What an idle backend does <backend_options:idle waits>`: sleep, yield or spin
      - ``BackendOptions::sleep_duration`` and ``enable_yield_when_idle``
    * - :doc:`The clock <timestamp_types>` of a logger: the TSC of the CPU or the system clock
