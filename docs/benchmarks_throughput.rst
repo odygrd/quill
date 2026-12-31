@@ -32,8 +32,7 @@ message until the last one has been written to the file. The shared settings, lo
   and haclog 1 MiB per thread, BqLog and Reckless their default buffers. Quill's queue per thread, and the queues
   of MS BinLog and Boost.Log, grow instead. The :doc:`library notes <benchmarks_library_notes>` give each
   library's settings.
-- **Libraries shown:** only those that can wait until every message is written, so the elapsed time covers all
-  of them. g3log and Iyengar NanoLog have no such call.
+- **Libraries shown:** all but g3log and Iyengar NanoLog.
 
 Text Logs
 ---------
