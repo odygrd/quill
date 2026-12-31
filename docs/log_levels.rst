@@ -20,8 +20,9 @@ admits Info, Notice, Warning, Error and Critical.
    // Set the log level to display all log messages
    logger->set_log_level(quill::LogLevel::TraceL3);
 
-Change the threshold at any time, for example from command-line arguments, a configuration file or application code.
-``quill::Frontend::set_log_level()`` sets it for every logger, and for the loggers created later:
+Change the threshold at any time, for example from a command-line argument or a configuration file with
+``quill::log_level_from_string("debug")``, or from application code. ``quill::Frontend::set_log_level()`` sets it for
+every logger, and for the loggers created later, but not for those of the binary and CSV writers:
 
 .. code-block:: cpp
 
@@ -67,7 +68,8 @@ argument evaluation and runtime level checks.
    // Or set via CMake
    add_compile_definitions(QUILL_COMPILE_ACTIVE_LOG_LEVEL=QUILL_COMPILE_ACTIVE_LOG_LEVEL_INFO)
 
-The default value, ``-1``, includes all levels. Rebuild to change the cutoff.
+The default value, ``-1``, includes all levels. Rebuild to change the cutoff. Compilers can warn that a variable used
+only in a removed statement is unused: declare it ``[[maybe_unused]]``.
 See :ref:`logging_macros:compile-time log level filtering` for compiler flags.
 
 Interaction Between Runtime and Compile-Time Controls

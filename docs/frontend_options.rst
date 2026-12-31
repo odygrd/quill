@@ -21,7 +21,9 @@ time, including huge pages on Linux. Each logging thread has a queue.
 
 ``initial_queue_capacity`` defaults to 128 KiB. The unbounded maximum defaults to 2 GiB and must be at
 least the initial capacity. Both round up to powers of two. A record larger than the configured unbounded
-maximum throws ``QuillError``.
+maximum throws ``QuillError``. The smaller queues that a queue grew from stay until the backend has read them, so
+while a sink blocks the queued records of a thread can take about twice the maximum: set a lower one where memory is
+limited.
 
 If an unbounded queue cannot grow and an individual record exceeds its current capacity, both modes drop
 the record. A dropped MDC update leaves the previous context active. The backend reports these drops separately.
@@ -67,7 +69,8 @@ Queue Memory Management
 -----------------------
 
 **Queue shrinking.** After a burst, call :cpp:func:`Frontend::shrink_thread_local_queue` on the thread whose
-unbounded queue should release storage. This is useful between tasks in a thread pool.
+unbounded queue should release storage. This is useful between tasks in a thread pool. The old queue stays until the
+backend has read it, so shrinking after every task while a sink blocks can keep more than twice the maximum.
 
 .. code-block:: cpp
 

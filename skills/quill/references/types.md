@@ -144,8 +144,8 @@ int main()
 - `DeferredFormatCodec` uses `memcpy` for a trivially copyable, default constructible type, and
   the copy or move constructor otherwise. They and the destructor must not throw. A
   `std::shared_ptr` member keeps the pointee alive but not unchanged.
-- `MemberwiseCodec`: a member that decodes to another type, such as `std::vector<std::string>`,
-  cannot be assigned back and needs a hand-written codec.
+- `MemberwiseCodec`: a member whose decoded value cannot be assigned to it, such as
+  `std::vector<std::string>`, needs a hand-written codec.
 - A decoder should not throw: after reading the whole argument, catch and store a fallback. If it
   cannot read the whole argument, let the exception propagate: the backend reports it and skips the
   record, and the record's objects not decoded yet leak, by design.

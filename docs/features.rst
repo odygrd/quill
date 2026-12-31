@@ -77,7 +77,8 @@ Log Statements
    * - :ref:`Your own types <recipes:logging user defined types>`
      - ``QUILL_LOGGABLE_DIRECT_FORMAT(Type)`` for a type with an ``operator<<``, or a formatter and a ``Codec``
    * - :ref:`Binary protocols <binary_protocols:logging binary protocols with deferred formatting>` as readable text
-     - ``BinaryDataDeferredFormatCodec``, which decodes on the backend thread, or ``quill::utility::to_hex()``
+     - ``BinaryDataDeferredFormatCodec``, which decodes on the backend thread, or
+       ``quill::utility::to_hex()`` from ``quill/Utility.h``
    * - :ref:`A string that never changes <recipes:logging strings without additional copy>`, without a copy of it
      - ``quill::utility::StringRef{text}``
    * - At most once per interval, or every N times

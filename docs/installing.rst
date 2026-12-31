@@ -73,6 +73,9 @@ Embedded Project CMakeLists.txt
 
 .. code:: cmake
 
+   cmake_minimum_required(VERSION 3.12)
+   project(example CXX)
+
    # Set only if needed - quill was installed under a custom non-standard directory
    set(CMAKE_PREFIX_PATH /test_quill/usr/local/)
 
@@ -101,6 +104,9 @@ CMakeLists.txt
 ^^^^^^^^^^^^^^
 
 .. code:: cmake
+
+   cmake_minimum_required(VERSION 3.12)
+   project(my_project CXX)
 
    add_subdirectory(quill)
    add_executable(my_project main.cpp)
@@ -245,9 +251,9 @@ The experimental, opt-in named module lives in ``src/quill.cc``. Ordinary header
 
    .. md-tab-item:: Bazel
 
-      Use Bazel 9+, the declared ``rules_cc`` 0.2.22 and a module-capable toolchain. Add ``@quill//:quill_module``
-      to ``deps`` and enable C++20 for the whole build with ``--experimental_cpp_modules`` (for Clang,
-      ``--cxxopt=-std=c++20 --experimental_cpp_modules``):
+      Use Bazel 9+, the declared ``rules_cc`` 0.2.22 and Clang. With GCC this ``rules_cc`` cannot build modules. Add
+      ``@quill//:quill_module`` to ``deps`` and enable C++20 for the whole build with
+      ``--cxxopt=-std=c++20 --experimental_cpp_modules``:
 
       .. code:: python
 

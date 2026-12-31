@@ -2205,6 +2205,8 @@ PREDEFINED             =  QUILL_ATTRIBUTE_HOT= \
                           QUILL_NOINLINE= \
                           QUILL_MAYBE_UNUSED= \
                           QUILL_ATTRIBUTE_COLD= \
+                          QUILL_BEGIN_EXPORT= \
+                          QUILL_END_EXPORT= \
                           QUILL_BEGIN_NAMESPACE= \
                           QUILL_END_NAMESPACE=
 

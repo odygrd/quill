@@ -1,7 +1,7 @@
 .. title:: Recipes: Logging STL and User-Defined Types
 
 .. meta::
-   :description: Worked C++ logging examples with Quill: log STL containers, enums and user-defined types, write formatters and codecs, log simulation time, and choose compile-time settings.
+   :description: Worked C++ logging examples with Quill: log STL containers, enums and user-defined types, write formatters and codecs, log from a real-time thread, check logs in unit tests, log simulation time, and choose compile-time settings.
 
 .. _recipes:
 .. _cheat_sheet:
@@ -418,6 +418,7 @@ Include the matching ``quill/std/`` header for these non-container types. ``std:
     #include "quill/std/Bitset.h"
     #include "quill/std/Complex.h"
     #include "quill/std/Expected.h"
+    #include "quill/std/FilesystemPath.h"
     #include "quill/std/SystemError.h"
     #include "quill/std/ThreadId.h"
 
@@ -611,7 +612,7 @@ Serialising Non Trivially Copyable User Defined Types With Public Members
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 For accessible members of a default-constructible type, list the fields once with ``MemberwiseCodec`` from
-``quill/MemberwiseCodec.h``.
+``quill/MemberwiseCodec.h``. A member such as ``std::vector<std::string>`` needs the hand-written codec below.
 
 .. code:: cpp
 

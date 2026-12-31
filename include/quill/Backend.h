@@ -182,7 +182,6 @@ public:
    * @note This function must not be called from backend-thread callbacks because it joins the
    *       backend worker thread. With BackendOptions::synchronous it does nothing in a sink or in a
    *       signal handler that interrupts the thread that writes.
-   * @note thread-safe
    */
   QUILL_ATTRIBUTE_COLD static void stop()
   {

@@ -168,7 +168,8 @@ public:
   }
 
   /**
-   * @brief Sets whether previous rotated log files should be removed on process start up.
+   * @brief Sets whether previous rotated log files should be removed on process start up: all of
+   * them with RotationNamingScheme::Index, those of the current date with Date, none with DateAndTime.
    * @note This option works only when using the mode="w"
    * This is useful to avoid conflicting file names when the process restarts and
    * FilenameAppendOption::StartDateTime was not set. The default value is true.

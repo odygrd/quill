@@ -98,13 +98,21 @@ Routing Log Messages to Multiple Sinks
 
 These ``FileSink`` examples also work with custom sinks and filters.
 
-1. Give each log stream its own logger and sink.
+1. Use one logger with several sinks, each with its own level. To keep the errors out of the other sink, add a
+   :doc:`filter <filters>` to it.
+
+.. code-block:: cpp
+
+   error_sink->set_log_level_filter(quill::LogLevel::Error);
+   quill::Logger* logger = quill::Frontend::create_or_get_logger("root", {console_sink, error_sink});
+
+2. Give each log stream its own logger and sink.
 
 .. literalinclude:: snippets/quill_docs_example_multiple_sinks.cpp
    :language: cpp
    :linenos:
 
-2. Use one logger with several sinks, and route messages by tag.
+3. Use one logger with several sinks, and route messages by tag.
 
 .. literalinclude:: snippets/quill_docs_example_multiple_sinks_tags.cpp
    :language: cpp

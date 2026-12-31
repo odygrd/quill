@@ -8,7 +8,9 @@ Formatters
 
 Set :cpp:class:`PatternFormatterOptions` when creating a :cpp:class:`LoggerImpl` to choose its log layout,
 timestamp and source-location display. Each logger has its own :cpp:class:`PatternFormatter` and uses the
-default pattern unless you supply one. Combine the attributes below to build a pattern.
+default pattern unless you supply one. To give a sink a pattern of its own, call
+``set_override_pattern_formatter_options()`` on its config, e.g. a ``FileSinkConfig``. Combine the attributes below to
+build a pattern. Each takes a width and an alignment as in {fmt}, e.g. ``%(log_level:<9)``.
 
 .. list-table::
    :header-rows: 1
@@ -51,9 +53,10 @@ default pattern unless you supply one. Combine the attributes below to build a p
      - Thread ID, if available.
    * - ``thread_name``
      - ``%(thread_name)``
-     - Quill captures the OS thread name when it creates the thread's queue. Name the thread
-       before the first log or any earlier queue operation, including ``Frontend::preallocate()``
-       and ``Frontend::get_thread_local_queue_capacity()``.
+     - Quill captures the OS thread name when it creates the thread's queue. Name the thread, e.g.
+       with ``pthread_setname_np()`` or ``SetThreadDescription()``, before the first log or any
+       earlier queue operation, including ``Frontend::preallocate()`` and
+       ``Frontend::get_thread_local_queue_capacity()``.
    * - ``process_id``
      - ``%(process_id)``
      - Process ID.
@@ -193,7 +196,7 @@ Use a regular function or non-capturing lambda (the option stores a function poi
 only for a tagged record when the pattern includes ``%(tags)``. Sinks still receive the original metadata.
 See :doc:`log_tagging` for the tag APIs.
 
-**Timestamps.** Set the timezone and pattern together.
+**Timestamps.** Set the time zone and pattern together.
 
 .. code-block:: cpp
 

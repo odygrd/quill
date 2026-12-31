@@ -88,7 +88,7 @@ A small tool can start the backend and create the logger in one call:
 - Sinks, filters, formatters and ``error_notifier`` run on the threads that log, flush or remove a logger, one at a
   time and not always on the thread that logged the record. They can log with the
   :doc:`FrontendOptions <frontend_options>` of these threads, but must not lock a mutex that the program holds while
-  it logs or forks, nor wait for another thread that logs. ``Backend::stop()`` does nothing there.
+  it logs or forks, nor wait for another thread that logs. A ``Backend::stop()`` that they call does nothing.
 - Nothing runs between these calls: the periodic tasks of a sink and an ``fsync`` that ``minimum_fsync_interval``
   delays wait for the next one.
 - Records that threads log at the same moment can be written slightly out of timestamp order.
