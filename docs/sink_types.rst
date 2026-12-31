@@ -42,9 +42,10 @@ Choose a built-in sink for your output destination. See :doc:`sinks` for creatin
 ConsoleSink
 ~~~~~~~~~~~
 
-``ConsoleSink`` writes to ``stdout`` or ``stderr``. ``ConsoleSinkConfig::ColourMode::Automatic`` enables colour
-on supported terminals, including Windows consoles, unless ``NO_COLOR`` has a value. It colours the whole line, or
-only the log level with ``ConsoleSinkConfig::set_colour_log_level_only(true)``.
+``ConsoleSink`` writes to ``stdout``, or to ``stderr`` with ``ConsoleSinkConfig::set_stream("stderr")``. It uses
+colours on supported terminals, including Windows consoles, unless ``NO_COLOR`` has a value, and none with
+``set_colour_mode(ConsoleSinkConfig::ColourMode::Never)``. It colours the whole line, or only the log level with
+``set_colour_log_level_only(true)``.
 
 For UTF-8 on a Windows console, call ``SetConsoleOutputCP(CP_UTF8)``. Redirection to a pipe or file
 writes the bytes without console code-page conversion.
@@ -56,15 +57,19 @@ C library keeps it in memory for a while, but the sink writes each line at once.
 FileSink
 ~~~~~~~~
 
-Retrieve a :cpp:class:`FileSink` by its configured path with :cpp:func:`FrontendImpl::get_sink`.
+A :cpp:class:`FileSink` creates the missing directories of its path and appends to an existing file.
+``FileSinkConfig::set_open_mode('w')`` empties the file first.
+Retrieve the sink by its configured path with :cpp:func:`FrontendImpl::get_sink`.
 See :doc:`sinks` for sharing files with a generated suffix.
 ``FileSinkConfig::set_file_header()`` supplies bytes, such as a CSV header, for every empty file opened,
 including rotations. Appending to a non-empty file preserves its header. ``FileEventNotifier::after_open``
 sees the file before the header is written.
 
-If an external tool renames the file and creates a regular file at its path, a flush following a
+If an external tool such as logrotate renames the file and creates a regular file at its path, a flush following a
 write detects the replacement. It writes buffered records to the renamed file, then reopens the
-configured path with the original open mode and callbacks. With
+configured path with the original open mode and callbacks. So use logrotate's ``compress`` only with ``delaycompress``
+and ``notifempty``: records written to a file that is already compressed are lost. ``copytruncate`` loses the records
+between its copy and its truncation, and needs open mode ``'a'``, the default. With
 :ref:`synchronous logging <backend_options:synchronous logging>` or a
 :ref:`flush level <overview:manual log flushing>` it looks for one every 200 ms at most.
 With ``fsync`` enabled, it syncs the renamed file before closing it even if the minimum interval has not elapsed.
@@ -95,7 +100,8 @@ record remainder. A buffered stream can discard bytes.
       std::filesystem::path{L"C:\\logs\\\u65e5\u8a8c.log"}, quill::FileSinkConfig{});
 
 A path longer than 260 characters needs the ``\\?\`` prefix, e.g. ``\\?\C:\logs\...\app.log``, unless the
-process has long paths enabled (the ``LongPathsEnabled`` policy and a ``longPathAware`` manifest).
+process has long paths enabled (the ``LongPathsEnabled`` policy and a ``longPathAware`` manifest). A service starts in
+``C:\Windows\System32``, where a relative filename then creates its file.
 
 File Callbacks
 ^^^^^^^^^^^^^^
@@ -117,6 +123,12 @@ RotatingFileSink
 
 :cpp:type:`RotatingFileSink` adds size, interval or daily rotation to ``FileSink``.
 
+- The backups of ``app.log`` are ``app.1.log``, the newest, ``app.2.log`` and so on, or ``app.20270112.log`` with
+  ``RotationNamingScheme::Date`` and ``app.20270112_183000.log`` with ``DateAndTime``. The sink takes every file with
+  such a name for a backup of its own and can rename or delete it, so do not call another log ``app.1.log``.
+- All backups are kept unless ``set_max_backup_files()`` sets a limit. Open mode ``'w'`` also removes backups of
+  earlier runs, see ``set_remove_old_files()`` for which. A rotation can overwrite one that it leaves, unless
+  ``set_overwrite_rolled_files(false)`` is set.
 - In append mode, startup detects previous rotations for every ``RotationNamingScheme``, including base names
   without extensions. Keep the same filename spelling across runs, including case and Unicode normalization.
   A different spelling can leave a backup unrecognized and the next rotation can overwrite it, even below
@@ -213,7 +225,8 @@ SyslogSink
 ~~~~~~~~~~
 
 :cpp:class:`SyslogSink` writes through the process-global syslog API. Use one identifier, option set and
-facility per process. Separate instances cannot configure these independently.
+facility per process. Separate instances cannot configure these independently. Without a syslog daemon, e.g. in a
+container, records are lost without an error.
 
 **Macro names.** ``<syslog.h>``, which ``SyslogSink.h`` and ``SystemdSink.h`` include, defines names such as
 ``LOG_INFO`` and ``LOG_WARNING``. Keep ``SyslogSink.h`` or ``SystemdSink.h`` in the setup ``.cpp`` to confine the

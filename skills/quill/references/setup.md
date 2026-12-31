@@ -124,7 +124,8 @@ target_compile_definitions(app_log PRIVATE QUILL_DLL_EXPORT INTERFACE QUILL_DLL_
   others include no Quill header and log through functions that it exports, a C facade such as
   `extern "C" void app_log_info(char const* text);`.
 - Linux: do not link with `-Bsymbolic` or `-Bsymbolic-functions`, which give a library its own copy
-  of Quill's state.
+  of Quill's state. With GCC, compile a library that is unloaded with `-fno-gnu-unique`: otherwise
+  `dlclose()` can leave it loaded without an error, and loading its next build runs the old code.
 - Linux plugins that each contain Quill share its state when GCC builds them, also with `RTLD_LOCAL`
   and `-fvisibility=hidden`: `Backend::stop()` in one stops the logging of the others. To give each
   its own, link it with `-Wl,--version-script=plugin.map`, a file with
@@ -134,7 +135,7 @@ target_compile_definitions(app_log PRIVATE QUILL_DLL_EXPORT INTERFACE QUILL_DLL_
   library is unloaded, from a function that it exports, not from `DllMain` or another unload
   callback: for the loggers it created, release its sink pointers,
   `Frontend::remove_logger_blocking()` each one and stop the backend if it started it (`FreeLibrary`
-  does not unload a DLL whose backend runs; with MinGW it hangs); for a host logger, each thread of
-  the library calls `flush_log()` after its last statement, then the unloading thread calls
-  `flush_backtrace()` (if a backtrace is stored) and `flush_log()`. Never unload a library that
-  created a `QtSink`: Qt can still have lines of it to show.
+  does not unload a DLL whose backend runs; with MinGW it hangs); for a host logger, each thread that
+  ran a log statement of the library calls `flush_log()` after its last one, then the unloading
+  thread calls `flush_backtrace()` (if a backtrace is stored) and `flush_log()`. Never unload a
+  library that created a `QtSink`: Qt can still have lines of it to show.

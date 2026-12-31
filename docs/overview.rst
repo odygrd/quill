@@ -67,7 +67,7 @@ Threads can log through the same :cpp:type:`Logger` and change its active log le
 Logging types
 -------------
 
-Quill copies primitives, ``std::string`` and ``std::string_view`` for backend formatting. Include the matching
+Quill copies primitives and strings, also a ``char const*``, for backend formatting. Include the matching
 ``quill/std`` header for a standard library type. For a user type, specialize ``Codec`` or, on a less
 latency-sensitive path, convert it to a string before logging. See :doc:`recipes` for both examples.
 
@@ -113,7 +113,8 @@ For best-effort crash reporting, pass :cpp:struct:`SignalHandlerOptions` to :cpp
    quill::Backend::start(quill::BackendOptions{}, quill::SignalHandlerOptions{});
 
 The built-in handler waits for the backend thread to write the queued records, then the crash message,
-and flush the sinks. In synchronous mode it does this itself. The receiving thread needs no preparation. The
+and flush the sinks. In synchronous mode it does this itself. The receiving thread needs no preparation, except for a
+stack overflow, which needs an alternate stack set with ``sigaltstack()`` on that thread. The
 message carries its thread name and MDC fields only if it still has a live logging context.
 
 The backend timestamps the message when it sees the request, using system time even for a logger with a

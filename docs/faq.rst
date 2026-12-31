@@ -297,6 +297,10 @@ its final library statement. Another thread's flush can miss a record with an eq
 calls return, the unloading thread calls ``flush_backtrace()`` if the logger stores a backtrace, then
 ``flush_log()``. Unload only after this final flush returns.
 
+On Linux, an application that loads such a library with ``dlopen()`` must be linked with ``-rdynamic``, CMake's
+``ENABLE_EXPORTS``, as the library uses its Quill. With GCC, compile the library with ``-fno-gnu-unique``: otherwise
+``dlclose()`` can leave it loaded without an error, and loading a newer build of it runs the old code.
+
 **Several plugins that each contain Quill, on Linux.** The dynamic loader merges their copies of Quill when GCC
 compiles them, also with ``RTLD_LOCAL`` and ``-fvisibility=hidden``: ``Backend::stop()`` in one plugin stops the logging
 of the others, and unloading one without the cleanup above crashes the program. To give each plugin its own Quill, link
@@ -310,11 +314,19 @@ named ``plugin_*``:
 Also set ``BackendOptions::check_backend_singleton_instance = false``, as a second backend in the process is an error
 otherwise. ``dlclose()`` unloads such a plugin only after the threads that logged in it have ended.
 
+**One Quill for the program and its DLLs, on Windows.** Each executable or DLL that compiles Quill's setup headers has
+a Quill of its own, with its own queues and backend. To share one, let one of them own it: define ``QUILL_DLL_EXPORT``
+to compile the owner and ``QUILL_DLL_IMPORT`` to compile the others, and link these to the owner. Build all of them with
+the same DLL runtime, ``/MD`` or ``/MDd``. See `examples/shared_library
+<https://github.com/odygrd/quill/tree/master/examples/shared_library>`_.
+
 **Backend in a Windows DLL.** When the backend runs in a DLL, stop it explicitly before the process exits
 and before ``FreeLibrary()``, e.g. with a function that the DLL exports and that the executable registers
 with ``std::atexit`` after starting the backend. The ``std::atexit`` handlers of a DLL, such as the one
 ``Backend::start()`` registers, run after ``ExitProcess`` has ended the backend thread, so the exit can hang,
 and ``FreeLibrary()`` does not unload a DLL whose backend thread is running (with MinGW it hangs).
+If the executable cannot call such a function, set ``BackendOptions::synchronous`` in the DLL. Without a backend thread
+no record is lost, and the exit can hang only if it ends another thread inside a call to Quill.
 
 **MinGW.** ``QUILL_DLL_EXPORT`` and ``QUILL_DLL_IMPORT`` have no effect with MinGW, so only one DLL or
 executable may contain Quill code. The others include no Quill header and log through functions that it
@@ -324,8 +336,9 @@ Can I use Quill with fork()?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Yes. The child process has the loggers and sinks of its parent, but no backend thread: call ``Backend::start()``
-again in a child that logs. Several processes cannot write to one :doc:`compact file <compact_logging>`, so such a child
-needs a logger with a ``CompactFileSink`` for a file of its own.
+again in a child that logs, also after ``daemon()``. A daemon that closes all file descriptors does so before it creates
+its sinks. Several processes cannot write to one :doc:`compact file <compact_logging>`, so such a child needs a logger
+with a ``CompactFileSink`` for a file of its own.
 
 .. literalinclude:: snippets/quill_docs_fork.cpp
    :language: cpp
@@ -384,19 +397,29 @@ My log messages are not appearing
 Call ``quill::Backend::start()`` early in ``main()`` so the worker can process queued records. ``simple_logger()``
 starts it automatically.
 
+``LOG_DEBUG`` and the ``LOG_TRACE`` macros print nothing until :doc:`the log level <log_levels>` of the logger, ``Info``
+by default, is lowered. The last records before a crash or ``abort()`` need the
+:ref:`signal handler <overview:handling application crashes>`. Records logged after ``Backend::stop()`` are written only
+if the backend starts again.
+
 Linker error: undefined reference to ``backend_running_flag`` or ``get_scoped_thread_context_impl``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The linker reports these functions of ``quill::detail``, with MSVC as LNK2019, when no source file of the program
-includes ``quill/Backend.h`` and calls ``Backend::start()``. One file is enough: the files that log do not need that
-header. With a :ref:`setup library <faq:what is the best way to setup quill?>`, link it to every executable,
-tests included.
+The linker reports these or other functions of ``quill::detail``, such as ``synchronous_backend`` and
+``backend_thread_flag``, when no source file of the program includes ``quill/Backend.h`` and calls
+``Backend::start()``. With MSVC the error is LNK2019. One file is enough: the files that log do not need that header.
+With a :ref:`setup library <faq:what is the best way to setup quill?>`, link it to every executable, tests included.
+
+A Windows DLL that logs with a logger of another module gets these errors too. Do not include that header in the DLL:
+it would get a Quill of its own, and what it logs would never be written. Let it use the Quill of the other module, see
+:ref:`faq:can i unload a shared library or plugin that logs with quill?`.
 
 I see ``LOG_INFO`` macro conflicts with syslog.h, SyslogSink or SystemdSink
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``<syslog.h>``, which ``SyslogSink.h`` and ``SystemdSink.h`` include, defines names such as ``LOG_INFO`` and
-``LOG_WARNING``. See :ref:`sink_types:syslogsink` for header isolation and prefixed macros.
+``LOG_WARNING``. Define ``QUILL_DISABLE_NON_PREFIXED_MACROS`` to have only ``QUILL_LOG_INFO`` and the other prefixed
+macros, or isolate the header as :ref:`sink_types:syslogsink` shows.
 
 I get compile errors with X11 headers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -404,6 +427,13 @@ I get compile errors with X11 headers
 X11, which the native headers of SDL, GLFW and FLTK include, defines macros named ``None`` and ``Always``. Include
 Quill before these headers, or ``#undef`` both names first. Code after them that uses such a name, e.g.
 ``quill::LogLevel::None``, needs the ``#undef`` as well.
+
+I get compile errors with the Windows headers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The setup headers of Quill, such as ``quill/Backend.h`` and the sinks, include ``<windows.h>`` with
+``WIN32_LEAN_AND_MEAN`` and ``NOMINMAX``. A source file or precompiled header that needs more of it, e.g.
+``CoInitializeEx()`` or the ``max`` macro, must include ``<windows.h>`` before them.
 
 Compile error when logging an STL container
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -431,7 +461,8 @@ Application hangs on shutdown
 running backend, and cannot run in a backend callback. A request queued after the final drain of
 ``Backend::stop()``, or a call blocked on a full blocking queue when the backend stops, still
 waits, so stop producers before the worker drains. See :ref:`loggers:logger removal` and
-:ref:`backend_options:shutdown`.
+:ref:`backend_options:shutdown`. A sink that waits, e.g. to write to a pipe that nobody reads, keeps the exit waiting
+too.
 
 On Windows the final drain of a normal exit runs inside the CRT's ``atexit`` processing, which holds a lock
 that registering another exit handler needs. A sink, formatter or codec that first initializes a

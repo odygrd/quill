@@ -18,6 +18,9 @@ The frontend enqueues backtrace records and the backend stores them in the ring 
 timestamps. Flushing later can put those timestamps out of order, even with
 :cpp:member:`BackendOptions::ensure_monotonic_output_timestamps` enabled.
 
+Flushed records have the level ``Backtrace``, above ``Critical``, so a sink with the level filter ``Error`` writes them
+too.
+
 Store messages in the ring buffer and display them when ``LOG_ERROR`` is logged
 -------------------------------------------------------------------------------
 

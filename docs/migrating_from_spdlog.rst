@@ -142,6 +142,11 @@ Keep a ``quill::Logger*`` of your own, here ``root``, in place of spdlog's defau
      - ``logger->should_log_statement(quill::LogLevel::Debug)``
    * - ``spdlog::mdc::put("k", "v")``, ``remove("k")``, ``clear()``
      - ``logger->set_mdc("k", "v")``, ``erase_mdc("k")``, ``clear_mdc()``
+   * - ``spdlog::stopwatch``
+     - ``quill::StopWatchChrono``, from ``quill/StopWatch.h``
+   * - ``spdlog::to_hex(buffer)``
+     - ``quill::utility::to_hex(buffer.data(), buffer.size(), false)``, from ``quill/Utility.h``: one line, without
+       offsets. ``true`` gives upper case, spdlog's ``{:X}``
 
 Quill fills named placeholders such as ``{id}`` by position: drop ``fmt::arg`` and pass the values in order.
 
@@ -273,6 +278,8 @@ timestamp pattern.
      - nothing: ``ConsoleSink`` colours the whole line, or only the log level
    * - ``%+``, spdlog's default pattern
      - the program in `Setup`_
+   * - ``sink->set_pattern(pattern)``
+     - ``set_override_pattern_formatter_options(options)`` on the config of the sink
 
 See :doc:`formatters`.
 

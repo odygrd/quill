@@ -27,6 +27,7 @@ Backend Options
 
 .. doxygenstruct:: MdcFormat
    :members:
+   :undoc-members:
 
 Backend Class
 -------------
@@ -85,6 +86,7 @@ MetricLabel Struct
 
 .. doxygenstruct:: MetricLabel
    :members:
+   :undoc-members:
 
 MetricLabelView Struct
 ----------------------
@@ -103,6 +105,8 @@ Log Levels
 ----------
 
 .. doxygenenum:: LogLevel
+
+.. doxygenfunction:: log_level_from_string
 
 Tags Struct
 -----------
@@ -149,18 +153,21 @@ LogRecord Struct
 
 .. doxygenstruct:: LogRecord
    :members:
+   :undoc-members:
 
 MetricRecord Struct
 -------------------
 
 .. doxygenstruct:: MetricRecord
    :members:
+   :undoc-members:
 
 BinaryRecord Struct
 -------------------
 
 .. doxygenstruct:: BinaryRecord
    :members:
+   :undoc-members:
 
 Filter Class
 ------------
@@ -192,6 +199,7 @@ File Event Types
 
 .. doxygenstruct:: FileEventNotifier
    :members:
+   :undoc-members:
 
 RotatingSink Class
 ----------------------------
@@ -339,6 +347,7 @@ QtLogLine Struct
 
 .. doxygenstruct:: QtLogLine
    :members:
+   :undoc-members:
 
 WindowsDebuggerSink Class
 -------------------------
@@ -377,12 +386,14 @@ PrometheusSink::ExposerConfiguration Struct
 
 .. doxygenstruct:: PrometheusSink::ExposerConfiguration
    :members:
+   :undoc-members:
 
 PrometheusSink::SummaryQuantile Struct
 --------------------------------------
 
 .. doxygenstruct:: PrometheusSink::SummaryQuantile
    :members:
+   :undoc-members:
 
 PrometheusSink::GaugeUpdateMode Enum
 ------------------------------------

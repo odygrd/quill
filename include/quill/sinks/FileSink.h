@@ -205,7 +205,7 @@ public:
   QUILL_ATTRIBUTE_COLD void set_fsync_enabled(bool value) { _fsync_enabled = value; }
 
   /**
-   * @brief Sets the open mode for the file: 'a' appends to an existing file, 'w' truncates it.
+   * @brief Sets the open mode for the file: 'a', the default, appends to an existing file, 'w' truncates it.
    * @param open_mode 'a' or 'w'
    * @throws QuillError for any other mode
    */
@@ -215,7 +215,7 @@ public:
   }
 
   /**
-   * @brief Sets the open mode for the file: "a" appends to an existing file, "w" truncates it.
+   * @brief Sets the open mode for the file: "a", the default, appends to an existing file, "w" truncates it.
    * "ab" and "wb" are accepted as aliases, since the file is always written as binary.
    * @param open_mode "a", "w", "ab" or "wb"
    * @throws QuillError for any other mode

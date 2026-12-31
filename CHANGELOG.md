@@ -124,8 +124,8 @@ Changes what still compiles but works differently.
 - `SignalHandlerOptions::logger_name` is now `BackendOptions::signal_handler_logger_name`, and
   `SignalHandlerOptions::excluded_logger_substrings` is `BackendOptions::signal_handler_excluded_logger_substrings`. The
   list is now empty by default, as the loggers of `CsvWriter`, `BinaryWriter` and `PcapWriter` are always skipped.
-- `PatternFormatterOptions` no longer has a constructor: C++17 code must write `PatternFormatterOptions{"%(message)"}`,
-  with braces instead of parentheses. C++20 code can now set any member by name, e.g.
+- `PatternFormatterOptions` no longer has a constructor: write `PatternFormatterOptions{"%(message)"}`, with braces.
+  Parentheses compile only in C++20, with a recent compiler. C++20 code can now set any member by name, e.g.
   `PatternFormatterOptions{.format_pattern = "%(message)", .timestamp_timezone = quill::Timezone::GmtTime}`.
 - `BinaryWriter` and `PcapWriter` take the `FrontendOptions` type as a template argument, as `CsvWriter` does. Write
   `quill::BinaryWriter<quill::FrontendOptions>` instead of `quill::BinaryWriter`, and
@@ -162,7 +162,8 @@ Changes what still compiles but works differently.
   were lost. To keep the old level key, time and quotes, call `set_log_level_key("log_level")`,
   `set_timestamp_format(JsonSinkConfig::TimestampFormat::EpochNanoseconds)` and `set_typed_values(false)` on a
   `JsonSinkConfig`. To keep the format string in `message` when the arguments have names, e.g. to group records by it,
-  call `set_message_key("text")` and `set_template_key("message")`.
+  call `set_message_key("text")` and `set_template_key("message")`. A record without named arguments then has `text` and
+  no `message`.
 - A class that overrides `generate_json_message()` to change named arguments, e.g. to mask a password, and then calls
   the function of `JsonFileSink` must now also set `log_message = message_format` and `unquoted_named_args = 0` in its
   copy of the `LogRecord`. Otherwise `message` still shows the original value, and a masked number is not valid JSON.
@@ -638,7 +639,8 @@ Changes what still compiles but works differently.
   `QUILL_HAS_EXPERIMENTAL_FILESYSTEM` macros.
 - `Sink::write_log()`, `Sink::write_metric()`, `Filter::filter()` and the protected
   `StreamSink::estimate_write_size()` take a single `LogRecord` or `MetricRecord`, and a custom JSON
-  sink overrides `generate_json_message(LogRecord const& record, char const* message_format)`. Sinks
+  sink overrides `generate_json_message(LogRecord const& record, char const* message_format)`. The
+  members of `LogRecord` have the names of the previous parameters, e.g. `record.log_message`. Sinks
   implement one `flush_sink(SinkFlushReason)`, and record fields added later will not break custom
   sinks and filters again.
 - Logger creation takes its clock as `ClockSource::tsc()`, `ClockSource::system()` or
@@ -1258,13 +1260,15 @@ record on the hot path.
   including `std::chrono::year`, `month`, `day`, `weekday`, and `year_month_day` when available.
 - Added C++20 module support groundwork, including export markers and macro cleanup.
 - Switched to native file handles (`CreateFile`/`WriteFile`) on Windows for improved write throughput compared to
-  `FILE*`.
+  `FILE*`. By default the lines of the files now end with `\n` instead of `\r\n`, and `after_open` and `before_close`
+  of `FileEventNotifier` receive a `HANDLE` instead of a `FILE*`.
 - Added strict `Frontend::create_sink()` and `Frontend::create_logger()` APIs for callers that want
   duplicate names to fail instead of reusing existing objects.
 - Added `CsvWriter::close()` for deterministic logger removal and file closure before backend shutdown.
 - Added `BackendOptions::ensure_monotonic_output_timestamps` to correct regular log and metric output timestamps that
   would otherwise move backwards. Backtrace records keep their original capture timestamps.
-- `BackendOptions::cpu_affinity` now supports pinning the backend to multiple CPUs.
+- `BackendOptions::cpu_affinity` is now a `std::vector<uint16_t>`, so the backend can be pinned to several CPUs. Leave
+  it empty, instead of the previous default value 65535, not to pin the backend.
 - Added a fallback to `fs::absolute` when `fs::canonical` fails on RAM
   disks. ([#910](https://github.com/odygrd/quill/issues/910))
 - Hardened backend, signal-handler, manual-backend, and teardown paths with more robust startup and shutdown behavior.
@@ -3023,7 +3027,7 @@ Below is the summary of the changes from `v2.3.2`
   from all active threads are fairly read.
 
 - `fmt::basic_memory_buffer` buffer stack size has been reduced. The backend thread shows better performance with
-  a reduced stack size. This also reduces the risk of a stack overflow when too many log messages are cached.lllllllllll
+  a reduced stack size. This also reduces the risk of a stack overflow when too many log messages are cached.
 
 - Reduced the allocations performed by the backend worker thread as the same objects are now being reused rather than
   destroyed.

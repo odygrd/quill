@@ -28,7 +28,7 @@ write `"{0}:{0}"`). What changes:
 | `logger->info(fmt::runtime(format), a);` | `quill::info(logger, format.c_str(), a);` (`quill/LogFunctions.h`; copies the format) |
 | `logger->should_log(spdlog::level::debug)` | `logger->should_log_statement(quill::LogLevel::Debug)` |
 | `spdlog::to_hex(buffer)` with `{}` | `quill::utility::to_hex(buffer.data(), buffer.size(), false)` with `{}` (`quill/Utility.h`; `true` for `{:X}`): one line, without spdlog's offsets |
-| `spdlog::stopwatch sw; spdlog::info("{:.3}", sw);` | `quill::StopWatchTsc sw; LOG_INFO(ROOT, "{:.3}", sw);` (`quill/StopWatch.h`) |
+| `spdlog::stopwatch sw; spdlog::info("{:.3}", sw);` | `quill::StopWatchChrono sw; LOG_INFO(ROOT, "{:.3}", sw);` (`quill/StopWatch.h`) |
 | `spdlog::mdc::put("k", "v")`, `remove("k")`, `clear()` | `logger->set_mdc("k", "v")`, `erase_mdc("k")`, `clear_mdc()` |
 
 A search and replace of the names leaves three cases to fix by hand: a first argument that is not

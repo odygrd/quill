@@ -67,12 +67,12 @@ that introduced the right-hand form.
 | `quill/Backend.h` alone for `quill::Logger` or `quill::FrontendOptions` | v15 | include `quill/Logger.h` or `quill/Frontend.h` |
 | `quill::init_signal_handler<quill::FrontendOptions>()` on Windows | v15 | `quill::init_signal_handler()` |
 | `quill::SignalHandlerOptions::logger_name`, `excluded_logger_substrings` | v15 | `quill::BackendOptions::signal_handler_logger_name`, `signal_handler_excluded_logger_substrings` |
-| `quill::PatternFormatterOptions("%(message)", ...)` with parentheses in C++17 | v15 | `quill::PatternFormatterOptions{"%(message)", ...}`: an aggregate without a constructor |
+| `quill::PatternFormatterOptions("%(message)", ...)` with parentheses | v15 | `quill::PatternFormatterOptions{"%(message)", ...}`: an aggregate without a constructor |
 | `backend_options.mdc_format_pattern = " [{}={}, ]"` | v15 | `backend_options.mdc_format = {" [", "=", ", ", "]"}`: prefix, key/value separator, field separator, suffix |
 | `quill::detail::rdtsc()` | v15 | `quill::rdtsc()` from `quill/core/Rdtsc.h` |
 | `std::static_pointer_cast<quill::FileSink>(Frontend::create_or_get_sink<quill::FileSink>(...))` | v14 | no cast: `create_or_get_sink<T>` returns `std::shared_ptr<T>` |
 | `void write_log(MacroMetadata const*, uint64_t, std::string_view, ...)` or `write_log_message(...)` in a sink | v14 | `void write_log(quill::LogRecord const& record) override` |
-| `void flush_sink() override` | v14 | `void flush_sink(quill::SinkFlushReason) override` |
+| `void flush_sink() override` | v14 | `void flush_sink(quill::SinkFlushReason) override`; since v15 without `final` and `noexcept` in the `MyFileSink` of a `quill::RotatingSink<MyFileSink>` |
 | `bool filter(MacroMetadata const*, uint64_t, ...) noexcept` | v14 | `bool filter(quill::LogRecord const& record) noexcept override`; since v15 without `noexcept` if it can throw |
 | `write_metric(MetricMetadata const*, ...)` | v14 | `void write_metric(quill::MetricRecord const& record) override` |
 | `std::initializer_list<std::pair<std::string_view, std::string_view>>` passed as `publish_dynamic_metric` labels | v15 | `std::initializer_list<quill::MetricLabelView>`; inline `{{"method", method}}` is unchanged |
@@ -95,6 +95,7 @@ that introduced the right-hand form.
 | `FrontendOptions::huge_pages_enabled`, `QueueType::UnboundedUnlimited` | v9 | `huge_pages_policy`, `UnboundedBlocking` with `unbounded_queue_max_capacity` |
 | `quill/sinks/JsonFileSink.h`, `quill/sinks/JsonConsoleSink.h`, `quill::JsonFileSinkConfig` | v8 | `quill/sinks/JsonSink.h`, `quill::FileSinkConfig` |
 | `BackendOptions::backend_cpu_affinity` | v7 | `cpu_affinity` |
+| `BackendOptions::cpu_affinity = 5`, a number | v12 | `cpu_affinity = {5}`, a `std::vector<uint16_t>` |
 | `LOG_INFO_WITH_TAGS(logger, quill::Tags{...}, ...)` | v7 | `LOG_INFO_TAGS(logger, TAGS("a", "b"), ...)` |
 | `ArgSizeCalculator<T>`, `Encoder<T>`, `Decoder<T>` | v6 | one `quill::Codec<T>` |
 | `logger->should_log_message<level>()`, `%(log_level_id)` | v5 | `should_log_statement`, `%(log_level_short_code)` |

@@ -28,9 +28,9 @@ QUILL_BEGIN_EXPORT
  *
  * Use it when an object is not safe or cheap to copy whole, but the members needed to format it
  * are. T must be default constructible, and each member's type must have a Codec, e.g. a quill/std
- * header for STL members, whose decoded value can be assigned to the member. A container of
- * strings or a variant with a string alternative decodes to its std::string_view counterpart,
- * which cannot be assigned, and needs a hand-written codec.
+ * header for STL members, whose decoded value can be assigned to the member. A member such as
+ * std::vector<std::string> or a variant with a string alternative decodes to its std::string_view
+ * counterpart, which cannot be assigned, and needs a hand-written codec.
  *
  * @code
  * struct Order

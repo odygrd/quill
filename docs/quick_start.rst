@@ -22,7 +22,8 @@ For one or two default loggers, call ``simple_logger()`` and use the recommended
 
 The first call starts the backend. To configure it, pass :doc:`backend_options` as the second argument.
 
-**Windows.** With MSVC, compile UTF-8 source files with ``/utf-8`` to keep narrow string literals in UTF-8.
+**Windows.** With MSVC, compile UTF-8 source files with ``/utf-8``. Without it the text of ``L"Zoë"`` can be logged as
+``ZoÃ«``, and the compiler does not warn.
 For :ref:`console output <sink_types:consolesink>`, call ``SetConsoleOutputCP(CP_UTF8)``.
 ``simple_logger()`` takes a filename in the active code page. For other characters create a
 :ref:`FileSink <sink_types:filesink>` with a ``std::filesystem::path`` built from a wide string.
@@ -106,6 +107,10 @@ Logging to File
 .. literalinclude:: snippets/quill_docs_example_file.cpp
    :language: cpp
    :linenos:
+
+To log to both, create the logger with both sinks:
+``quill::Frontend::create_or_get_logger("root", {console_sink, file_sink})``. See
+:ref:`sinks:routing log messages to multiple sinks`.
 
 Next Steps
 ----------
