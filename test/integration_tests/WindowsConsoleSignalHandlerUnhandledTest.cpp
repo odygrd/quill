@@ -75,6 +75,12 @@ TEST_CASE("windows_console_signal_handler_returns_false_when_unhandled")
   CHECK_EQ(detail::on_console_signal(CTRL_C_EVENT), FALSE);
   CHECK_EQ(excluded_sink->flushed_write_count.load(), 1u);
 
+  // The console window is closed
+  LOG_ERROR(excluded_logger, "Queued before the window is closed");
+
+  CHECK_EQ(detail::on_console_signal(CTRL_CLOSE_EVENT), FALSE);
+  CHECK_EQ(excluded_sink->flushed_write_count.load(), 2u);
+
   Backend::stop();
   CHECK_FALSE(Backend::is_running());
 

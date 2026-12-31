@@ -63,13 +63,12 @@ struct SignalHandlerOptions
   };
 
   /**
-   * Defines the timeout duration in seconds for the signal handler alarm.
-   * It is only available on POSIX systems, as Windows does not support the alarm function. 0
-   * disables the alarm and leaves the process SIGALRM handler untouched.
-   * The signal handler sets up an alarm to ensure that the process will terminate if it does not
-   * complete within the specified time frame. This is particularly useful to prevent the
-   * process from hanging indefinitely in case the signal handler encounters an issue. It also
-   * limits a crash handler that was installed before Backend::start(), which runs after the flush.
+   * Limits the time that the handler takes, in seconds, so that the process also ends when the
+   * backend thread cannot write the records, e.g. because the thread that crashed holds a lock
+   * that a sink needs. 0 disables the limit.
+   * On POSIX the handler sets up an alarm, which also limits a crash handler that was installed
+   * before Backend::start(), as that one runs after the flush. 0 leaves the process SIGALRM
+   * handler untouched. On Windows the handler stops waiting for the backend thread.
    */
   uint32_t timeout_seconds = 20u;
 };
@@ -453,7 +452,7 @@ inline void on_signal(int32_t signal_number, siginfo_t* info = nullptr, void* co
   bool const should_reraise_signal = SignalHandlerContext::instance().should_reraise_signal.load();
 
   // Logging and flushing need a running backend on another thread. On POSIX the alarm bounds the
-  // wait
+  // wait, on Windows flush_through_backend() does
   if (backend_thread_id != 0)
   {
     flush_with_signal_message(signal_number, thread_id, should_reraise_signal);
@@ -536,15 +535,18 @@ namespace detail
 /***/
 inline BOOL WINAPI on_console_signal(DWORD signal)
 {
-  if ((signal != CTRL_C_EVENT) && (signal != CTRL_BREAK_EVENT))
-  {
-    return FALSE;
-  }
-
   uint32_t const backend_thread_id = SignalHandlerContext::instance().backend_thread_id.load();
   uint32_t const current_thread_id = get_thread_id();
   if (!can_wait_for_backend_thread(current_thread_id, backend_thread_id))
   {
+    return FALSE;
+  }
+
+  if ((signal != CTRL_C_EVENT) && (signal != CTRL_BREAK_EVENT))
+  {
+    // The console window is closed, the user logs off or the system shuts down. The next handler
+    // ends the program
+    flush_through_backend();
     return FALSE;
   }
 

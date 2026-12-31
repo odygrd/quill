@@ -402,9 +402,11 @@ if (WIN32)
     quill_add_test(TEST_WideStringLargeLogging WideStringLargeLoggingTest.cpp)
     quill_add_test(TEST_WideStringLogging WideStringLoggingTest.cpp)
     quill_add_test(TEST_WideStringWindowsHeaderMacros WideStringWindowsHeaderMacrosTest.cpp)
-    # The handler under test ends the process with a success status when it is wrong, so the test
-    # passes only when doctest reports that it ran to its end
+    # The handler under test ends the process with a success status when it is wrong, so these tests
+    # pass only when doctest reports that they ran to their end
     quill_add_test(TEST_WindowsConsoleSignalHandlerUnhandled WindowsConsoleSignalHandlerUnhandledTest.cpp
+            PASS_REGULAR_EXPRESSION "Status: SUCCESS!")
+    quill_add_test(TEST_WindowsSignalHandlerTimeout WindowsSignalHandlerTimeoutTest.cpp
             PASS_REGULAR_EXPRESSION "Status: SUCCESS!")
 endif ()
 
