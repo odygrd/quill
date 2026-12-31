@@ -132,6 +132,8 @@ Changes what still compiles but works differently.
   `BinaryWriter<CustomFrontendOptions>` instead of `BinaryWriterImpl<CustomFrontendOptions>`.
 - A log statement with more `{}` fields than arguments, e.g. `LOG_INFO(logger, "{} {}", a)`, no longer compiles. It
   printed `[Could not format log statement ...]` instead of its message.
+- `MyFileSink::flush_sink()` must not be `final` or `noexcept` any more when the class is used in a
+  `RotatingSink<MyFileSink>`, which now overrides it to report a rotation that failed.
 - `BackendOptions::mdc_format_pattern` is replaced by `BackendOptions::mdc_format`, whose `prefix`,
   `key_value_separator`, `field_separator` and `suffix` are written as they are: `mdc_format_pattern = " <{} = {} | >"`
   becomes `mdc_format = {" <", " = ", " | ", ">"}`.
@@ -308,6 +310,11 @@ Changes what still compiles but works differently.
   e.g. with `set_rotation_time_daily()` on a device switched off every night, or with
   `set_rotation_frequency_and_interval('H', 1)` in a short job that runs several times an hour. The missed rotation is
   now done before the first record of the next run.
+- A `RotatingFileSink` that cannot rename its file, e.g. because the application may not write to the directory, now
+  reports it through `BackendOptions::error_notifier`. The file grew past its limit without an error.
+- On POSIX, a `RotatingFileSink` keeps its file open when the application may write neither to the file nor to its
+  directory any more, e.g. because it has given up its root rights, or has no free file descriptor. It closed the file
+  to rotate it, and lost the records that followed.
 - Creating a `RotatingFileSink` with `set_rotation_frequency_and_interval()` in local time could throw "mktime failed."
   shortly before a country moved its standard time forward, e.g. Greenland in March 2023.
 - On Windows, a log viewer or another process that holds the log file or a backup open no longer makes a

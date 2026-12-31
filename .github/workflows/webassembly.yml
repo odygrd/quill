@@ -78,6 +78,7 @@ jobs:
             external_rotation_keeps_the_open_file
             file_sink_reopens_during_later_writes
             invalid_thread_context_counter
+            keeps_a_file_that_it_cannot_open_again
             'leaves?_stdout_and_stderr_open'
             local_time_repeated_hour
             lock_file_not_removed_by_forked_child

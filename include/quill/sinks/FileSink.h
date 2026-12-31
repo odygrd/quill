@@ -2164,6 +2164,27 @@ protected:
   }
 
   /**
+   * @return false, with the reason in errno, if the program could not open the file again after it
+   * closed it: it gave up its root rights, called chroot() or has no free file descriptor, e.g. in
+   * a flood of connections
+   */
+  QUILL_NODISCARD bool _can_open_again() const
+  {
+    // Not access(), which does not know of the capabilities of the program. O_NONBLOCK because
+    // the open waits for a reader otherwise, when a pipe has taken the place of the file
+    int const fd = ::open(_filename.c_str(), O_WRONLY | O_APPEND | O_CLOEXEC | O_NONBLOCK);
+
+    if (fd != -1)
+    {
+      ::close(fd);
+      return true;
+    }
+
+    return (errno != EMFILE) && (errno != ENFILE) &&
+      (::access(_filename.parent_path().c_str(), W_OK | X_OK) == 0);
+  }
+
+  /**
    * Writes a record past the write buffer: one that is larger than it, and every record when the
    * buffer is disabled. The record can come in two parts, the frame of a binary record and its
    * bytes. When a write fails, what was written of the record stays in the file, and the buffer
