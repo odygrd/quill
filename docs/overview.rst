@@ -105,7 +105,7 @@ to 16 ms:
 Handling Application Crashes
 ----------------------------
 
-The ``BackendWorker`` destructor drains pending messages on normal exit. A crash can lose queued records.
+On a normal exit, the backend writes the pending messages. A crash can lose queued records.
 For best-effort crash reporting, pass :cpp:struct:`SignalHandlerOptions` to :cpp:func:`Backend::start`.
 
 .. code-block:: cpp
