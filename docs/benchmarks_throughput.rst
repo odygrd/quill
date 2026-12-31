@@ -53,8 +53,9 @@ quill-cat>` for Quill's :doc:`compact log <compact_logging>`. Compare these libr
 the text logs, as part of the work is still to be done when the clock stops.
 
 With 4 producers the results of MS BinLog and CppLogging vary a lot between runs, so the tables show the median of the
-runs, for every library. MS BinLog's speed depends on how many messages its backend copies at a time: it wrote 59, 63
-and 132 million messages per second on AMD, and on Windows 24 to 27 million in five runs and 50 in one.
+runs, for every library. MS BinLog's speed depends on how many messages its backend copies at a time: on AMD it wrote
+115 to 129 million messages per second in 23 runs, but 59 and 63 million in two of three runs on another machine of the
+same type, and on Windows 24 to 27 million in five runs and 50 in one.
 
 .. include:: benchmark_tables/throughput_binary.inc
 

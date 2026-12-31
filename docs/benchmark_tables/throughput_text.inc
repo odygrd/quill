@@ -147,49 +147,49 @@
                  - elapsed time
                  - producers done
                * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 7.51
-                 - 532 ms
-                 - 532 ms
-               * - `Quill <https://github.com/odygrd/quill>`__
-                 - 7.43
-                 - 538 ms
-                 - 117 ms
+                 - 7.47
+                 - 535 ms
+                 - 535 ms
                * - `XTR <https://github.com/choll/xtr>`__
-                 - 7.43
-                 - 538 ms
-                 - 538 ms
+                 - 7.35
+                 - 544 ms
+                 - 544 ms
+               * - `Quill <https://github.com/odygrd/quill>`__
+                 - 7.25
+                 - 551 ms
+                 - 113 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 7.02
-                 - 569 ms
-                 - 143 ms
+                 - 6.94
+                 - 576 ms
+                 - 139 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 3.69
-                 - 1085 ms
-                 - 1085 ms
+                 - 3.58
+                 - 1117 ms
+                 - 1116 ms
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                 - 3.51
-                 - 1141 ms
-                 - 1135 ms
+                 - 3.46
+                 - 1155 ms
+                 - 1149 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 3.39
-                 - 1179 ms
-                 - 1177 ms
+                 - 3.34
+                 - 1197 ms
+                 - 1194 ms
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-                 - 3.31
-                 - 1209 ms
-                 - 1208 ms
+                 - 3.27
+                 - 1221 ms
+                 - 1221 ms
                * - `haclog <https://github.com/MuggleWei/haclog>`__
-                 - 1.58
-                 - 2528 ms
-                 - 2523 ms
+                 - 1.54
+                 - 2592 ms
+                 - 2586 ms
                * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
-                 - 1.23
-                 - 3248 ms
-                 - 3248 ms
+                 - 1.21
+                 - 3294 ms
+                 - 3294 ms
                * - `Boost.Log <https://www.boost.org>`__
-                 - 1.11
-                 - 3603 ms
-                 - 3603 ms
+                 - 1.08
+                 - 3709 ms
+                 - 3709 ms
 
 
          .. md-tab-item:: 4 Producers
@@ -206,50 +206,50 @@
                  - million msg/second
                  - elapsed time
                  - producers done
-               * - `BqLog <https://github.com/Tencent/BqLog>`__
-                 - 7.45
-                 - 537 ms
-                 - 536 ms
                * - `XTR <https://github.com/choll/xtr>`__
-                 - 7.39
-                 - 541 ms
-                 - 541 ms
+                 - 7.36
+                 - 543 ms
+                 - 543 ms
+               * - `BqLog <https://github.com/Tencent/BqLog>`__
+                 - 7.32
+                 - 546 ms
+                 - 546 ms
                * - `Quill <https://github.com/odygrd/quill>`__
-                 - 7.22
-                 - 553 ms
-                 - 30 ms
+                 - 7.12
+                 - 562 ms
+                 - 29 ms
                * - `Quill - Macro Free Mode <https://github.com/odygrd/quill>`__
-                 - 6.83
-                 - 585 ms
-                 - 38 ms
+                 - 6.71
+                 - 596 ms
+                 - 37 ms
                * - `fmtlog <https://github.com/MengRao/fmtlog>`__
-                 - 3.38
-                 - 1183 ms
-                 - 1159 ms
+                 - 3.37
+                 - 1186 ms
+                 - 1162 ms
                * - `Reckless <https://github.com/mattiasflodin/reckless>`__
-                 - 3.28
-                 - 1217 ms
-                 - 1217 ms
+                 - 3.20
+                 - 1248 ms
+                 - 1248 ms
                * - `CppLogging <https://github.com/chronoxor/CppLogging>`__
-                 - 3.18
-                 - 1256 ms
-                 - 1254 ms
+                 - 3.15
+                 - 1270 ms
+                 - 1268 ms
                * - `spdlog <https://github.com/gabime/spdlog>`__
-                 - 1.78
-                 - 2240 ms
-                 - 2240 ms
+                 - 1.82
+                 - 2202 ms
+                 - 2202 ms
                * - `haclog <https://github.com/MuggleWei/haclog>`__
-                 - 1.50
-                 - 2663 ms
-                 - 2652 ms
+                 - 1.47
+                 - 2723 ms
+                 - 2711 ms
                * - `Boost.Log <https://www.boost.org>`__
-                 - 1.24
-                 - 3233 ms
-                 - 1207 ms
+                 - 1.27
+                 - 3144 ms
+                 - 1224 ms
                * - `lwlog <https://github.com/ChristianPanov/lwlog>`__
-                 - 1.22
-                 - 3282 ms
-                 - 3282 ms
+                 - 1.20
+                 - 3347 ms
+                 - 3346 ms
 
 
 
