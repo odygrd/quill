@@ -292,6 +292,8 @@ Changes what still compiles but works differently.
   `log_timestamp_ordering_grace_period` of that length.
 - A program could crash at exit and lose its last records when the `UserClockSource` of a logger, e.g. a local variable
   of `main()`, was destroyed before the backend had written them.
+- With a long `BackendOptions::sleep_duration`, a record logged soon after another one stayed in the write buffer of
+  its file until the next `Backend::notify()`, although `notify()` was called for it too.
 - `Backend::start()` threw "Duplicate backend worker thread detected" in the second of two applications that run as
   process 1 of their containers and share `/tmp`, e.g. in a Kubernetes pod.
 - An application that is process 1 of a container did not end on `SIGHUP` or `SIGQUIT` when

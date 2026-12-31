@@ -77,12 +77,32 @@ TEST_CASE("backend_long_sleep_and_notify")
   // Notify the backend to wake up and process
   Backend::notify();
 
+  auto const wait_for_lines = [](size_t number_of_lines)
+  {
+    auto const deadline = std::chrono::steady_clock::now() + std::chrono::seconds{20};
+    while ((testing::file_contents(filename).size() < number_of_lines) &&
+           (std::chrono::steady_clock::now() < deadline))
+    {
+      std::this_thread::sleep_for(std::chrono::milliseconds{5});
+    }
+
+    return testing::file_contents(filename).size();
+  };
+
+  REQUIRE_EQ(wait_for_lines(number_of_messages * number_of_threads), number_of_messages * number_of_threads);
+
+  // A record logged soon after a flush reaches the file as well, without another notify()
+  LOG_INFO(Frontend::get_logger(logger_name_prefix + "0"), "The last message");
+  Backend::notify();
+  REQUIRE_EQ(wait_for_lines(number_of_messages * number_of_threads + 1),
+             number_of_messages * number_of_threads + 1);
+
   // Wait until the backend thread stops for test stability
   Backend::stop();
 
   // Read file and check
   std::vector<std::string> const file_contents = testing::file_contents(filename);
-  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads);
+  REQUIRE_EQ(file_contents.size(), number_of_messages * number_of_threads + 1);
 
   for (size_t i = 0; i < number_of_threads; ++i)
   {
