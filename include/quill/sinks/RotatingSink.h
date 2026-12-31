@@ -1040,8 +1040,7 @@ private:
 
       if (!parent_exists)
       {
-        // Directory does not exist yet; nothing to clean or recover.
-        // open_file will create it later.
+        // Nothing to clean or recover
         return;
       }
     }
@@ -1305,8 +1304,8 @@ private:
 
   /**
    * Parses the index of a backup filename as the sink writes it: a number from 1 to
-   * max_backup_index, without leading zeros. The newest backup has no index in its name, so e.g.
-   * "app.0.log" and "app.01.log" are not backups of "app.log".
+   * max_backup_index, without leading zeros. "app.0.log" and "app.01.log" are not backups of
+   * "app.log".
    */
   QUILL_NODISCARD static bool _parse_index(NativeFilenameView value, uint32_t& parsed_value) noexcept
   {

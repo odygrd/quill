@@ -129,7 +129,7 @@ inline void clear_signal_handler_message(std::atomic<uint64_t>& message, uint64_
  *
  * The thread that runs a handler can be anywhere, e.g. inside the allocator or a log statement,
  * and when the process exits its queue is already destroyed. So it does not log and does not use
- * its queue: it stores to atomic variables and sleeps.
+ * its queue: it stores to atomic variables and sleeps, or does the work of a synchronous backend.
  *
  * Each call takes the next request number. The backend thread serves every request taken before
  * it starts a flush, then publishes the last number it served.

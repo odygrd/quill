@@ -401,7 +401,7 @@ protected:
   {
     if (QUILL_UNLIKELY(!_file))
     {
-      // FileSink::flush() tries to re-open a deleted file and if it fails _file can be null
+      // "/dev/null" has no stream
       return;
     }
 

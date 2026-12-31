@@ -2271,12 +2271,6 @@ protected:
   }
 #endif
 
-  QUILL_NODISCARD bool _open_native_file(OpenedFileGuard& opened_file_guard,
-                                         fs::path const& filename, std::string const& mode)
-  {
-    return _open_native_file_at(opened_file_guard, filename, mode, filename);
-  }
-
 private:
   static constexpr std::chrono::seconds replacement_retry_interval{1};
   static constexpr std::chrono::milliseconds removal_check_interval{200};

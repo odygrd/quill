@@ -49,6 +49,10 @@ only the log level with ``ConsoleSinkConfig::set_colour_log_level_only(true)``.
 For UTF-8 on a Windows console, call ``SetConsoleOutputCP(CP_UTF8)``. Redirection to a pipe or file
 writes the bytes without console code-page conversion.
 
+If your program also prints its own text, e.g. with ``std::printf``, call ``std::fflush(stdout)`` after it on Windows.
+Otherwise that text can end up below later log lines when the output goes to a file or a pipe (``app > out.txt``): the
+C library keeps it in memory for a while, but the sink writes each line at once.
+
 FileSink
 ~~~~~~~~
 
