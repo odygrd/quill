@@ -13,6 +13,8 @@
  *  - The distribution view keeps the dot at the chosen percentile and adds a band for every step
  *    from the 50th to the 99th percentile and a thin line out to the 99.9th.
  *  - "Timer only (no logging)" is the measurement floor: a dashed line, never a library.
+ *  - The page about the place of the backend has two values per library: a ring for the same socket, a dot for
+ *    the other one, and a line between them.
  *  - The rows are in the order of the table. Nothing numbers them or names a winner: many results
  *    are tied within noise, and the order already says what there is to say.
  *  - A change of setting or tab is shown as a short move from the old picture to the new one.
@@ -49,7 +51,10 @@
   const STORAGE_KEY = "quill-benchmark-charts";
   const SVG_NS = "http://www.w3.org/2000/svg";
 
-  // The texts of the bar charts. The first column of a table after the library tells which one it is.
+  const NANOSECONDS = ["nanoseconds", "ns"];
+  const NANOSECONDS_LOG = ["nanoseconds · log scale", "ns · log scale", "ns · log"];
+
+  // The texts of the other charts. The first column of a table after the library tells which one it is.
   const BARS = {
     "million msg/second": {
       kind: "throughput", icon: "higher", badge: "Higher is better",
@@ -60,6 +65,17 @@
       kind: "size", icon: "lower", badge: "Lower is better",
       subtitle: "Size of the log file with the same messages, in megabytes",
       units: ["megabytes", "MB"], spoken: "megabytes", by: "by file size",
+    },
+    "same socket (ns)": {
+      kind: "sockets", icon: "lower", badge: "Lower is better",
+      subtitle: "Median time of a log call in a burst of 20, with the backend on the same socket and on the other one",
+      units: NANOSECONDS, time: true, spoken: "nanoseconds", by: "by the time on the other socket",
+    },
+    "same socket (million msg/s)": {
+      kind: "sockets", icon: "higher", badge: "Higher is better",
+      subtitle: "Million messages per second written to the log file, with the backend on the same socket and on the other one",
+      units: ["million messages / second", "million msg/s", "M msg/s"], spoken: "million messages per second",
+      by: "by the throughput on the other socket",
     },
   };
 
@@ -123,22 +139,25 @@
     const header = Array.from(table.querySelectorAll("thead th")).map(cellText);
     const bodyRows = Array.from(table.querySelectorAll("tbody tr"));
     const isLatency = PERCENTILES.every((label, i) => header[i + 1] === label);
+    const bars = isLatency ? null : BARS[header[1]];
+    // With a value for each socket, the value of a row is that of the other socket, and "from" that of the same one
+    const isSockets = Boolean(bars) && bars.kind === "sockets";
+    const number = (cell) => parseFloat((cell || "").replace(/,/g, ""));
     const rows = bodyRows.map((tr) => {
       const cells = Array.from(tr.children).map(cellText);
       const name = cells[0];
       if (isLatency) {
         const values = {};
-        PERCENTILES.forEach((label, i) => (values[label] = parseFloat((cells[i + 1] || "").replace(/,/g, ""))));
+        PERCENTILES.forEach((label, i) => (values[label] = number(cells[i + 1])));
         return { name, tr, values, floor: /^timer only/i.test(name), reference: isReference(name), quill: isQuill(name) };
       }
-      return { name, tr, cells, value: parseFloat((cells[1] || "").replace(/,/g, "")), reference: isReference(name), quill: isQuill(name) };
+      return { name, tr, cells, value: number(cells[isSockets ? 2 : 1]), from: number(cells[1]), reference: isReference(name), quill: isQuill(name) };
     }).filter((row) => row.name && (isLatency
       ? PERCENTILES.every((label) => Number.isFinite(row.values[label]))
-      : Number.isFinite(row.value)));
+      : Number.isFinite(row.value) && Number.isFinite(row.from)));
     // The table's own precision, so the chart shows values the way the table does
-    const decimals = Math.max(0, ...bodyRows.flatMap((tr) => Array.from(tr.children).slice(1, isLatency ? 7 : 2)
+    const decimals = Math.max(0, ...bodyRows.flatMap((tr) => Array.from(tr.children).slice(1, isLatency ? 7 : isSockets ? 3 : 2)
       .map((td) => decimalsOf(cellText(td)))));
-    const bars = isLatency ? null : BARS[header[1]];
     return { kind: isLatency ? "latency" : bars.kind, bars, header, rows, decimals };
   }
 
@@ -508,6 +527,8 @@
     const width = this.width;
     const narrow = width < NARROW_WIDTH;
     const latency = this.kind === "latency";
+    const sockets = this.kind === "sockets";
+    const dots = latency || sockets;
     const data = this.data;
     const px = (v) => Math.round(v * unit);
     const p = state.percentile;
@@ -542,33 +563,39 @@
       valueOf = (r) => r.value;
     }
     const textOf = (r) => formatNumber(valueOf(r), data.decimals);
+    const fromTextOf = (r) => (sockets ? formatNumber(r.from, data.decimals) : "");
 
     const valueWidth = Math.ceil(Math.max(0, ...rows.map((r) => this.measure(textOf(r), "bench-chart__value"))));
+    const fromWidth = Math.ceil(Math.max(0, ...rows.map((r) => this.measure(fromTextOf(r), "bench-chart__value is-from"))));
     const fullLabel = Math.ceil(Math.max(0, ...rows.map((r) => this.measure(r.name, "bench-chart__label is-strong"))));
     let labelWidth;
     let plotLeft;
     let plotWidth;
     if (narrow) {
-      labelWidth = Math.max(px(60), width - valueWidth - px(12));
+      labelWidth = Math.max(px(60), width - valueWidth - (sockets ? fromWidth + px(10) : 0) - px(12));
       plotLeft = px(7);
       plotWidth = Math.max(px(80), width - 2 * px(7));
     } else {
       labelWidth = Math.min(fullLabel, Math.max(px(120), Math.round(width * 0.36)));
-      plotLeft = labelWidth + px(14);
-      plotWidth = Math.max(px(80), width - plotLeft - Math.ceil(m.dot + px(8) + valueWidth + 2));
+      // A value stands beside its mark: on the right, and with two marks also on the left
+      const beside = Math.ceil(m.dot + px(8) + Math.max(valueWidth, fromWidth) + 2);
+      plotLeft = labelWidth + px(14) + (sockets ? beside : 0);
+      plotWidth = Math.max(px(80), width - plotLeft - beside);
     }
 
     // The scale covers what the view shows: one percentile, or all of them
-    const shown = rows.flatMap((r) => (latency ? (distribution ? PERCENTILES.map((q) => r.values[q]) : [r.values[p]]) : [r.value]));
+    const shown = rows.flatMap((r) => (latency ? (distribution ? PERCENTILES.map((q) => r.values[q]) : [r.values[p]]) : sockets ? [r.from, r.value] : [r.value]));
     if (floor) shown.push(floor.values[p], ...(distribution ? [floor.values["50th"]] : []));
     const positive = shown.filter((v) => v > 0);
     const lo = positive.length ? Math.min(...positive) : 1;
     const hi = shown.length ? Math.max(...shown, lo) : 1;
-    const wantLog = latency && positive.length > 0 && (state.scale === "log" || (state.scale === "auto" && hi / lo > AUTO_LOG_RATIO));
+    const auto = hi / lo > AUTO_LOG_RATIO;
+    const wantLog = positive.length > 0 && (latency ? state.scale === "log" || (state.scale === "auto" && auto) : data.bars.time && auto);
     const scale = wantLog ? logScale(lo, hi, plotWidth, !narrow) : linearScale(hi, plotWidth);
     const x = (v) => snap(plotLeft + scale.map(v));
 
     const head = latency ? px(24) : narrow ? px(22) : px(8);
+    const gap = (dots ? m.dot : 0) + px(8);
     const bottom = head + rows.length * m.row;
     const axisHeight = px(narrow ? 46 : 32);
     const columnValues = narrow || distribution;
@@ -579,12 +606,16 @@
       const text = textOf(row);
       const textWidth = this.measure(text, "bench-chart__value");
       const xv = x(valueOf(row));
-      // A latency stem starts at the timer floor, a bar at zero
-      const g = { y: head + index * m.row, a: 1, x0: latency && floor ? x(floor.values[p]) : plotLeft, xv, d: distribution ? 1 : 0, b: latency ? 0 : 1 };
-      g.lx = columnValues ? width - textWidth : xv + (latency ? m.dot : 0) + px(8);
+      // A latency stem starts at the timer floor, a line between two sockets at the same one, a bar at zero
+      const g = { y: head + index * m.row, a: 1, x0: sockets ? x(row.from) : latency && floor ? x(floor.values[p]) : plotLeft, xv, d: distribution ? 1 : 0, b: dots ? 0 : 1 };
+      const leftward = xv < g.x0;
+      g.lx = columnValues ? width - textWidth : leftward ? xv - gap - textWidth : xv + gap;
+      const from = fromTextOf(row);
+      const fromTextWidth = this.measure(from, "bench-chart__value is-from");
+      g.fx = columnValues ? width - valueWidth - px(10) - fromTextWidth : leftward ? g.x0 + gap : g.x0 - gap - fromTextWidth;
       PERCENTILES.forEach((q, i) => (g[`p${i}`] = latency ? x(row.values[q]) : xv));
       geometry.set(row.name, g);
-      details.set(row.name, { row, text, label: this.fit(row.name, "bench-chart__label is-strong", labelWidth) });
+      details.set(row.name, { row, text, from, label: this.fit(row.name, "bench-chart__label is-strong", labelWidth) });
     });
 
     const floorGeometry = floor
@@ -592,7 +623,7 @@
       : { x: plotLeft, a: 0, lo: plotLeft, hi: plotLeft, d: 0 };
 
     return {
-      m, width, narrow, latency, distribution, p, rows, floor, scale, plotLeft, plotWidth, head, bottom,
+      m, width, narrow, latency, sockets, distribution, p, rows, floor, scale, plotLeft, plotWidth, head, bottom,
       height: bottom + axisHeight, labelWidth, valueWidth, columnValues, details,
       frame: { rows: geometry, floor: floorGeometry },
     };
@@ -705,9 +736,7 @@
       }, g);
     });
 
-    const unitNames = L.latency
-      ? (scale.kind === "log" ? ["nanoseconds · log scale", "ns · log scale", "ns · log"] : ["nanoseconds", "ns"])
-      : this.data.bars.units;
+    const unitNames = scale.kind === "log" ? NANOSECONDS_LOG : L.latency ? NANOSECONDS : this.data.bars.units;
     if (m.narrow) {
       el("svg:text", { class: "bench-chart__axis-title", x: plotLeft, y: bottom + px(37), text: unitNames[0] }, g);
     } else {
@@ -729,7 +758,8 @@
     }
     this.floorLayer.style.display = L.floor ? "" : "none";
     this.floorLabel.style.display = L.floor ? "" : "none";
-    const caption = !L.columnValues ? "" : L.latency ? `${L.p} · ns` : this.data.bars.units[this.data.bars.units.length - 1];
+    const shortUnit = L.latency ? "ns" : this.data.bars.units[this.data.bars.units.length - 1];
+    const caption = !L.columnValues ? "" : L.latency ? `${L.p} · ns` : L.sockets ? `same, other socket · ${shortUnit}` : shortUnit;
     this.caption.textContent = caption;
     this.captionWidth = caption ? this.measure(caption, "bench-chart__caption") : 0;
     this.caption.setAttribute("x", L.width);
@@ -751,6 +781,7 @@
     if (view) return view;
     const chart = this;
     const latency = this.kind === "latency";
+    const sockets = this.kind === "sockets";
     const g = el("svg:g", { class: "bench-chart__row", role: "button", tabindex: -1, "data-library": row.name }, this.rowLayer);
     if (row.quill) g.classList.add("is-quill");
     if (row.reference) g.classList.add("is-reference");
@@ -766,8 +797,10 @@
     const segments = latency ? [1, 2, 3, 4].map((i) => el("svg:rect", { class: `bench-chart__seg bench-chart__seg--${i}` }, band)) : [];
     const whisker = latency ? el("svg:line", { class: "bench-chart__whisker" }, dist) : null;
     const cap = latency ? el("svg:line", { class: "bench-chart__cap" }, dist) : null;
-    const bar = el("svg:path", { class: latency ? "bench-chart__stem" : "bench-chart__bar" }, marks);
-    const dot = latency ? el("svg:circle", { class: "bench-chart__dot" }, marks) : null;
+    const bar = el("svg:path", { class: latency || sockets ? "bench-chart__stem" : "bench-chart__bar" }, marks);
+    const ring = sockets ? el("svg:circle", { class: "bench-chart__dot is-from" }, marks) : null;
+    const dot = latency || sockets ? el("svg:circle", { class: "bench-chart__dot" }, marks) : null;
+    const from = sockets ? el("svg:text", { class: "bench-chart__value is-from", dy: "0.35em" }, body) : null;
     const value = el("svg:text", { class: "bench-chart__value", dy: "0.35em" }, body);
 
     view = {
@@ -791,6 +824,10 @@
         label.textContent = detail.label;
         value.textContent = detail.text;
         value.setAttribute("y", L.columnValues ? m.labelY : m.markY);
+        if (sockets) {
+          from.textContent = detail.from;
+          from.setAttribute("y", L.columnValues ? m.labelY : m.markY);
+        }
         g.setAttribute("aria-label", chart.describe(detail, L));
       },
       // Everything that does
@@ -801,11 +838,19 @@
         const thickness = lerp(m.stem, m.bar, f.b);
         bar.setAttribute("d", barPath(Math.min(f.x0, f.xv), Math.max(f.x0, f.xv), m.markY, thickness));
         value.setAttribute("x", f.lx);
+        if (sockets) {
+          from.setAttribute("x", f.fx);
+          ring.setAttribute("cx", f.x0);
+          ring.setAttribute("cy", m.markY);
+          ring.setAttribute("r", m.dot - 1.5 * unit);
+        }
+        if (dot) {
+          dot.setAttribute("cx", f.xv);
+          dot.setAttribute("cy", m.markY);
+          dot.setAttribute("r", m.dot);
+        }
         if (!latency) return;
         bar.setAttribute("opacity", 1 - f.d);
-        dot.setAttribute("cx", f.xv);
-        dot.setAttribute("cy", m.markY);
-        dot.setAttribute("r", m.dot);
         // The bands open out from the dot, which stays where the chosen percentile is
         const q = [f.p0, f.p1, f.p2, f.p3, f.p4, f.p5].map((v) => f.xv + (v - f.xv) * f.d);
         dist.setAttribute("opacity", f.d);
@@ -892,6 +937,7 @@
       const all = PERCENTILES.map((q) => `${q} ${formatNumber(row.values[q], this.data.decimals)}`).join(", ");
       return `${row.name}. ${detail.text} nanoseconds at the ${L.p} percentile. All percentiles: ${all}.`;
     }
+    if (L.sockets) return `${row.name}. ${detail.from} ${this.data.bars.spoken} with the backend on the same socket, ${detail.text} on the other one.`;
     const others = row.cells.slice(2).map((cell, i) => `, ${this.data.header[i + 2]} ${cell}`).join("");
     return `${row.name}. ${detail.text} ${this.data.bars.spoken}${others}.`;
   };
@@ -928,7 +974,7 @@
       el("span", { text }, node);
       return node;
     };
-    const shape = L.latency ? "dot" : "bar";
+    const shape = L.latency || L.sockets ? "dot" : "bar";
     if (L.rows.some((r) => r.quill)) item(`bench-chart__key--${shape} bench-chart__key--quill`, "Quill");
     item(`bench-chart__key--${shape} bench-chart__key--other`, L.rows.some((r) => r.quill) ? "Other libraries" : "Libraries");
     if (L.distribution) {
@@ -941,6 +987,13 @@
       const names = el("span", { class: "bench-chart__strip-names" }, block);
       PERCENTILES.forEach((q, i) => el("b", { class: q === L.p ? "is-current" : null, style: `--i:${i}`, text: q.replace("th", "") }, names));
       el("span", { text: "percentile" }, node);
+    }
+    if (L.sockets) {
+      // The key is the mark itself
+      const node = el("span", { class: "bench-chart__legend-item" }, legend);
+      el("span", { text: "Same socket" }, node);
+      el("span", { class: "bench-chart__key bench-chart__key--sockets" }, node);
+      el("span", { text: "Other socket" }, node);
     }
     if (L.floor) item("bench-chart__key--floor", "Timer only, the measurement floor");
     if (L.rows.some((r) => isBuffered(r.name))) item(`bench-chart__key--${shape} bench-chart__key--reference`, "Buffered: a crash loses messages");

@@ -34,6 +34,9 @@ the one to use in an application.
   bursts, with a cold cache and for disabled statements.*
 - :si-icon:`octicons/pulse-16` :doc:`Throughput <benchmarks_throughput>` *How many messages per second each library
   writes to a text or binary log file, with one and four producer threads, and the size of each binary file.*
+- :si-icon:`octicons/cpu-16` :doc:`Backend Placement and NUMA <benchmarks_backend_placement>` *What changes when the
+  backend runs on the other socket of a two-socket server, or on another CCX or die of an AMD CPU, than the threads that
+  log, and the option that makes these log calls faster on AMD CPUs.*
 
 .. rubric:: :doc:`Synchronous Logging <benchmarks_synchronous>`
 
@@ -95,7 +98,8 @@ How the Benchmarks Are Run
   line, level and message that it offers. Some cannot print every field: BqLog, Reckless and CppLogging, for
   example, have no file and line. Where formatting is timed, Quill's pattern leaves out the padding of its default
   one.
-- **Pinned threads**: the calling threads and the backend thread each run on their own CPU core.
+- **Pinned threads**: the calling threads and the backend thread each run on their own CPU core, and share an L3 cache.
+  :doc:`Backend Placement and NUMA <benchmarks_backend_placement>` shows the difference when they do not.
 - **Warm-up**: every thread logs before timing starts, and the first samples of each run are discarded, so
   creating queues and first-time costs are not measured.
 - **Three runs**: the whole suite runs three times, each time in a random order. The latency tables show each

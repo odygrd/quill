@@ -312,7 +312,8 @@ struct BackendOptions
    * Pins the backend to the specified CPUs.
    *
    * By default, the backend is not pinned to any CPU unless values are specified.
-   * It is recommended to pin the backend to shared non-critical CPUs.
+   * It is recommended to pin the backend to shared non-critical CPUs. Log calls are fastest when
+   * the backend shares an L3 cache with the threads that log, see also evict_queue_from_cpu_cache.
    *
    * @note A failure to apply the affinity is reported through `error_notifier`; in
    *       QUILL_NO_EXCEPTIONS builds it invokes the fatal error path instead.
@@ -518,6 +519,19 @@ struct BackendOptions
   std::chrono::nanoseconds spin_wait_duration = std::chrono::microseconds{10};
 
   /**
+   * Recommended on AMD CPUs when the backend does not share an L3 cache with the threads that log,
+   * because it runs on another CPU socket, CCX or die. Log calls then wait for the core of the
+   * backend to give up its copies of the queue memory it has read. With this option the backend
+   * evicts that memory from the CPU caches each time it has caught up with a thread, which can make
+   * bursts of log calls and large records several times faster in this placement.
+   *
+   * Leave it false when they share an L3 cache, where it makes log calls slower, and on Intel CPUs,
+   * where a backend on the other socket costs much less and the option changes little. It has no
+   * effect on CPUs other than x86-64.
+   */
+  bool evict_queue_from_cpu_cache = false;
+
+  /**
    * Runs the backend without a thread: each log call formats its record, writes it to the sinks
    * and flushes them before it returns, on the calling thread. For small tools, tests and
    * debugging: a log call then takes microseconds instead of nanoseconds, and threads that log at
@@ -531,9 +545,9 @@ struct BackendOptions
    * It applies to every logger, except those whose FrontendOptions set enable_immediate_flush to
    * false. ClockSource::tsc() then has the time of the system clock, without the 10 ms calibration
    * of the TSC. The options that configure the thread and its idle waits, the poll hooks,
-   * log_timestamp_ordering_grace_period, rdtsc_resync_interval and sink_min_flush_interval have no
-   * effect. Backend::stop() and another Backend::start() change the mode while the program runs.
-   * ManualBackendWorker ignores it.
+   * evict_queue_from_cpu_cache, log_timestamp_ordering_grace_period, rdtsc_resync_interval and
+   * sink_min_flush_interval have no effect. Backend::stop() and another Backend::start() change the
+   * mode while the program runs. ManualBackendWorker ignores it.
    */
   bool synchronous = false;
 };

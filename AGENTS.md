@@ -301,6 +301,19 @@ activity distorts latency and throughput results.
     stayed so after a reboot. Check that every published value also appears in a second run.
   - The delivery check only counts lines. Count the distinct messages of each library's `int_int_double_single` log
     too, each must appear five times: a queue without memory barriers, such as fmtlog's, passes on x86 only.
+- Backend placement (`docs/benchmarks_backend_placement.rst`), on rented servers with two sockets. It is not part of a
+  release's refresh: measure it again only after a change to the queues, to how the backend reads them or to
+  `evict_queue_from_cpu_cache`.
+  - Tune the server like the machines above, with `numa_balancing=disable` too, and isolate five CPUs that share an L3
+    cache, one on another CCX of that socket (AMD) and one on the other socket. The CPU numbers of a dual Intel server
+    can alternate between the sockets: choose them from `lscpu -e`. Its BIOS can have turbo off:
+    `x86_energy_perf_policy --turbo-enable 1` turns it on.
+  - `BENCH_CPUS=<four callers>,<backend>` sets the placement of the burst and single call scenarios of Quill's
+    `benchmarks/hot_path_latency` and of every logger_benchmarks binary. For the option, set
+    `evict_queue_from_cpu_cache` where these benchmarks set their `BackendOptions`.
+  - A few minutes are enough: the median of three short runs, one benchmark at a time for Quill. Write the medians to
+    `docs/benchmark_results/placement_amd.json` and `placement_intel.json`, and run
+    `python3 scripts/generate_benchmark_tables.py`. Then check every number in the text of the page.
 - Tables and charts:
   - Copy `linux.json`, `linux_amd.json`, `linux_arm64.json`, `windows.json`, `linux_sync.json` and
     `windows_sync.json` to `docs/benchmark_results/` and run `python3 scripts/generate_benchmark_tables.py`. It

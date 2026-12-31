@@ -94,6 +94,65 @@ QUILL_NOINLINE inline void prefetch_record_for_write(std::byte* record, size_t s
 }
 
 /**
+ * CLFLUSHOPT evicts a cache line like CLFLUSH, but does not wait for the evictions before it. On
+ * Golden Cove that takes 2 ns a line instead of 46 ns, on Zen 3 both take the same time.
+ * Not inlined, because CPUID changes RBX, which Clang can use to address the stack of the caller
+ * @return true if the CPU has CLFLUSHOPT. Every x86-64 CPU has CLFLUSH
+ */
+QUILL_NODISCARD QUILL_NOINLINE inline bool cpu_has_clflushopt() noexcept
+{
+  // It is bit 23 of EBX in leaf 7 of CPUID. Leaf 0 returns the highest leaf in EAX
+#if defined(_MSC_VER) && !defined(__clang__) && defined(_M_X64)
+  int registers[4];
+  __cpuid(registers, 0);
+  int const max_leaf = registers[0];
+
+  __cpuidex(registers, 7, 0);
+  return (max_leaf >= 7) && ((registers[1] & (1 << 23)) != 0);
+#elif (defined(__GNUC__) || defined(__clang__)) && defined(__x86_64__)
+  uint32_t max_leaf{0};
+  __asm__ __volatile__("cpuid" : "+a"(max_leaf) : : "ebx", "ecx", "edx");
+
+  uint32_t leaf{7};
+  uint32_t subleaf{0};
+  uint32_t features{0};
+  __asm__ __volatile__("cpuid" : "+a"(leaf), "=b"(features), "+c"(subleaf) : : "edx");
+  return (max_leaf >= 7u) && ((features & (1u << 23)) != 0);
+#else
+  return false;
+#endif
+}
+
+/**
+ * Writes a cache line back to memory if it was changed, and evicts it from the caches of all cores.
+ * The memory stays coherent, so it needs no fence. Only on x86-64, it does nothing on other CPUs
+ * @param ptr an address in the cache line
+ * @param has_clflushopt the result of cpu_has_clflushopt()
+ */
+inline void evict_cache_line(QUILL_MAYBE_UNUSED void const* ptr, QUILL_MAYBE_UNUSED bool has_clflushopt) noexcept
+{
+#if defined(_MSC_VER) && !defined(__clang__) && defined(_M_X64)
+  if (has_clflushopt)
+  {
+    _mm_clflushopt(ptr);
+  }
+  else
+  {
+    _mm_clflush(ptr);
+  }
+#elif (defined(__GNUC__) || defined(__clang__)) && defined(__x86_64__)
+  if (has_clflushopt)
+  {
+    __asm__ __volatile__("clflushopt %0" : : "m"(*static_cast<char const*>(ptr)));
+  }
+  else
+  {
+    __asm__ __volatile__("clflush %0" : : "m"(*static_cast<char const*>(ptr)));
+  }
+#endif
+}
+
+/**
  * A bounded single producer single consumer ring buffer.
  */
 template <typename T>
@@ -317,6 +376,45 @@ public:
   }
 
   /**
+   * Evicts the cache lines read since the last call from the CPU caches, so that the producer does
+   * not wait for the reader's core to give up its copy of each line when it writes them again.
+   * Also evicts one page after them, which the hardware prefetchers of that core have read ahead.
+   * Only meant to be called by the reader, when it stops reading for now
+   */
+  void evict_read_lines() noexcept
+  {
+    if (_evicted_pos == _reader_pos)
+    {
+      return;
+    }
+
+    static bool const has_clflushopt = cpu_has_clflushopt();
+
+    constexpr integer_type cache_line{64};
+    constexpr integer_type page{4096};
+    constexpr integer_type max_evicted{128u * 1024u};
+
+    // The lines that the producer writes next come first, a store to one waits for its eviction
+    integer_type const read_end = _reader_pos & ~(cache_line - 1u);
+    integer_type const ahead_size = (_capacity < page) ? _capacity : page;
+    for (integer_type offset = 0; offset < ahead_size; offset += cache_line)
+    {
+      evict_cache_line(_storage + ((read_end + offset) & _mask), has_clflushopt);
+    }
+
+    // Each line once, and only the last ones after a long backlog, which would take milliseconds
+    integer_type const read_size = read_end - (_evicted_pos & ~(cache_line - 1u));
+    integer_type const max_size = ((_capacity < max_evicted) ? _capacity : max_evicted) - ahead_size;
+    integer_type const evicted_size = (read_size < max_size) ? read_size : max_size;
+    for (integer_type offset = cache_line; offset <= evicted_size; offset += cache_line)
+    {
+      evict_cache_line(_storage + ((read_end - offset) & _mask), has_clflushopt);
+    }
+
+    _evicted_pos = _reader_pos;
+  }
+
+  /**
    * Only meant to be called by the reader
    * @return true if the queue is empty
    */
@@ -503,6 +601,7 @@ private:
 
   alignas(QUILL_CACHE_LINE_ALIGNED) std::atomic<integer_type> _atomic_reader_pos{0};
   alignas(QUILL_CACHE_LINE_ALIGNED) integer_type _reader_pos{0};
+  integer_type _evicted_pos{0};
   mutable integer_type _writer_pos_cache{0};
 };
 

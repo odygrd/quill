@@ -6,7 +6,8 @@ logger_benchmarks.
 Each platform's results are one JSON file, written in logger_benchmarks with
 `python3 tools/generate_tables.py --stat best --throughput-stat median --format json`, and kept in
 docs/benchmark_results/ under the names in PLATFORMS. The results of synchronous logging, written with
-`--sync`, are in a second file, such as linux_sync.json. Every table is written inside tabs, platforms, then
+`--sync`, are in a second file, such as linux_sync.json. Those of the backend on another CPU socket are in the
+files of PLACEMENT_PLATFORMS. Every table is written inside tabs, platforms, then
 thread counts, after the chart that docs/_static/benchmark_charts.js draws from it. The benchmark pages
 include these files, so updating the results is:
 
@@ -108,6 +109,20 @@ OUTPUTS = {"text": "Text Logs", "binary": "Binary Logs"}
 MESSAGES = 4_000_000
 TEXT_REFERENCE = "Quill (text log)"
 
+# The servers with two sockets of the backend placement page. Each gets its tabs once its results file exists.
+PLACEMENT_PLATFORMS = [("AMD EPYC", "placement_amd.json"), ("Intel Xeon", "placement_intel.json")]
+
+# Where the backend runs. The cores of an Intel Xeon share one L3 cache, so it has no results for another CCX.
+BACKEND_PLACES = {"same_l3": "Same L3 cache", "other_ccx": "Another CCX or die (AMD)", "other_socket": "Other socket"}
+
+# (tab label, unit) of what the page compares for every library
+PLACEMENT_MEASURES = {
+    "int_int_double": (PAYLOADS["int_int_double"][0], "ns"),
+    "multi_str": (PAYLOADS["multi_str"][0], "ns"),
+    "text": (OUTPUTS["text"], "million msg/s"),
+    "binary": (OUTPUTS["binary"], "million msg/s"),
+}
+
 # Decimals shown per scenario. A sample of one call is timed with two reads of the CPU's timestamp counter, so it
 # moves in steps of a few tenths of a nanosecond and varies by about a nanosecond between runs: whole nanoseconds.
 # Burst and the disabled hot and expensive argument samples average 20 or 1,000 calls, which resolves tenths.
@@ -177,7 +192,7 @@ def file_size_table(tables: dict[tuple[str, int], list[dict]], title: str) -> li
 def tab_set(items: list[tuple[str, list[str]]], choice: str | None = None) -> list[str]:
     """
     Tabs with the given labels and contents. Tabs with the same label on a page switch together.
-    The first choice of a section, payload or platform, names its choice and is drawn as large cards.
+    The first choice of a section, payload, benchmark or platform, names its choice and is drawn as large cards.
     """
     lines = [".. md-tab-set::"]
     if choice:
@@ -292,6 +307,69 @@ def file_size_fragment(platform_results: list[tuple[str, dict]]) -> list[str]:
     return file_size_table(throughput_tables(results), f"Log File Size · 4 Million Messages · 1 Producer · {platform}")
 
 
+def placement_quill_table(rows: list[dict], scenario: str) -> list[str]:
+    payloads = list(rows[0][scenario])
+    with_throughput = scenario == "burst"
+
+    lines = [".. list-table::", "   :header-rows: 1", "   :class: bench-table bench-center", ""]
+    columns = ["Option"] + [PAYLOADS[payload][0] for payload in payloads]
+    if with_throughput:
+        columns.append("Throughput")
+    lines += ["   * - Backend on"] + [f"     - {column}" for column in columns]
+    for row in rows:
+        option = "on" if row["evict_queue_from_cpu_cache"] else "off"
+        lines += [f"   * - {BACKEND_PLACES[row['backend']]}", f"     - {option}"]
+        lines += [f"     - {row[scenario][payload]:.{DECIMALS[scenario]}f}" for payload in payloads]
+        if with_throughput:
+            lines.append(f"     - {row['throughput']:.2f}")
+    return lines + [""]
+
+
+def placement_library_table(rows: list[dict], title: str, unit: str) -> list[str]:
+    latency = unit == "ns"
+
+    lines = chart(title) + [".. list-table::", "   :header-rows: 1", "   :class: bench-table bench-center", ""]
+    columns = [f"same socket ({unit})", f"other socket ({unit})", "times as long" if latency else "difference"]
+    lines += ["   * - Library"] + [f"     - {column}" for column in columns]
+    for row in sorted(rows, key=lambda row: row["other_socket"], reverse=not latency):
+        same, other = row["same_socket"], row["other_socket"]
+        decimals = 1 if latency else 2
+        difference = f"{other / same:.1f}" if latency else f"{100 * (other / same - 1):+.0f}%"
+        lines += [f"   * - {link(row)}", f"     - {same:.{decimals}f}", f"     - {other:.{decimals}f}", f"     - {difference}"]
+    return lines + [""]
+
+
+def placement_quill_fragment(platform_results: list[tuple[str, dict]]) -> list[str]:
+    scenario_items = []
+    for scenario in ("burst", "single"):
+        platform_items = []
+        for platform, results in platform_results:
+            items = []
+            for threads in sorted({row["threads"] for row in results["quill"]}):
+                rows = [row for row in results["quill"] if row["threads"] == threads]
+                label = "1 Thread" if threads == 1 else f"{threads} Threads"
+                items.append((label, placement_quill_table(rows, scenario)))
+            platform_items.append((platform, tab_set(items)))
+        scenario_items.append((SCENARIOS[scenario], tab_set(platform_items)))
+    return tab_set(scenario_items, "benchmark")
+
+
+def placement_libraries_fragment(platform_results: list[tuple[str, dict]]) -> list[str]:
+    measure_items = []
+    for measure, (measure_title, unit) in PLACEMENT_MEASURES.items():
+        platform_items = []
+        for platform, results in platform_results:
+            items = []
+            for table in results["libraries"]:
+                if table["measure"] == measure:
+                    label = "1 Thread" if table["threads"] == 1 else f"{table['threads']} Threads"
+                    title = f"{measure_title} · {label} · {platform}"
+                    items.append((label, placement_library_table(table["rows"], title, unit)))
+            platform_items.append((platform, tab_set(items)))
+        measure_items.append((measure_title, tab_set(platform_items)))
+    return tab_set(measure_items, "benchmark")
+
+
 def write(name: str, lines: list[str]) -> None:
     header = [".. Generated by scripts/generate_benchmark_tables.py from docs/benchmark_results, do not edit", ""]
     text = "\n".join(header + lines).rstrip() + "\n"
@@ -324,6 +402,11 @@ def main() -> None:
     for scenario in ("single", "burst"):
         write(f"synchronous_latency_{scenario}.inc", latency_fragment(synchronous_results, scenario, synchronous=True))
     write("synchronous_throughput.inc", synchronous_throughput_fragment(synchronous_results))
+
+    placement_results = [(platform, json.loads((RESULTS / file_name).read_text(encoding="utf-8")))
+                         for platform, file_name in PLACEMENT_PLATFORMS if (RESULTS / file_name).exists()]
+    write("placement_quill.inc", placement_quill_fragment(placement_results))
+    write("placement_libraries.inc", placement_libraries_fragment(placement_results))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,719 @@
+{
+ "stat": "median",
+ "quill": [
+  {
+   "backend": "same_l3",
+   "evict_queue_from_cpu_cache": false,
+   "threads": 1,
+   "burst": {
+    "int_int_double": 11.6,
+    "many_sites": 19.6,
+    "multi_str": 53.5,
+    "vector_largestr": 76.6
+   },
+   "single": {
+    "int_int_double": 32,
+    "multi_str": 46,
+    "vector_largestr": 127
+   },
+   "throughput": 3.11
+  },
+  {
+   "backend": "same_l3",
+   "evict_queue_from_cpu_cache": true,
+   "threads": 1,
+   "burst": {
+    "int_int_double": 15.6,
+    "many_sites": 25.7,
+    "multi_str": 58.4,
+    "vector_largestr": 111.4
+   },
+   "single": {
+    "int_int_double": 32,
+    "multi_str": 46,
+    "vector_largestr": 185
+   },
+   "throughput": 3.09
+  },
+  {
+   "backend": "other_socket",
+   "evict_queue_from_cpu_cache": false,
+   "threads": 1,
+   "burst": {
+    "int_int_double": 19.3,
+    "many_sites": 30.9,
+    "multi_str": 63.5,
+    "vector_largestr": 139.5
+   },
+   "single": {
+    "int_int_double": 32,
+    "multi_str": 46,
+    "vector_largestr": 221
+   },
+   "throughput": 3.08
+  },
+  {
+   "backend": "other_socket",
+   "evict_queue_from_cpu_cache": true,
+   "threads": 1,
+   "burst": {
+    "int_int_double": 18.3,
+    "many_sites": 28.5,
+    "multi_str": 60.4,
+    "vector_largestr": 150.1
+   },
+   "single": {
+    "int_int_double": 32,
+    "multi_str": 46,
+    "vector_largestr": 198
+   },
+   "throughput": 3.06
+  },
+  {
+   "backend": "same_l3",
+   "evict_queue_from_cpu_cache": false,
+   "threads": 4,
+   "burst": {
+    "int_int_double": 11.7,
+    "many_sites": 19.1,
+    "multi_str": 53.5,
+    "vector_largestr": 74.1
+   },
+   "single": {
+    "int_int_double": 32,
+    "multi_str": 46,
+    "vector_largestr": 133
+   },
+   "throughput": 3.05
+  },
+  {
+   "backend": "same_l3",
+   "evict_queue_from_cpu_cache": true,
+   "threads": 4,
+   "burst": {
+    "int_int_double": 15.9,
+    "many_sites": 25.7,
+    "multi_str": 58.5,
+    "vector_largestr": 114.7
+   },
+   "single": {
+    "int_int_double": 32,
+    "multi_str": 46,
+    "vector_largestr": 187
+   },
+   "throughput": 3.0
+  },
+  {
+   "backend": "other_socket",
+   "evict_queue_from_cpu_cache": false,
+   "threads": 4,
+   "burst": {
+    "int_int_double": 21.3,
+    "many_sites": 31.1,
+    "multi_str": 64.8,
+    "vector_largestr": 143.4
+   },
+   "single": {
+    "int_int_double": 32,
+    "multi_str": 46,
+    "vector_largestr": 230
+   },
+   "throughput": 3.02
+  },
+  {
+   "backend": "other_socket",
+   "evict_queue_from_cpu_cache": true,
+   "threads": 4,
+   "burst": {
+    "int_int_double": 19.1,
+    "many_sites": 29.0,
+    "multi_str": 61.6,
+    "vector_largestr": 161.8
+   },
+   "single": {
+    "int_int_double": 32,
+    "multi_str": 46,
+    "vector_largestr": 203
+   },
+   "throughput": 2.97
+  }
+ ],
+ "libraries": [
+  {
+   "measure": "int_int_double",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Quill with evict_queue_from_cpu_cache",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 15.3,
+     "other_socket": 18.7
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 11.5,
+     "other_socket": 19.2
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "same_socket": 12.3,
+     "other_socket": 29.6
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "same_socket": 18.8,
+     "other_socket": 35.0
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "same_socket": 14.5,
+     "other_socket": 25.2
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "same_socket": 18.2,
+     "other_socket": 35.3
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "same_socket": 39.0,
+     "other_socket": 74.5
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "same_socket": 114.7,
+     "other_socket": 179.7
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "same_socket": 59.3,
+     "other_socket": 85.6
+    },
+    {
+     "name": "Iyengar NanoLog",
+     "url": "https://github.com/Iyengar111/NanoLog",
+     "same_socket": 217.4,
+     "other_socket": 270.2
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "same_socket": 95.2,
+     "other_socket": 149.0
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "same_socket": 631.0,
+     "other_socket": 834.9
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "same_socket": 2651.1,
+     "other_socket": 3423.6
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "same_socket": 2778.4,
+     "other_socket": 4652.9
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "same_socket": 1997.2,
+     "other_socket": 2126.4
+    }
+   ]
+  },
+  {
+   "measure": "multi_str",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Quill with evict_queue_from_cpu_cache",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 58.0,
+     "other_socket": 60.2
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 53.6,
+     "other_socket": 63.5
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "same_socket": 58.3,
+     "other_socket": 76.4
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "same_socket": 64.4,
+     "other_socket": 98.2
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "same_socket": 84.7,
+     "other_socket": 103.3
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "same_socket": 87.3,
+     "other_socket": 95.8
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "same_socket": 174.6,
+     "other_socket": 305.3
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "same_socket": 211.9,
+     "other_socket": 277.0
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "same_socket": 171.3,
+     "other_socket": 200.5
+    },
+    {
+     "name": "Iyengar NanoLog",
+     "url": "https://github.com/Iyengar111/NanoLog",
+     "same_socket": 261.5,
+     "other_socket": 316.1
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "same_socket": 164.0,
+     "other_socket": 293.1
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "same_socket": 1083.8,
+     "other_socket": 1620.0
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "same_socket": 2874.8,
+     "other_socket": 4936.1
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "same_socket": 3189.9,
+     "other_socket": 5216.2
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "same_socket": 2338.9,
+     "other_socket": 2456.2
+    }
+   ]
+  },
+  {
+   "measure": "text",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 3.1,
+     "other_socket": 3.08
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "same_socket": 1.28,
+     "other_socket": 0.83
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "same_socket": 2.68,
+     "other_socket": 2.68
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "same_socket": 3.2,
+     "other_socket": 3.18
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "same_socket": 1.79,
+     "other_socket": 1.79
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "same_socket": 1.18,
+     "other_socket": 0.82
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "same_socket": 0.61,
+     "other_socket": 0.53
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "same_socket": 1.25,
+     "other_socket": 0.68
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "same_socket": 0.37,
+     "other_socket": 0.16
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "same_socket": 0.5,
+     "other_socket": 0.44
+    }
+   ]
+  },
+  {
+   "measure": "binary",
+   "threads": 1,
+   "rows": [
+    {
+     "name": "Quill - Compact Log",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 5.36,
+     "other_socket": 5.31
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "same_socket": 7.86,
+     "other_socket": 7.72
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "same_socket": 12.48,
+     "other_socket": 12.17
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "same_socket": 8.81,
+     "other_socket": 5.52
+    }
+   ]
+  },
+  {
+   "measure": "int_int_double",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Quill with evict_queue_from_cpu_cache",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 15.9,
+     "other_socket": 19.0
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 11.6,
+     "other_socket": 20.9
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "same_socket": 12.2,
+     "other_socket": 28.7
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "same_socket": 18.2,
+     "other_socket": 33.0
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "same_socket": 14.6,
+     "other_socket": 25.2
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "same_socket": 20.1,
+     "other_socket": 40.6
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "same_socket": 309.3,
+     "other_socket": 364.2
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "same_socket": 614.5,
+     "other_socket": 664.0
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "same_socket": 62.4,
+     "other_socket": 88.5
+    },
+    {
+     "name": "Iyengar NanoLog",
+     "url": "https://github.com/Iyengar111/NanoLog",
+     "same_socket": 744.5,
+     "other_socket": 769.1
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "same_socket": 116.3,
+     "other_socket": 154.4
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "same_socket": 2232.6,
+     "other_socket": 2918.2
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "same_socket": 2721.8,
+     "other_socket": 3533.1
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "same_socket": 3110.5,
+     "other_socket": 3808.9
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "same_socket": 8438.4,
+     "other_socket": 9153.5
+    }
+   ]
+  },
+  {
+   "measure": "multi_str",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Quill with evict_queue_from_cpu_cache",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 58.0,
+     "other_socket": 61.4
+    },
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 53.6,
+     "other_socket": 65.0
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "same_socket": 58.3,
+     "other_socket": 70.9
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "same_socket": 64.8,
+     "other_socket": 90.1
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "same_socket": 84.9,
+     "other_socket": 102.6
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "same_socket": 87.4,
+     "other_socket": 101.3
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "same_socket": 457.7,
+     "other_socket": 570.8
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "same_socket": 661.6,
+     "other_socket": 659.4
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "same_socket": 172.4,
+     "other_socket": 202.7
+    },
+    {
+     "name": "Iyengar NanoLog",
+     "url": "https://github.com/Iyengar111/NanoLog",
+     "same_socket": 839.3,
+     "other_socket": 856.8
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "same_socket": 178.0,
+     "other_socket": 274.4
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "same_socket": 2372.0,
+     "other_socket": 3128.4
+    },
+    {
+     "name": "g3log",
+     "url": "https://github.com/KjellKod/g3log",
+     "same_socket": 2899.1,
+     "other_socket": 3700.0
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "same_socket": 3117.2,
+     "other_socket": 3964.7
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "same_socket": 9095.8,
+     "other_socket": 10077.4
+    }
+   ]
+  },
+  {
+   "measure": "text",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Quill",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 3.03,
+     "other_socket": 3.02
+    },
+    {
+     "name": "fmtlog",
+     "url": "https://github.com/MengRao/fmtlog",
+     "same_socket": 1.28,
+     "other_socket": 0.84
+    },
+    {
+     "name": "XTR",
+     "url": "https://github.com/choll/xtr",
+     "same_socket": 2.69,
+     "other_socket": 2.68
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "same_socket": 3.18,
+     "other_socket": 3.17
+    },
+    {
+     "name": "Reckless",
+     "url": "https://github.com/mattiasflodin/reckless",
+     "same_socket": 1.73,
+     "other_socket": 1.59
+    },
+    {
+     "name": "CppLogging",
+     "url": "https://github.com/chronoxor/CppLogging",
+     "same_socket": 1.08,
+     "other_socket": 0.66
+    },
+    {
+     "name": "haclog",
+     "url": "https://github.com/MuggleWei/haclog",
+     "same_socket": 0.6,
+     "other_socket": 0.52
+    },
+    {
+     "name": "spdlog",
+     "url": "https://github.com/gabime/spdlog",
+     "same_socket": 0.63,
+     "other_socket": 0.35
+    },
+    {
+     "name": "Boost.Log",
+     "url": "https://www.boost.org",
+     "same_socket": 0.66,
+     "other_socket": 0.55
+    },
+    {
+     "name": "lwlog",
+     "url": "https://github.com/ChristianPanov/lwlog",
+     "same_socket": 0.49,
+     "other_socket": 0.41
+    }
+   ]
+  },
+  {
+   "measure": "binary",
+   "threads": 4,
+   "rows": [
+    {
+     "name": "Quill - Compact Log",
+     "url": "https://github.com/odygrd/quill",
+     "same_socket": 4.71,
+     "other_socket": 4.67
+    },
+    {
+     "name": "BqLog",
+     "url": "https://github.com/Tencent/BqLog",
+     "same_socket": 7.99,
+     "other_socket": 7.94
+    },
+    {
+     "name": "PlatformLab NanoLog",
+     "url": "https://github.com/PlatformLab/NanoLog",
+     "same_socket": 12.37,
+     "other_socket": 12.17
+    },
+    {
+     "name": "MS BinLog",
+     "url": "https://github.com/Morgan-Stanley/binlog",
+     "same_socket": 52.68,
+     "other_socket": 48.24
+    }
+   ]
+  }
+ ]
+}

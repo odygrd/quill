@@ -189,6 +189,112 @@ TEST_CASE("bounded_queue_write_after_drain_uses_full_capacity")
   REQUIRE_NE(buffer.prepare_write(4000u), nullptr);
 }
 
+TEST_CASE("bounded_queue_evict_read_lines_keeps_the_records_not_read")
+{
+  // The lines evicted after the read position hold a record that is not read yet. The queue is
+  // smaller than the page evicted there, and every record is checked through several laps
+  BoundedSPSCQueue buffer{1024u};
+  constexpr size_t record_size{40};
+
+  std::byte* write_buf = buffer.prepare_write(record_size);
+  REQUIRE_NE(write_buf, nullptr);
+  std::memset(write_buf, 0, record_size);
+  buffer.finish_write(record_size);
+  buffer.commit_write();
+
+  for (size_t i = 1; i < 500; ++i)
+  {
+    write_buf = buffer.prepare_write(record_size);
+    REQUIRE_NE(write_buf, nullptr);
+    std::memset(write_buf, static_cast<int>(i & 0xFFu), record_size);
+    buffer.finish_write(record_size);
+    buffer.commit_write();
+
+    std::byte const* const read_buf = buffer.prepare_read();
+    REQUIRE_NE(read_buf, nullptr);
+    REQUIRE_EQ(read_buf[0], static_cast<std::byte>((i - 1u) & 0xFFu));
+    REQUIRE_EQ(read_buf[record_size - 1u], static_cast<std::byte>((i - 1u) & 0xFFu));
+    buffer.finish_read(record_size);
+    buffer.commit_read();
+
+    buffer.evict_read_lines();
+    buffer.evict_read_lines();
+  }
+}
+
+TEST_CASE("bounded_queue_evict_read_lines_of_a_queue_smaller_than_a_cache_line")
+{
+  BoundedSPSCQueue buffer{32u};
+
+  for (size_t i = 0; i < 100; ++i)
+  {
+    std::byte* write_buf = buffer.prepare_write(8u);
+    REQUIRE_NE(write_buf, nullptr);
+    std::memset(write_buf, static_cast<int>(i), 8u);
+    buffer.finish_write(8u);
+    buffer.commit_write();
+
+    std::byte const* const read_buf = buffer.prepare_read();
+    REQUIRE_NE(read_buf, nullptr);
+    REQUIRE_EQ(read_buf[0], static_cast<std::byte>(i));
+    buffer.finish_read(8u);
+    buffer.commit_read();
+
+    buffer.evict_read_lines();
+  }
+
+  REQUIRE(buffer.empty());
+}
+
+TEST_CASE("bounded_queue_evict_read_lines_while_the_producer_writes")
+{
+  BoundedSPSCQueue buffer{16'384u};
+  static constexpr uint32_t number_of_records{200'000};
+
+  std::thread producer_thread(
+    [&buffer]()
+    {
+      for (uint32_t i = 0; i < number_of_records; ++i)
+      {
+        std::byte* write_buffer = buffer.prepare_write(sizeof(uint32_t));
+
+        while (!write_buffer)
+        {
+          std::this_thread::yield();
+          write_buffer = buffer.prepare_write(sizeof(uint32_t));
+        }
+
+        std::memcpy(write_buffer, &i, sizeof(uint32_t));
+        buffer.finish_write(sizeof(uint32_t));
+        buffer.commit_write();
+      }
+    });
+
+  uint32_t number_of_wrong_records{0};
+
+  for (uint32_t i = 0; i < number_of_records; ++i)
+  {
+    std::byte const* read_buffer = buffer.prepare_read();
+
+    while (!read_buffer)
+    {
+      buffer.evict_read_lines();
+      std::this_thread::yield();
+      read_buffer = buffer.prepare_read();
+    }
+
+    uint32_t value;
+    std::memcpy(&value, read_buffer, sizeof(uint32_t));
+    number_of_wrong_records += (value != i) ? 1u : 0u;
+    buffer.finish_read(sizeof(uint32_t));
+    buffer.commit_read();
+  }
+
+  producer_thread.join();
+  REQUIRE_EQ(number_of_wrong_records, 0u);
+  REQUIRE(buffer.empty());
+}
+
 TEST_CASE("bounded_queue_records_start_on_8_byte_boundaries")
 {
   BoundedSPSCQueue buffer{1024u};
