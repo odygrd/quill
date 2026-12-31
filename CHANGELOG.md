@@ -324,6 +324,10 @@ Changes what still compiles but works differently.
 - On Windows, a log viewer or another process that holds the log file or a backup open no longer makes a
   `RotatingFileSink` block the backend for 250 ms at each rotation attempt, overwrite a backup despite
   `set_overwrite_rolled_files(false)`, or keep an expired backup past the `max_backup_files` limit for good.
+- On Windows, a program with `SignalHandlerOptions` could hang after a crash or Ctrl+C when the backend could not write
+  the records, e.g. after a crash inside `printf()` with a `ConsoleSink`. It now ends after
+  `SignalHandlerOptions::timeout_seconds`, as on the other platforms.
+- On Windows, a program with `SignalHandlerOptions` lost the queued records when its console window was closed.
 - On Windows, a `FileSink` whose file name got a time with a `:`, e.g. with the pattern `_%H:%M` for
   `FileSinkConfig::set_filename_append_option()`, left an empty log file. Creating it now throws `QuillError`.
 - When a Windows program runs under Wine, creating a `FileSink` or another file sink no longer throws "Cannot query file

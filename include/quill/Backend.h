@@ -135,6 +135,7 @@ public:
           signal_handler_context.signal_handler_timeout_seconds.store(signal_handler_options.timeout_seconds);
 
 #if defined(_WIN32)
+          detail::SignalHandlerFlushContext::instance().timeout_seconds.store(signal_handler_options.timeout_seconds);
           detail::init_exception_handler();
 
           // abort() raises a signal and no exception, so the exception filter does not see it
@@ -221,10 +222,11 @@ public:
    * handler, with or without its crash message.
    *
    * The caller waits without using its queue, even if the signal interrupted a log statement.
-   * This is best effort and has no timeout. The call can wait indefinitely if the interrupted
-   * thread holds a lock that the backend needs, e.g. the lock of a stream that a sink writes to.
-   * With BackendOptions::synchronous the sinks run in this call: if the program goes on after the
-   * handler, they must not log in it.
+   * This is best effort and has no timeout, except on Windows with SignalHandlerOptions, where it
+   * returns false after SignalHandlerOptions::timeout_seconds. The call can wait indefinitely if
+   * the interrupted thread holds a lock that the backend needs, e.g. the lock of a stream that a
+   * sink writes to. With BackendOptions::synchronous the sinks run in this call: if the program
+   * goes on after the handler, they must not log in it.
    *
    * @param signal_number the signal that the handler received, to also write the crash message of
    * the built-in handler after the queued records: "Received signal: SIGSEGV (signum: 11)" and,

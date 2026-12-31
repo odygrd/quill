@@ -7,6 +7,7 @@
 #pragma once
 
 #if defined(_WIN32)
+  #include "quill/core/ChronoTimeUtils.h"
   #include "quill/core/ThreadPrimitives.h"
 #endif
 
@@ -71,6 +72,8 @@ public:
   // Whether the backend thread had a logger for the last console message it served, see
   // _drain_for_signal_handler(). The console control handler then ends the program
   std::atomic<bool> console_message_has_logger{false};
+  // SignalHandlerOptions::timeout_seconds. 0, no limit, without SignalHandlerOptions
+  std::atomic<uint32_t> timeout_seconds{0};
 #endif
 
 private:
@@ -136,7 +139,7 @@ inline void clear_signal_handler_message(std::atomic<uint64_t>& message, uint64_
  * @param message the entry where the caller stored its message, or nullptr
  * @param message_value the message, with its data, so the backend thread reads all of it at once
  * @return false if the backend stops, or is not running, before it serves the request. One that
- * stops writes the records and flushes as well
+ * stops writes the records and flushes as well. On Windows also when the time limit is reached
  */
 inline bool flush_through_backend(std::atomic<uint64_t>* message = nullptr, uint64_t message_value = 0) noexcept
 {
@@ -144,6 +147,12 @@ inline bool flush_through_backend(std::atomic<uint64_t>* message = nullptr, uint
 
   // After the message, so the backend thread that serves the request also sees the message
   uint64_t const request = context.flush_requests.fetch_add(1, std::memory_order_release) + 1;
+
+  bool timed_out{false};
+#if defined(_WIN32)
+  uint64_t const timeout_ns = uint64_t{context.timeout_seconds.load()} * 1'000'000'000u;
+  uint64_t const start_time_ns = get_steady_time_ns();
+#endif
 
   while (true)
   {
@@ -155,7 +164,7 @@ inline bool flush_through_backend(std::atomic<uint64_t>* message = nullptr, uint
       return true;
     }
 
-    if (!backend_running)
+    if (!backend_running || timed_out)
     {
       if (message)
       {
@@ -170,6 +179,12 @@ inline bool flush_through_backend(std::atomic<uint64_t>* message = nullptr, uint
     {
       sleep_in_signal_handler(100'000);
     }
+
+#if defined(_WIN32)
+    // Windows has no alarm that ends the process when the backend thread cannot answer, e.g. when
+    // this thread crashed in printf() and holds the lock of stdout, which a console sink needs
+    timed_out = (timeout_ns != 0) && ((get_steady_time_ns() - start_time_ns) >= timeout_ns);
+#endif
   }
 }
 

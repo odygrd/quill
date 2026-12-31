@@ -128,9 +128,11 @@ built-in handler. On Windows, your own unhandled exception filter can call
 ``Backend::flush_from_console_handler()``, for the messages of Quill's handlers. They return ``false`` without a
 running backend, on the backend thread, in synchronous mode on a thread that was writing a record, or if the backend
 stops before it serves the call. A manual worker must poll on another thread with migration disabled. A sleeping
-backend serves the call when its ``sleep_duration`` ends. The call has **no timeout**. It can wait indefinitely if
-the interrupted thread holds a lock the backend needs, such as the lock of ``stdout``. Avoid general logging and
-``flush_log()`` in signal handlers.
+backend serves the call when its ``sleep_duration`` ends. The call has **no timeout**, except on Windows with
+``SignalHandlerOptions``, where it returns ``false`` after ``timeout_seconds``. It can wait indefinitely if the
+interrupted thread holds a lock the backend needs, such as the lock of ``stdout``. Avoid general logging and
+``flush_log()`` in signal handlers. The kernel ignores the signal that the Linux example raises again in the first
+process of a container: start the container with an init process, e.g. ``docker run --init``.
 
 .. md-tab-set::
    :class: quill-tabs
@@ -172,8 +174,8 @@ Configure the handler with these :cpp:struct:`SignalHandlerOptions` fields.
 - After a crash, such as ``SIGSEGV`` or ``SIGABRT``, the handler that was installed before ``Backend::start()`` runs
   too, once the records are written, so AddressSanitizer and crash reporters still write their report. Install them
   before ``Backend::start()``.
-- ``timeout_seconds`` limits time in the POSIX handler, including the one it runs. The default is 20 seconds. Zero
-  disables the alarm.
+- ``timeout_seconds`` limits the time in the handler, on POSIX including the one it runs. The default is 20 seconds.
+  Zero disables the limit. After it, the process ends without the records that the backend could not write.
 
 **Windows.** With ``SignalHandlerOptions``, ``Backend::start()`` installs structured exception handling, a
 process-wide console control handler and, unless ``catchable_signals`` lacks it, a handler for ``SIGABRT``, which
@@ -183,7 +185,9 @@ installed before ``Backend::start()`` runs, and Windows reports the crash.
 
 While the backend is running, Ctrl+C and Ctrl+Break flush and exit with status 0 when the backend has a logger for
 the messages, as selected above. Otherwise Quill passes the event to the next console handler once the backend has
-flushed.
+flushed, as it does when the console window is closed. A console handler that the application installs after
+``Backend::start()`` runs first. A program without a console gets no such event: call ``flush_log()`` when its window
+procedure receives ``WM_ENDSESSION``.
 
 During ``Backend::stop()``, new console events can pass straight to the next handler. If it terminates the
 process before the final flush finishes, buffered records can be lost.
