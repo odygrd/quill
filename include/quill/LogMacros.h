@@ -414,11 +414,14 @@
 #endif
 
 // Public logger/level arguments may be stateful expressions, so capture them before reuse.
+// The level is checked before the if statement: MSVC in C++17 mode loses the implicit captures of a
+// lambda when an if condition in it calls a function with explicit template arguments.
 #define QUILL_LOGGER_CALL(likelyhood, logger, tags, log_level, fmt, ...)                           \
   do                                                                                               \
   {                                                                                                \
     auto&& quill_macro_logger_ = (logger);                                                         \
-    if (likelyhood(quill_macro_logger_->template is_statement_enabled<log_level>()))               \
+    bool const quill_enabled_ = quill_macro_logger_->template is_statement_enabled<log_level>();   \
+    if (likelyhood(quill_enabled_))                                                                \
     {                                                                                              \
       QUILL_DEFINE_MACRO_METADATA(QUILL_FUNCTION_NAME, fmt, tags, log_level);                      \
       quill_macro_logger_->template log_statement<quill_macro_metadata_.num_fields()>(             \
@@ -437,7 +440,9 @@
   do                                                                                                 \
   {                                                                                                  \
     auto&& quill_macro_rate_limit_logger_ = (logger);                                                \
-    if (!likelyhood(quill_macro_rate_limit_logger_->template is_statement_enabled<log_level>()))     \
+    bool const quill_rate_limit_enabled_ =                                                           \
+      quill_macro_rate_limit_logger_->template is_statement_enabled<log_level>();                    \
+    if (!likelyhood(quill_rate_limit_enabled_))                                                      \
     {                                                                                                \
       break;                                                                                         \
     }                                                                                                \
@@ -464,7 +469,9 @@
   do                                                                                                  \
   {                                                                                                   \
     auto&& quill_macro_rate_limit_logger_ = (logger);                                                 \
-    if (!likelyhood(quill_macro_rate_limit_logger_->template is_statement_enabled<log_level>()))      \
+    bool const quill_rate_limit_enabled_ =                                                            \
+      quill_macro_rate_limit_logger_->template is_statement_enabled<log_level>();                     \
+    if (!likelyhood(quill_rate_limit_enabled_))                                                       \
     {                                                                                                 \
       break;                                                                                          \
     }                                                                                                 \

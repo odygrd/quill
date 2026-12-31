@@ -17,6 +17,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 // As GoogleTest's EXPECT_DEATH, which passes the statement it is given on to other macros
@@ -206,6 +207,20 @@ TEST_CASE("macros")
     LOG_DYNAMIC(logger, quill::LogLevel::Info, "L DYN: {} {}", 5, 6);
     LOG_BINARY(logger, "L BIN\n", 6);
   });
+
+  // A lambda that names each captured variable for the first time in a log statement
+  std::string const first{"first"};
+  std::string const second{"second"};
+  std::string const third{"third"};
+  std::thread worker(
+    [&]
+    {
+      LOG_INFO(logger, "M INF");
+      LOG_INFO_LIMIT(std::chrono::nanoseconds{0}, logger, "M LIM: {}", first);
+      LOG_INFO_LIMIT_EVERY_N(1, logger, "M EVERY: {}", second);
+      LOG_INFO(logger, "M INF: {}", third);
+    });
+  worker.join();
 
   logger->flush_log();
   quill::Frontend::remove_logger(logger);
@@ -461,6 +476,11 @@ TEST_CASE("macros")
   REQUIRE(quill::testing::file_contains(file_contents, std::string{"I LOG_INFO      logger       L LIM: 3 4 (1x)"}));
   REQUIRE(quill::testing::file_contains(file_contents, std::string{"I LOG_INFO      logger       L DYN: 5 6"}));
   REQUIRE(quill::testing::file_contains(file_contents, std::string{"L BIN"}));
+
+  REQUIRE(quill::testing::file_contains(
+    file_contents, std::string{"I LOG_INFO      logger       M LIM: first (1x)"}));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"I LOG_INFO      logger       M EVERY: second"}));
+  REQUIRE(quill::testing::file_contains(file_contents, std::string{"I LOG_INFO      logger       M INF: third"}));
 
   quill::testing::remove_file(filename);
 }

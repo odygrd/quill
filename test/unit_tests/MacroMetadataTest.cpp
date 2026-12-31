@@ -710,6 +710,11 @@ TEST_CASE("literal_format_string_is_copied_when_its_call_site_does_not_fit")
   REQUIRE_EQ(last_line.metadata.copied_line(), UINT32_MAX);
 }
 
+struct ConvertsToStringView
+{
+  constexpr operator std::string_view() const noexcept { return "value {}"; }
+};
+
 TEST_CASE("std_string_format_string")
 {
   // At run time it is accepted
@@ -728,6 +733,13 @@ TEST_CASE("std_string_format_string")
   REQUIRE_STREQ(view_metadata.line(), "12");
   REQUIRE(view_metadata.is_rate_limited());
   REQUIRE_EQ(macro_metadata.event(), MacroMetadata::Event::Log);
+
+  // It also accepts a type that converts to one
+  static constexpr MacroMetadata converted_metadata{
+    "parse.cpp:12", "parse",        ConvertsToStringView{},
+    nullptr,        LogLevel::Info, MacroMetadata::RateLimitedMacroLog};
+
+  REQUIRE_STREQ(converted_metadata.message_format(), "value {}");
 
   // The one of a logging macro does not compile, so check only that it finds the constructor that
   // says what to write instead
