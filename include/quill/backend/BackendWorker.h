@@ -1498,7 +1498,8 @@ private:
     if (idle)
     {
       // force flush all remaining messages
-      _flush_and_run_active_sinks(true, _options.sink_min_flush_interval, SinkFlushReason::Periodic);
+      bool const sinks_flushed =
+        _flush_and_run_active_sinks(true, _options.sink_min_flush_interval, SinkFlushReason::Periodic);
 
       // check for any dropped events / blocked threads
       _check_failure_counter(nullptr, true);
@@ -1542,6 +1543,12 @@ private:
           {
             // Each record that waits is due within one grace period
             timeout = (std::min)(timeout, std::chrono::nanoseconds{_options.log_timestamp_ordering_grace_period});
+          }
+
+          if (!sinks_flushed)
+          {
+            // Records written since the last flush must not stay in the buffers for a long sleep
+            timeout = (std::min)(timeout, std::chrono::nanoseconds{_options.sink_min_flush_interval});
           }
 
           _wake_up_cv.wait_for(lock, timeout, [this] { return _wake_up_flag; });
@@ -3933,8 +3940,9 @@ private:
   /**
    * @param include_invalidated_loggers true to also flush the sinks that only loggers that wait
    * to be removed have
+   * @return false if the last flush was too recent to flush again
    */
-  QUILL_ATTRIBUTE_HOT void _flush_and_run_active_sinks(bool run_periodic_tasks,
+  QUILL_ATTRIBUTE_HOT bool _flush_and_run_active_sinks(bool run_periodic_tasks,
                                                        std::chrono::milliseconds sink_min_flush_interval,
                                                        SinkFlushReason flush_reason,
                                                        bool include_invalidated_loggers = false)
@@ -3991,6 +3999,8 @@ private:
     {
       _last_sink_flush_time = now;
     }
+
+    return should_flush_sinks;
   }
 
   /**
