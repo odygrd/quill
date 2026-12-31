@@ -257,6 +257,8 @@ TEST_CASE("automatic_colour_mode_follows_the_no_color_environment_variable")
   std::string const term_to_restore{previous_term ? previous_term : ""};
   char const* const previous_no_color = std::getenv("NO_COLOR");
   std::string const no_color_to_restore{previous_no_color ? previous_no_color : ""};
+  char const* const previous_colorterm = std::getenv("COLORTERM");
+  std::string const colorterm_to_restore{previous_colorterm ? previous_colorterm : ""};
 
   std::fflush(stdout);
   int const saved_stdout_fd = ::dup(STDOUT_FILENO);
@@ -309,6 +311,13 @@ TEST_CASE("automatic_colour_mode_follows_the_no_color_environment_variable")
   bool const with_empty_variable = writes_colours("");
   bool const with_variable = writes_colours("1");
 
+  ::setenv("COLORTERM", "truecolor", 1);
+  ::setenv("TERM", "foot", 1);
+  bool const with_colour_terminal = writes_colours(nullptr);
+
+  ::setenv("TERM", "dumb", 1);
+  bool const with_dumb_terminal = writes_colours(nullptr);
+
   // Back to the stdout of the test, which reports to it
   std::fflush(stdout);
   ::dup2(saved_stdout_fd, STDOUT_FILENO);
@@ -334,9 +343,20 @@ TEST_CASE("automatic_colour_mode_follows_the_no_color_environment_variable")
     ::unsetenv("NO_COLOR");
   }
 
+  if (previous_colorterm)
+  {
+    ::setenv("COLORTERM", colorterm_to_restore.c_str(), 1);
+  }
+  else
+  {
+    ::unsetenv("COLORTERM");
+  }
+
   REQUIRE(without_variable);
   REQUIRE(with_empty_variable);
   REQUIRE_FALSE(with_variable);
+  REQUIRE(with_colour_terminal);
+  REQUIRE_FALSE(with_dumb_terminal);
 #endif
 }
 

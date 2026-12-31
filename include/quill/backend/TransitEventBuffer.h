@@ -129,7 +129,7 @@ public:
     if (capacity() == size())
     {
       // Buffer is full, need to expand
-      _expand();
+      _grow();
     }
 
     // The event starts without a message, also when the previous one was written and not added
@@ -314,7 +314,7 @@ private:
     }
   }
 
-  void _expand()
+  void _grow()
   {
     size_t const new_capacity = capacity() * 2;
     size_t const current_size = size();

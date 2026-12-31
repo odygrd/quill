@@ -438,7 +438,7 @@ private:
     // Get term from env
     auto* env_p = std::getenv("TERM");
 
-    if (env_p == nullptr)
+    if ((env_p == nullptr) || (std::strcmp(env_p, "dumb") == 0))
     {
       return false;
     }
@@ -460,8 +460,8 @@ private:
       }
     }
 
-    // none of the terms are found
-    return false;
+    // Set by terminals that are not in the list, such as foot
+    return std::getenv("COLORTERM") != nullptr;
 #endif
   }
 

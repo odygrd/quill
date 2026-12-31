@@ -304,6 +304,7 @@ Changes what still compiles but works differently.
   The rest of the value started a line of its own, which could look like another record.
 - `simple_logger()` and `simple_logger_with_signal_handler()` now print the calling thread's MDC fields after the
   message.
+- `ConsoleSink` did not colour its output by default in terminals such as foot or contour, which set `COLORTERM`.
 - A UTF-8 placeholder that begins with a non-ASCII character, e.g. `{étage}` or a variable named `étage` in `LOGJ_INFO`,
   could cause a formatting error and lose the JSON field. Without exceptions the error ended the program.
 - A message that ends with CRLF no longer overwrites the beginning of its line on a console when the pattern has
@@ -330,6 +331,8 @@ Changes what still compiles but works differently.
   the records, e.g. after a crash inside `printf()` with a `ConsoleSink`. It now ends after
   `SignalHandlerOptions::timeout_seconds`, as on the other platforms.
 - On Windows, a program with `SignalHandlerOptions` lost the queued records when its console window was closed.
+- On Windows, a Debug build that defines `_CRTDBG_MAP_ALLOC`, e.g. to find memory leaks, could not include
+  `quill/Backend.h`.
 - On Windows, a `FileSink` whose file name got a time with a `:`, e.g. with the pattern `_%H:%M` for
   `FileSinkConfig::set_filename_append_option()`, left an empty log file. Creating it now throws `QuillError`.
 - When a Windows program runs under Wine, creating a `FileSink` or another file sink no longer throws "Cannot query file

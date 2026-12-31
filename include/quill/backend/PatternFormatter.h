@@ -378,7 +378,7 @@ private:
 
       if (closed_paren_pos == std::string::npos)
       {
-        QUILL_THROW(QuillError{"Invalid format pattern"});
+        QUILL_THROW(QuillError{"Invalid format pattern, a ')' is missing in \"" + _options.format_pattern + "\""});
       }
 
       std::string_view const attr{pattern.data() + pos + 2u, closed_paren_pos - (pos + 2u)};
