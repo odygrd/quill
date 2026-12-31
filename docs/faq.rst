@@ -272,7 +272,8 @@ If destructor logging is unavoidable, initialize Quill on the same thread before
    initialize_or_access_my_thread_local_object();
 
 This orders the object's destruction before Quill's. Keep the backend running and the logger valid. Prefer
-explicit cleanup before thread exit.
+explicit cleanup before thread exit. With MSVC, the call does not help when Quill is in a DLL and the object is in the
+executable: the thread-local objects of a DLL are always destroyed first.
 
 Can I unload a shared library or plugin that logs with Quill?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

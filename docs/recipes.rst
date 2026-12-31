@@ -973,10 +973,10 @@ Output:
 
 .. code-block:: text
 
-   15:43:57.548365710 [1805772] quill_docs_other_libraries.cpp:73 LOG_INFO      app          Starting the engine
-   15:43:57.548366819 [1805772] model.cpp:112                LOG_DEBUG     engine       loading model {base}
-   15:43:57.548367102 [1805772] device.cpp:48                LOG_WARNING   engine       no GPU found, using the CPU
-   15:43:57.548367281 [1805772] quill_docs_other_libraries.cpp:75 LOG_INFO      app          The engine has stopped
+   2026-12-29 15:43:57.548365710 [1805772] quill_docs_other_libraries.cpp:73 LOG_INFO      app          Starting the engine
+   2026-12-29 15:43:57.548366819 [1805772] model.cpp:112                LOG_DEBUG     engine       loading model {base}
+   2026-12-29 15:43:57.548367102 [1805772] device.cpp:48                LOG_WARNING   engine       no GPU found, using the CPU
+   2026-12-29 15:43:57.548367281 [1805772] quill_docs_other_libraries.cpp:75 LOG_INFO      app          The engine has stopped
 
 The macro copies the file, the function and the text, so the library can free them after the call. See
 :ref:`logging_macros:runtime metadata logging macro` for the variants, e.g. with tags.
@@ -1030,8 +1030,8 @@ Output, with GCC 16, ``-std=c++26`` and ``-fcontracts``:
 
 .. code-block:: text
 
-   20:57:20.369900986 [115] quill_docs_contracts.cpp:37  LOG_INFO      root         Average: 2.5
-   20:57:20.369901568 [115] quill_docs_contracts.cpp:28  LOG_CRITICAL  root         Contract violated: count > 0
+   2026-12-29 20:57:20.369900986 [115] quill_docs_contracts.cpp:37  LOG_INFO      root         Average: 2.5
+   2026-12-29 20:57:20.369901568 [115] quill_docs_contracts.cpp:28  LOG_CRITICAL  root         Contract violated: count > 0
 
 The program then ends. With ``-fcontract-evaluation-semantic=observe`` it continues after the message.
 
