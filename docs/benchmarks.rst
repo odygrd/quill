@@ -155,7 +155,7 @@ System Configuration
         .. code-block:: shell
 
            $ cat /proc/cmdline
-           BOOT_IMAGE=(md/0)/boot/vmlinuz-6.12.0-264.24.1.el10_3.x86_64 root=UUID=4b4228b2-7f46-458e-8b43-fe87ea63e22d ro console=tty0 console=ttyS0,115200n8 no_timer_check biosdevname=0 net.ifnames=0 rd.auto=1 rd.md=1 nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
+           BOOT_IMAGE=(md/0)/boot/vmlinuz-6.12.0-264.24.1.el10_3.x86_64 root=UUID=6e505cc9-2cbe-4708-8dd2-609ca6679b52 ro console=tty0 console=ttyS0,115200n8 no_timer_check biosdevname=0 net.ifnames=0 rd.auto=1 rd.md=1 nosmt isolcpus=domain,managed_irq,1-7 nohz_full=1-7 rcu_nocbs=1-7 rcu_nocb_poll irqaffinity=0 mitigations=off transparent_hugepage=never nosoftlockup skew_tick=1 audit=0 nmi_watchdog=0 nowatchdog
 
    .. md-tab-item:: Linux ARM64 (GCC)
 
