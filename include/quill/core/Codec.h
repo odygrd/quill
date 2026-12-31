@@ -73,6 +73,7 @@ void codec_not_found_for_type()
     "The compiler shows the type as 'Arg', e.g. [with Arg = int*]. If it is:\n"
     "1. An STL type: include its header, e.g. quill/std/Vector.h, and those of the types in it.\n"
     "   A wide string on Windows, also a wchar_t pointer: include quill/std/WideString.h.\n"
+    "   A wchar_t array or a literal such as L\"abc\": also log it as a std::wstring_view.\n"
     "2. A pointer: log *pointer, or static_cast<void const*>(pointer) for the address.\n"
     "   A smart pointer: log *pointer, or static_cast<void const*>(pointer.get()).\n"
     "3. A type of your own: derive its quill::Codec from quill::DeferredFormatCodec or\n"
@@ -647,9 +648,20 @@ void decode_member(std::byte*& buffer, TMember& member)
   {
     MemberCodec::decode_arg(buffer).assign_to_member(member);
   }
+  else if constexpr (std::is_assignable_v<TMember&, decltype(MemberCodec::decode_arg(buffer))> ||
+                     !std::is_move_constructible_v<Decoded>)
+  {
+    // std::is_assignable_v is false for a value that cannot be moved, although an
+    // operator=(TMember) can take it
+    member = MemberCodec::decode_arg(buffer);
+  }
   else
   {
-    member = MemberCodec::decode_arg(buffer);
+    static_assert(
+      always_false_v<TMember>,
+      "The Codec of this member decodes a value that cannot be assigned to it, e.g. a "
+      "std::vector<std::string_view> for a std::vector<std::string>. Write a Codec that "
+      "converts the decoded value, or use DeferredFormatCodec for the whole type.");
   }
 }
 

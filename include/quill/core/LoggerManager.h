@@ -326,7 +326,10 @@ public:
   void remove_logger(LoggerBase* logger_base)
   {
     logger_base->mark_invalid();
-    _has_invalidated_loggers.store(true, std::memory_order_release);
+
+    // Every write of true is an exchange. After a store, the backend would synchronize only with
+    // that write, and could miss a logger that another thread removed just before it
+    _has_invalidated_loggers.exchange(true, std::memory_order_release);
     _loggers_generation.fetch_add(1, std::memory_order_release);
   }
 
@@ -358,7 +361,7 @@ public:
             else
             {
               // a record that refers to the logger is still pending, it is removed by a later call
-              _has_invalidated_loggers.store(true, std::memory_order_release);
+              _has_invalidated_loggers.exchange(true, std::memory_order_release);
             }
           }
         }
@@ -392,7 +395,7 @@ public:
       {
         // An allocation failed before a logger was removed. A later call removes them
         removed_loggers.resize(removed_loggers_before);
-        _has_invalidated_loggers.store(true, std::memory_order_release);
+        _has_invalidated_loggers.exchange(true, std::memory_order_release);
         throw;
       }
 #endif
