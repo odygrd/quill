@@ -279,6 +279,15 @@ QUILL_NODISCARD inline struct sigaction get_previous_crash_action(int32_t signal
   return default_action;
 }
 
+/** Unblocks a signal for the calling thread: the system blocks it while its handler runs */
+inline void unblock_signal(int signal_number) noexcept
+{
+  sigset_t unblocked_signals;
+  sigemptyset(&unblocked_signals);
+  sigaddset(&unblocked_signals, signal_number);
+  pthread_sigmask(SIG_UNBLOCK, &unblocked_signals, nullptr);
+}
+
 /** @return true if the action runs a handler. Without one it can still have any flags */
 QUILL_NODISCARD inline bool has_handler(struct sigaction const& action) noexcept
 {
@@ -295,6 +304,15 @@ inline void run_previous_handler(struct sigaction const& action, int32_t signal_
   if (!has_handler(action))
   {
     return;
+  }
+
+  // The system calls a handler that has both flags with the signal unblocked and reset to its
+  // default action. The handler can then raise it again to end the process, as that of
+  // backward-cpp does. macOS does not report SA_RESETHAND
+  if (((action.sa_flags & static_cast<int>(SA_RESETHAND)) != 0) && ((action.sa_flags & SA_NODEFER) != 0))
+  {
+    std::signal(signal_number, SIG_DFL);
+    unblock_signal(signal_number);
   }
 
   if ((action.sa_flags & SA_SIGINFO) != 0)
@@ -479,10 +497,7 @@ inline void on_signal(int32_t signal_number, siginfo_t* info = nullptr, void* co
       // such as a container entrypoint, so returning would leave the application running. Unblock
       // the signal to take its default action here. A process that survives it exits with the
       // status a shell reports for that signal.
-      sigset_t shutdown_signal;
-      sigemptyset(&shutdown_signal);
-      sigaddset(&shutdown_signal, signal_number);
-      pthread_sigmask(SIG_UNBLOCK, &shutdown_signal, nullptr);
+      unblock_signal(signal_number);
       std::_Exit(128 + signal_number);
     }
 #endif
@@ -714,10 +729,7 @@ inline void on_alarm(int32_t signal_number, siginfo_t* = nullptr, void* = nullpt
   int const recorded_signal = SignalHandlerContext::instance().signal_number.load();
   int const original_signal = recorded_signal != 0 ? recorded_signal : signal_number;
   std::signal(original_signal, SIG_DFL);
-  sigset_t unblocked_signals;
-  sigemptyset(&unblocked_signals);
-  sigaddset(&unblocked_signals, original_signal);
-  pthread_sigmask(SIG_UNBLOCK, &unblocked_signals, nullptr);
+  unblock_signal(original_signal);
   std::raise(original_signal);
 
   // The kernel discards that signal for the init process of a PID namespace, such as a container

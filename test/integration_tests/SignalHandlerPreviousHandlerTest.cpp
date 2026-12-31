@@ -50,6 +50,17 @@ void report_crash(int signal_number, siginfo_t* info, void* context)
   }
 }
 
+/**
+ * A handler like that of backward-cpp, installed with SA_RESETHAND and SA_NODEFER: raise() ends the
+ * program with the signal of the crash
+ */
+void report_crash_and_raise(int signal_number, siginfo_t* info, void* context)
+{
+  *reported_address = (context != nullptr) ? info->si_addr : nullptr;
+  std::raise(signal_number);
+  std::_Exit(EXIT_FAILURE);
+}
+
 void crash() { *static_cast<char volatile*>(protected_page) = 1; }
 
 class CrashingSink final : public Sink
@@ -177,6 +188,27 @@ TEST_CASE("signal_handler_previous_handler")
   check_log_file();
   check_crash_is_reported(true);
   hang_in_report = false;
+
+  struct sigaction one_shot_reporter{};
+  one_shot_reporter.sa_sigaction = report_crash_and_raise;
+  sigemptyset(&one_shot_reporter.sa_mask);
+  one_shot_reporter.sa_flags = SA_SIGINFO | SA_NODEFER | static_cast<int>(SA_RESETHAND);
+  REQUIRE_EQ(sigaction(SIGSEGV, &one_shot_reporter, nullptr), 0);
+  REQUIRE_EQ(sigaction(SIGBUS, &one_shot_reporter, nullptr), 0);
+
+  struct sigaction returned_action{};
+  REQUIRE_EQ(sigaction(SIGSEGV, nullptr, &returned_action), 0);
+
+  // Not on macOS, where Quill cannot see that the handler has this flag
+  if ((returned_action.sa_flags & static_cast<int>(SA_RESETHAND)) != 0)
+  {
+    check_crash_is_reported(false);
+    check_log_file();
+    check_crash_is_reported(true);
+  }
+
+  REQUIRE_EQ(sigaction(SIGSEGV, &reporter, nullptr), 0);
+  REQUIRE_EQ(sigaction(SIGBUS, &reporter, nullptr), 0);
 
   #if !QUILL_HAS_FEATURE(address_sanitizer) && !defined(__SANITIZE_ADDRESS__)
   // The child starts its backend while the signals still have the handlers of the parent's backend,
