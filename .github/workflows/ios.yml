@@ -25,31 +25,25 @@ permissions:
   contents: read
 
 jobs:
-  # For a device, whose programs do not run here
-  build:
-    runs-on: xcode-27
-    timeout-minutes: 120
-
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Configure
-        run: |
-          cmake -S . -B build -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DCMAKE_MACOSX_BUNDLE=OFF -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_CXX_STANDARD=17 -DQUILL_BUILD_EXAMPLES=ON
-
-      - name: Build
-        run: |
-          cmake --build build --parallel $(sysctl -n hw.logicalcpu) \
-            --target quill_example_recommended_usage quill_docs_compact_logging quill_docs_example_file
-
+  # One job for both builds: each job waits for a Mac of its own, and GitHub often has none free
   test:
     runs-on: xcode-27
     timeout-minutes: 120
 
     steps:
       - uses: actions/checkout@v5
+
+      # For a device, whose programs do not run here
+      - name: Configure for a device
+        run: |
+          cmake -S . -B build-device -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DCMAKE_MACOSX_BUNDLE=OFF -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_STANDARD=17 -DQUILL_BUILD_EXAMPLES=ON
+
+      - name: Build for a device
+        run: |
+          cmake --build build-device --parallel $(sysctl -n hw.logicalcpu) \
+            --target quill_example_recommended_usage quill_docs_compact_logging quill_docs_example_file
 
       - name: Start the simulator
         run: |
