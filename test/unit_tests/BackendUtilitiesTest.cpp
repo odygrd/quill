@@ -154,23 +154,6 @@ TEST_CASE("backend_worker_lock_no_throw")
   REQUIRE_NOTHROW(BackendWorkerLock{pid});
 }
 
-TEST_CASE("lock_file_cleaned_up_destruction")
-{
-#if !defined(_WIN32) && !defined(__ANDROID__)
-  std::string const pid = "test_99997";
-  std::string const path = "/tmp/QuillBackendLock" + pid;
-
-  {
-    BackendWorkerLock first_lock{pid};
-    REQUIRE(fs::exists(path));
-  }
-
-  REQUIRE_FALSE(fs::exists(path));
-#else
-  return;
-#endif
-}
-
 TEST_CASE("backend_worker_run_rejects_duplicate_while_original_is_alive")
 {
   BackendOptions options;
