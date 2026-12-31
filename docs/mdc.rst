@@ -16,7 +16,7 @@ Displaying MDC
 The default pattern and the patterns used by ``simple_logger()`` and ``simple_logger_with_signal_handler()``
 end with ``%(message)%(mdc)``. With fields set, ``%(mdc)`` supplies its own leading space and brackets,
 for example ``" [request_id: 42, user: alice]"``. With no fields it expands to an empty string.
-Omit extra brackets around it in custom patterns.
+Omit extra brackets around it in custom patterns. A line break in a value is written as ``\n`` or ``\r``.
 
 :doc:`JSON logs <json_logging>` have the fields as a nested object, ``"mdc":{"request_id":"42","user":"alice"}``, whose
 key ``JsonSinkConfig::set_mdc_key()`` renames. The :ref:`logfmt sinks <sink_types:logfmtfilesink/logfmtconsolesink>`

@@ -83,11 +83,26 @@ public:
       next->fields.emplace_back(key, value);
       next->formatted.append(key);
       next->formatted.append(format.key_value_separator);
-      next->formatted.append(value);
+      _append_value(next->formatted, value);
     }
 
     next->formatted.append(format.suffix);
     _snapshot = std::move(next);
+  }
+
+private:
+  /** Writes line breaks as \n and \r: what follows one could pass for a record of its own */
+  static void _append_value(std::string& out, std::string_view value)
+  {
+    for (size_t pos = value.find_first_of("\r\n"); pos != std::string_view::npos;
+         pos = value.find_first_of("\r\n"))
+    {
+      out.append(value.substr(0, pos));
+      out.append(value[pos] == '\n' ? "\\n" : "\\r");
+      value.remove_prefix(pos + 1);
+    }
+
+    out.append(value);
   }
 
 private:
