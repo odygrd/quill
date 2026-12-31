@@ -21,6 +21,7 @@
   #include <winioctl.h>
 #else
   #include <fcntl.h>
+  #include <sys/resource.h>
   #include <sys/stat.h>
   #include <sys/wait.h>
   #include <unistd.h>
@@ -637,6 +638,145 @@ TEST_CASE("rotating_file_sink_rename_failure_preserves_current_file_and_state")
 
   testing::remove_file(filename);
   testing::remove_file(filename_1);
+}
+
+TEST_CASE("rotating_file_sink_reports_a_rename_failure_on_the_next_flush")
+{
+#if defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  fs::path const filename = "rotating_file_sink_reports_a_rename_failure_on_the_next_flush.log";
+  fs::path const filename_1 = "rotating_file_sink_reports_a_rename_failure_on_the_next_flush.1.log";
+
+  testing::remove_file(filename);
+
+  // A file cannot be renamed to the name of a directory
+  fs::create_directory(filename_1);
+
+  {
+    RotatingFileSinkConfig cfg;
+    cfg.set_rotation_max_file_size(512);
+    cfg.set_open_mode('a');
+
+    RotatingFileSink sink{filename, cfg};
+    write_log_statement(sink, 0, std::string(300, 'a') + "\n");
+    REQUIRE_NOTHROW(sink.flush_sink(SinkFlushReason::Explicit));
+
+    // The rotation that is due for this record fails, and the record is in the file
+    REQUIRE_NOTHROW(write_log_statement(sink, 0, std::string(300, 'b') + "\n"));
+    REQUIRE_THROWS_AS(sink.flush_sink(SinkFlushReason::Explicit), QuillError);
+    REQUIRE_EQ(fs::file_size(filename), 602);
+
+    // Reported once per failed rotation
+    REQUIRE_NOTHROW(sink.flush_sink(SinkFlushReason::Explicit));
+  }
+
+  testing::remove_file(filename);
+  fs::remove(filename_1);
+#endif
+}
+
+TEST_CASE("rotating_file_sink_keeps_a_file_that_it_cannot_open_again")
+{
+#if defined(_WIN32) || defined(QUILL_NO_EXCEPTIONS) || QUILL_HAS_FEATURE(thread_sanitizer) ||      \
+  defined(__SANITIZE_THREAD__)
+  // The check needs the limits of a POSIX process and a fork, which is unsupported under TSan
+  return;
+#else
+  fs::path const filename = "rotating_file_sink_keeps_a_file_that_it_cannot_open_again.log";
+  testing::remove_file(filename);
+
+  // In a child, so that the rest of the tests can open files
+  std::fflush(nullptr);
+  pid_t const child = fork();
+  REQUIRE_NE(child, -1);
+
+  if (child == 0)
+  {
+    bool reported{false};
+
+    {
+      RotatingFileSinkConfig cfg;
+      cfg.set_rotation_max_file_size(512);
+
+      RotatingFileSink sink{filename, cfg};
+      write_log_statement(sink, 0, std::string(300, 'a') + "\n");
+
+      // Use all file descriptors, as the connections of an application can do. The hard limit
+      // stays, because Valgrind rejects a change of it
+      rlimit file_limit{};
+      ::getrlimit(RLIMIT_NOFILE, &file_limit);
+      file_limit.rlim_cur = 64;
+      ::setrlimit(RLIMIT_NOFILE, &file_limit);
+
+      while (::dup(STDERR_FILENO) != -1)
+      {
+      }
+
+      // The second record is due for a rotation, which cannot be done
+      write_log_statement(sink, 0, std::string(300, 'b') + "\n");
+      write_log_statement(sink, 0, std::string(300, 'c') + "\n");
+
+      try
+      {
+        sink.flush_sink(SinkFlushReason::Explicit);
+      }
+      catch (QuillError const&)
+      {
+        reported = true;
+      }
+    }
+
+    std::_Exit(reported ? EXIT_SUCCESS : EXIT_FAILURE);
+  }
+
+  int status{0};
+  REQUIRE_EQ(waitpid(child, &status, 0), child);
+  REQUIRE(WIFEXITED(status));
+  REQUIRE_EQ(WEXITSTATUS(status), EXIT_SUCCESS);
+  REQUIRE_EQ(fs::file_size(filename), 903);
+
+  testing::remove_file(filename);
+#endif
+}
+
+TEST_CASE("rotating_file_sink_keeps_a_file_in_a_directory_that_it_cannot_search")
+{
+#if defined(_WIN32) || defined(QUILL_NO_EXCEPTIONS)
+  return;
+#else
+  if (::geteuid() == 0)
+  {
+    // The permissions of a directory do not apply to root
+    return;
+  }
+
+  fs::path const directory = "rotating_file_sink_keeps_a_file_in_a_directory_that_it_cannot_search";
+  fs::path const filename = directory / "app.log";
+  fs::remove_all(directory);
+  fs::create_directory(directory);
+
+  {
+    RotatingFileSinkConfig cfg;
+    cfg.set_rotation_max_file_size(512);
+
+    RotatingFileSink sink{filename, cfg};
+    write_log_statement(sink, 0, std::string(300, 'a') + "\n");
+
+    // As after chmod -R 660
+    fs::permissions(directory, fs::perms::owner_read | fs::perms::owner_write);
+
+    // The second record is due for a rotation, which cannot be done
+    write_log_statement(sink, 0, std::string(300, 'b') + "\n");
+    write_log_statement(sink, 0, std::string(300, 'c') + "\n");
+    REQUIRE_THROWS_AS(sink.flush_sink(SinkFlushReason::Explicit), QuillError);
+
+    fs::permissions(directory, fs::perms::owner_all);
+  }
+
+  REQUIRE_EQ(fs::file_size(filename), 903);
+  fs::remove_all(directory);
+#endif
 }
 
 TEST_CASE("time_rotation_retries_failed_rename_before_next_rotation_time")
@@ -1352,6 +1492,10 @@ TEST_CASE("rotating_file_sink_keeps_untracked_backup")
 
     // The rotation that this record asks for would rename app.log over the backup
     write_record(sink, 'B');
+
+#if !defined(QUILL_NO_EXCEPTIONS)
+    REQUIRE_THROWS_AS(sink.flush_sink(SinkFlushReason::Explicit), QuillError);
+#endif
   }
 
   REQUIRE(testing::file_contents(backup_1) == std::vector<std::string>{"earlier run"});

@@ -128,8 +128,13 @@ RotatingFileSink
   before the first record of the next run. The file's last write time decides whether a rotation was missed, and
   dates the backup. An interval of several minutes or hours counts from the minute or hour of that time, so an
   application that runs briefly but more often than the interval may never rotate the file.
-- If a rotation fails, Quill tries to restore the backup names. A reader that prevents a rename back
-  can leave a gap in the numbering. The next rotation still accounts for those backups.
+- A rotation renames files, so the application needs write access to the directory for as long as it logs, and on
+  systems other than Windows a free file descriptor. In a directory like ``/tmp`` it must also own the file, which it
+  does not if it created it as root and then gave up its rights. If a rotation fails, the file grows past its limit
+  until a later attempt succeeds, and ``BackendOptions::error_notifier`` reports it if none has succeeded by the next
+  flush. Quill tries to restore the backup names. A reader that prevents a rename back can leave a gap in the
+  numbering. The next rotation still accounts for those backups.
+- When a write fails while a rotation is due, e.g. on a full disk, the buffered records can be lost.
 - If cleanup or recovery requires a scan and the directory cannot be listed (even if writable), the sink
   throws ``QuillError`` and leaves the files intact to avoid overwriting an undiscovered backup. Open mode
   ``w`` with ``set_remove_old_files(false)`` skips the scan.

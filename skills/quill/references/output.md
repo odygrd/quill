@@ -67,8 +67,9 @@ quill::Logger* create_app_logger()
 - Directories of a file path are created. A file sink has a 256 KiB write buffer and is
   flushed when the backend is idle, at most every `BackendOptions::sink_min_flush_interval` (200 ms).
 - Windows: rotation renames the file, which fails while another program holds it open without
-  `FILE_SHARE_DELETE`; the file then grows past its limit, without an error, until a rename succeeds.
-  Compile UTF-8 sources with MSVC `/utf-8` for narrow literals. A console shows UTF-8 after
+  `FILE_SHARE_DELETE`; the file then grows past its limit until a rename succeeds, and
+  `BackendOptions::error_notifier` reports it.
+  Compile UTF-8 sources with MSVC `/utf-8`. A console shows UTF-8 after
   `SetConsoleOutputCP(CP_UTF8)`. A GUI program or a service may have no console.
 - Several processes can append to the same `FileSink` file on a local disk without mixing lines, unless
   the system cuts a write short, such as on a full disk. Give each process its own file on a network drive,

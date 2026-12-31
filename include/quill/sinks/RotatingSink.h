@@ -18,6 +18,7 @@
 
 #ifndef QUILL_MODULE
   #include <algorithm>
+  #include <cerrno>
   #include <chrono>
   #include <cstddef>
   #include <cstdint>
@@ -316,7 +317,8 @@ QUILL_NODISCARD QUILL_ATTRIBUTE_COLD QUILL_MODULE_INLINE std::vector<fs::directo
 } // namespace detail
 
 /**
- * @brief The RotatingSink class
+ * @brief Adds rotation to TBase, a FileSink or a class derived from it. Such a class must not declare
+ * its flush_sink() final or noexcept, as this one overrides it and reports a failed rotation there.
  */
 template <typename TBase>
 class RotatingSink : public TBase
@@ -411,6 +413,18 @@ public:
                              [this, &record]() { return base_type::binary_write_size(record); }))
     {
       base_type::write_binary(record);
+    }
+  }
+
+  /** @brief Flushes the file, then reports a rotation that failed */
+  QUILL_ATTRIBUTE_HOT void flush_sink(SinkFlushReason flush_reason) override
+  {
+    base_type::flush_sink(flush_reason);
+
+    if (QUILL_UNLIKELY(static_cast<bool>(_rotation_error)))
+    {
+      // Not where it fails: that would lose the record that is due for the rotation
+      _report_rotation_error(this->_filename, std::exchange(_rotation_error, std::error_code{}));
     }
   }
 
@@ -788,6 +802,16 @@ private:
       return true;
     }
 
+#if !defined(_WIN32)
+    if (!this->_can_open_again())
+    {
+      // Closing the file would lose every later record. It is not rotated, and keeps growing
+      _rotation_error = std::error_code{errno, std::generic_category()};
+      _delay_rotation_retry();
+      return false;
+    }
+#endif
+
     _retry_rotation_after_close_failure = true;
 
     if (!this->close_file())
@@ -857,21 +881,20 @@ private:
   QUILL_NODISCARD QUILL_ATTRIBUTE_COLD bool _rename_for_rotation(fs::path const& existing_file,
                                                                  fs::path const& renamed_file)
   {
-    if (_is_pending_removal(renamed_file))
-    {
-      // A later retry of the deletion must not remove the file being moved here.
-      return false;
-    }
+    // A later retry of the deletion must not remove the file being moved here.
+    bool is_taken = _is_pending_removal(renamed_file);
 
     if (!_config.overwrite_rolled_files())
     {
       // The status of the name itself: a link that leads nowhere is also a file that is there
       std::error_code ec;
+      is_taken = is_taken || fs::exists(fs::symlink_status(renamed_file, ec));
+    }
 
-      if (fs::exists(fs::symlink_status(renamed_file, ec)))
-      {
-        return false;
-      }
+    if (is_taken)
+    {
+      _rotation_error = std::make_error_code(std::errc::file_exists);
+      return false;
     }
 
     return rename_file(existing_file, renamed_file);
@@ -888,6 +911,7 @@ private:
                             _pending_removals.end());
 
     bool rotation_succeeded = true;
+    _rotation_error.clear();
 
     // datetime_suffix will be empty if we are using the default naming scheme
     std::string datetime_suffix;
@@ -1088,7 +1112,9 @@ private:
           std::error_code status_ec;
           fs::file_status const entry_status = entry.status(status_ec);
 
-          if (status_ec || !fs::is_regular_file(entry_status))
+          // One whose status cannot be read, e.g. on a network drive, is tracked too, so that a
+          // rotation does not overwrite it
+          if (fs::status_known(entry_status) && !fs::is_regular_file(entry_status))
           {
             return;
           }
@@ -1195,6 +1221,13 @@ private:
       QuillError{"Cannot list the directory of the rotating sink, where the backups of "
                  "previous runs are, path: " +
                  detail::file_sink_path_string(directory) + " error: " + ec.message()});
+  }
+
+  /***/
+  QUILL_ATTRIBUTE_COLD static void _report_rotation_error(fs::path const& filename, std::error_code const& ec)
+  {
+    QUILL_THROW_OR_RETURN(
+      QuillError{"Cannot rotate \"" + detail::file_sink_path_string(filename) + "\": " + ec.message()});
   }
 
   /**
@@ -1455,10 +1488,16 @@ private:
   }
 
   /***/
-  static bool _rename_file(fs::path const& previous_file, fs::path const& new_file) noexcept
+  bool _rename_file(fs::path const& previous_file, fs::path const& new_file) noexcept
   {
     std::error_code ec;
     fs::rename(previous_file, new_file, ec);
+
+    if (ec)
+    {
+      _rotation_error = ec;
+    }
+
     return !ec;
   }
 
@@ -1735,6 +1774,7 @@ protected:
    */
   std::vector<FileInfo> _created_files;
   std::vector<fs::path> _pending_removals;
+  std::error_code _rotation_error;  /**< Of the last rotation, until a flush reports it */
   uint64_t _next_rotation_time{0};  /**< The next rotation time point */
   uint64_t _open_file_timestamp{0}; /**< The timestamp of the currently open file */
   RotatingFileSinkConfig _config;
