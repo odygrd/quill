@@ -35,7 +35,18 @@ std::string build_expected_mdc(std::map<std::string, std::string> const& fields,
   {
     result.append(key);
     result.append(format.key_value_separator);
-    result.append(value);
+
+    for (char const c : value)
+    {
+      if (c == '\n' || c == '\r')
+      {
+        result.append(c == '\n' ? "\\n" : "\\r");
+      }
+      else
+      {
+        result.push_back(c);
+      }
+    }
 
     if (++i != fields.size())
     {

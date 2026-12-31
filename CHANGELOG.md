@@ -300,6 +300,8 @@ Changes what still compiles but works differently.
   `SignalHandlerOptions::catchable_signals` had the signal.
 - `BackendOptions::check_printable_char` now also applies to the values of `Logger::set_mdc()`, e.g. to a terminal
   escape sequence in a user name.
+- A line break in a value of `Logger::set_mdc()`, e.g. in a request path, is now written as `\n` or `\r` in text logs.
+  The rest of the value started a line of its own, which could look like another record.
 - `simple_logger()` and `simple_logger_with_signal_handler()` now print the calling thread's MDC fields after the
   message.
 - A UTF-8 placeholder that begins with a non-ASCII character, e.g. `{étage}` or a variable named `étage` in `LOGJ_INFO`,

@@ -121,6 +121,20 @@ TEST_CASE("backend_mdc_state_single_field_no_trailing_separator")
   REQUIRE_EQ(mdc_state.snapshot()->formatted, " [only: value]");
 }
 
+TEST_CASE("backend_mdc_state_line_break_in_value_stays_on_the_line")
+{
+  MdcFormat const format{"\n[", "=", ";", "]"};
+  BackendMdcState mdc_state;
+
+  mdc_state.set("a", "\nx\r\ny\n");
+  mdc_state.set("b", "2");
+  mdc_state.rebuild_formatted_mdc(format);
+
+  // Only the text is escaped: the JSON sinks and custom sinks get the value itself
+  REQUIRE_EQ(mdc_state.snapshot()->formatted, "\n[a=\\nx\\r\\ny\\n;b=2]");
+  REQUIRE_EQ(mdc_state.snapshot()->fields[0].second, "\nx\r\ny\n");
+}
+
 TEST_CASE("backend_mdc_state_empty_and_multi_char_suffix")
 {
   BackendMdcState mdc_state;
