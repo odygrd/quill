@@ -491,7 +491,7 @@ inline void on_signal(int32_t signal_number, siginfo_t* info = nullptr, void* co
     std::raise(signal_number);
 
 #if !defined(_WIN32)
-    if (signal_number == SIGINT || signal_number == SIGTERM)
+    if (signal_number == SIGINT || signal_number == SIGTERM || signal_number == SIGHUP || signal_number == SIGQUIT)
     {
       // The kernel discards a default-action signal sent to the init process of a PID namespace,
       // such as a container entrypoint, so returning would leave the application running. Unblock

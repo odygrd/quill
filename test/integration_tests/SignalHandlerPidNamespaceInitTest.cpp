@@ -24,7 +24,14 @@ TEST_CASE("signal_handler_pid_namespace_init")
   static constexpr int namespaces_unavailable_status = 77;
   static constexpr int unexpected_status = 78;
 
-  for (bool const through_alarm : {false, true})
+  struct Scenario
+  {
+    int signal_number;
+    bool through_alarm;
+  };
+
+  for (Scenario const& scenario : {Scenario{SIGTERM, false}, Scenario{SIGTERM, true},
+                                   Scenario{SIGHUP, false}, Scenario{SIGQUIT, false}})
   {
     pid_t const child_pid = fork();
     REQUIRE_NE(child_pid, -1);
@@ -53,20 +60,20 @@ TEST_CASE("signal_handler_pid_namespace_init")
         }
 
         SignalHandlerOptions signal_handler_options{};
-        signal_handler_options.catchable_signals = {SIGTERM};
-        signal_handler_options.timeout_seconds = through_alarm ? 1u : 0u;
+        signal_handler_options.catchable_signals = {scenario.signal_number};
+        signal_handler_options.timeout_seconds = scenario.through_alarm ? 1u : 0u;
 
         Backend::start(BackendOptions{}, signal_handler_options);
 
-        if (through_alarm)
+        if (scenario.through_alarm)
         {
-          // The alarm that bounds a handler stuck on SIGTERM re-raises that signal as well
-          detail::SignalHandlerContext::instance().signal_number.store(SIGTERM);
+          // The alarm that bounds a handler stuck on a signal re-raises that signal as well
+          detail::SignalHandlerContext::instance().signal_number.store(scenario.signal_number);
           std::raise(SIGALRM);
         }
         else
         {
-          std::raise(SIGTERM);
+          std::raise(scenario.signal_number);
         }
 
         std::_Exit(EXIT_FAILURE);
@@ -92,10 +99,10 @@ TEST_CASE("signal_handler_pid_namespace_init")
       return;
     }
 
-    // The kernel discards the re-raised SIGTERM for an init process, so the handler, or the alarm
+    // The kernel discards the re-raised signal for an init process, so the handler, or the alarm
     // that bounds it, must end the process itself, with the status a shell reports for a process
-    // terminated by SIGTERM
-    REQUIRE_EQ(WEXITSTATUS(child_status), 128 + SIGTERM);
+    // terminated by that signal
+    REQUIRE_EQ(WEXITSTATUS(child_status), 128 + scenario.signal_number);
   }
 #endif
 }

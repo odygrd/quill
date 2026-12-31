@@ -501,11 +501,8 @@ struct BackendOptions
    * in consumers on Windows).
    *
    * On Windows, this check is implemented using a named mutex, whereas on POSIX systems
-   * (Linux, macOS), it uses flock() on a lock file in /tmp. In rare cases, this mechanism
-   * may interfere with certain environments or containerized deployments. If necessary,
-   * this check can be disabled by setting this option to `false`.
-   *
-   * Setting this option to `true` enables the check, while setting it to `false` disables it.
+   * (Linux, macOS), it uses flock() on a lock file in /tmp. Set this option to `false` to
+   * disable the check, e.g. where the application must not create files in /tmp.
    */
   bool check_backend_singleton_instance = true;
 

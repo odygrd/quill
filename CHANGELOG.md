@@ -288,6 +288,10 @@ Changes what still compiles but works differently.
   a machine where the system clock is slow to read, such as an emulated or overloaded virtual machine.
 - When the system clock is set back by a second or more, `BackendOptions::error_notifier` no longer suggests a
   `log_timestamp_ordering_grace_period` of that length.
+- `Backend::start()` threw "Duplicate backend worker thread detected" in the second of two applications that run as
+  process 1 of their containers and share `/tmp`, e.g. in a Kubernetes pod.
+- An application that is process 1 of a container did not end on `SIGHUP` or `SIGQUIT` when
+  `SignalHandlerOptions::catchable_signals` had the signal.
 - `BackendOptions::check_printable_char` now also applies to the values of `Logger::set_mdc()`, e.g. to a terminal
   escape sequence in a user name.
 - `simple_logger()` and `simple_logger_with_signal_handler()` now print the calling thread's MDC fields after the

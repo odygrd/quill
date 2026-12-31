@@ -9,6 +9,7 @@
 #include <string>
 
 #if !defined(_WIN32)
+  #include <sys/stat.h>
   #include <sys/wait.h>
   #include <unistd.h>
 #endif
@@ -64,7 +65,16 @@ TEST_CASE("lock_file_cleaned_up_on_destruction")
 {
 #if !defined(_WIN32) && !defined(__ANDROID__)
   std::string const pid = "test_" + std::to_string(99997);
-  std::string const path = "/tmp/QuillBackendLock" + pid;
+  std::string const path = BackendWorkerLock::lock_file_path(pid);
+
+  #if defined(__linux__)
+  // Two containers that share /tmp can have processes with the same id
+  struct stat pid_namespace{};
+  if (::stat("/proc/self/ns/pid", &pid_namespace) == 0)
+  {
+    REQUIRE_NE(path.find(std::to_string(pid_namespace.st_ino)), std::string::npos);
+  }
+  #endif
 
   {
     BackendWorkerLock lock1{pid};
@@ -86,7 +96,7 @@ TEST_CASE("lock_file_not_removed_by_forked_child")
 {
 #if !defined(_WIN32) && !defined(__ANDROID__)
   std::string const pid = "test_" + std::to_string(99996);
-  std::string const path = "/tmp/QuillBackendLock" + pid;
+  std::string const path = BackendWorkerLock::lock_file_path(pid);
 
   auto lock = std::make_unique<BackendWorkerLock>(pid);
 
