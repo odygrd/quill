@@ -59,6 +59,7 @@ See :doc:`features` for a list of everything Quill can do, and the :doc:`recipes
 - :si-icon:`octicons/bug-16` :doc:`Debugging <debugging>` *See each line in a debugger, and keep the last ones with sanitizers.*
 - :si-icon:`octicons/tools-16` :doc:`Manual Backend Worker <manual_backend_worker>` *Drive the worker from your own thread or event loop.*
 - :si-icon:`octicons/file-code-16` :doc:`Macro-Free Mode <macro_free_mode>` *Use function-call syntax and check its costs.*
+- :si-icon:`octicons/terminal-16` :doc:`C API <c_api>` *Log from C code, plugins and other languages.*
 
 .. toctree::
    :maxdepth: 2
@@ -68,6 +69,7 @@ See :doc:`features` for a list of everything Quill can do, and the :doc:`recipes
    backend_options
    backtrace_logging
    binary_protocols
+   c_api
    compact_logging
    csv_writing
    debugging

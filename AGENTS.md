@@ -22,6 +22,8 @@ Important directories:
 - `docs/`: Sphinx docs and API guidance.
 - `test/unit_tests/`: focused component tests.
 - `test/integration_tests/`: end-to-end behavioral tests.
+- `test/c_api/`: tests of the C API and its examples, a project of its own that `c_api.yml` runs, as it needs a C
+  compiler.
 - `examples/`: usage examples.
 - `benchmarks/`: compile-time and runtime benchmarks.
 
@@ -482,7 +484,7 @@ activity distorts latency and throughput results.
   platform, the ABI or the address layout, such as pointer tagging or borrowing unused bits of an address or a function
   pointer. When a design seems to need one, carry the information explicitly instead, e.g. in a template parameter, a
   type, or a field of the data that already holds it.
-- Format Quill's C++ sources (`.h`, `.cpp` and `.cc`) under `include/quill/`, `src/`, `test/`, `examples/`,
+- Format Quill's C and C++ sources (`.h`, `.c`, `.cpp` and `.cc`) under `include/quill/`, `src/`, `test/`, `examples/`,
   `docs/snippets/`, `benchmarks/`, `fuzz/` and `tools/` with the repository's `.clang-format` and clang-format 23 or
   later (`pip install "clang-format>=23"`): older versions format some code differently. Exclude vendored sources,
   including `include/quill/bundled/` and `test/bundled/`, and the generated codecs in

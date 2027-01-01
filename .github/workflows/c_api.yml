@@ -1,0 +1,80 @@
+name: C API
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+  pull_request:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux, GCC, C11
+            os: ubuntu-26.04
+            options: -DCMAKE_C_STANDARD=11
+
+          - name: Linux, GCC, C23, no exceptions
+            os: ubuntu-26.04
+            options: -DCMAKE_C_STANDARD=23 -DQUILL_NO_EXCEPTIONS=ON
+
+          - name: Linux, Clang, C17
+            os: ubuntu-26.04
+            options: -DCMAKE_C_STANDARD=17 -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+
+          - name: Windows, Visual Studio 2022, C11
+            os: windows-2022
+            options: -DCMAKE_C_STANDARD=11
+
+          # The newest Visual Studio of GitHub's runners
+          - name: Windows, newest Visual Studio, C17
+            os: windows-2025
+            options: -DCMAKE_C_STANDARD=17
+
+          - name: Windows, clang-cl, C11
+            os: windows-2022
+            options: -G Ninja -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl
+
+          # Python does not find the DLLs of the MinGW runtime, so they are linked statically
+          - name: Windows, MinGW, C11
+            os: windows-2022
+            options: -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_SHARED_LINKER_FLAGS=-static
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure
+        run: cmake -S test/c_api -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build --build-config Release --output-on-failure

@@ -132,6 +132,31 @@ text as an argument of `"{}"`, never as the format. The `_DEEP` form takes tags 
 pointers to all four: a string kept by pointer must stay valid and unchanged until the record is
 written.
 
+## C code (v15.1)
+
+C files include only `quill/c_api.h`. It has its own C versions of the `QUILL_LOG_` macros:
+`quill/LogMacros.h` does not compile in C. Compile them as C11 or later (`/std:c11` with MSVC).
+Exactly one C++ file of the program includes `quill/c_api_impl.h`, which defines the functions.
+
+```c
+#include "quill/c_api.h"
+
+void log_request(quill_logger* logger, int id, double elapsed_ms)
+{
+  QUILL_LOG_INFO(logger, "Request {} took {:.2f} ms", id, elapsed_ms);
+}
+```
+
+- `quill_simple_logger("stdout")`, or with a file name, starts the backend and returns a logger. For
+  other sinks and options create the logger in C++, in an `extern "C"` function that C code calls once:
+  `quill_get_logger("app")` returns it, or `NULL`. Reach other features, such as the MDC, in the same way.
+- Up to 16 arguments: numbers, `bool`, `char`, strings and `void` pointers. Anything else does not
+  compile. `'x'` and `true` are `int` in C11: write `(char)'x'` and `(bool)true`.
+- A wrong format string is an error at run time. A `NULL` logger logs nothing.
+- Other languages call `quill_log()` of a shared library that compiles the C++ file with
+  `QUILL_DLL_EXPORT`. Call `quill_stop()` before that library is unloaded, and on Windows also
+  before the program exits.
+
 ## StopWatch and StringRef
 
 ```cpp

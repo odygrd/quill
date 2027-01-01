@@ -362,6 +362,8 @@ set(HEADER_FILES
         include/quill/BackendTscClock.h
         include/quill/BinaryDataDeferredFormatCodec.h
         include/quill/BinaryWriter.h
+        include/quill/c_api.h
+        include/quill/c_api_impl.h
         include/quill/CompactLogReader.h
         include/quill/CsvWriter.h
         include/quill/DeferredFormatCodec.h

@@ -237,7 +237,7 @@ Read the one file that matches the task.
 | [types.md](references/types.md) | an argument is an STL type, an enum or a class, or a codec or formatter error appears |
 | [output.md](references/output.md) | choosing or configuring sinks, rotation, JSON, filters, a custom sink, the line pattern |
 | [runtime.md](references/runtime.md) | queues, `FrontendOptions`, `BackendOptions`, performance, flushing, shutdown, signals, `fork()`, clocks, unit tests |
-| [features.md](references/features.md) | named arguments, rate limits, tags, MDC, backtrace, the function API, records from another API |
+| [features.md](references/features.md) | named arguments, rate limits, tags, MDC, backtrace, the function API, records from another API, C code |
 | [data-files.md](references/data-files.md) | binary records, pcap captures, CSV files, metrics |
 | [stale-api.md](references/stale-api.md) | code or an example does not match this skill, or Quill is being upgraded |
 | [migrate.md](references/migrate.md) | replacing another logging library; it names the file with the mapping for each one |

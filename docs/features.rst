@@ -72,6 +72,8 @@ Log Statements
      - ``LOG_INFO(logger, "Loaded {count} files", count);`` or ``LOGJ_INFO(logger, "Loaded", count);``
    * - :doc:`With functions <macro_free_mode>` in place of macros
      - ``quill::info(logger, "Loaded {} files", count);``
+   * - :doc:`From C <c_api>`, or from another language
+     - ``QUILL_LOG_INFO(logger, "Loaded {} files", count);`` from ``quill/c_api.h``
    * - :ref:`Standard library types <recipes:logging stl library types>`
      - Include the header of the type, e.g. ``quill/std/Vector.h``
    * - :ref:`Your own types <recipes:logging user defined types>`
