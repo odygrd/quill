@@ -706,6 +706,7 @@ TEST_CASE("rotating_file_sink_keeps_a_file_that_it_cannot_open_again")
       // stays, because Valgrind rejects a change of it
       rlimit file_limit{};
       ::getrlimit(RLIMIT_NOFILE, &file_limit);
+      rlim_t const previous_limit{file_limit.rlim_cur};
       file_limit.rlim_cur = 64;
       ::setrlimit(RLIMIT_NOFILE, &file_limit);
 
@@ -716,6 +717,10 @@ TEST_CASE("rotating_file_sink_keeps_a_file_that_it_cannot_open_again")
       // The second record is due for a rotation, which cannot be done
       write_log_statement(sink, 0, std::string(300, 'b') + "\n");
       write_log_statement(sink, 0, std::string(300, 'c') + "\n");
+
+      // UBSan needs free file descriptors to check the objects that the report of the error uses
+      file_limit.rlim_cur = previous_limit;
+      ::setrlimit(RLIMIT_NOFILE, &file_limit);
 
       try
       {
