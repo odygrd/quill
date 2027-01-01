@@ -22,6 +22,8 @@ Important directories:
 - `docs/`: Sphinx docs and API guidance.
 - `test/unit_tests/`: focused component tests.
 - `test/integration_tests/`: end-to-end behavioral tests.
+- `test/c_api/`: tests of the C API and its examples, a project of its own that `c_api.yml` runs, as it needs a C
+  compiler.
 - `examples/`: usage examples.
 - `benchmarks/`: compile-time and runtime benchmarks.
 
@@ -314,6 +316,11 @@ activity distorts latency and throughput results.
   - A few minutes are enough: the median of three short runs, one benchmark at a time for Quill. Write the medians to
     `docs/benchmark_results/placement_amd.json` and `placement_intel.json`, and run
     `python3 scripts/generate_benchmark_tables.py`. Then check every number in the text of the page.
+- Python (`docs/python.rst`). It is not part of a release's refresh either: measure it again only after a change to the
+  C API or to `log_from_python.py`. Run `examples/c_api/compare_python_loggers.py` three times on the Linux Intel
+  machine, with the latest Python and loggers, and write the medians into the table. Threads do not move between
+  isolated CPUs, so give each thread of the program a CPU of its own with `taskset -p`, as soon as it starts. The
+  numbers for a process with one CPU come from a run of the whole program on it, with `taskset -c 4`.
 - Tables and charts:
   - Copy `linux.json`, `linux_amd.json`, `linux_arm64.json`, `windows.json`, `linux_sync.json` and
     `windows_sync.json` to `docs/benchmark_results/` and run `python3 scripts/generate_benchmark_tables.py`. It
@@ -371,6 +378,8 @@ activity distorts latency and throughput results.
       month of their last code change.
   - Quill's notes follow the same rule: list every non-default setting its benchmarks use.
   - Every number quoted in the notes must match the new tables.
+  - The verdict also compares C code with Quill and with haclog, which no table shows. To check it again, move the log
+    statements of both libraries' latency and throughput benchmarks to C files.
 - Commands, in order, for a release done by hand (Linux; Windows uses the same `tools/` scripts from PowerShell in a
   Visual Studio x64 developer environment, with the build commands of the logger_benchmarks README):
 
@@ -476,13 +485,13 @@ activity distorts latency and throughput results.
 
 ## Code Style
 
-- The repo is C++17 only.
+- The repo is C++17 only, except for the C API: `quill/c/c_api.h` and its C examples and tests are C11.
 - Quill is cross-platform: Linux, macOS, Windows, iOS, Android and the BSDs, on 64-bit x86 and ARM, with GCC, Clang, MSVC,
   Intel LLVM and nvcc, and WebAssembly with Emscripten. Prefer standard, portable C++ over tricks that depend on the
   platform, the ABI or the address layout, such as pointer tagging or borrowing unused bits of an address or a function
   pointer. When a design seems to need one, carry the information explicitly instead, e.g. in a template parameter, a
   type, or a field of the data that already holds it.
-- Format Quill's C++ sources (`.h`, `.cpp` and `.cc`) under `include/quill/`, `src/`, `test/`, `examples/`,
+- Format Quill's C and C++ sources (`.h`, `.c`, `.cpp` and `.cc`) under `include/quill/`, `src/`, `test/`, `examples/`,
   `docs/snippets/`, `benchmarks/`, `fuzz/` and `tools/` with the repository's `.clang-format` and clang-format 23 or
   later (`pip install "clang-format>=23"`): older versions format some code differently. Exclude vendored sources,
   including `include/quill/bundled/` and `test/bundled/`, and the generated codecs in

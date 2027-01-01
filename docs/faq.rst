@@ -329,8 +329,8 @@ If the executable cannot call such a function, set ``BackendOptions::synchronous
 no record is lost, and the exit can hang only if it ends another thread inside a call to Quill.
 
 **MinGW.** ``QUILL_DLL_EXPORT`` and ``QUILL_DLL_IMPORT`` have no effect with MinGW, so only one DLL or
-executable may contain Quill code. The others include no Quill header and log through functions that it
-exports, such as a C facade.
+executable may contain Quill code. The others include no C++ header of Quill and log through functions that
+it exports, such as those of the :doc:`C API <c_api>`.
 
 Can I use Quill with fork()?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~

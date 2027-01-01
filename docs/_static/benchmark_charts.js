@@ -61,6 +61,11 @@
       subtitle: "Million messages per second written to the log file",
       units: ["million messages / second", "million msg/s", "M msg/s"], spoken: "million messages per second", by: "by throughput",
     },
+    "messages per second": {
+      kind: "python", icon: "higher", badge: "Higher is better",
+      subtitle: "Messages per second written to the log file by one Python process",
+      units: ["messages / second", "msg/s"], spoken: "messages per second", by: "by throughput",
+    },
     "file size": {
       kind: "size", icon: "lower", badge: "Lower is better",
       subtitle: "Size of the log file with the same messages, in megabytes",

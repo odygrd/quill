@@ -453,6 +453,9 @@ option or macro that turns it on. The main ones, in addition to the highlights o
 
 - **Type-Safe API**: Format strings are those of the [{fmt}](https://github.com/fmtlib/fmt) library, with macros or with
   [functions](https://quillcpp.readthedocs.io/en/latest/macro_free_mode.html).
+- **C API**: Log from C code with typed arguments, or from any language that can call C functions, such as
+  [Python](https://quillcpp.readthedocs.io/en/latest/python.html).
+  See [C API](https://quillcpp.readthedocs.io/en/latest/c_api.html).
 - **Log Levels**: Set them at run time, for each logger, sink or from the environment, or remove the low ones at compile
   time. See [Log Levels](https://quillcpp.readthedocs.io/en/latest/log_levels.html).
 - **Log Filtering**: Process only relevant messages.

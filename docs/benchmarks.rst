@@ -60,6 +60,13 @@ log call writes the message to the file itself. Only some of the other libraries
   and its trade-offs, such as a backend thread that spins or a queue that grows without limit, so you can choose
   for your own workload rather than by one number.*
 
+.. rubric:: Python
+
+.. rst-class:: quill-doc-cards quill-doc-cards-wide
+
+- :si-icon:`simple/python` :ref:`Logging from Python <python:benchmark>` *Quill through its C API against logging,
+  structlog and loguru: messages per second and the time of a log call.*
+
 The libraries are :ref:`Quill <benchmarks_library_notes:quill>`, :ref:`spdlog <benchmarks_library_notes:spdlog>`,
 :ref:`fmtlog <benchmarks_library_notes:fmtlog>`, :ref:`BqLog <benchmarks_library_notes:bqlog>`,
 :ref:`XTR <benchmarks_library_notes:xtr>`, :ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>`,

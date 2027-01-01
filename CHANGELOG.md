@@ -1,3 +1,4 @@
+- [v15.1.0](#v1510)
 - [v15.0.0](#v1500)
 - [v14.1.0](#v1410)
 - [v14.0.0](#v1400)
@@ -105,6 +106,17 @@
 - [v1.2.0](#v120)
 - [v1.1.0](#v110)
 - [v1.0.0](#v100)
+
+## v15.1.0
+
+### New Features
+
+- C code can now log too: with `quill/c/c_api.h`, `QUILL_LOG_INFO(logger, "Request {} took {:.2f} ms", 42, 12.5)` writes
+  through the same loggers and sinks as C++. One C++ file of the program includes `quill/c/c_api_impl.h`; as a shared
+  library, it also lets other languages log.
+- Python programs can now log through the C API. The new example,
+  [Logging from Python](https://quillcpp.readthedocs.io/en/latest/python.html), writes more than three times as many
+  messages per second as `structlog`, `logging` and `loguru`.
 
 ## v15.0.0
 

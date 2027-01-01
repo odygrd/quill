@@ -121,8 +121,8 @@ target_compile_definitions(app_log PRIVATE QUILL_DLL_EXPORT INTERFACE QUILL_DLL_
 - Windows: put the DLL next to the executables (`CMAKE_RUNTIME_OUTPUT_DIRECTORY`) and build all
   modules with one dynamic CRT (`/MD`, CMake's default). With MinGW, `QUILL_DLL_EXPORT` and
   `QUILL_DLL_IMPORT` have no effect, so only one DLL or executable may contain Quill code: the
-  others include no Quill header and log through functions that it exports, a C facade such as
-  `extern "C" void app_log_info(char const* text);`.
+  others include no C++ header of Quill and log through functions that it exports, such as those of
+  the C API ([features.md](features.md#c-code-v151)).
 - Linux: do not link with `-Bsymbolic` or `-Bsymbolic-functions`, which give a library its own copy
   of Quill's state. With GCC, compile a library that is unloaded with `-fno-gnu-unique`: otherwise
   `dlclose()` can leave it loaded without an error, and loading its next build runs the old code.
