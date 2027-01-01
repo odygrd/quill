@@ -12,7 +12,7 @@ Open-source C++ logging libraries compared on Linux with Intel, AMD and ARM64 CP
 
 .. rst-class:: quill-meta
 
-*Benchmarks last updated: December 2026*
+*Benchmarks last updated: January 2027*
 
 .. toctree::
    :hidden:

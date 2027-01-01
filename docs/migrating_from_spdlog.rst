@@ -36,7 +36,7 @@ debugger and the Windows Event Log, flushing by severity, and levels per logger 
 - plugins that each bring their own logger are unloaded at run time,
 - a slow destination must not delay the others, as all sinks of Quill share one backend thread.
 
-This table compares Quill v15 with spdlog v1.17, in December 2026:
+This table compares Quill v15 with spdlog v1.17, in January 2027:
 
 .. list-table::
    :header-rows: 1

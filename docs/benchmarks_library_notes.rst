@@ -16,7 +16,7 @@ whenever the benchmarks are updated.
 At a Glance
 -----------
 
-The state of each library in December 2026.
+The state of each library in January 2027.
 
 - **Status:** *active* means a real code change in the last 12 months, *low activity* in the last three years,
   and *unmaintained* none for three years or more, or an archived repository.
