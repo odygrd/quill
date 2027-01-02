@@ -1,0 +1,12 @@
+# Updates only the actions of the CI workflows. MODULE.bazel and docs/requirements.txt are updated by hand: the Bazel
+# versions are minimums for every user, and no check builds the docs.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - '*'
