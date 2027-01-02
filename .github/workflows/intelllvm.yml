@@ -39,7 +39,7 @@ jobs:
             std: 20
             with_tests: ON
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install the latest Intel oneAPI DPC++/C++ Compiler
         run: |

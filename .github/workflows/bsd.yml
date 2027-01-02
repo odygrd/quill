@@ -37,7 +37,7 @@ jobs:
         std: [ 17, 20 ]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: FreeBSD Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/freebsd-vm@v1
@@ -64,7 +64,7 @@ jobs:
         std: [ 17, 20 ]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: NetBSD Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/netbsd-vm@v1
@@ -91,7 +91,7 @@ jobs:
         std: [ 17, 20 ]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: OpenBSD Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/openbsd-vm@v1
@@ -118,7 +118,7 @@ jobs:
         std: [ 17, 20 ]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: DragonFly Build and Test (${{ matrix.build_type }}, C++${{ matrix.std }})
         uses: vmactions/dragonflybsd-vm@v1

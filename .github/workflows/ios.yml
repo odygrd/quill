@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 120
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # For a device, whose programs do not run here
       - name: Configure for a device

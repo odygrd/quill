@@ -35,7 +35,7 @@ jobs:
       WINEDEBUG: -all # no messages about the missing display
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         # A program that starts while the idle server of Wine stops fails, so the server stays

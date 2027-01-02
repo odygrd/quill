@@ -32,7 +32,7 @@ jobs:
     container: alpine:3.25
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: apk add --no-cache build-base cmake samurai
