@@ -10,7 +10,6 @@
 //
 // This is critical for users logging binary protocols (PCAP, trading, IoT, etc.)
 
-#define FUZZER_LOG_FILENAME "binary_data_fuzz.bin"
 #define FUZZER_USE_BINARY_MODE 1 // Enable binary file mode
 
 #include "FuzzerHelper.h"
@@ -140,9 +139,9 @@ struct quill::Codec<GenericBinaryData> : quill::BinaryDataDeferredFormatCodec<Ge
 {
 };
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (size < 3 || !g_logger)
+  if (size < 3)
     return 0;
 
   FuzzDataExtractor extractor(data, size);

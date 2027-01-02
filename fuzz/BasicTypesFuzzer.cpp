@@ -1,4 +1,3 @@
-#define FUZZER_LOG_FILENAME "basic_types_fuzz.log"
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
@@ -10,9 +9,9 @@
 #include <string>
 #include <string_view>
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (size < 3 || !g_logger)
+  if (size < 3)
     return 0;
 
   FuzzDataExtractor extractor(data, size);

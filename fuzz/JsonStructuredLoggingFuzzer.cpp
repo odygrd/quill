@@ -1,12 +1,13 @@
-#define FUZZER_LOG_FILENAME "json_structured_logging_fuzz_root.log"
-#define FUZZER_IMMEDIATE_FLUSH_LIMIT 64
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
+#include "FuzzPath.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
 #include "quill/sinks/JsonSink.h"
+#include "quill/sinks/RotatingJsonFileSink.h"
+#include "quill/sinks/RotatingSink.h"
 
 #include <atomic>
 #include <cstddef>
@@ -67,27 +68,17 @@ void ensure_json_loggers()
     return;
   }
 
-  auto json_sink = quill::Frontend::create_or_get_sink<quill::JsonFileSink>(
-    "json_structured_logging_fuzz.json",
-    []()
-    {
-      quill::FileSinkConfig cfg;
-      cfg.set_open_mode('w');
-      cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-      return cfg;
-    }(),
-    quill::FileEventNotifier{});
+  // Without a rotation the files would fill the disk in a run of hours
+  quill::RotatingFileSinkConfig config;
+  config.set_open_mode('w');
+  config.set_rotation_max_file_size(1024 * 1024);
+  config.set_max_backup_files(1);
 
-  auto verbose_json_sink = quill::Frontend::create_or_get_sink<VerboseJsonFileSink>(
-    "json_structured_logging_verbose_fuzz.json",
-    []()
-    {
-      quill::FileSinkConfig cfg;
-      cfg.set_open_mode('w');
-      cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-      return cfg;
-    }(),
-    quill::FileEventNotifier{});
+  auto json_sink = quill::Frontend::create_or_get_sink<quill::RotatingJsonFileSink>(
+    fuzz_path("json_structured_logging_fuzz.json"), config);
+
+  auto verbose_json_sink = quill::Frontend::create_or_get_sink<quill::RotatingSink<VerboseJsonFileSink>>(
+    fuzz_path("json_structured_logging_verbose_fuzz.json"), config);
 
   quill::PatternFormatterOptions pattern_options;
   pattern_options.format_pattern = "%(message)";
@@ -101,14 +92,12 @@ void ensure_json_loggers()
 
   g_json_logger->set_log_level(quill::LogLevel::TraceL3);
   g_verbose_json_logger->set_log_level(quill::LogLevel::TraceL3);
-  g_json_logger->set_immediate_flush(64);
-  g_verbose_json_logger->set_immediate_flush(64);
 
   g_json_loggers_initialized.store(true, std::memory_order_release);
 }
 } // namespace
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
   if (size < 4)
   {

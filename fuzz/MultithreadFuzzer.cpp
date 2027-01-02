@@ -2,7 +2,7 @@
 //
 // This fuzzer spawns multiple threads that log concurrently
 
-#define FUZZER_LOG_FILENAME "multithread_fuzz.log"
+#define FUZZER_BACKEND_THREAD
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
@@ -110,15 +110,18 @@ static void worker_thread(uint8_t const* data, size_t size, uint8_t thread_id)
   }
 }
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (size < 10 || !g_logger)
+  if (size < 10)
     return 0;
 
   FuzzDataExtractor extractor(data, size);
 
   // First byte: number of threads (2-4)
   uint8_t num_threads = (extractor.get_byte() % 3) + 2;
+
+  // Second byte: how often one of them flushes
+  g_logger->set_immediate_flush(extractor.get_byte());
 
   // Split remaining data among threads
   size_t remaining = extractor.remaining();

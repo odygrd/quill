@@ -76,8 +76,10 @@ Output:
 """
 
 import argparse
+import os
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from dataclasses import dataclass
@@ -101,23 +103,32 @@ class FuzzerRunner:
     """Manages running multiple fuzzers in parallel."""
 
     FUZZERS = [
+        "FUZZ_BacktraceStateMachine",
         "FUZZ_BasicTypes",
+        "FUZZ_BinaryData",
+        "FUZZ_CompactLogReader",
+        "FUZZ_DynamicLogLevel",
+        "FUZZ_JsonStructuredLogging",
+        "FUZZ_LoggerLifecycle",
+        "FUZZ_MdcState",
+        "FUZZ_MegaEventCodec",
+        "FUZZ_MultiSinkFilter",
+        "FUZZ_Multithread",
+        "FUZZ_QueueConfiguration",
+        "FUZZ_QueueStress",
+        "FUZZ_RotatingSink",
         "FUZZ_StlContainers",
+        "FUZZ_SynchronousBackend",
         "FUZZ_UserDefinedDeferredFormat",
         "FUZZ_UserDefinedDirectFormat",
-        "FUZZ_QueueStress",
-        "FUZZ_QueueConfiguration",
-        "FUZZ_MegaEventCodec",
-        "FUZZ_JsonStructuredLogging",
-        "FUZZ_BinaryData",
-        "FUZZ_Multithread",
-        "FUZZ_DynamicLogLevel",
-        "FUZZ_LoggerLifecycle",
-        "FUZZ_RotatingSink",
-        "FUZZ_BacktraceStateMachine",
-        "FUZZ_MultiSinkFilter",
-        "FUZZ_MdcState",
     ]
+
+    # Seconds for one input, after which libFuzzer reports that it hangs
+    INPUT_TIMEOUT = 60
+
+    # A data race ends the fuzzer, which then saves the input. Without the second option
+    # ThreadSanitizer can hang when a fuzzer aborts
+    TSAN_OPTIONS = "halt_on_error=1:report_signal_unsafe=0"
 
     ERROR_PATTERNS = [
         "assertion failed",
@@ -125,11 +136,13 @@ class FuzzerRunner:
         "ERROR: LeakSanitizer",
         "ERROR: UndefinedBehaviorSanitizer",
         "ERROR: libFuzzer",
+        "WARNING: ThreadSanitizer",
         "deadly signal",
         "runtime error:",
         "SUMMARY: AddressSanitizer",
         "SUMMARY: UndefinedBehaviorSanitizer",
         "SUMMARY: LeakSanitizer",
+        "SUMMARY: ThreadSanitizer",
     ]
 
     def __init__(self, duration: Optional[int], runs: Optional[int],
@@ -144,7 +157,7 @@ class FuzzerRunner:
         self.dictionary_path = dictionary_path
         self.results: List[FuzzerResult] = []
 
-    def build_fuzzer_command(self, fuzzer_name: str) -> List[str]:
+    def build_fuzzer_command(self, fuzzer_name: str, corpus_dir: str) -> List[str]:
         """Build the command line for running a fuzzer."""
         fuzzer_path = self.fuzzer_dir / fuzzer_name
 
@@ -158,6 +171,7 @@ class FuzzerRunner:
 
         cmd.extend([
             f"-rss_limit_mb={self.rss_limit}",
+            f"-timeout={self.INPUT_TIMEOUT}",
             f"-verbosity={self.verbosity}",
         ])
 
@@ -168,16 +182,20 @@ class FuzzerRunner:
         if self.dictionary_path and self.dictionary_path.exists():
             cmd.extend([f"-dict={self.dictionary_path}"])
 
+        # libFuzzer writes the inputs that it finds to the first folder, and only reads the second
+        seeds_path = Path(__file__).resolve().parent / "seeds" / fuzzer_name[len("FUZZ_"):]
+        if seeds_path.exists():
+            cmd.extend([corpus_dir, str(seeds_path)])
+
         return cmd
 
-    def run_fuzzer(self, fuzzer_name: str) -> FuzzerResult:
+    def run_fuzzer(self, fuzzer_name: str, corpus_dir: str) -> FuzzerResult:
         """Run a single fuzzer and capture its output."""
-        cmd = self.build_fuzzer_command(fuzzer_name)
+        cmd = self.build_fuzzer_command(fuzzer_name, corpus_dir)
 
         print(f"[{fuzzer_name}] Starting: {' '.join(cmd)}")
 
         start_time = time.time()
-        stdout_lines = []
 
         try:
             # Use Popen to avoid pipe buffer deadlock with large outputs
@@ -186,13 +204,15 @@ class FuzzerRunner:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
-                bufsize=1  # Line buffered
+                bufsize=1,  # Line buffered
+                env={**os.environ, "TSAN_OPTIONS": self.TSAN_OPTIONS}
             )
 
             # communicate() drains the pipe (avoiding buffer deadlock) while still
             # enforcing the timeout; a plain read loop would block for as long as the
             # fuzzer keeps running, making the timeout below unreachable.
-            stdout, _ = process.communicate(timeout=self.duration + 60 if self.duration else None)
+            stdout, _ = process.communicate(
+                timeout=self.duration + 3 * self.INPUT_TIMEOUT if self.duration else None)
             exit_code = process.returncode
             stderr = ""
 
@@ -200,12 +220,10 @@ class FuzzerRunner:
             process.kill()
             # Read any remaining output
             stdout, _ = process.communicate()
-            stderr = ""
-            # Timeout is expected when fuzzer runs close to max_total_time
-            # Only treat as error if actual errors are found in output
-            exit_code = 0
+            stderr = "The fuzzer did not stop"
+            exit_code = -1
         except Exception as e:
-            stdout = ''.join(stdout_lines) if stdout_lines else ""
+            stdout = ""
             stderr = f"Failed to run fuzzer: {e}"
             exit_code = -1
 
@@ -271,7 +289,8 @@ class FuzzerRunner:
         results = []
 
         def run_and_store(fuzzer_name: str):
-            result = self.run_fuzzer(fuzzer_name)
+            with tempfile.TemporaryDirectory(prefix=f"{fuzzer_name}_") as corpus_dir:
+                result = self.run_fuzzer(fuzzer_name, corpus_dir)
             results.append(result)
 
         # Start all fuzzers in parallel
@@ -381,12 +400,8 @@ def main():
         "--fuzzer",
         type=str,
         default="*",
-        help="Fuzzer to run (default: * = all). Options: FUZZ_BasicTypes, FUZZ_StlContainers, "
-             "FUZZ_UserDefinedDeferredFormat, FUZZ_UserDefinedDirectFormat, FUZZ_QueueStress, "
-             "FUZZ_QueueConfiguration, FUZZ_MegaEventCodec, FUZZ_JsonStructuredLogging, "
-             "FUZZ_BinaryData, FUZZ_Multithread, FUZZ_DynamicLogLevel, FUZZ_LoggerLifecycle, "
-             "FUZZ_RotatingSink, FUZZ_BacktraceStateMachine, FUZZ_MultiSinkFilter, "
-             "FUZZ_MdcState, or * for all"
+        help="Fuzzer to run (default: * = all). Options: "
+             f"{', '.join(FuzzerRunner.FUZZERS)}, or * for all"
     )
 
     parser.add_argument(

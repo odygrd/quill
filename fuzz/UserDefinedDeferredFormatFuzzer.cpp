@@ -1,4 +1,3 @@
-#define FUZZER_LOG_FILENAME "user_defined_deferred_fuzz.log"
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
@@ -235,9 +234,9 @@ struct quill::Codec<VeryLargeStringType> : quill::DeferredFormatCodec<VeryLargeS
 {
 };
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (size < 3 || !g_logger)
+  if (size < 3)
     return 0;
 
   FuzzDataExtractor extractor(data, size);
