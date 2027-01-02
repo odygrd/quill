@@ -219,6 +219,8 @@ call (:ref:`synchronous logging <backend_options:synchronous logging>`).
 - Macros or functions: with C++20, ``quill::info()`` and the other logging functions with a literal format string
   and no tags come close to the ``LOG_*`` macros in speed. A function evaluates its arguments even when its level
   is disabled, which the macros skip.
+- C code too: the :doc:`C API <c_api>` has typed arguments and the same format strings, and other languages can call
+  it, such as :doc:`Python <python>`.
 - Compact binary logs from the same log statements, next to text or in its place: :doc:`CompactFileSink
   <compact_logging>` writes files that ``quill-cat`` prints as text or JSON, with a pattern and time zone chosen
   when you read them, without the program or a schema. MDC, tags and rotation work as in a text log. Containers and your
@@ -789,8 +791,9 @@ strong general-purpose choice here:
   of text, and with four it is level with PlatformLab NanoLog's, at 94 to 95 MB.
 - **Control:** nearly every part is the application's to tune or replace, from the queues and the backend thread to
   sinks, filters, patterns, clocks and how each of your own types is queued and formatted.
-- **Scope:** it runs on Linux, Windows and macOS, on x86 and ARM64, with nothing to set up first, and the same backend
-  also publishes metrics and writes CSV files, raw binary data and packet captures.
+- **Scope:** it runs on Linux, Windows and macOS, on x86 and ARM64, with nothing to set up first. C code and other
+  languages, such as :doc:`Python <python>`, log through its :doc:`C API <c_api>`. The same backend also publishes
+  metrics and writes CSV files, raw binary data and packet captures.
 
 Another library fits better when:
 
@@ -802,10 +805,9 @@ Another library fits better when:
   of Quill's.
 - **One logging setup must span several languages and platforms**, mobile included:
   :ref:`BqLog <benchmarks_library_notes:bqlog>`.
-- **Your code is plain C**: :ref:`haclog <benchmarks_library_notes:haclog>`, the only C library here. In the bursts
-  of one thread its calls take 29 to 51 ns at p90 on Linux Intel, 30 to 45 ns on AMD and 45 to 68 ns on ARM64, against
-  7 to 16 ns, 8 to 9 ns and 12 to 21 ns for Quill, but it writes less than a million messages a second on Intel and
-  ARM64 and 1.54 million on AMD.
+- **Your project cannot use C++**: :ref:`haclog <benchmarks_library_notes:haclog>`, the only library here written in
+  C. Otherwise, Quill's :doc:`C API <c_api>` is the better choice for C code: its single calls are faster, and its
+  throughput is several times higher.
 
 **On ARM64** the choice is smaller. :ref:`XTR <benchmarks_library_notes:xtr>`,
 :ref:`PlatformLab NanoLog <benchmarks_library_notes:platformlab nanolog>` and

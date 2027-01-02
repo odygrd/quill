@@ -277,6 +277,9 @@ set(HEADER_FILES
         include/quill/bundled/fmt/std.h
         include/quill/bundled/fmt/xchar.h
 
+        include/quill/c/c_api.h
+        include/quill/c/c_api_impl.h
+
         include/quill/core/Attributes.h
         include/quill/core/BoundedSPSCQueue.h
         include/quill/core/BufferUtilities.h
