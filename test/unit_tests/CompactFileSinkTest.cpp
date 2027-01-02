@@ -450,6 +450,39 @@ TEST_CASE("record_fields_round_trip")
 }
 
 /***/
+TEST_CASE("occurrence_count_that_is_not_an_integer")
+{
+  // Only a damaged file has such a count, as Quill writes an integer
+  static constexpr char const* filename = "compact_file_sink_occurrence_count.qlog";
+  static constexpr MacroMetadata rate_limited{
+    "reader.cpp:1", "read", "{value}", nullptr, LogLevel::Info, MacroMetadata::Event::Log, true};
+
+  {
+    CompactFileSink sink{filename, make_config()};
+    Record const record{rate_limited, 1.5, 2.5};
+    sink.write_log(record.record);
+    sink.write_log(record.record);
+    sink.flush_sink(SinkFlushReason::Final);
+  }
+
+  std::vector<std::pair<std::string, std::string>> const named_args{{"value", "1.5"},
+                                                                    {"occurred", "2.5"}};
+  CompactLogReader reader{filename};
+
+  for (int i = 0; i < 2; ++i)
+  {
+    LogRecord const* const record = reader.next();
+    REQUIRE(record);
+    REQUIRE_EQ(std::string{record->log_message}, "1.5 (2.5x)");
+    REQUIRE(record->named_args);
+    REQUIRE_EQ(*record->named_args, named_args);
+  }
+
+  REQUIRE_FALSE(reader.next());
+  testing::remove_file(filename);
+}
+
+/***/
 TEST_CASE("record_without_a_thread_id_and_a_logger_name")
 {
   // As a sink of the user can write it, e.g. a summary of other records

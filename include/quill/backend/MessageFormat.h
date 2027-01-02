@@ -173,6 +173,7 @@ struct NamedValueWriter
     }
     else
     {
+      buffer.clear();
       fmtquill::detail::default_arg_formatter<char>{fmtquill::appender{buffer}}(arg);
       value.assign(buffer.data(), buffer.size());
     }
@@ -207,11 +208,11 @@ inline void format_named_arg_values(std::vector<std::pair<std::string, std::stri
 
   for (size_t i = 0; i < user_arg_count; ++i)
   {
-    value_buffer.clear();
-
     // orig_arg_names[i].second stores the normalized format syntax, for example ":.2f" or ":{}".
     if ((i < orig_arg_names.size()) && !orig_arg_names[i].second.empty())
     {
+      value_buffer.clear();
+
       std::string_view const spec = std::string_view{orig_arg_names[i].second}.substr(1);
       fmtquill::basic_memory_buffer<char, 64> field_spec;
       append_to_buffer(field_spec, spec);
