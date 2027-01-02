@@ -35,7 +35,7 @@ jobs:
         build_type: [ Debug, Release ]
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: dnf --setopt=retries=5 install -y gcc-c++ make

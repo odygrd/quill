@@ -41,7 +41,7 @@ jobs:
             flags: -m64
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install Emscripten
         run: |

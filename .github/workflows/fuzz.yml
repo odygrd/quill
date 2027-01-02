@@ -50,7 +50,7 @@ jobs:
           - FUZZ_UserDefinedDirectFormat
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Prepare
         run: |

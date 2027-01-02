@@ -38,7 +38,7 @@ jobs:
       CC: /usr/lib/llvm-21/bin/clang
       CXX: /usr/lib/llvm-21/bin/clang++
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: bazel-contrib/setup-bazel@0.19.2
       - name: Install Clang module tools
         if: matrix.bazel == '9.3.3'

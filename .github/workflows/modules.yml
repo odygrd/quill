@@ -40,7 +40,7 @@ jobs:
             import_std: 'OFF'
             fmt_external: 'ON'
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install standard library module tools
         if: matrix.import_std == 'ON'
         run: |
@@ -90,7 +90,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install Clang 17
         run: |
           sudo apt-get update
@@ -126,7 +126,7 @@ jobs:
             import_std: 'OFF'
             fmt_external: 'ON'
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Set up the x64 environment of the newest Visual Studio
         shell: pwsh
         run: |
