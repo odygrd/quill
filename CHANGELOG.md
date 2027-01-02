@@ -118,6 +118,11 @@
   [Logging from Python](https://quillcpp.readthedocs.io/en/latest/python.html), writes more than three times as many
   messages per second as `structlog`, `logging` and `loguru`.
 
+### Bug Fixes
+
+- With a damaged compact log, `quill-cat --json` and `CompactLogReader` could give the `occurred` field of a rate-limited
+  statement, e.g. of `LOG_INFO_LIMIT`, with the digits of another value in front of it.
+
 ## v15.0.0
 
 Quill now fits more kinds of applications: it can log without a backend thread, in forked processes, to a Qt widget, to
