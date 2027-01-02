@@ -1,5 +1,3 @@
-#define FUZZER_LOG_FILENAME "mega_event_codec_fuzz.log"
-#define FUZZER_IMMEDIATE_FLUSH_LIMIT 128
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
@@ -136,9 +134,9 @@ std::vector<std::string> make_tags(FuzzDataExtractor& extractor)
 }
 } // namespace
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (size < 8 || !g_logger)
+  if (size < 8)
   {
     return 0;
   }

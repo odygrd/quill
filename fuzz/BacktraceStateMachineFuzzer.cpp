@@ -13,8 +13,6 @@
 // The goal is to find state corruption in the BacktraceStorage ring buffer,
 // ordering bugs during flush, and edge cases around capacity changes.
 
-#define FUZZER_LOG_FILENAME "backtrace_state_machine_fuzz.log"
-#define FUZZER_IMMEDIATE_FLUSH_LIMIT 256
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
@@ -51,9 +49,9 @@ enum class Op : uint8_t
 };
 } // namespace
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (size < 8 || !g_logger)
+  if (size < 8)
   {
     return 0;
   }
@@ -64,16 +62,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
   uint32_t id = g_bt_logger_counter.fetch_add(1);
   std::string logger_name = "bt_fuzz_" + std::to_string(id);
 
-  auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>(
-    FUZZER_LOG_FILENAME,
-    []()
-    {
-      quill::FileSinkConfig cfg;
-      cfg.set_open_mode('a');
-      cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-      return cfg;
-    }(),
-    quill::FileEventNotifier{});
+  auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("/dev/null");
 
   quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(file_sink));
   logger->set_log_level(quill::LogLevel::TraceL3);
@@ -199,9 +188,6 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
     }
     case Op::ChangeFlushLevel:
     {
-      // Change only the flush level via reinit with same or different capacity
-      // The frontend stores _backtrace_flush_level atomically, but the capacity
-      // change goes through the queue — interesting interleaving
       uint32_t cap = (extractor.get_byte() % 64u) + 1u;
       auto new_level = static_cast<quill::LogLevel>(extractor.get_byte() % 9u);
       logger->init_backtrace(cap, new_level);

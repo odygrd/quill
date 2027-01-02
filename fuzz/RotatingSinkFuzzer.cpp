@@ -7,40 +7,32 @@
 // - Max backup count limits
 // - Rotation during active logging
 
-#define FUZZER_LOG_FILENAME "rotating_fuzz.log"
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
+#include "FuzzPath.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
 #include "quill/sinks/RotatingFileSink.h"
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 
-static std::atomic<uint32_t> g_rotating_counter{0};
-
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (size < 5 || !g_logger)
+  if (size < 5)
     return 0;
 
   FuzzDataExtractor extractor(data, size);
   uint8_t selector = extractor.get_byte();
-
-  // Each invocation creates a unique filename to avoid conflicts
-  uint32_t id = g_rotating_counter.fetch_add(1);
 
   switch (selector % 5)
   {
   case 0:
   {
     // Small rotation size (1KB-4KB) to trigger frequent rotations
-    std::string filename = "rot_small_" + std::to_string(id) + ".log";
-
     quill::RotatingFileSinkConfig cfg;
     cfg.set_open_mode('w');
     cfg.set_filename_append_option(quill::FilenameAppendOption::None);
@@ -48,10 +40,10 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
     cfg.set_rotation_max_file_size(rotation_size);
     cfg.set_max_backup_files(extractor.get_byte() % 5 + 1); // 1-5 backups
 
-    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(filename, std::move(cfg));
+    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(
+      fuzz_path("rot_small.log"), std::move(cfg));
 
-    std::string logger_name = "rot_small_" + std::to_string(id);
-    quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(sink));
+    quill::Logger* logger = quill::Frontend::create_or_get_logger("rot_small", std::move(sink));
     logger->set_log_level(quill::LogLevel::TraceL3);
 
     // Log enough data to trigger multiple rotations
@@ -68,18 +60,16 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
   case 1:
   {
     // Messages that are large relative to rotation size
-    std::string filename = "rot_large_msg_" + std::to_string(id) + ".log";
-
     quill::RotatingFileSinkConfig cfg;
     cfg.set_open_mode('w');
     cfg.set_filename_append_option(quill::FilenameAppendOption::None);
     cfg.set_rotation_max_file_size(2048); // 2KB rotation
     cfg.set_max_backup_files(3);
 
-    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(filename, std::move(cfg));
+    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(
+      fuzz_path("rot_large_msg.log"), std::move(cfg));
 
-    std::string logger_name = "rot_large_msg_" + std::to_string(id);
-    quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(sink));
+    quill::Logger* logger = quill::Frontend::create_or_get_logger("rot_large_msg", std::move(sink));
     logger->set_log_level(quill::LogLevel::TraceL3);
 
     // Log messages that are near or exceed rotation size
@@ -99,18 +89,16 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
   case 2:
   {
     // Mixed log levels with rotation
-    std::string filename = "rot_levels_" + std::to_string(id) + ".log";
-
     quill::RotatingFileSinkConfig cfg;
     cfg.set_open_mode('w');
     cfg.set_filename_append_option(quill::FilenameAppendOption::None);
     cfg.set_rotation_max_file_size(4096); // 4KB rotation
     cfg.set_max_backup_files(2);
 
-    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(filename, std::move(cfg));
+    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(
+      fuzz_path("rot_levels.log"), std::move(cfg));
 
-    std::string logger_name = "rot_levels_" + std::to_string(id);
-    quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(sink));
+    quill::Logger* logger = quill::Frontend::create_or_get_logger("rot_levels", std::move(sink));
     logger->set_log_level(quill::LogLevel::TraceL3);
 
     while (extractor.remaining() > 4)
@@ -143,18 +131,16 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
   case 3:
   {
     // Max backup files = 0 (no backups, just overwrite)
-    std::string filename = "rot_nobackup_" + std::to_string(id) + ".log";
-
     quill::RotatingFileSinkConfig cfg;
     cfg.set_open_mode('w');
     cfg.set_filename_append_option(quill::FilenameAppendOption::None);
     cfg.set_rotation_max_file_size(1024); // 1KB rotation
     cfg.set_max_backup_files(0);          // no backups
 
-    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(filename, std::move(cfg));
+    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(
+      fuzz_path("rot_nobackup.log"), std::move(cfg));
 
-    std::string logger_name = "rot_nobackup_" + std::to_string(id);
-    quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(sink));
+    quill::Logger* logger = quill::Frontend::create_or_get_logger("rot_nobackup", std::move(sink));
     logger->set_log_level(quill::LogLevel::TraceL3);
 
     uint32_t count = extractor.get_byte() % 20 + 5;
@@ -170,18 +156,16 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
   case 4:
   {
     // Rapid rotation with many small messages
-    std::string filename = "rot_rapid_" + std::to_string(id) + ".log";
-
     quill::RotatingFileSinkConfig cfg;
     cfg.set_open_mode('w');
     cfg.set_filename_append_option(quill::FilenameAppendOption::None);
     cfg.set_rotation_max_file_size(512); // Very small: 512 bytes
     cfg.set_max_backup_files(10);
 
-    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(filename, std::move(cfg));
+    auto sink = quill::Frontend::create_or_get_sink<quill::RotatingFileSink>(
+      fuzz_path("rot_rapid.log"), std::move(cfg));
 
-    std::string logger_name = "rot_rapid_" + std::to_string(id);
-    quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(sink));
+    quill::Logger* logger = quill::Frontend::create_or_get_logger("rot_rapid", std::move(sink));
     logger->set_log_level(quill::LogLevel::TraceL3);
 
     // Many small messages to trigger lots of rotations

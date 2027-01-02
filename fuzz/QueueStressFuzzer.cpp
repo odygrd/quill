@@ -1,19 +1,12 @@
 // QueueStressFuzzer - Stress tests queue under high load with variable message sizes and types
 //
-// This fuzzer differs from others by using a higher flush limit (4096 records vs 2048),
-// allowing more messages to queue up before the backend processes them. This stresses:
+// The backend thread reads the queue while the input is logged. This stresses:
 // - Queue reallocation and growth
 // - Wraparound conditions with mixed message sizes
-// - Memory pressure when backend lags behind frontend
 // - Race conditions under sustained load
 // - All type encoding paths: basic types, char const*, char arrays, custom codecs, enums
 
-#define FUZZER_LOG_FILENAME "queue_stress_fuzz.log"
-// Higher than the 2048 default so the backend lags behind and the queue grows, but bounded:
-// with large messages (up to 1 MiB in strategy 8) a bigger window lets the unflushed backlog
-// grow past the memory of a standard CI runner and the kernel OOM-kills the fuzzer.
-#define FUZZER_IMMEDIATE_FLUSH_LIMIT 4096
-
+#define FUZZER_BACKEND_THREAD
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
@@ -153,10 +146,10 @@ std::ostream& operator<<(std::ostream& os, Priority const& p)
 
 QUILL_LOGGABLE_DIRECT_FORMAT(Priority)
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
   // Need at least 10 bytes to do anything useful
-  if (size < 10 || !g_logger)
+  if (size < 10)
     return 0;
 
   FuzzDataExtractor extractor(data, size);
@@ -342,8 +335,6 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
   {
     // Strategy 8: Extremely large single messages (256KB - 1MB range)
     // This stresses: very large allocations, queue capacity expansion
-    // Capped at 1MB: combined with FUZZER_IMMEDIATE_FLUSH_LIMIT the unflushed backlog must
-    // stay well below the memory of a standard CI runner.
     size_t large_sizes[] = {262144, 524288, 1048576}; // 256KB, 512KB, 1MB
     uint8_t size_idx = extractor.get_byte() % (sizeof(large_sizes) / sizeof(large_sizes[0]));
     size_t target_size = large_sizes[size_idx];
@@ -553,9 +544,9 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
     // This stresses: C-style array encoding
     if (extractor.remaining() > 20)
     {
-      char arr1[8];
-      char arr2[16];
-      char arr3[32];
+      char arr1[8]{};
+      char arr2[16]{};
+      char arr3[32]{};
 
       for (size_t i = 0; i < sizeof(arr1) && extractor.has_data(); ++i)
         arr1[i] = extractor.get_char();

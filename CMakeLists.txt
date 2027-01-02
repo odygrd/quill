@@ -53,7 +53,7 @@ option(QUILL_SANITIZE_ADDRESS "Enable AddressSanitizer (ASan) for memory error d
 
 option(QUILL_SANITIZE_THREAD "Enable ThreadSanitizer (TSan) for detecting thread-related issues in tests. Note: Using this option with non-Clang compilers may produce false positives." OFF)
 
-option(QUILL_BUILD_FUZZING "Enable fuzzing with libFuzzer, AddressSanitizer, and UndefinedBehaviorSanitizer. Requires Clang compiler." OFF)
+option(QUILL_BUILD_FUZZING "Enable fuzzing with libFuzzer, AddressSanitizer, and UndefinedBehaviorSanitizer, or with ThreadSanitizer when QUILL_SANITIZE_THREAD is set. Requires Clang compiler." OFF)
 
 option(QUILL_CODE_COVERAGE "Enable code coverage analysis during the build." OFF)
 

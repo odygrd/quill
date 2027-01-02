@@ -1,16 +1,11 @@
-#include "FuzzDataExtractor.h"
-#include "quill/Backend.h"
-#include "quill/Frontend.h"
-#include "quill/LogMacros.h"
-#include "quill/Logger.h"
-#include "quill/sinks/FileSink.h"
+// QueueConfigurationFuzzer - Logs bursts through a small queue that drops what does not fit
+//
+// The input also chooses how often the logger flushes, and when the queue shrinks
+
+#include "quill/core/FrontendOptions.h"
 
 #include <cstddef>
-#include <cstdint>
-#include <string>
 
-namespace
-{
 struct QueueFrontendOptions : quill::FrontendOptions
 {
   static constexpr quill::QueueType queue_type = quill::QueueType::UnboundedDropping;
@@ -18,12 +13,20 @@ struct QueueFrontendOptions : quill::FrontendOptions
   static constexpr size_t unbounded_queue_max_capacity = 4096;
 };
 
-using QueueFrontend = quill::FrontendImpl<QueueFrontendOptions>;
-using QueueLogger = quill::LoggerImpl<QueueFrontendOptions>;
+#define FUZZER_FRONTEND_OPTIONS QueueFrontendOptions
+#define FUZZER_BACKEND_THREAD
+#include "FuzzerHelper.h"
 
-QueueLogger* g_logger{nullptr};
-bool g_initialized{false};
+#include "FuzzDataExtractor.h"
+#include "quill/Backend.h"
+#include "quill/LogMacros.h"
+#include "quill/core/LogLevel.h"
 
+#include <cstdint>
+#include <string>
+
+namespace
+{
 void log_burst(FuzzDataExtractor& extractor, uint32_t iterations)
 {
   for (uint32_t i = 0; i < iterations; ++i)
@@ -55,43 +58,15 @@ void log_burst(FuzzDataExtractor& extractor, uint32_t iterations)
 }
 } // namespace
 
-extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (!g_initialized)
-  {
-    quill::BackendOptions backend_options;
-    backend_options.transit_event_buffer_initial_capacity = 2;
-    quill::Backend::start(backend_options);
-
-    auto sink = QueueFrontend::create_or_get_sink<quill::FileSink>(
-      "queue_configuration_fuzz.log",
-      []()
-      {
-        quill::FileSinkConfig cfg;
-        cfg.set_open_mode('w');
-        cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-        return cfg;
-      }(),
-      quill::FileEventNotifier{});
-
-    g_logger = QueueFrontend::create_or_get_logger("queue_configuration_fuzzer", std::move(sink));
-    g_logger->set_log_level(quill::LogLevel::TraceL3);
-    g_logger->set_immediate_flush(128);
-
-    g_initialized = true;
-  }
-
-  return 0;
-}
-
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
-{
-  if (size < 4 || !g_logger)
+  if (size < 4)
   {
     return 0;
   }
 
   FuzzDataExtractor extractor{data, size};
+  g_logger->set_immediate_flush(extractor.get_byte());
 
   switch (extractor.get_byte() % 5u)
   {
@@ -112,7 +87,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
     break;
   case 3:
     log_burst(extractor, extractor.get_byte() % 64u + 1u);
-    QueueFrontend::shrink_thread_local_queue(256u);
+    FuzzerFrontend::shrink_thread_local_queue(256u);
     break;
   case 4:
     log_burst(extractor, extractor.get_byte() % 64u + 1u);

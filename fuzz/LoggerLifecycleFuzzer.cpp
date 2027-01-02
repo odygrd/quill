@@ -7,7 +7,7 @@
 // - Logger log level changes
 // - Ensuring removed loggers are not reused
 
-#define FUZZER_LOG_FILENAME "logger_lifecycle_fuzz.log"
+#define FUZZER_BACKEND_THREAD
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
@@ -24,9 +24,9 @@
 
 static std::atomic<uint32_t> g_logger_counter{0};
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (size < 5 || !g_logger)
+  if (size < 5)
     return 0;
 
   FuzzDataExtractor extractor(data, size);
@@ -40,16 +40,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
     uint32_t id = g_logger_counter.fetch_add(1);
     std::string logger_name = "fuzz_logger_" + std::to_string(id);
 
-    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>(
-      FUZZER_LOG_FILENAME,
-      []()
-      {
-        quill::FileSinkConfig cfg;
-        cfg.set_open_mode('a');
-        cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-        return cfg;
-      }(),
-      quill::FileEventNotifier{});
+    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("/dev/null");
 
     quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(file_sink));
     logger->set_log_level(quill::LogLevel::TraceL3);
@@ -79,16 +70,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
     {
       std::string logger_name = "fuzz_multi_" + std::to_string(base_id + i);
 
-      auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>(
-        FUZZER_LOG_FILENAME,
-        []()
-        {
-          quill::FileSinkConfig cfg;
-          cfg.set_open_mode('a');
-          cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-          return cfg;
-        }(),
-        quill::FileEventNotifier{});
+      auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("/dev/null");
 
       quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(file_sink));
       logger->set_log_level(quill::LogLevel::TraceL3);
@@ -117,16 +99,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
     uint32_t id = g_logger_counter.fetch_add(1);
     std::string logger_name = "fuzz_level_" + std::to_string(id);
 
-    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>(
-      FUZZER_LOG_FILENAME,
-      []()
-      {
-        quill::FileSinkConfig cfg;
-        cfg.set_open_mode('a');
-        cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-        return cfg;
-      }(),
-      quill::FileEventNotifier{});
+    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("/dev/null");
 
     quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(file_sink));
 
@@ -159,16 +132,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
       uint32_t id = g_logger_counter.fetch_add(1);
       std::string logger_name = "fuzz_churn_" + std::to_string(id);
 
-      auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>(
-        FUZZER_LOG_FILENAME,
-        []()
-        {
-          quill::FileSinkConfig cfg;
-          cfg.set_open_mode('a');
-          cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-          return cfg;
-        }(),
-        quill::FileEventNotifier{});
+      auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("/dev/null");
 
       quill::Logger* logger = quill::Frontend::create_or_get_logger(logger_name, std::move(file_sink));
       logger->set_log_level(quill::LogLevel::TraceL3);
@@ -185,16 +149,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
     uint32_t id = g_logger_counter.fetch_add(1);
     std::string logger_name = "fuzz_dual_" + std::to_string(id);
 
-    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>(
-      FUZZER_LOG_FILENAME,
-      []()
-      {
-        quill::FileSinkConfig cfg;
-        cfg.set_open_mode('a');
-        cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-        return cfg;
-      }(),
-      quill::FileEventNotifier{});
+    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("/dev/null");
 
     quill::Logger* temp_logger = quill::Frontend::create_or_get_logger(logger_name, std::move(file_sink));
     temp_logger->set_log_level(quill::LogLevel::TraceL3);
@@ -223,16 +178,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
     uint32_t id = g_logger_counter.fetch_add(1);
     std::string logger_name = "fuzz_reuse_" + std::to_string(id);
 
-    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>(
-      FUZZER_LOG_FILENAME,
-      []()
-      {
-        quill::FileSinkConfig cfg;
-        cfg.set_open_mode('a');
-        cfg.set_filename_append_option(quill::FilenameAppendOption::None);
-        return cfg;
-      }(),
-      quill::FileEventNotifier{});
+    auto file_sink = quill::Frontend::create_or_get_sink<quill::FileSink>("/dev/null");
 
     // Create logger
     quill::Logger* logger1 = quill::Frontend::create_or_get_logger(logger_name, std::move(file_sink));

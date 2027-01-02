@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   fuzz:
-    name: Run ${{ matrix.fuzzer }}
+    name: Run ${{ matrix.fuzzer }}${{ matrix.sanitizer == 'thread' && ' with ThreadSanitizer' || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -35,6 +35,7 @@ jobs:
           - FUZZ_BacktraceStateMachine
           - FUZZ_BasicTypes
           - FUZZ_BinaryData
+          - FUZZ_CompactLogReader
           - FUZZ_DynamicLogLevel
           - FUZZ_JsonStructuredLogging
           - FUZZ_LoggerLifecycle
@@ -46,8 +47,17 @@ jobs:
           - FUZZ_QueueStress
           - FUZZ_RotatingSink
           - FUZZ_StlContainers
+          - FUZZ_SynchronousBackend
           - FUZZ_UserDefinedDeferredFormat
           - FUZZ_UserDefinedDirectFormat
+        sanitizer: [address]
+        include:
+          # Data races, in the fuzzers that use several threads
+          - { fuzzer: FUZZ_LoggerLifecycle, sanitizer: thread }
+          - { fuzzer: FUZZ_Multithread, sanitizer: thread }
+          - { fuzzer: FUZZ_QueueConfiguration, sanitizer: thread }
+          - { fuzzer: FUZZ_QueueStress, sanitizer: thread }
+          - { fuzzer: FUZZ_SynchronousBackend, sanitizer: thread }
 
     steps:
       - uses: actions/checkout@v7
@@ -73,6 +83,7 @@ jobs:
         run: |
           cmake -DCMAKE_BUILD_TYPE=Release \
                 -DCMAKE_CXX_STANDARD=17 -DQUILL_BUILD_FUZZING=ON \
+                -DQUILL_SANITIZE_THREAD=${{ matrix.sanitizer == 'thread' && 'ON' || 'OFF' }} \
                 -DQUILL_VERBOSE_MAKEFILE=ON $GITHUB_WORKSPACE
 
       - name: Build
@@ -82,10 +93,22 @@ jobs:
           cmake --build . --config Release --target ${{ matrix.fuzzer }} --parallel $threads
 
       - name: Run fuzzer ${{ matrix.fuzzer }}
-        working-directory: ${{github.workspace}}/..
         run: |
-          python3 quill/fuzz/run_fuzzers.py \
+          python3 fuzz/run_fuzzers.py \
             --duration 480 \
+            --detect-leaks \
             --fuzzer ${{ matrix.fuzzer }} \
-            --fuzzer-dir build/build/test
+            --fuzzer-dir ../build/build/test
 
+      # Pass the file to the fuzzer to repeat the error
+      - name: Upload the input that failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.fuzzer }}-${{ matrix.sanitizer }}
+          if-no-files-found: ignore
+          path: |
+            crash-*
+            leak-*
+            oom-*
+            timeout-*

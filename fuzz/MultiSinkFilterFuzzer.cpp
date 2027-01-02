@@ -7,11 +7,10 @@
 // - Filter interactions with backtrace flush
 // - Varying log levels against filters that selectively pass/block
 
-#define FUZZER_LOG_FILENAME "multi_sink_filter_fuzz.log"
-#define FUZZER_IMMEDIATE_FLUSH_LIMIT 128
 #include "FuzzerHelper.h"
 
 #include "FuzzDataExtractor.h"
+#include "FuzzPath.h"
 #include "quill/Frontend.h"
 #include "quill/LogMacros.h"
 #include "quill/Logger.h"
@@ -68,9 +67,9 @@ private:
 };
 } // namespace
 
-extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
+static int fuzz_one_input(uint8_t const* data, size_t size)
 {
-  if (size < 10 || !g_logger)
+  if (size < 10)
   {
     return 0;
   }
@@ -82,7 +81,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
   // Reuse a fixed set of file names across iterations. We create fresh sinks
   // each time so per-sink filters do not accumulate between fuzz inputs.
   auto file_sink = quill::Frontend::create_sink<quill::FileSink>(
-    "multi_sink_a.log",
+    fuzz_path("multi_sink_a.log"),
     []()
     {
       quill::FileSinkConfig cfg;
@@ -97,7 +96,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
 
   // --- Create sink 2: second file sink with a modulo filter ---
   auto file_sink_b = quill::Frontend::create_sink<quill::FileSink>(
-    "multi_sink_b.log",
+    fuzz_path("multi_sink_b.log"),
     []()
     {
       quill::FileSinkConfig cfg;
@@ -117,8 +116,8 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size)
   rot_cfg.set_rotation_max_file_size((extractor.get_byte() % 4u + 1u) * 1024u);
   rot_cfg.set_max_backup_files(extractor.get_byte() % 3u + 1u);
 
-  auto rotating_sink =
-    quill::Frontend::create_sink<quill::RotatingFileSink>("multi_sink_rot.log", std::move(rot_cfg));
+  auto rotating_sink = quill::Frontend::create_sink<quill::RotatingFileSink>(
+    fuzz_path("multi_sink_rot.log"), std::move(rot_cfg));
 
   // --- Create logger with all three sinks ---
   std::string logger_name = "multi_sink_fuzz_" + std::to_string(id);
